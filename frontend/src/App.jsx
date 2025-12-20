@@ -1,12 +1,18 @@
-import React from 'react'
-import WellcomePage from './pages/wellcomepage'
+// In your main routing file (App.js or similar)
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import WelcomePage from './pages/wellcomepage';
+import RoleSelectionPage from './pages/role-Selection';
 
-const App = () => {
+
+function App() {
   return (
-    <div>
-      <WellcomePage />
-    </div>
-  )
+    <Router>
+      <Routes>
+        <Route path="/" element={<WelcomePage />} />
+        <Route path="/role-selection" element={<RoleSelectionPage />} />
+      </Routes>
+    </Router>
+  );
 }
 
-export default App
+export default App;

@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
 import logoVideo from "../assets/logo.mp4";
+import { useNavigate } from "react-router-dom";
+
 
 const WelcomePage = () => {
   const [showContent, setShowContent] = useState(false);
   const [videoEnded, setVideoEnded] = useState(false);
+  const navigate = useNavigate();
+
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -96,7 +100,8 @@ const WelcomePage = () => {
             </div>
 
             {/* Button */}
-            <div className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
+            <div   onClick={() => navigate("/role-selection")}
+ className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
               <button className="mt-4 md:mt-6 lg:mt-8 w-full max-w-[300px] xs:max-w-[320px] md:max-w-[340px] py-3 xs:py-4 md:py-4 rounded-2xl bg-sky-400 text-white text-base xs:text-lg md:text-lg font-semibold shadow-xl hover:bg-sky-500 transition-all duration-300 active:scale-[0.98] mx-auto">
                 Get Started
               </button>
