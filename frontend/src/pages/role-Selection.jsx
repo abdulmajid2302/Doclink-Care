@@ -63,7 +63,7 @@ const RoleSelectionPage = () => {
 
             {/* Patient Card — GREEN */}
             <div
-              onClick={() => navigate("/patient/signup")}
+              onClick={() => navigate("/patient")}
               className="cursor-pointer bg-white rounded-2xl border-2 border-transparent hover:border-green-400 shadow-md hover:shadow-lg transition-all p-6 flex items-center gap-5"
             >
               <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center">

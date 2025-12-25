@@ -2,6 +2,8 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import WelcomePage from './pages/wellcomepage';
 import RoleSelectionPage from './pages/role-Selection';
+import PatientDashboard from './pages/PatientDashboard';
+
 import DoctorSignup from './pages/DoctorSignup';
 import DoctorLogin from './pages/DoctorLogin';
 import DoctorHome from './pages/DoctorHome';
@@ -16,6 +18,8 @@ function App() {
       <Routes>
         <Route path="/" element={<WelcomePage />} />
         <Route path="/role-selection" element={<RoleSelectionPage />} />
+         <Route path="/patient" element={<PatientDashboard />} />
+
         <Route path="/doctor/signup" element={<DoctorSignup />} />
         <Route path="/doctor/login" element={<DoctorLogin />} />
         <Route path="/doctor/home" element={<DoctorHome />} />
