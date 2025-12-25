@@ -1,9 +1,18 @@
 import React from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Stethoscope, User, ChevronLeft } from "lucide-react";
 
 const RoleSelectionPage = () => {
   const navigate = useNavigate();
+
+  // If doctor already logged in, skip role selection
+  useEffect(() => {
+    const doctorData = localStorage.getItem("doctorData");
+    if (doctorData) {
+      navigate("/doctor/home", { replace: true });
+    }
+  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-white px-4 relative">
@@ -35,7 +44,7 @@ const RoleSelectionPage = () => {
 
             {/* Doctor Card — BLUE */}
             <div
-              onClick={() => navigate("/doctor/signup")}
+              onClick={() => navigate("/doctor/login")}
               className="cursor-pointer bg-white rounded-2xl border-2 border-transparent hover:border-sky-400 shadow-md hover:shadow-lg transition-all p-6 flex items-center gap-5"
             >
               <div className="w-14 h-14 rounded-full bg-sky-100 flex items-center justify-center">
@@ -47,7 +56,7 @@ const RoleSelectionPage = () => {
                   Doctor
                 </h2>
                 <p className="text-gray-500 text-sm">
-                  Register to accept appointments
+                  Login or register to accept appointments
                 </p>
               </div>
             </div>

@@ -2,6 +2,7 @@ import Doctor from '../Models/Doctor.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import bcrypt from 'bcryptjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,12 +96,25 @@ export const signup = async (req, res) => {
       }
     }
 
-    // Check for verification document (license or PMDC proof)
-    if (!req.file) {
+    // Validate: Doctor must provide either PMDC number OR license file (at least one)
+    if (!pmdcNumber && !req.file) {
       return res.status(400).json({
         success: false,
-        message: 'A verification document is required (License or PMDC proof)'
+        message: 'Please provide either PMDC number or license certificate (at least one is required)'
       });
+    }
+
+    // If no file uploaded but PMDC number provided, that's acceptable
+    // If file uploaded, use it as verification document
+    let verificationDoc = null;
+    if (req.file) {
+      verificationDoc = {
+        type: 'license',
+        filename: req.file.filename,
+        path: req.file.path,
+        mimetype: req.file.mimetype,
+        uploadedAt: new Date()
+      };
     }
 
     // Create doctor WITHOUT middleware hassles
@@ -122,13 +136,7 @@ export const signup = async (req, res) => {
         coordinates: parsedCoordinates
       },
       timings: parsedTimings,
-      verificationDocument: {
-    type: 'license',
-        filename: req.file.filename,
-        path: req.file.path,
-        mimetype: req.file.mimetype,
-        uploadedAt: new Date()
-      },
+      verificationDocument: verificationDoc, // Can be null if only PMDC number provided
       updatedAt: Date.now() // Manually set
     });
 
@@ -169,10 +177,16 @@ export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required'
+      });
+    }
+
     // Find doctor by email
-    const doctor = await Doctor.findOne({ email })
-      .select('+password')
-      .select('-verificationDocument.path'); // Don't send file path
+    // Explicitly include password field to ensure it's available
+    const doctor = await Doctor.findOne({ email }).lean();
 
     if (!doctor) {
       return res.status(401).json({
@@ -181,42 +195,125 @@ export const login = async (req, res) => {
       });
     }
 
-    // Check if account is approved
-    if (!doctor.isApproved) {
-      return res.status(403).json({
-        success: false,
-        message: 'Your account is pending admin approval. Please wait for verification.'
-      });
-    }
-
-    // Check password
-    const isMatch = await doctor.comparePassword(password);
-    if (!isMatch) {
+    // Check if password exists
+    if (!doctor || !doctor.password) {
+      console.error('Doctor found but password is missing:', doctor?.email);
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
       });
     }
 
-    // Remove password from response
-    doctor.password = undefined;
+    // Check password FIRST (before checking approval status)
+    // Since we used .lean(), we need to compare password directly with bcrypt
+    try {
+      const isMatch = await bcrypt.compare(password, doctor.password);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+    } catch (passwordError) {
+      console.error('Password comparison error:', passwordError);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
+      });
+    }
+
+    // After password is verified, check verification status
+    if (!doctor.isApproved) {
+      if (doctor.verificationStatus === 'rejected') {
+        return res.status(403).json({
+          success: false,
+          message: 'Your account has been rejected.',
+          verificationStatus: 'rejected',
+          rejectionReason: doctor.rejectionReason
+        });
+      } else {
+        return res.status(403).json({
+          success: false,
+          message: 'Your account is pending admin approval. Please wait for verification.',
+          verificationStatus: 'pending'
+        });
+      }
+    }
 
     // Set session or JWT token (using session in this example)
     req.session.doctorId = doctor._id;
     req.session.doctorEmail = doctor.email;
 
+    // Since we used .lean(), doctor is already a plain object
+    // Remove password and file path from response
+    const doctorObj = { ...doctor };
+    delete doctorObj.password;
+    if (doctorObj.verificationDocument && doctorObj.verificationDocument.path) {
+      delete doctorObj.verificationDocument.path;
+    }
+    
+    // Ensure verificationStatus and isApproved are properly set
+    const verificationStatus = doctor.verificationStatus || 'approved';
+    const isApproved = doctor.isApproved === true;
+    
     res.status(200).json({
       success: true,
       message: 'Login successful',
-      data: doctor
+      data: {
+        ...doctorObj,
+        verificationStatus: verificationStatus,
+        isApproved: isApproved
+      }
     });
 
   } catch (error) {
     console.error('Doctor login error:', error);
+    console.error('Error stack:', error.stack);
     res.status(500).json({
       success: false,
-      message: 'Login failed',
-      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      message: 'Login failed. Please try again.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// Check doctor status by email (public endpoint for pending page)
+export const checkStatus = async (req, res) => {
+  try {
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email is required'
+      });
+    }
+
+    const doctor = await Doctor.findOne({ email })
+      .select('email isApproved verificationStatus rejectionReason')
+      .lean();
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        email: doctor.email,
+        isApproved: doctor.isApproved || false,
+        verificationStatus: doctor.verificationStatus || 'pending',
+        rejectionReason: doctor.rejectionReason || null
+      }
+    });
+  } catch (error) {
+    console.error('Check status error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to check status'
     });
   }
 };

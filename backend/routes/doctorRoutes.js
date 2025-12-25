@@ -8,7 +8,8 @@ import {
   getAllDoctors,
   updateApprovalStatus,
   requireAuth,
-  requireAdmin
+  requireAdmin,
+  checkStatus
 } from '../Controller/doctorController.js';
 import upload from '../config/multer.js';
 
@@ -17,10 +18,11 @@ const router = express.Router();
 // Public routes
 router.post('/signup', upload.single('license'), signup);
 router.post('/login', login);
+router.get('/check-status', checkStatus); // Check approval status by email
 
-// // Protected doctor routes
-// router.get('/profile', requireAuth, getProfile);
-// router.post('/logout', requireAuth, logout);
+// Protected doctor routes
+router.get('/profile', requireAuth, getProfile);
+router.post('/logout', requireAuth, logout);
 
 // // Admin routes
 // router.get('/all', requireAdmin, getAllDoctors);
