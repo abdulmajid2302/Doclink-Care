@@ -1,12 +1,22 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Building, DollarSign, MapPin } from 'lucide-react';
 import AddressPicker from './AddressPicker';
 
-const ClinicInformation = ({ onAddressSelect }) => {
+const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
   const [addressData, setAddressData] = useState({});
+  const cityInputRef = useRef(null);
 
   const handleAddressSelect = (data) => {
     setAddressData(data);
+    
+    // Auto-fill city field if city is available
+    if (data.city && cityInputRef.current) {
+      cityInputRef.current.value = data.city;
+      // Trigger input event to ensure form recognizes the change
+      const event = new Event('input', { bubbles: true });
+      cityInputRef.current.dispatchEvent(event);
+    }
+    
     if (onAddressSelect) onAddressSelect(data);
   };
 
@@ -62,14 +72,30 @@ const ClinicInformation = ({ onAddressSelect }) => {
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
             City <span className="text-red-500">*</span>
+            <span className="ml-2 text-xs font-normal text-gray-500">
+              (Auto-filled when location is selected)
+            </span>
           </label>
           <input
+            ref={cityInputRef}
             type="text"
             name="city"
             required
-            className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+            className={`w-full px-4 py-3 rounded-lg border ${
+              validationErrors?.city 
+                ? 'border-red-300 focus:border-red-500 focus:ring-red-500' 
+                : 'border-gray-300 focus:ring-[#38b6ff]'
+            } focus:ring-2 focus:border-transparent`}
             placeholder="Karachi"
           />
+          {validationErrors?.city && (
+            <p className="mt-1 text-sm text-red-600">{validationErrors.city}</p>
+          )}
+          {addressData.city && (
+            <p className="mt-1 text-xs text-green-600">
+              ✓ City auto-filled from selected location
+            </p>
+          )}
         </div>
 
         {/* Address Section */}

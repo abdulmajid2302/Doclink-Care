@@ -18,7 +18,6 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
   // Initialize the Mapbox map
   useEffect(() => {
     if (!MapboxAccessToken) {
-      console.error('Mapbox access token is missing');
       return;
     }
     
@@ -53,16 +52,78 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     };
   }, []);
 
-  // Handle address selection from the geocoder (your existing function)
+  // Extract city from Mapbox geocoding result
+  const extractCity = (result) => {
+    if (!result) return null;
+    
+    // Mapbox geocoding response structure:
+    // - result.context: array of context objects
+    // - Each context has id, text, and place_type
+    // - Look for place type 'place' (city) in context
+    if (result.context && Array.isArray(result.context)) {
+      const placeContext = result.context.find(ctx => {
+        const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
+        return placeTypes.includes('place');
+      });
+      
+      if (placeContext && placeContext.text) {
+        return placeContext.text;
+      }
+      
+      // Fallback: look for district or locality
+      const districtContext = result.context.find(ctx => {
+        const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
+        return placeTypes.includes('district') || placeTypes.includes('locality');
+      });
+      
+      if (districtContext && districtContext.text) {
+        return districtContext.text;
+      }
+    }
+    
+    // Fallback: try to extract from place_name or full_address
+    const fullAddress = result.place_name || result.properties?.full_address || '';
+    if (fullAddress) {
+      const addressParts = fullAddress.split(',');
+      // City is typically the second-to-last part (before country)
+      if (addressParts.length >= 2) {
+        const cityCandidate = addressParts[addressParts.length - 2]?.trim();
+        // Filter out common non-city terms
+        if (cityCandidate && !cityCandidate.match(/^(Pakistan|PK|Province|State)$/i)) {
+          return cityCandidate;
+        }
+        // Try third-to-last if second-to-last is country
+        if (addressParts.length >= 3) {
+          return addressParts[addressParts.length - 3]?.trim() || null;
+        }
+      }
+    }
+    
+    return null;
+  };
+
+  // Handle address selection from the geocoder
   const handleRetrieve = (result) => {
     const { geometry, properties } = result;
     const address = properties.name || properties.full_address;
+    const city = extractCity(result);
     
     setSelectedAddress(address);
     setInputValue(address);
     setClickedCoordinates(geometry.coordinates);
     
     updateMapMarker(geometry.coordinates, address, properties.name);
+    
+    // Send data back to parent form with city information
+    if (onAddressSelect) {
+      onAddressSelect({
+        address,
+        coordinates: geometry.coordinates,
+        placeName: properties.name,
+        city: city,
+        source: 'geocoder'
+      });
+    }
   };
 
   // Handle manual map click
@@ -71,7 +132,9 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     
     try {
       // Get address from clicked coordinates (reverse geocoding)
-      const address = await reverseGeocode(coordinates);
+      const geocodeResult = await reverseGeocode(coordinates);
+      const address = geocodeResult.address;
+      const city = geocodeResult.city;
       
       setSelectedAddress(address);
       setInputValue(address);
@@ -79,18 +142,18 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
       
       updateMapMarker(coordinates, address);
       
-      // Send data back to parent form
+      // Send data back to parent form with city information
       if (onAddressSelect) {
         onAddressSelect({
           address,
           coordinates: coordinates,
           placeName: address,
+          city: city,
           source: 'map_click'
         });
       }
       
     } catch (error) {
-      console.error('Reverse geocoding error:', error);
       // Still set location even if geocoding fails
       const fallbackAddress = `Location at ${coordinates[0].toFixed(4)}, ${coordinates[1].toFixed(4)}`;
       setSelectedAddress(fallbackAddress);
@@ -103,6 +166,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
           address: fallbackAddress,
           coordinates: coordinates,
           placeName: 'Custom Location',
+          city: null,
           source: 'map_click'
         });
       }
@@ -111,21 +175,30 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     }
   };
 
-  // Reverse geocoding: convert coordinates to address
+  // Reverse geocoding: convert coordinates to address and extract city
   const reverseGeocode = async (coordinates) => {
-    if (!MapboxAccessToken) return 'Custom Location';
-    
-    const response = await fetch(
-      `https://api.mapbox.com/geocoding/v5/mapbox.places/${coordinates[0]},${coordinates[1]}.json?access_token=${MapboxAccessToken}&types=address,place&country=pk`
-    );
-    
-    const data = await response.json();
-    
-    if (data.features && data.features.length > 0) {
-      return data.features[0].place_name || 'Custom Location';
+    if (!MapboxAccessToken) {
+      return { address: 'Custom Location', city: null };
     }
     
-    return 'Custom Location';
+    try {
+      const response = await fetch(
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${coordinates[0]},${coordinates[1]}.json?access_token=${MapboxAccessToken}&types=address,place&country=pk`
+      );
+      
+      const data = await response.json();
+      
+      if (data.features && data.features.length > 0) {
+        const feature = data.features[0];
+        const address = feature.place_name || 'Custom Location';
+        const city = extractCity(feature);
+        return { address, city, feature };
+      }
+    } catch (error) {
+      // Silently handle errors
+    }
+    
+    return { address: 'Custom Location', city: null };
   };
 
   // Update map marker and view
@@ -180,9 +253,8 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
         handleMapClick(coordinates);
       },
       (error) => {
-        console.error('Geolocation error:', error);
-        alert('Unable to retrieve your location. Please allow location access or use the search.');
         setIsMapLoading(false);
+        // Silently fail - user can use search instead
       }
     );
   };

@@ -143,17 +143,19 @@ const userSchema = new mongoose.Schema({
   timestamps: true,
   discriminatorKey: "role"
 });
-
-// Hash password before saving
-userSchema.pre("save", async function(next) {
-  if (!this.isModified("password")) return next();
+// Pre-save middleware - combined password hashing and timestamp update
+userSchema.pre("save", async function() {
+  // Always update updatedAt
+  this.updatedAt = Date.now();
   
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error) {
-    next(error);
+  // Only hash password if it's modified
+  if (this.isModified("password")) {
+    try {
+      const salt = await bcrypt.genSalt(10);
+      this.password = await bcrypt.hash(this.password, salt);
+    } catch (error) {
+      throw error;
+    }
   }
 });
 
@@ -161,12 +163,6 @@ userSchema.pre("save", async function(next) {
 userSchema.methods.comparePassword = async function(candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
-
-// Update updatedAt on save
-userSchema.pre("save", function(next) {
-  this.updatedAt = Date.now();
-  next();
-});
 
 // Virtual for full name
 userSchema.virtual("fullName").get(function() {

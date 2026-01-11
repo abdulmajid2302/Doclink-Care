@@ -20,22 +20,41 @@ const AdminSignup = () => {
     }
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/signup`, {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const response = await fetch(`${API_URL}/api/admin/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: 'include',
         body: JSON.stringify({ name, email, password, secretKey }),
       });
 
-      const data = await response.json();
+      let data;
+      try {
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          data = await response.json();
+        } else {
+          const text = await response.text();
+          throw new Error(text || `Server returned an error (${response.status})`);
+        }
+      } catch (parseError) {
+        if (response.status === 0) {
+          throw new Error('Unable to connect to the server. Please ensure the backend is running.');
+        }
+        throw new Error(`Server error: ${response.status} ${response.statusText || 'Unknown error'}`);
+      }
 
       if (!response.ok) {
-        throw new Error(data.message || "Error creating admin");
+        const errorMessage = data?.message || data?.error || "Error creating admin account";
+        throw new Error(errorMessage);
       }
 
       alert("Admin account created successfully! Please login.");
       navigate("/admin/login");
     } catch (err) {
-      alert(`Error: ${err.message}`);
+      // Show user-friendly error message
+      const errorMessage = err.message || "An error occurred while creating the admin account. Please try again.";
+      alert(`Error: ${errorMessage}`);
     } finally {
       setLoading(false);
     }

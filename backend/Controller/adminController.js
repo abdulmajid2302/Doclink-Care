@@ -5,7 +5,7 @@ import path from "path";
 import fs from "fs";
 import { sendApprovalEmail, sendRejectionEmail } from "../config/emailService.js";
 
-// ✅ Admin Signup
+// ✅ Admin Signup - FIXED VERSION
 export const adminSignup = async (req, res) => {
   const { name, email, password, secretKey } = req.body;
 
@@ -21,14 +21,11 @@ export const adminSignup = async (req, res) => {
       return res.status(400).json({ message: "User already exists with this email" });
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    // Create admin user - MUST set role to "admin"
+    // Create admin user - DO NOT HASH HERE, let middleware handle it
     const admin = await User.create({
       name,
       email,
-      password: hashedPassword,
+      password, // Pass plain password, middleware will hash it
       role: "admin", // Explicitly set to admin
       isVerified: true,
     });
@@ -40,7 +37,7 @@ export const adminSignup = async (req, res) => {
     });
   } catch (err) {
     console.error("Signup error:", err);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: "Server error", error: err.message });
   }
 };
 

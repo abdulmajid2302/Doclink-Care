@@ -30,15 +30,15 @@ const PatientDashboard = () => {
   
   // Patient data
   const [patient, setPatient] = useState({
-    name: "Sarah Johnson",
-    age: 34,
-    location: "Downtown, City",
-    profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah",
-    upcomingAppointments: 2,
-    lastVisit: "2023-10-15"
+    name: "Guest",
+    age: null,
+    location: "",
+    profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
+    upcomingAppointments: 0,
+    lastVisit: null
   });
   
-  // Doctors data with location and distance
+  // Doctors data - will be loaded from backend
   const [doctors, setDoctors] = useState([
     { 
       id: 1, 
@@ -117,19 +117,119 @@ const PatientDashboard = () => {
   const [selectedSpecialty, setSelectedSpecialty] = useState("all");
   const [showNearbyOnly, setShowNearbyOnly] = useState(true);
   const [currentView, setCurrentView] = useState("doctors"); // doctors, appointments, profile
-  const [userLocation, setUserLocation] = useState("Downtown, City");
+  const [userLocation, setUserLocation] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   
-  // Specialties for filter
+  // Fetch approved doctors from backend
+  useEffect(() => {
+    const fetchDoctors = async () => {
+      try {
+        setLoading(true);
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const response = await fetch(`${API_URL}/api/doctor/approved`, {
+          method: 'GET',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('API Error:', response.status, errorText);
+          throw new Error(`Failed to fetch doctors: ${response.status} ${response.statusText}`);
+        }
+
+        const result = await response.json();
+        
+        if (result.success && result.data) {
+          // Map backend doctor data to frontend format
+          const mappedDoctors = result.data.map((doctor, index) => {
+            // Get timings for availability
+            const timings = doctor.timings || {};
+            // Get current day name in lowercase (monday, tuesday, etc.)
+            const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+            const todayIndex = new Date().getDay();
+            const today = dayNames[todayIndex];
+            const todayTiming = timings[today] || {};
+            const isAvailableToday = todayTiming.isAvailable || false;
+            
+            // Format experience
+            const experienceText = doctor.experience 
+              ? `${doctor.experience} ${doctor.experience === 1 ? 'year' : 'years'}`
+              : 'N/A';
+            
+            // Format consultation fee
+            const feeText = doctor.consultationFee 
+              ? `PKR ${doctor.consultationFee}` 
+              : 'Contact for pricing';
+            
+            // Calculate distance (mock for now - can be enhanced with real geolocation)
+            const distance = index < 3 ? `${(index + 1) * 0.5} km` : `${(index + 1) * 1.2} km`;
+            
+            // Determine next available slot
+            let nextSlot = "Contact for availability";
+            if (isAvailableToday && todayTiming.start) {
+              nextSlot = `Today, ${todayTiming.start}`;
+            } else {
+              // Find next available day
+              const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+              const todayIndex = days.indexOf(today);
+              for (let i = 1; i <= 7; i++) {
+                const checkDay = days[(todayIndex + i) % 7];
+                const dayTiming = timings[checkDay];
+                if (dayTiming && dayTiming.isAvailable && dayTiming.start) {
+                  const dayName = checkDay.charAt(0).toUpperCase() + checkDay.slice(1);
+                  nextSlot = `${dayName}, ${dayTiming.start}`;
+                  break;
+                }
+              }
+            }
+
+            return {
+              id: doctor._id,
+              name: doctor.name,
+              specialty: doctor.specialization || 'General Physician',
+              rating: 4.5 + (Math.random() * 0.5), // Mock rating (can be added to backend)
+              experience: experienceText,
+              location: doctor.clinicName || doctor.address || doctor.city || 'Location not specified',
+              distance: distance,
+              availableToday: isAvailableToday,
+              nextSlot: nextSlot,
+              fees: feeText,
+              languages: ["English", "Urdu"], // Default languages
+              isNearby: index < 3, // First 3 are considered nearby
+              // Backend data
+              _id: doctor._id,
+              email: doctor.email,
+              phone: doctor.phone,
+              city: doctor.city,
+              address: doctor.address,
+              coordinates: doctor.coordinates,
+              bio: doctor.bio,
+              timings: doctor.timings
+            };
+          });
+          
+          setDoctors(mappedDoctors);
+        }
+      } catch (err) {
+        console.error('Error fetching doctors:', err);
+        setError(err.message);
+        setDoctors([]); // Set empty array on error
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDoctors();
+  }, []);
+
+  // Get unique specialties from doctors for filter
   const specialties = [
     "All Specialties",
-    "Cardiologist",
-    "Dermatologist",
-    "Orthopedic",
-    "Pediatrician",
-    "General Physician",
-    "Dentist",
-    "Neurologist",
-    "Psychiatrist"
+    ...new Set(doctors.map(d => d.specialty).filter(Boolean))
   ];
   
   // Filter doctors based on search, specialty, and nearby filter
@@ -190,9 +290,9 @@ const PatientDashboard = () => {
             <div>
               {/* WELCOME MESSAGE CHANGED HERE */}
               <h1 className="text-3xl font-bold text-gray-800">
-                Welcome <span className="text-blue-600">Sarah</span>!
+                Welcome to <span className="text-blue-600">DocLink</span>!
               </h1>
-              <p className="text-gray-600 mt-2">Connect with top medical specialists in your area</p>
+              <p className="text-gray-600 mt-2">Connect with verified medical specialists in your area</p>
             </div>
             
             {/* CARDS REMOVED - Yeh wala section hata diya gaya hai */}
@@ -313,13 +413,31 @@ const PatientDashboard = () => {
             
             {/* Doctors List */}
             <div>
+              {loading ? (
+                <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                  <p className="text-gray-600">Loading verified doctors...</p>
+                </div>
+              ) : error ? (
+                <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
+                  <h3 className="text-xl font-bold text-gray-800 mb-2">Error loading doctors</h3>
+                  <p className="text-gray-600 mb-6">{error}</p>
+                  <button 
+                    onClick={() => window.location.reload()}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2 px-6 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <>
               <div className="flex justify-between items-center mb-6">
                 <div>
                   <h2 className="text-2xl font-bold text-gray-800">
-                    {showNearbyOnly ? "Specialists Near You" : "Available Specialists"}
+                    {showNearbyOnly ? "Verified Specialists Near You" : "All Verified Specialists"}
                   </h2>
                   <p className="text-gray-600 mt-1">
-                    Showing {filteredDoctors.length} of {doctors.length} medical professionals
+                    Showing {filteredDoctors.length} of {doctors.length} verified medical professionals
                   </p>
                 </div>
                 <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
@@ -451,6 +569,8 @@ const PatientDashboard = () => {
                     Reset All Filters
                   </button>
                 </div>
+              )}
+                </>
               )}
             </div>
           </div>

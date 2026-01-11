@@ -6,24 +6,34 @@ const doctorSchema = new mongoose.Schema({
   name: {
     type: String,
     required: [true, 'Name is required'],
-    trim: true
+    trim: true,
+    minlength: [2, 'Name must be at least 2 characters']
   },
   email: {
     type: String,
     required: [true, 'Email is required'],
     unique: true,
     lowercase: true,
-    trim: true
+    trim: true,
+    match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, 'Please enter a valid email']
   },
   phone: {
     type: String,
     required: [true, 'Phone number is required'],
-    trim: true
+    trim: true,
+    match: [/^[\+]?[1-9][\d]{0,15}$/, 'Please enter a valid phone number']
   },
   password: {
     type: String,
     required: [true, 'Password is required'],
-    minlength: [6, 'Password must be at least 6 characters']
+    minlength: [8, 'Password must be at least 8 characters'],
+    validate: {
+      validator: function(v) {
+        // Require at least one uppercase, one lowercase, and one number
+        return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/.test(v);
+      },
+      message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number'
+    }
   },
   
   // Professional Details
@@ -35,19 +45,28 @@ const doctorSchema = new mongoose.Schema({
   experience: {
     type: Number,
     required: [true, 'Experience is required'],
-    min: 0
+    min: [0, 'Experience cannot be negative'],
+    max: [50, 'Experience cannot exceed 50 years']
   },
   pmdcNumber: {
     type: String,
-    required: false, // Optional - doctor can provide PMDC number OR license file
+    required: false,
     unique: true,
-    sparse: true, // Allow multiple null values
+    sparse: true,
     trim: true,
-    uppercase: true
+    uppercase: true,
+    validate: {
+      validator: function(v) {
+        if (!v) return true; // Optional
+        return /^[A-Z0-9]{6,10}$/.test(v);
+      },
+      message: 'PMDC number must be 6-10 alphanumeric characters'
+    }
   },
   bio: {
     type: String,
-    trim: true
+    trim: true,
+    maxlength: [500, 'Bio cannot exceed 500 characters']
   },
   verificationDocument: {
     type: {
@@ -57,11 +76,11 @@ const doctorSchema = new mongoose.Schema({
     },
     filename: {
       type: String,
-      required: false // Optional - doctor can provide PMDC number instead
+      required: false
     },
     path: {
       type: String,
-      required: false // Optional - doctor can provide PMDC number instead
+      required: false
     },
     mimetype: String,
     uploadedAt: {
@@ -71,16 +90,22 @@ const doctorSchema = new mongoose.Schema({
   },
   
   // Clinic Information
-  clinicName: String,
+  clinicName: {
+    type: String,
+    trim: true,
+    maxlength: [100, 'Clinic name cannot exceed 100 characters']
+  },
   consultationFee: {
     type: Number,
     required: [true, 'Consultation fee is required'],
-    min: 0
+    min: [0, 'Consultation fee cannot be negative'],
+    max: [100000, 'Consultation fee cannot exceed 100,000']
   },
   city: {
     type: String,
     required: [true, 'City is required'],
-    trim: true
+    trim: true,
+    minlength: [2, 'City must be at least 2 characters']
   },
   address: {
     type: String,
@@ -90,15 +115,24 @@ const doctorSchema = new mongoose.Schema({
   coordinates: {
     type: {
       type: String,
-      default: 'Point'
+      default: 'Point',
+      enum: ['Point']
     },
     coordinates: {
       type: [Number],
-      default: [0, 0]
+      default: [0, 0],
+      validate: {
+        validator: function(v) {
+          return v.length === 2 && 
+                 v[0] >= -180 && v[0] <= 180 && 
+                 v[1] >= -90 && v[1] <= 90;
+        },
+        message: 'Invalid coordinates'
+      }
     }
   },
   
-  // Timings (simple object)
+  // Timings
   timings: {
     type: Object,
     default: {
@@ -126,7 +160,11 @@ const doctorSchema = new mongoose.Schema({
     enum: ['pending', 'approved', 'rejected'],
     default: 'pending'
   },
-  rejectionReason: String,
+  rejectionReason: {
+    type: String,
+    trim: true,
+    maxlength: [500, 'Rejection reason cannot exceed 500 characters']
+  },
   
   // Timestamps
   createdAt: {
@@ -136,31 +174,86 @@ const doctorSchema = new mongoose.Schema({
   updatedAt: {
     type: Date,
     default: Date.now
+  },
+  
+  // Additional fields for tracking
+  registrationIP: String,
+  userAgent: String,
+  termsAccepted: {
+    type: Boolean,
+    default: false
   }
 }, {
-  timestamps: true
+  timestamps: true,
+  toJSON: { virtuals: true },
+  toObject: { virtuals: true }
 });
 
-// 🔥 FIXED: Proper password hashing middleware (async style without next)
+// Indexes for better query performance
+doctorSchema.index({ email: 1 });
+doctorSchema.index({ pmdcNumber: 1 }, { sparse: true });
+doctorSchema.index({ coordinates: '2dsphere' });
+doctorSchema.index({ verificationStatus: 1 });
+doctorSchema.index({ isApproved: 1 });
+doctorSchema.index({ city: 1 });
+doctorSchema.index({ specialization: 1 });
+
+// Virtual for full name
+doctorSchema.virtual('fullName').get(function() {
+  return `Dr. ${this.name}`;
+});
+
+// Pre-save middleware - combined password hashing and data cleaning
 doctorSchema.pre('save', async function() {
-  // Only hash password if it's modified (or new)
-  if (!this.isModified('password')) {
-    return;
+  // Clean and format data
+  if (this.pmdcNumber) {
+    this.pmdcNumber = this.pmdcNumber.trim().toUpperCase();
   }
   
-  // Hash the password
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-});
-
-// 🔥 FIXED: Update timestamp middleware
-doctorSchema.pre('save', function() {
+  // Capitalize name
+  if (this.name) {
+    this.name = this.name
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  }
+  
+  // Capitalize city
+  if (this.city) {
+    this.city = this.city.charAt(0).toUpperCase() + this.city.slice(1).toLowerCase();
+  }
+  
+  // Update timestamp
   this.updatedAt = Date.now();
+  
+  // Hash password if it's modified (only for new documents or when password changes)
+  if (this.isModified('password')) {
+    try {
+      const salt = await bcrypt.genSalt(12);
+      this.password = await bcrypt.hash(this.password, salt);
+    } catch (error) {
+      throw error;
+    }
+  }
 });
 
-// Compare password method
+// Method to compare password
 doctorSchema.methods.comparePassword = async function(candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
+  try {
+    return await bcrypt.compare(candidatePassword, this.password);
+  } catch (error) {
+    throw new Error('Password comparison failed');
+  }
+};
+
+// Method to get safe user object (without sensitive data)
+doctorSchema.methods.getSafeObject = function() {
+  const obj = this.toObject();
+  delete obj.password;
+  if (obj.verificationDocument && obj.verificationDocument.path) {
+    delete obj.verificationDocument.path;
+  }
+  return obj;
 };
 
 const Doctor = mongoose.model('Doctor', doctorSchema);
