@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import AdminNavbar from "../components/AdminNavbar";
+import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2 } from "lucide-react";
 
 const AdminDashboard = () => {
   const [doctorRequests, setDoctorRequests] = useState([]);
@@ -8,6 +10,7 @@ const AdminDashboard = () => {
   const [downloadingId, setDownloadingId] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
 
   // Check if user is authenticated as admin
@@ -48,7 +51,7 @@ const AdminDashboard = () => {
       setDoctorRequests(data.data || []);
     } catch (error) {
       console.error(error);
-      alert("Failed to load doctor requests");
+      setMessage({ type: 'error', text: 'Failed to load doctor requests' });
     } finally {
       setLoading(false);
     }
@@ -81,11 +84,13 @@ const AdminDashboard = () => {
         throw new Error("Failed to verify doctor");
       }
       
-      alert("Doctor verified!");
+      setMessage({ type: 'success', text: 'Doctor verified successfully!' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctorRequests();
     } catch (error) {
       console.error(error);
-      alert("Verification failed");
+      setMessage({ type: 'error', text: 'Verification failed' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
 
@@ -110,7 +115,8 @@ const AdminDashboard = () => {
       setShowDetailsModal(true);
     } catch (error) {
       console.error(error);
-      alert("Failed to load doctor details");
+      setMessage({ type: 'error', text: 'Failed to load doctor details' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
 
@@ -140,11 +146,13 @@ const AdminDashboard = () => {
         throw new Error("Failed to reject doctor");
       }
       
-      alert("Doctor rejected! Email notification sent.");
+      setMessage({ type: 'success', text: 'Doctor rejected! Email notification sent.' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctorRequests();
     } catch (error) {
       console.error(error);
-      alert("Rejection failed");
+      setMessage({ type: 'error', text: 'Rejection failed' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
 
@@ -170,7 +178,8 @@ const AdminDashboard = () => {
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error(error);
-      alert("Unable to download license");
+      setMessage({ type: 'error', text: 'Unable to download license' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     } finally {
       setDownloadingId(null);
     }
@@ -179,7 +188,8 @@ const AdminDashboard = () => {
   // Handle logout
   const handleLogout = async () => {
     try {
-      await fetch(`${import.meta.env.VITE_API_URL}/api/admin/logout`, {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      await fetch(`${API_URL}/api/admin/logout`, {
         method: "POST",
         credentials: "include"
       });
@@ -196,20 +206,35 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen p-6 bg-gray-100">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-          <p className="text-gray-600">Welcome, {adminInfo.name}</p>
+    <div className="min-h-screen bg-gray-100">
+      <AdminNavbar 
+        adminName={adminInfo.name}
+        onLogout={handleLogout}
+        currentPage="dashboard"
+      />
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Message Display */}
+        {message.text && (
+          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${
+            message.type === 'success' 
+              ? 'bg-green-50 text-green-800 border border-green-200' 
+              : 'bg-red-50 text-red-800 border border-red-200'
+          }`}>
+            {message.type === 'success' ? (
+              <CheckCircle className="h-5 w-5" />
+            ) : (
+              <XCircle className="h-5 w-5" />
+            )}
+            <span>{message.text}</span>
+          </div>
+        )}
+        
+        {/* Dashboard Header */}
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+          <p className="text-gray-600 mt-1">Manage doctors and patients</p>
         </div>
-        <button
-          onClick={handleLogout}
-          className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
-        >
-          Logout
-        </button>
-      </div>
 
       {/* Doctor Requests Section */}
       <div className="bg-white p-6 rounded-lg shadow">
@@ -387,6 +412,7 @@ const AdminDashboard = () => {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

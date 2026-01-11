@@ -10,6 +10,8 @@ import {
   verifyDoctor,
   rejectDoctor,
   deleteDoctor,
+  getAllPatients,
+  deletePatient,
   getDashboardStats,
   downloadDoctorLicense,
   getDoctorDetails
@@ -34,5 +36,10 @@ router.put("/doctors/verify/:id", requireAdmin, verifyDoctor);
 router.put("/doctors/reject/:id", requireAdmin, rejectDoctor);
 router.delete("/doctors/delete/:id", requireAdmin, deleteDoctor);
 router.get("/doctors/license/:id", requireAdmin, downloadDoctorLicense);
+
+// ✅ Patient Management Routes
+// Note: Specific routes must come before parameterized routes
+router.get("/patients/all", requireAdmin, getAllPatients);
+router.delete("/patients/delete/:id", requireAdmin, deletePatient);
 
 export default router;

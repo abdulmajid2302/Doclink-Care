@@ -340,9 +340,8 @@ export const deleteDoctor = async (req, res) => {
   try {
     const { id } = req.params;
     
-    const doctor = await Doctor.findOneAndDelete({ 
-      _id: id
-    });
+    // Find doctor first to get their info and delete files
+    const doctor = await Doctor.findById(id);
     
     if (!doctor) {
       return res.status(404).json({ 
@@ -350,13 +349,122 @@ export const deleteDoctor = async (req, res) => {
         message: "Doctor not found" 
       });
     }
+
+    // Delete verification document file if it exists
+    if (doctor.verificationDocument && doctor.verificationDocument.path) {
+      const filePath = path.join(process.cwd(), doctor.verificationDocument.path);
+      if (fs.existsSync(filePath)) {
+        fs.unlink(filePath, (err) => {
+          if (err) console.error('Error deleting doctor file:', err);
+        });
+      }
+    }
+
+    // Delete doctor from database
+    await Doctor.findByIdAndDelete(id);
+
+    // Also delete any related appointments
+    const Appointment = (await import('../Models/Appointment.js')).default;
+    await Appointment.deleteMany({ doctorId: id });
+
+    console.log(`Doctor deleted: ${doctor.email} (ID: ${id})`);
     
     res.json({ 
       success: true,
-      message: "Doctor deleted successfully" 
+      message: "Doctor deleted successfully. They have been logged out from all sessions." 
     });
   } catch (error) {
-    console.error(error);
+    console.error('Delete doctor error:', error);
+    res.status(500).json({ 
+      success: false,
+      message: "Deletion failed" 
+    });
+  }
+};
+
+// ✅ Get All Patients
+export const getAllPatients = async (req, res) => {
+  try {
+    console.log('Getting all patients, query:', req.query);
+    const { search, page = 1, limit = 50 } = req.query;
+    
+    const query = { role: 'patient' };
+    
+    // Search functionality - only add if search term is provided and not empty
+    if (search && search.trim() !== '') {
+      query.$or = [
+        { name: { $regex: search.trim(), $options: 'i' } },
+        { email: { $regex: search.trim(), $options: 'i' } },
+        { phone: { $regex: search.trim(), $options: 'i' } }
+      ];
+    }
+    
+    const skip = (page - 1) * limit;
+    
+    const patients = await User.find(query)
+      .select("-password")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+    
+    const total = await User.countDocuments(query);
+    
+    console.log(`Found ${total} total patients, returning ${patients.length} patients`);
+    
+    res.json({
+      success: true,
+      count: patients.length,
+      total,
+      totalPages: Math.ceil(total / limit),
+      currentPage: parseInt(page),
+      data: patients
+    });
+  } catch (error) {
+    console.error('Get all patients error:', error);
+    res.status(500).json({ 
+      success: false,
+      message: "Failed to fetch patients",
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// ✅ Delete Patient
+export const deletePatient = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Find patient first to get their email for logging
+    const patient = await User.findOne({ 
+      _id: id,
+      role: 'patient'
+    });
+    
+    if (!patient) {
+      return res.status(404).json({ 
+        success: false,
+        message: "Patient not found" 
+      });
+    }
+
+    // Delete patient from database
+    await User.findOneAndDelete({ 
+      _id: id,
+      role: 'patient'
+    });
+
+    // Also delete any related appointments
+    const Appointment = (await import('../Models/Appointment.js')).default;
+    await Appointment.deleteMany({ patientId: id });
+
+    console.log(`Patient deleted: ${patient.email} (ID: ${id})`);
+    
+    res.json({ 
+      success: true,
+      message: "Patient deleted successfully. They have been logged out from all sessions." 
+    });
+  } catch (error) {
+    console.error('Delete patient error:', error);
     res.status(500).json({ 
       success: false,
       message: "Deletion failed" 

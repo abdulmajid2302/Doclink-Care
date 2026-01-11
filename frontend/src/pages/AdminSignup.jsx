@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { CheckCircle, XCircle } from 'lucide-react';
 
 const AdminSignup = () => {
   const [name, setName] = useState("");
@@ -7,14 +8,17 @@ const AdminSignup = () => {
   const [password, setPassword] = useState("");
   const [secretKey, setSecretKey] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     
+    setMessage({ type: '', text: '' });
+    
     if (!secretKey) {
-      alert("Security key is required for admin signup");
+      setMessage({ type: 'error', text: 'Security key is required for admin signup' });
       setLoading(false);
       return;
     }
@@ -49,12 +53,13 @@ const AdminSignup = () => {
         throw new Error(errorMessage);
       }
 
-      alert("Admin account created successfully! Please login.");
-      navigate("/admin/login");
+      setMessage({ type: 'success', text: 'Admin account created successfully! Redirecting to login...' });
+      setTimeout(() => {
+        navigate("/admin/login");
+      }, 1500);
     } catch (err) {
-      // Show user-friendly error message
       const errorMessage = err.message || "An error occurred while creating the admin account. Please try again.";
-      alert(`Error: ${errorMessage}`);
+      setMessage({ type: 'error', text: errorMessage });
     } finally {
       setLoading(false);
     }
@@ -67,6 +72,22 @@ const AdminSignup = () => {
         <p className="text-sm text-gray-600 mb-4 text-center">
           Note: Admin creation requires a security key
         </p>
+        
+        {message.text && (
+          <div className={`mb-4 p-3 rounded-lg flex items-center space-x-2 ${
+            message.type === 'success' 
+              ? 'bg-green-50 text-green-800 border border-green-200' 
+              : 'bg-red-50 text-red-800 border border-red-200'
+          }`}>
+            {message.type === 'success' ? (
+              <CheckCircle className="h-5 w-5" />
+            ) : (
+              <XCircle className="h-5 w-5" />
+            )}
+            <span className="text-sm">{message.text}</span>
+          </div>
+        )}
+        
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <input 
             type="text" 

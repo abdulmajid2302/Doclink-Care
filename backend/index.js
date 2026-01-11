@@ -1,10 +1,12 @@
 import express from "express";
 import dotenv from "dotenv";
+import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import createAdmin from "./config/createAdmin.js";
 import cors from "cors";
 import adminRoutes from "./routes/adminRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
+import patientRoutes from "./routes/patientRoutes.js";
 import cookieParser from "cookie-parser";
 import session from "express-session";
 import path from "path";
@@ -112,8 +114,15 @@ app.post('/api/doctor/signup', signupLimiter);
 app.post('/api/doctor/login', loginLimiter);
 
 // Routes
+console.log('📋 Registering API routes...');
 app.use("/api/admin", adminRoutes);
+console.log('  ✅ /api/admin routes registered');
+console.log('    - GET /api/admin/patients/all');
+console.log('    - DELETE /api/admin/patients/delete/:id');
 app.use("/api/doctor", doctorRoutes);
+console.log('  ✅ /api/doctor routes registered');
+app.use("/api/patient", patientRoutes);
+console.log('  ✅ /api/patient routes registered');
 
 // Database connection + create initial admin
 connectDB().then(() => {
@@ -207,8 +216,9 @@ app.use((err, req, res, next) => {
   });
 });
 
-// 404 handler
+// 404 handler (must be last, after all routes)
 app.use((req, res) => {
+  console.log(`❌ 404 - Route not found: ${req.method} ${req.originalUrl}`);
   res.status(404).json({
     success: false,
     message: `Route ${req.originalUrl} not found`,
