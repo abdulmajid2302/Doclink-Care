@@ -1,0 +1,684 @@
+import Doctor from '../Models/Doctor.js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import bcrypt from 'bcryptjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export const signup = async (req, res) => {
+  let uploadedFile = null;
+  
+  try {
+    const {
+      name,
+      email,
+      phone,
+      password,
+      specialization,
+      experience,
+      pmdcNumber,
+      bio,
+      clinicName,
+      consultationFee,
+      city,
+      address,
+      coordinates,
+      timings,
+      terms
+    } = req.body;
+
+    // Get client info
+    const registrationIP = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const userAgent = req.headers['user-agent'];
+
+    // Validate required terms acceptance
+    if (!terms || terms !== 'true') {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => {});
+      }
+      return res.status(400).json({
+        success: false,
+        message: 'You must accept the terms and conditions to register.'
+      });
+    }
+
+    console.log('Doctor Registration Attempt:', {
+      email,
+      hasPmdc: !!pmdcNumber,
+      hasFile: !!req.file,
+      ip: registrationIP
+    });
+
+    // Check if doctor already exists - check email and PMDC separately for better error messages
+    const cleanedEmail = email?.toLowerCase().trim();
+    const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
+    
+    const existingByEmail = cleanedEmail ? await Doctor.findOne({ email: cleanedEmail }) : null;
+    const existingByPmdc = cleanedPmdc && cleanedPmdc.length >= 6 ? await Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null;
+
+    if (existingByEmail || existingByPmdc) {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => {});
+      }
+      
+      // Determine which field(s) already exist
+      if (existingByEmail && existingByPmdc) {
+        return res.status(409).json({
+          success: false,
+          message: 'A doctor with this email address and PMDC number already exists. Please use different credentials.',
+          field: 'both'
+        });
+      } else if (existingByEmail) {
+        return res.status(409).json({
+          success: false,
+          message: 'A doctor with this email address already exists. Please use a different email.',
+          field: 'email'
+        });
+      } else if (existingByPmdc) {
+        return res.status(409).json({
+          success: false,
+          message: 'A doctor with this PMDC number already exists. Please use a different PMDC number.',
+          field: 'pmdcNumber'
+        });
+      }
+    }
+
+    // Validate PMDC or License requirement
+    const cleanedPmdcNumber = pmdcNumber ? pmdcNumber.trim().toUpperCase() : '';
+    const hasValidPmdc = cleanedPmdcNumber && cleanedPmdcNumber.length >= 6;
+    const hasLicenseFile = req.file && req.file.size > 0;
+
+    if (!hasValidPmdc && !hasLicenseFile) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide either a valid PMDC number (6+ characters) OR upload a license certificate.'
+      });
+    }
+
+    // Parse coordinates with validation
+    let parsedCoordinates = [0, 0];
+    if (coordinates) {
+      try {
+        let coordString = coordinates;
+        if (typeof coordinates === 'string') {
+          coordString = coordinates.replace(/[\\"']/g, '').trim();
+        }
+        
+        const parsed = JSON.parse(coordString);
+        if (Array.isArray(parsed) && parsed.length >= 2) {
+          const [lng, lat] = parsed.map(coord => {
+            const num = parseFloat(coord);
+            return isNaN(num) ? 0 : num;
+          });
+          
+          // Validate coordinate ranges
+          if (lng >= -180 && lng <= 180 && lat >= -90 && lat <= 90) {
+            parsedCoordinates = [lng, lat];
+          }
+        }
+      } catch (error) {
+        console.warn('Coordinates parsing failed, using defaults:', error.message);
+      }
+    }
+
+    // Parse timings with validation
+    let parsedTimings = {};
+    if (timings) {
+      try {
+        let timingString = timings;
+        
+        // Handle different input formats
+        if (typeof timings === 'string') {
+          // Remove any escape characters that might cause issues
+          timingString = timings.trim();
+          
+          // Check if it's already a JSON string (starts with {)
+          if (timingString.startsWith('{')) {
+            // Try to parse directly
+            parsedTimings = JSON.parse(timingString);
+          } else {
+            // Might be double-encoded, try to parse twice
+            try {
+              const firstParse = JSON.parse(timingString);
+              if (typeof firstParse === 'string') {
+                parsedTimings = JSON.parse(firstParse);
+              } else {
+                parsedTimings = firstParse;
+              }
+            } catch {
+              // If that fails, try cleaning and parsing
+              timingString = timingString.replace(/\\"/g, '"').replace(/\\'/g, "'");
+              parsedTimings = JSON.parse(timingString);
+            }
+          }
+        } else if (typeof timings === 'object') {
+          // Already an object, use directly
+          parsedTimings = timings;
+        }
+        
+        // Validate timings structure
+        const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        days.forEach(day => {
+          if (!parsedTimings[day] || typeof parsedTimings[day] !== 'object') {
+            parsedTimings[day] = { start: '', end: '', isAvailable: false };
+          } else {
+            // Ensure all required fields exist
+            if (!parsedTimings[day].hasOwnProperty('start')) parsedTimings[day].start = '';
+            if (!parsedTimings[day].hasOwnProperty('end')) parsedTimings[day].end = '';
+            if (!parsedTimings[day].hasOwnProperty('isAvailable')) parsedTimings[day].isAvailable = false;
+          }
+        });
+      } catch (error) {
+        // Use default timings if parsing fails
+        parsedTimings = {
+          monday: { start: '09:00', end: '17:00', isAvailable: true },
+          tuesday: { start: '09:00', end: '17:00', isAvailable: true },
+          wednesday: { start: '09:00', end: '17:00', isAvailable: true },
+          thursday: { start: '09:00', end: '17:00', isAvailable: true },
+          friday: { start: '09:00', end: '17:00', isAvailable: true },
+          saturday: { start: '10:00', end: '14:00', isAvailable: true },
+          sunday: { start: '', end: '', isAvailable: false }
+        };
+      }
+    } else {
+      // No timings provided, use defaults
+      parsedTimings = {
+        monday: { start: '09:00', end: '17:00', isAvailable: true },
+        tuesday: { start: '09:00', end: '17:00', isAvailable: true },
+        wednesday: { start: '09:00', end: '17:00', isAvailable: true },
+        thursday: { start: '09:00', end: '17:00', isAvailable: true },
+        friday: { start: '09:00', end: '17:00', isAvailable: true },
+        saturday: { start: '10:00', end: '14:00', isAvailable: true },
+        sunday: { start: '', end: '', isAvailable: false }
+      };
+    }
+
+    // Handle verification document
+    let verificationDoc = null;
+    if (req.file) {
+      uploadedFile = req.file.path;
+      verificationDoc = {
+        type: 'license',
+        filename: req.file.filename,
+        path: req.file.path,
+        mimetype: req.file.mimetype,
+        uploadedAt: new Date(),
+        size: req.file.size
+      };
+    } else if (hasValidPmdc) {
+      verificationDoc = {
+        type: 'pmdc',
+        filename: `PMDC-${cleanedPmdcNumber}`,
+        path: null,
+        mimetype: null,
+        uploadedAt: new Date()
+      };
+    }
+
+    // Create doctor document
+    const doctor = new Doctor({
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      phone: phone.trim(),
+      password, // Will be hashed by pre-save middleware
+      specialization: specialization.trim(),
+      experience: parseInt(experience) || 0,
+      pmdcNumber: cleanedPmdcNumber,
+      bio: bio ? bio.trim() : '',
+      clinicName: clinicName ? clinicName.trim() : '',
+      consultationFee: parseFloat(consultationFee) || 0,
+      city: city.trim(),
+      address: address ? address.toString().trim() : 'Address not provided',
+      coordinates: {
+        type: 'Point',
+        coordinates: parsedCoordinates
+      },
+      timings: parsedTimings,
+      verificationDocument: verificationDoc,
+      registrationIP,
+      userAgent,
+      termsAccepted: true,
+      isVerified: false,
+      isApproved: false,
+      verificationStatus: 'pending'
+    });
+
+    // Save doctor to database
+    await doctor.save();
+    console.log('Doctor registered successfully:', { id: doctor._id, email: doctor.email });
+
+    // Return success response with safe data
+    const safeDoctor = doctor.getSafeObject();
+    
+    res.status(201).json({
+      success: true,
+      message: 'Registration successful! Your account is pending admin approval.',
+      data: {
+        id: safeDoctor._id,
+        name: safeDoctor.name,
+        email: safeDoctor.email,
+        specialization: safeDoctor.specialization,
+        verificationStatus: safeDoctor.verificationStatus,
+        createdAt: safeDoctor.createdAt
+      },
+      nextSteps: {
+        message: 'You will receive an email notification once your account is approved.',
+        checkStatusUrl: `/api/doctor/check-status?email=${encodeURIComponent(safeDoctor.email)}`
+      }
+    });
+
+  } catch (error) {
+    console.error('Doctor registration error:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      code: error.code
+    });
+    
+    // Clean up uploaded file on error
+    if (uploadedFile && fs.existsSync(uploadedFile)) {
+      fs.unlink(uploadedFile, (unlinkError) => {
+        if (unlinkError) console.error('Failed to delete uploaded file:', unlinkError);
+      });
+    }
+
+    // Handle specific MongoDB errors
+    let errorMessage = 'Registration failed. Please try again.';
+    let statusCode = 400;
+    
+    if (error.name === 'ValidationError') {
+      const validationErrors = Object.values(error.errors).map(err => err.message);
+      errorMessage = validationErrors.join(', ');
+    } else if (error.code === 11000) {
+      errorMessage = 'An account with this email or PMDC number already exists.';
+      statusCode = 409;
+    } else if (error.message.includes('password')) {
+      errorMessage = 'Password must contain at least one uppercase letter, one lowercase letter, and one number.';
+    }
+
+    res.status(statusCode).json({
+      success: false,
+      message: errorMessage,
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// Update login to handle the new password requirements
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required'
+      });
+    }
+
+    // Find doctor with password field included
+    const doctor = await Doctor.findOne({ email: email.toLowerCase() }).select('+password');
+
+    if (!doctor) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
+      });
+    }
+
+    // Check password
+    const isMatch = await doctor.comparePassword(password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password'
+      });
+    }
+
+    // Check account approval status
+    if (!doctor.isApproved) {
+      if (doctor.verificationStatus === 'rejected') {
+        return res.status(403).json({
+          success: false,
+          message: 'Your account has been rejected.',
+          verificationStatus: 'rejected',
+          rejectionReason: doctor.rejectionReason,
+          canReapply: false
+        });
+      } else {
+        return res.status(403).json({
+          success: false,
+          message: 'Your account is pending admin approval. Please wait for verification.',
+          verificationStatus: 'pending',
+          canReapply: false
+        });
+      }
+    }
+
+    // Set session
+    req.session.doctorId = doctor._id;
+    req.session.doctorEmail = doctor.email;
+
+    // Return safe doctor object
+    const safeDoctor = doctor.getSafeObject();
+
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      data: safeDoctor,
+      session: {
+        doctorId: doctor._id,
+        expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+      }
+    });
+
+  } catch (error) {
+    console.error('Doctor login error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Login failed. Please try again.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// Add new endpoint for form validation
+export const validateDoctor = async (req, res) => {
+  try {
+    const { email, pmdcNumber } = req.query;
+    const errors = {};
+
+    if (email) {
+      const existingEmail = await Doctor.findOne({ email: email.toLowerCase() });
+      if (existingEmail) {
+        errors.email = 'Email already registered';
+      }
+    }
+
+    if (pmdcNumber) {
+      const cleanedPmdc = pmdcNumber.trim().toUpperCase();
+      if (cleanedPmdc.length >= 6) {
+        const existingPmdc = await Doctor.findOne({ pmdcNumber: cleanedPmdc });
+        if (existingPmdc) {
+          errors.pmdcNumber = 'PMDC number already registered';
+        }
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      valid: Object.keys(errors).length === 0,
+      errors
+    });
+  } catch (error) {
+    console.error('Validation error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Validation failed'
+    });
+  }
+};
+
+// Update checkStatus to include more information
+export const checkStatus = async (req, res) => {
+  try {
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email is required'
+      });
+    }
+
+    const doctor = await Doctor.findOne({ email: email.toLowerCase() })
+      .select('email name isApproved verificationStatus rejectionReason createdAt')
+      .lean();
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Calculate days since registration
+    const createdAt = new Date(doctor.createdAt);
+    const now = new Date();
+    const daysPending = Math.floor((now - createdAt) / (1000 * 60 * 60 * 24));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        email: doctor.email,
+        name: doctor.name,
+        isApproved: doctor.isApproved || false,
+        verificationStatus: doctor.verificationStatus || 'pending',
+        rejectionReason: doctor.rejectionReason || null,
+        createdAt: doctor.createdAt,
+        daysPending,
+        statusMessage: doctor.verificationStatus === 'pending' 
+          ? `Your application is under review. Submitted ${daysPending} day${daysPending !== 1 ? 's' : ''} ago.`
+          : doctor.verificationStatus === 'approved'
+          ? 'Your account has been approved!'
+          : 'Your application has been rejected.'
+      }
+    });
+  } catch (error) {
+    console.error('Check status error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to check status'
+    });
+  }
+};
+
+
+// Get doctor profile
+export const getProfile = async (req, res) => {
+  try {
+    const doctor = await Doctor.findById(req.session.doctorId)
+      .select('-verificationDocument.path -password'); // Don't send password and file path
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: doctor
+    });
+
+  } catch (error) {
+    console.error('Get profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch profile',
+      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+};
+
+// Logout
+export const logout = (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      return res.status(500).json({
+        success: false,
+        message: 'Logout failed'
+      });
+    }
+
+    res.clearCookie('connect.sid');
+    res.status(200).json({
+      success: true,
+      message: 'Logout successful'
+    });
+  });
+};
+
+// Download license file
+export const downloadLicense = async (req, res) => {
+  try {
+    const doctor = await Doctor.findById(req.params.id);
+    
+    if (!doctor || !doctor.verificationDocument || !doctor.verificationDocument.path) {
+      return res.status(404).json({
+        success: false,
+        message: 'License not found'
+      });
+    }
+
+    const filePath = path.isAbsolute(doctor.verificationDocument.path)
+      ? doctor.verificationDocument.path
+      : path.join(__dirname, '..', doctor.verificationDocument.path);
+    
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'License file not found on server'
+      });
+    }
+
+    res.download(filePath, doctor.verificationDocument.filename);
+
+  } catch (error) {
+    console.error('Download license error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to download license',
+      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+};
+
+// Get all approved doctors (public endpoint for patients)
+export const getAllApprovedDoctors = async (req, res) => {
+  try {
+    console.log('Fetching approved doctors...');
+    
+    const doctors = await Doctor.find({
+      isApproved: true,
+      verificationStatus: 'approved'
+    })
+      .select('-password -verificationDocument.path -registrationIP -userAgent')
+      .sort({ createdAt: -1 });
+
+    console.log(`Found ${doctors.length} approved doctors`);
+
+    res.status(200).json({
+      success: true,
+      count: doctors.length,
+      data: doctors
+    });
+
+  } catch (error) {
+    console.error('Get approved doctors error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch doctors',
+      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+};
+
+// Get all doctors (for admin)
+export const getAllDoctors = async (req, res) => {
+  try {
+    const doctors = await Doctor.find()
+      .select('-password -verificationDocument.path')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: doctors.length,
+      data: doctors
+    });
+
+  } catch (error) {
+    console.error('Get all doctors error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch doctors',
+      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+};
+
+// Update doctor approval status (for admin)
+export const updateApprovalStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { isApproved, verificationStatus, rejectionReason } = req.body;
+
+    const doctor = await Doctor.findById(id);
+    
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    doctor.isApproved = isApproved || doctor.isApproved;
+    doctor.verificationStatus = verificationStatus || doctor.verificationStatus;
+    
+    if (rejectionReason) {
+      doctor.rejectionReason = rejectionReason;
+    }
+
+    if (verificationStatus === 'approved') {
+      doctor.isApproved = true;
+    }
+
+    await doctor.save();
+
+    // Remove password from response
+    doctor.password = undefined;
+
+    res.status(200).json({
+      success: true,
+      message: 'Doctor status updated successfully',
+      data: doctor
+    });
+
+  } catch (error) {
+    console.error('Update approval status error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update doctor status',
+      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+};
+
+// Middleware to check if doctor is authenticated
+export const requireAuth = (req, res, next) => {
+  if (req.session && req.session.doctorId) {
+    return next();
+  }
+  
+  res.status(401).json({
+    success: false,
+    message: 'Authentication required'
+  });
+};
+
+// Middleware to check if doctor is admin
+export const requireAdmin = (req, res, next) => {
+  if (req.session && req.session.adminId) {
+    return next();
+  }
+  
+  res.status(403).json({
+    success: false,
+    message: 'Admin access required'
+  });
+};

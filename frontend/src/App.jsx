@@ -5,9 +5,13 @@ import RoleSelectionPage from './pages/role-Selection';
 import PatientDashboard from './pages/PatientDashboard';
 
 import DoctorSignup from './pages/DoctorSignup';
+import DoctorLogin from './pages/DoctorLogin';
+import DoctorHome from './pages/DoctorHome';
 import AdminSignup from './pages/AdminSignup';
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard';
+import DoctorPending from './pages/DoctorPending';
+import DoctorRejected from './pages/DoctorRejected';
 function App() {
   return (
     <Router>
@@ -17,6 +21,10 @@ function App() {
          <Route path="/patient" element={<PatientDashboard />} />
 
         <Route path="/doctor/signup" element={<DoctorSignup />} />
+        <Route path="/doctor/login" element={<DoctorLogin />} />
+        <Route path="/doctor/home" element={<DoctorHome />} />
+        <Route path="/doctor/pending" element={<DoctorPending />} />
+        <Route path="/doctor/rejected" element={<DoctorRejected />} />
         {/* Admin Routes */}
         <Route path="/admin/signup" element={<AdminSignup />} />
         <Route path="/admin/login" element={<AdminLogin />} />

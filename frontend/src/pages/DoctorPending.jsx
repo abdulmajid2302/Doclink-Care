@@ -1,0 +1,118 @@
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+
+const DoctorPending = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const email = location.state?.email;
+  const message = location.state?.message || 'Your information has been sent to the admin team for review.';
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  // Check if doctor is already logged in
+  useEffect(() => {
+    const doctorData = localStorage.getItem('doctorData');
+    if (doctorData) {
+      try {
+        const data = JSON.parse(doctorData);
+        if (data.isApproved && data.verificationStatus === 'approved') {
+          navigate('/doctor/home');
+          return;
+        }
+      } catch (err) {
+        // Ignore parse errors
+      }
+    }
+  }, [navigate]);
+
+  // Check approval status periodically if email is available
+  useEffect(() => {
+    if (!email) return;
+
+    const checkApprovalStatus = async () => {
+      try {
+        setCheckingStatus(true);
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/api/doctor/check-status?email=${encodeURIComponent(email)}`,
+          { credentials: 'include' }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          
+          if (data.data.isApproved && data.data.verificationStatus === 'approved') {
+            // Doctor is approved - redirect to login
+            navigate('/doctor/login', {
+              state: {
+                message: 'Your account has been approved! Please login to continue.',
+                approved: true
+              }
+            });
+            return;
+          } else if (data.data.verificationStatus === 'rejected') {
+            // Doctor is rejected - redirect to rejected page
+            navigate('/doctor/rejected', {
+              state: {
+                message: 'Your account has been rejected.',
+                rejectionReason: data.data.rejectionReason
+              }
+            });
+            return;
+          }
+        }
+      } catch (error) {
+        console.error('Error checking status:', error);
+      } finally {
+        setCheckingStatus(false);
+      }
+    };
+
+    // Check immediately
+    checkApprovalStatus();
+
+    // Then check every 10 seconds
+    const interval = setInterval(checkApprovalStatus, 10000);
+
+    return () => clearInterval(interval);
+  }, [email, navigate]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <div className="bg-white shadow-lg rounded-xl p-8 max-w-lg w-full text-center border border-gray-200">
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          Request Submitted
+        </h1>
+        <p className="text-gray-600 mb-4">
+          {message}
+        </p>
+        <div className="flex items-center justify-center mb-6">
+          <div className="w-12 h-12 border-4 border-[#38b6ff] border-t-transparent rounded-full animate-spin" />
+        </div>
+        <p className="text-sm text-gray-700">
+          We will notify you once your account is approved. {email ? `Status updates will be sent to ${email}.` : ''}
+        </p>
+        {checkingStatus && (
+          <p className="text-xs text-gray-500 mt-2">
+            Checking approval status...
+          </p>
+        )}
+        <div className="mt-6 flex flex-col gap-2">
+          <button
+            onClick={() => navigate('/doctor/login')}
+            className="px-6 py-3 bg-[#38b6ff] text-white rounded-lg font-medium hover:bg-[#2ea3e6] transition"
+          >
+            Check Status / Login
+          </button>
+          <button
+            onClick={() => navigate('/')}
+            className="px-6 py-2 text-gray-600 hover:text-gray-800 underline"
+          >
+            Back to Home
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DoctorPending;
+

@@ -1,0 +1,115 @@
+import { useState } from 'react';
+import { Clock } from 'lucide-react';
+
+const TimingsSection = () => {
+  const [timings, setTimings] = useState({
+    monday: { start: '09:00', end: '17:00', isAvailable: true },
+    tuesday: { start: '09:00', end: '17:00', isAvailable: true },
+    wednesday: { start: '09:00', end: '17:00', isAvailable: true },
+    thursday: { start: '09:00', end: '17:00', isAvailable: true },
+    friday: { start: '09:00', end: '17:00', isAvailable: true },
+    saturday: { start: '10:00', end: '14:00', isAvailable: true },
+    sunday: { start: '', end: '', isAvailable: false }
+  });
+
+  const days = [
+    { key: 'monday', label: 'Monday' },
+    { key: 'tuesday', label: 'Tuesday' },
+    { key: 'wednesday', label: 'Wednesday' },
+    { key: 'thursday', label: 'Thursday' },
+    { key: 'friday', label: 'Friday' },
+    { key: 'saturday', label: 'Saturday' },
+    { key: 'sunday', label: 'Sunday' }
+  ];
+
+  const handleTimingChange = (day, field, value) => {
+    setTimings(prev => ({
+      ...prev,
+      [day]: {
+        ...prev[day],
+        [field]: value
+      }
+    }));
+  };
+
+  const toggleDayAvailability = (day) => {
+    setTimings(prev => ({
+      ...prev,
+      [day]: {
+        ...prev[day],
+        isAvailable: !prev[day].isAvailable,
+        start: !prev[day].isAvailable ? '09:00' : '',
+        end: !prev[day].isAvailable ? '17:00' : ''
+      }
+    }));
+  };
+
+  return (
+    <div className="bg-white rounded-xl p-6 shadow border mb-6">
+      <div className="flex items-center mb-6">
+        <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
+          <Clock className="w-4 h-4 text-white" />
+        </div>
+        <h2 className="text-xl font-semibold text-gray-800">Weekly Schedule</h2>
+      </div>
+      
+      <div className="bg-gray-50 rounded-xl p-6">
+        <div className="space-y-4">
+          {days.map(({ key, label }) => (
+            <div key={key} className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200">
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id={key}
+                  checked={timings[key].isAvailable}
+                  onChange={() => toggleDayAvailability(key)}
+                  className="w-5 h-5 text-[#7ed957] rounded focus:ring-[#38b6ff]"
+                />
+                <label htmlFor={key} className="ml-3 font-medium text-gray-700">
+                  {label}
+                </label>
+              </div>
+              
+              {timings[key].isAvailable ? (
+                <div className="flex items-center space-x-3">
+                  <div className="flex items-center">
+                    <Clock className="w-4 h-4 text-gray-400 mr-2" />
+                    <input
+                      type="time"
+                      name={`timings.${key}.start`}
+                      value={timings[key].start}
+                      onChange={(e) => handleTimingChange(key, 'start', e.target.value)}
+                      className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+                    />
+                  </div>
+                  <span className="text-gray-400">to</span>
+                  <input
+                    type="time"
+                    name={`timings.${key}.end`}
+                    value={timings[key].end}
+                    onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+                  />
+                </div>
+              ) : (
+                <span className="text-gray-500 text-sm bg-gray-100 px-3 py-1 rounded-full">
+                  Not available
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+        
+        {/* Hidden input for form submission */}
+        <input
+          type="hidden"
+          name="timings"
+          value={JSON.stringify(timings)}
+          readOnly
+        />
+      </div>
+    </div>
+  );
+};
+
+export default TimingsSection;

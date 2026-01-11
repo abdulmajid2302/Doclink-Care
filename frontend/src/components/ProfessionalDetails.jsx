@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import { 
+  Award, 
+  Stethoscope, 
+  FileText, 
+  Upload, 
+  AlertCircle 
+} from 'lucide-react';
+
+const ProfessionalDetails = () => {
+  const [licenseFile, setLicenseFile] = useState(null);
+  const [licensePreview, setLicensePreview] = useState(null);
+  const [errors, setErrors] = useState({});
+
+  const specializations = [
+    'Cardiology',
+    'Dermatology',
+    'Endocrinology',
+    'Gastroenterology',
+    'Neurology',
+    'Oncology',
+    'Orthopedics',
+    'Pediatrics',
+    'Psychiatry',
+    'Radiology',
+    'General Physician',
+    'Dentist',
+    'Eye Specialist',
+    'ENT Specialist',
+    'Gynecologist',
+    'Surgeon',
+    'Urologist',
+    'Nephrologist'
+  ];
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
+      if (!validTypes.includes(file.type)) {
+        setErrors(prev => ({ ...prev, licenseFile: 'Please upload JPG, PNG, or PDF file' }));
+        return;
+      }
+      
+      if (file.size > 5 * 1024 * 1024) {
+        setErrors(prev => ({ ...prev, licenseFile: 'File size should be less than 5MB' }));
+        return;
+      }
+      
+      setLicenseFile(file);
+      
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setLicensePreview(reader.result);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        setLicensePreview(null);
+      }
+      
+      setErrors(prev => ({ ...prev, licenseFile: '' }));
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-xl p-6 shadow border mb-6">
+      <div className="flex items-center mb-6">
+        <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
+          <Award className="w-4 h-4 text-white" />
+        </div>
+        <h2 className="text-xl font-semibold text-gray-800">Professional Details</h2>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Specialization */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Specialization <span className="text-red-500">*</span>
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Stethoscope className="h-5 w-5 text-gray-400" />
+            </div>
+            <select
+              name="specialization"
+              required
+              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent appearance-none bg-white"
+            >
+              <option value="">Select Specialization</option>
+              {specializations.map(spec => (
+                <option key={spec} value={spec}>{spec}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Experience */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Experience (Years) <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="number"
+            name="experience"
+            required
+            min="0"
+            max="50"
+            className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+            placeholder="5"
+          />
+        </div>
+
+        {/* PMDC Number */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            PMDC Number
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <FileText className="h-5 w-5 text-gray-400" />
+            </div>
+            <input
+              type="text"
+              name="pmdcNumber"
+              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+              placeholder="PMDC-12345 (Optional if license provided)"
+            />
+          </div>
+          <p className="text-xs text-gray-500 mt-1">
+            Provide PMDC number OR license certificate (at least one required)
+          </p>
+        </div>
+
+        {/* Bio */}
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Professional Bio
+          </label>
+          <textarea
+            name="bio"
+            rows="3"
+            className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+            placeholder="Brief introduction about your medical practice, qualifications, and experience..."
+          />
+        </div>
+
+        {/* License Upload */}
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Medical License Certificate
+          </label>
+          
+          <div className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${errors.licenseFile ? 'border-red-500 bg-red-50' : 'border-gray-300 hover:border-[#38b6ff] hover:bg-blue-50'}`}>
+            <input
+              type="file"
+              id="license-upload"
+              name="license"
+              onChange={handleFileChange}
+              accept=".jpg,.jpeg,.png,.pdf"
+              className="hidden"
+            />
+            
+            {licensePreview ? (
+              <div className="flex flex-col items-center">
+                <img 
+                  src={licensePreview} 
+                  alt="License preview" 
+                  className="h-40 rounded-lg mb-4 border border-gray-300"
+                />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('license-upload').click()}
+                  className="text-[#38b6ff] hover:text-[#7ed957] font-medium"
+                >
+                  Change File
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center">
+                <Upload className="w-12 h-12 mx-auto text-gray-400 mb-3" />
+                <label htmlFor="license-upload" className="cursor-pointer">
+                  <span className="text-[#38b6ff] hover:text-[#7ed957] font-medium">
+                    Click to upload
+                  </span>
+                  <span className="text-gray-500 ml-1">or drag and drop</span>
+                </label>
+                <p className="text-sm text-gray-500 mt-2">
+                  JPG, PNG or PDF (Max 5MB)
+                </p>
+              </div>
+            )}
+          </div>
+          
+          {errors.licenseFile && (
+            <p className="mt-1 text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-4 h-4 mr-1" />{errors.licenseFile}
+            </p>
+          )}
+          
+          {licenseFile && (
+            <div className="mt-3 flex items-center justify-between bg-green-50 p-3 rounded-lg">
+              <div className="flex items-center">
+                <FileText className="w-5 h-5 text-[#7ed957] mr-2" />
+                <span className="text-sm text-gray-700">{licenseFile.name}</span>
+              </div>
+              <span className="text-xs text-gray-500">
+                {(licenseFile.size / 1024 / 1024).toFixed(2)} MB
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProfessionalDetails;
