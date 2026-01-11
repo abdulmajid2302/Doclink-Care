@@ -481,19 +481,28 @@ export const checkStatus = async (req, res) => {
 // Get doctor profile
 export const getProfile = async (req, res) => {
   try {
+    if (!req.session.doctorId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
     const doctor = await Doctor.findById(req.session.doctorId)
       .select('-verificationDocument.path -password'); // Don't send password and file path
 
     if (!doctor) {
-      return res.status(404).json({
+      // Doctor account has been deleted - destroy session
+      req.session.destroy();
+      return res.status(401).json({
         success: false,
-        message: 'Doctor not found'
+        message: 'Your account has been removed from the system. Please contact support.'
       });
     }
 
     res.status(200).json({
       success: true,
-      data: doctor
+      data: doctor.getSafeObject ? doctor.getSafeObject() : doctor
     });
 
   } catch (error) {
@@ -660,15 +669,35 @@ export const updateApprovalStatus = async (req, res) => {
 };
 
 // Middleware to check if doctor is authenticated
-export const requireAuth = (req, res, next) => {
-  if (req.session && req.session.doctorId) {
-    return next();
+export const requireAuth = async (req, res, next) => {
+  try {
+    if (!req.session || !req.session.doctorId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Doctor authentication required'
+      });
+    }
+
+    // Verify doctor still exists (in case they were deleted)
+    const doctor = await Doctor.findById(req.session.doctorId);
+    
+    if (!doctor) {
+      // Doctor account has been deleted - destroy session
+      req.session.destroy();
+      return res.status(401).json({
+        success: false,
+        message: 'Your account has been removed from the system. Please contact support.'
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Doctor auth middleware error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Authentication error'
+    });
   }
-  
-  res.status(401).json({
-    success: false,
-    message: 'Authentication required'
-  });
 };
 
 // Middleware to check if doctor is admin

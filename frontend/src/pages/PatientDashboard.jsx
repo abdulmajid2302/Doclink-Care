@@ -21,13 +21,39 @@ import {
   DollarSign,
   Activity
 } from "lucide-react";
-
-// Logo import karna
-import logo from "../assets/logo.jpg"; // Iska path check karein agar assets folder mein hai
+import PatientNavbar from "../components/PatientNavbar";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
   
+  // Check if patient is logged in
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [patientData, setPatientData] = useState(null);
+  
+  // Check patient login status on mount
+  useEffect(() => {
+    const storedPatientData = localStorage.getItem('patientData');
+    if (storedPatientData) {
+      try {
+        const parsed = JSON.parse(storedPatientData);
+        if (parsed.isAuthenticated) {
+          setIsLoggedIn(true);
+          setPatientData(parsed);
+          setPatient({
+            name: parsed.name || "Guest",
+            age: null,
+            location: "",
+            profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (parsed.name || "Patient"),
+            upcomingAppointments: 0,
+            lastVisit: null
+          });
+        }
+      } catch (error) {
+        console.error('Error parsing patient data:', error);
+      }
+    }
+  }, []);
+
   // Patient data
   const [patient, setPatient] = useState({
     name: "Guest",
@@ -208,7 +234,8 @@ const PatientDashboard = () => {
               address: doctor.address,
               coordinates: doctor.coordinates,
               bio: doctor.bio,
-              timings: doctor.timings
+              timings: doctor.timings,
+              consultationFee: doctor.consultationFee || 0 // Store original fee for booking
             };
           });
           
@@ -246,21 +273,120 @@ const PatientDashboard = () => {
     return matchesSearch && matchesSpecialty && matchesNearby;
   });
   
-  // Handle appointment booking
-  const handleBookAppointment = (doctorId) => {
+  // Handle appointment booking - requires login
+  const handleBookAppointment = async (doctorId) => {
+    // Check if patient is logged in
+    if (!isLoggedIn) {
+      const shouldSignup = window.confirm(
+        'You need to sign up or sign in to book an appointment.\n\n' +
+        'This helps us prevent multiple bookings and ensures better service.\n\n' +
+        'Click OK to go to Sign Up page, or Cancel to Sign In.'
+      );
+      
+      if (shouldSignup) {
+        navigate('/patient/signup', { state: { returnTo: '/patient', doctorId } });
+      } else {
+        navigate('/patient/login', { state: { returnTo: '/patient', doctorId } });
+      }
+      return;
+    }
+
     const doctor = doctors.find(d => d.id === doctorId);
-    if (doctor) {
-      // In a real app, this would navigate to a booking page or open a modal
-      alert(`Booking appointment with ${doctor.name}\n\nNext Available Slot: ${doctor.nextSlot}\n\nFees: ${doctor.fees}\n\nLocation: ${doctor.location}`);
+    if (!doctor) {
+      alert('Doctor not found');
+      return;
+    }
+
+    // Check for existing appointments (prevent multiple bookings)
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      
+      // Check if patient already has pending appointments
+      const checkResponse = await fetch(`${API_URL}/api/patient/appointments/check`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (checkResponse.ok) {
+        const checkData = await checkResponse.json();
+        if (checkData.data && checkData.data.pendingCount >= 2) {
+          alert(
+            'You already have 2 or more pending appointments.\n\n' +
+            'Please wait for your existing appointments to be confirmed before booking new ones.'
+          );
+          return;
+        }
+      }
+
+      // Proceed with booking
+      const bookingResponse = await fetch(`${API_URL}/api/patient/appointments/book`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          doctorId: doctor._id || doctor.id,
+          doctorName: doctor.name,
+          specialization: doctor.specialty,
+          consultationFee: doctor.consultationFee || 0,
+          preferredDate: null, // Can be enhanced with date picker
+          preferredTime: doctor.nextSlot
+        }),
+      });
+
+      const bookingData = await bookingResponse.json();
+
+      if (bookingResponse.ok) {
+        alert(
+          `Appointment request sent successfully!\n\n` +
+          `Doctor: ${doctor.name}\n` +
+          `Specialty: ${doctor.specialty}\n` +
+          `Fee: ${doctor.fees}\n\n` +
+          `Your appointment request is pending confirmation. You will be notified once it's confirmed.`
+        );
+        // Refresh appointments count
+        if (patient) {
+          setPatient(prev => ({
+            ...prev,
+            upcomingAppointments: (prev.upcomingAppointments || 0) + 1
+          }));
+        }
+      } else {
+        throw new Error(bookingData.message || 'Failed to book appointment');
+      }
+    } catch (error) {
+      alert(`Error booking appointment: ${error.message}`);
     }
   };
-  
+
   // Handle logout
   const handleLogout = () => {
     if (window.confirm("Are you sure you want to logout?")) {
-      navigate("/login");
+      localStorage.removeItem('patientData');
+      setIsLoggedIn(false);
+      setPatientData(null);
+      setPatient({
+        name: "Guest",
+        age: null,
+        location: "",
+        profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
+        upcomingAppointments: 0,
+        lastVisit: null
+      });
+      
+      // Call backend logout
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      fetch(`${API_URL}/api/patient/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      }).catch(err => console.error('Logout error:', err));
     }
   };
+  
   
   // Toggle nearby filter
   const toggleNearbyFilter = () => {
@@ -281,7 +407,12 @@ const PatientDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
-      {/* Header */}
+      {/* Navbar */}
+      <PatientNavbar 
+        isLoggedIn={isLoggedIn}
+        patientName={patientData?.name}
+        onLogout={handleLogout}
+      />
    
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Section - CARDS REMOVED HERE */}

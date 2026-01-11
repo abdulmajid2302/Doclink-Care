@@ -12,13 +12,22 @@ import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard';
 import DoctorPending from './pages/DoctorPending';
 import DoctorRejected from './pages/DoctorRejected';
+import PatientSignup from './pages/PatientSignup';
+import PatientLogin from './pages/PatientLogin';
+import AdminDoctors from './pages/AdminDoctors';
+import AdminPatients from './pages/AdminPatients';
+
 function App() {
   return (
     <Router>
       <Routes>
         <Route path="/" element={<WelcomePage />} />
         <Route path="/role-selection" element={<RoleSelectionPage />} />
-         <Route path="/patient" element={<PatientDashboard />} />
+        <Route path="/patient" element={<PatientDashboard />} />
+        <Route path="/patient/signup" element={<PatientSignup />} />
+        <Route path="/patient/login" element={<PatientLogin />} />
+        <Route path="/admin/doctors" element={<AdminDoctors />} />
+        <Route path="/admin/patients" element={<AdminPatients />} />
 
         <Route path="/doctor/signup" element={<DoctorSignup />} />
         <Route path="/doctor/login" element={<DoctorLogin />} />
