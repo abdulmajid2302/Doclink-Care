@@ -7,10 +7,13 @@ import {
   AlertCircle 
 } from 'lucide-react';
 
-const ProfessionalDetails = () => {
+const ProfessionalDetails = ({ validationErrors = {} }) => {
   const [licenseFile, setLicenseFile] = useState(null);
   const [licensePreview, setLicensePreview] = useState(null);
   const [errors, setErrors] = useState({});
+  
+  // Merge validation errors from parent
+  const allErrors = { ...errors, ...validationErrors };
 
   const specializations = [
     'Cardiology',
@@ -114,7 +117,7 @@ const ProfessionalDetails = () => {
         {/* PMDC Number */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            PMDC Number
+            PMDC Number <span className="text-orange-500 text-xs">(Required if no license)</span>
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -123,12 +126,27 @@ const ProfessionalDetails = () => {
             <input
               type="text"
               name="pmdcNumber"
-              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
-              placeholder="PMDC-12345 (Optional if license provided)"
+              className={`pl-10 w-full px-4 py-3 rounded-lg border ${
+                allErrors.pmdcNumber || allErrors.verification 
+                  ? 'border-red-500 bg-red-50' 
+                  : 'border-gray-300'
+              } focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent`}
+              placeholder="PMDC-12345 (Minimum 6 characters)"
+              maxLength="50"
             />
           </div>
+          {allErrors.pmdcNumber && (
+            <p className="mt-1 text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-4 h-4 mr-1" />{allErrors.pmdcNumber}
+            </p>
+          )}
+          {allErrors.verification && (
+            <p className="mt-1 text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-4 h-4 mr-1" />{allErrors.verification}
+            </p>
+          )}
           <p className="text-xs text-gray-500 mt-1">
-            Provide PMDC number OR license certificate (at least one required)
+            Provide PMDC number (min 6 chars) OR license certificate - at least one is required
           </p>
         </div>
 
@@ -148,10 +166,10 @@ const ProfessionalDetails = () => {
         {/* License Upload */}
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Medical License Certificate
+            Medical License Certificate <span className="text-orange-500 text-xs">(Required if no PMDC)</span>
           </label>
           
-          <div className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${errors.licenseFile ? 'border-red-500 bg-red-50' : 'border-gray-300 hover:border-[#38b6ff] hover:bg-blue-50'}`}>
+          <div className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${allErrors.licenseFile || allErrors.verification ? 'border-red-500 bg-red-50' : 'border-gray-300 hover:border-[#38b6ff] hover:bg-blue-50'}`}>
             <input
               type="file"
               id="license-upload"
@@ -192,9 +210,14 @@ const ProfessionalDetails = () => {
             )}
           </div>
           
-          {errors.licenseFile && (
+          {allErrors.licenseFile && (
             <p className="mt-1 text-sm text-red-600 flex items-center">
-              <AlertCircle className="w-4 h-4 mr-1" />{errors.licenseFile}
+              <AlertCircle className="w-4 h-4 mr-1" />{allErrors.licenseFile}
+            </p>
+          )}
+          {allErrors.verification && !allErrors.pmdcNumber && (
+            <p className="mt-1 text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-4 h-4 mr-1" />{allErrors.verification}
             </p>
           )}
           

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Clock } from 'lucide-react';
 
-const TimingsSection = () => {
-  const [timings, setTimings] = useState({
+const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = false }) => {
+  const defaultTimings = {
     monday: { start: '09:00', end: '17:00', isAvailable: true },
     tuesday: { start: '09:00', end: '17:00', isAvailable: true },
     wednesday: { start: '09:00', end: '17:00', isAvailable: true },
@@ -10,7 +10,15 @@ const TimingsSection = () => {
     friday: { start: '09:00', end: '17:00', isAvailable: true },
     saturday: { start: '10:00', end: '14:00', isAvailable: true },
     sunday: { start: '', end: '', isAvailable: false }
-  });
+  };
+
+  const [timings, setTimings] = useState(initialTimings || defaultTimings);
+
+  useEffect(() => {
+    if (initialTimings) {
+      setTimings(initialTimings);
+    }
+  }, [initialTimings]);
 
   const days = [
     { key: 'monday', label: 'Monday' },
@@ -23,35 +31,45 @@ const TimingsSection = () => {
   ];
 
   const handleTimingChange = (day, field, value) => {
-    setTimings(prev => ({
-      ...prev,
+    const updated = {
+      ...timings,
       [day]: {
-        ...prev[day],
+        ...timings[day],
         [field]: value
       }
-    }));
+    };
+    setTimings(updated);
+    if (onTimingsChange) {
+      onTimingsChange(updated);
+    }
   };
 
   const toggleDayAvailability = (day) => {
-    setTimings(prev => ({
-      ...prev,
+    const updated = {
+      ...timings,
       [day]: {
-        ...prev[day],
-        isAvailable: !prev[day].isAvailable,
-        start: !prev[day].isAvailable ? '09:00' : '',
-        end: !prev[day].isAvailable ? '17:00' : ''
+        ...timings[day],
+        isAvailable: !timings[day].isAvailable,
+        start: !timings[day].isAvailable ? '09:00' : '',
+        end: !timings[day].isAvailable ? '17:00' : ''
       }
-    }));
+    };
+    setTimings(updated);
+    if (onTimingsChange) {
+      onTimingsChange(updated);
+    }
   };
 
   return (
-    <div className="bg-white rounded-xl p-6 shadow border mb-6">
-      <div className="flex items-center mb-6">
-        <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
-          <Clock className="w-4 h-4 text-white" />
+    <div className={`bg-white rounded-xl p-6 shadow border ${compact ? '' : 'mb-6'}`}>
+      {!compact && (
+        <div className="flex items-center mb-6">
+          <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
+            <Clock className="w-4 h-4 text-white" />
+          </div>
+          <h2 className="text-xl font-semibold text-gray-800">Weekly Schedule</h2>
         </div>
-        <h2 className="text-xl font-semibold text-gray-800">Weekly Schedule</h2>
-      </div>
+      )}
       
       <div className="bg-gray-50 rounded-xl p-6">
         <div className="space-y-4">
@@ -76,7 +94,7 @@ const TimingsSection = () => {
                     <Clock className="w-4 h-4 text-gray-400 mr-2" />
                     <input
                       type="time"
-                      name={`timings.${key}.start`}
+                      name={clinicId ? `clinic_${clinicId}_timings.${key}.start` : `timings.${key}.start`}
                       value={timings[key].start}
                       onChange={(e) => handleTimingChange(key, 'start', e.target.value)}
                       className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
@@ -85,7 +103,7 @@ const TimingsSection = () => {
                   <span className="text-gray-400">to</span>
                   <input
                     type="time"
-                    name={`timings.${key}.end`}
+                    name={clinicId ? `clinic_${clinicId}_timings.${key}.end` : `timings.${key}.end`}
                     value={timings[key].end}
                     onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
                     className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
@@ -103,7 +121,7 @@ const TimingsSection = () => {
         {/* Hidden input for form submission */}
         <input
           type="hidden"
-          name="timings"
+          name={clinicId ? `clinic_${clinicId}_timings` : 'timings'}
           value={JSON.stringify(timings)}
           readOnly
         />

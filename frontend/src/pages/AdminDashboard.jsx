@@ -10,6 +10,10 @@ const AdminDashboard = () => {
   const [downloadingId, setDownloadingId] = useState(null);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showLicenseViewer, setShowLicenseViewer] = useState(false);
+  const [licenseViewerUrl, setLicenseViewerUrl] = useState(null);
+  const [licenseFileName, setLicenseFileName] = useState(null);
+  const [viewingDoctorId, setViewingDoctorId] = useState(null);
   const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
 
@@ -156,8 +160,78 @@ const AdminDashboard = () => {
     }
   };
 
+  // View license (opens in modal)
+  const handleViewLicense = async (doctor) => {
+    if (!doctor.verificationDocument) {
+      setMessage({ type: 'error', text: 'No license file available' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+      return;
+    }
+    
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const viewUrl = `${API_URL}/api/admin/doctors/license/${doctor._id}/view`;
+      
+      console.log('Fetching license from:', viewUrl);
+      
+      // Fetch the file with credentials to get the blob
+      const response = await fetch(viewUrl, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': '*/*'
+        }
+      });
+
+      console.log('License fetch response:', {
+        status: response.status,
+        statusText: response.statusText,
+        contentType: response.headers.get('content-type'),
+        ok: response.ok
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        console.error('License fetch error:', errorData);
+        throw new Error(errorData.message || `Failed to load license file (${response.status})`);
+      }
+
+      // Check if response is actually a file (not JSON error)
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Server returned an error');
+      }
+
+      // Create blob URL for viewing
+      const blob = await response.blob();
+      console.log('License blob created:', {
+        size: blob.size,
+        type: blob.type
+      });
+      
+      if (blob.size === 0) {
+        throw new Error('License file is empty');
+      }
+
+      const blobUrl = window.URL.createObjectURL(blob);
+      
+      setLicenseViewerUrl(blobUrl);
+      setLicenseFileName(doctor.verificationDocument.filename || 'License Document');
+      setViewingDoctorId(doctor._id);
+      setShowLicenseViewer(true);
+    } catch (error) {
+      console.error('Error loading license:', error);
+      setMessage({ 
+        type: 'error', 
+        text: error.message || 'Failed to load license file. Please try downloading instead.' 
+      });
+      setTimeout(() => setMessage({ type: '', text: '' }), 5000);
+    }
+  };
+
   // Download license
-  const handleDownloadLicense = async (id) => {
+  const handleDownloadLicense = async (id, filename = 'license') => {
     try {
       setDownloadingId(id);
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/license/${id}`, {
@@ -173,7 +247,7 @@ const AdminDashboard = () => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "license";
+      a.download = filename;
       a.click();
       window.URL.revokeObjectURL(url);
     } catch (error) {
@@ -264,13 +338,24 @@ const AdminDashboard = () => {
                     <td className="border p-3">{doc.pmdcNumber || '—'}</td>
                     <td className="border p-3">
                       {doc.verificationDocument ? (
-                        <button
-                          className="text-[#38b6ff] underline text-sm"
-                          onClick={() => handleDownloadLicense(doc._id)}
-                          disabled={downloadingId === doc._id}
-                        >
-                          {downloadingId === doc._id ? "Downloading..." : (doc.verificationDocument.filename || "License")}
-                        </button>
+                        <div className="flex gap-2 items-center">
+                          <button
+                            className="text-blue-600 hover:text-blue-800 underline text-sm flex items-center gap-1"
+                            onClick={() => handleViewLicense(doc)}
+                          >
+                            <Eye className="h-4 w-4" />
+                            View
+                          </button>
+                          <span className="text-gray-400">|</span>
+                          <button
+                            className="text-[#38b6ff] hover:text-blue-600 underline text-sm flex items-center gap-1"
+                            onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
+                            disabled={downloadingId === doc._id}
+                          >
+                            <FileDown className="h-4 w-4" />
+                            {downloadingId === doc._id ? "Downloading..." : "Download"}
+                          </button>
+                        </div>
                       ) : (
                         <span className="text-gray-400 text-sm">No file</span>
                       )}
@@ -362,15 +447,24 @@ const AdminDashboard = () => {
                       </span>
                     </p>
                     {selectedDoctor.verificationDocument && (
-                      <p>
-                        <span className="font-medium">License:</span>{' '}
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">License:</span>
                         <button
-                          onClick={() => handleDownloadLicense(selectedDoctor._id)}
-                          className="text-[#38b6ff] underline"
+                          onClick={() => handleViewLicense(selectedDoctor)}
+                          className="text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
                         >
-                          {selectedDoctor.verificationDocument.filename}
+                          <Eye className="h-4 w-4" />
+                          View {selectedDoctor.verificationDocument.filename}
                         </button>
-                      </p>
+                        <span className="text-gray-400">|</span>
+                        <button
+                          onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
+                          className="text-[#38b6ff] hover:text-blue-600 underline flex items-center gap-1"
+                        >
+                          <FileDown className="h-4 w-4" />
+                          Download
+                        </button>
+                      </div>
                     )}
                     {selectedDoctor.bio && (
                       <div>
@@ -408,6 +502,90 @@ const AdminDashboard = () => {
                   Reject
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* License Viewer Modal */}
+      {showLicenseViewer && licenseViewerUrl && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-6xl w-full max-h-[95vh] flex flex-col">
+            <div className="flex justify-between items-center p-4 border-b">
+              <h2 className="text-xl font-bold">View License Document</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={async () => {
+                    if (!viewingDoctorId) return;
+                    try {
+                      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+                      const response = await fetch(`${API_URL}/api/admin/doctors/license/${viewingDoctorId}`, {
+                        method: 'GET',
+                        credentials: 'include'
+                      });
+                      if (response.ok) {
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = licenseFileName;
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                      }
+                    } catch (error) {
+                      console.error('Download error:', error);
+                    }
+                  }}
+                  className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 flex items-center gap-1"
+                >
+                  <FileDown className="h-4 w-4" />
+                  Download
+                </button>
+                <button
+                  onClick={() => {
+                    // Clean up blob URL
+                    if (licenseViewerUrl && licenseViewerUrl.startsWith('blob:')) {
+                      window.URL.revokeObjectURL(licenseViewerUrl);
+                    }
+                    setShowLicenseViewer(false);
+                    setLicenseViewerUrl(null);
+                    setLicenseFileName(null);
+                    setViewingDoctorId(null);
+                  }}
+                  className="text-gray-500 hover:text-gray-700 text-2xl font-bold"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto p-4">
+              {licenseFileName.toLowerCase().endsWith('.pdf') ? (
+                <iframe
+                  src={licenseViewerUrl}
+                  className="w-full h-full min-h-[600px] border-0"
+                  title="License PDF Viewer"
+                />
+              ) : (
+                <div className="flex items-center justify-center">
+                  <img
+                    src={licenseViewerUrl}
+                    alt={licenseFileName}
+                    className="max-w-full max-h-[80vh] object-contain"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      const errorDiv = document.createElement('div');
+                      errorDiv.className = 'text-center p-8';
+                      errorDiv.innerHTML = `
+                        <p class="text-red-600 mb-4">Unable to display image. Please download to view.</p>
+                        <button onclick="window.downloadLicense()" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                          Download File
+                        </button>
+                      `;
+                      e.target.parentElement.appendChild(errorDiv);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

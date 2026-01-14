@@ -2,6 +2,8 @@ import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProfessionalDetails from '../components/ProfessionalDetails';
 import ClinicInformation from '../components/ClinicInformation';
+import ClinicSelection from '../components/ClinicSelection';
+import MultipleClinicsForm from '../components/MultipleClinicsForm';
 import TimingsSection from '../components/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft } from 'lucide-react';
 
@@ -14,6 +16,8 @@ const DoctorSignup = () => {
   const [validationErrors, setValidationErrors] = useState({});
   const [currentStep, setCurrentStep] = useState(1);
   const [completedSteps, setCompletedSteps] = useState(new Set([1]));
+  const [clinicType, setClinicType] = useState('single'); // 'single' or 'multiple'
+  const [multipleClinics, setMultipleClinics] = useState([]);
 
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
@@ -84,32 +88,79 @@ const DoctorSignup = () => {
         }
 
         // Either PMDC or License required
-        const hasPmdc = pmdcNumber && pmdcNumber.trim().length > 0;
+        const cleanedPmdc = pmdcNumber ? pmdcNumber.trim().toUpperCase() : '';
+        const hasValidPmdc = cleanedPmdc && cleanedPmdc.length >= 6;
         const hasLicense = licenseFile && licenseFile.size > 0;
 
-        if (!hasPmdc && !hasLicense) {
-          errors.verification = 'Please provide either a PMDC number or license certificate (at least one is required)';
+        if (!hasValidPmdc && !hasLicense) {
+          errors.verification = 'Please provide either a PMDC number (minimum 6 characters) OR upload a license certificate. At least one is required.';
+        } else if (cleanedPmdc && cleanedPmdc.length > 0 && cleanedPmdc.length < 6) {
+          errors.pmdcNumber = 'PMDC number must be at least 6 characters long';
         }
         break;
 
-      case 3: // Clinic Information
-        const consultationFee = formData.get('consultationFee');
-        const city = formData.get('city');
-
-        if (!consultationFee || parseFloat(consultationFee) <= 0) {
-          errors.consultationFee = 'Please enter a valid consultation fee';
-        }
-
-        if (!city || city.trim().length < 2) {
-          errors.city = 'City is required';
-        }
-
-        if (!addressData.address) {
-          errors.address = 'Please select a clinic address from the map';
+      case 3: // Clinic Selection
+        const selectedClinicType = formData.get('clinicType');
+        if (!selectedClinicType || (selectedClinicType !== 'single' && selectedClinicType !== 'multiple')) {
+          errors.clinicType = 'Please select whether you practice at single or multiple clinics';
         }
         break;
 
-      case 4: // Timings & Terms
+      case 4: // Clinic Information
+        const selectedType = formData.get('clinicType') || clinicType;
+        
+        if (selectedType === 'single') {
+          const consultationFee = formData.get('consultationFee');
+          const city = formData.get('city');
+
+          if (!consultationFee || parseFloat(consultationFee) <= 0) {
+            errors.consultationFee = 'Please enter a valid consultation fee';
+          }
+
+          if (!city || city.trim().length < 2) {
+            errors.city = 'City is required';
+          }
+
+          if (!addressData.address) {
+            errors.address = 'Please select a clinic address from the map';
+          }
+        } else if (selectedType === 'multiple') {
+          const clinicsData = formData.get('clinicsData');
+          if (!clinicsData) {
+            errors.clinics = 'Please add at least one clinic';
+          } else {
+            try {
+              const clinics = JSON.parse(clinicsData);
+              if (!Array.isArray(clinics) || clinics.length === 0) {
+                errors.clinics = 'Please add at least one clinic';
+              } else {
+                clinics.forEach((clinic, index) => {
+                  if (!clinic.clinicName || clinic.clinicName.trim().length === 0) {
+                    errors[`clinic_${index}_name`] = `Clinic ${index + 1}: Name is required`;
+                  }
+                  if (!clinic.consultationFee || parseFloat(clinic.consultationFee) <= 0) {
+                    errors[`clinic_${index}_fee`] = `Clinic ${index + 1}: Consultation fee is required`;
+                  }
+                  if (!clinic.city || clinic.city.trim().length < 2) {
+                    errors[`clinic_${index}_city`] = `Clinic ${index + 1}: City is required`;
+                  }
+                  if (!clinic.address || clinic.address.trim().length === 0) {
+                    errors[`clinic_${index}_address`] = `Clinic ${index + 1}: Address is required`;
+                  }
+                });
+              }
+            } catch (e) {
+              errors.clinics = 'Invalid clinic data format';
+            }
+          }
+        }
+        break;
+
+      case 5: // Timings & Terms (only for single clinic)
+        const clinicTypeForTimings = formData.get('clinicType') || clinicType;
+        if (clinicTypeForTimings === 'single') {
+          // Timings validation for single clinic is handled in TimingsSection
+        }
         const termsCheckbox = formRef.current.querySelector('[name="terms"]');
         if (!termsCheckbox || !termsCheckbox.checked) {
           errors.terms = 'You must accept the terms and conditions';
@@ -122,7 +173,8 @@ const DoctorSignup = () => {
 
   // Handle step navigation
   const goToStep = (step) => {
-    if (step < 1 || step > 4) return;
+    const maxSteps = clinicType === 'multiple' ? 5 : 5; // Both have 5 steps, but step 4 differs
+    if (step < 1 || step > maxSteps) return;
     
     // Validate current step before moving forward
     if (step > currentStep) {
@@ -142,7 +194,7 @@ const DoctorSignup = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Handle form submission
+  // Handle form submission - UPDATED VERSION
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -150,10 +202,18 @@ const DoctorSignup = () => {
     setValidationErrors({});
 
     try {
-      // Ensure user is on step 4 (final step) before allowing submission
-      if (currentStep !== 4) {
-        // Navigate to step 4 if not already there
-        setCurrentStep(4);
+      // Debug: Log all form fields before validation
+      const debugFormData = new FormData(formRef.current);
+      console.log('Form data before submission:');
+      for (let [key, value] of debugFormData.entries()) {
+        console.log(`${key}: ${value}`);
+      }
+
+      // Ensure user is on final step before allowing submission
+      const finalStep = 5;
+      if (currentStep !== finalStep) {
+        // Navigate to final step if not already there
+        setCurrentStep(finalStep);
         window.scrollTo({ top: 0, behavior: 'smooth' });
         throw new Error('Please complete all steps before submitting. You are being taken to the final step.');
       }
@@ -163,7 +223,7 @@ const DoctorSignup = () => {
       let hasErrors = false;
       
       // Validate each step
-      for (let step = 1; step <= 4; step++) {
+      for (let step = 1; step <= finalStep; step++) {
         const stepErrors = validateStep(step);
         if (Object.keys(stepErrors).length > 0) {
           Object.assign(allErrors, stepErrors);
@@ -180,10 +240,12 @@ const DoctorSignup = () => {
           earliestErrorStep = 1;
         } else if (allErrors.specialization || allErrors.experience || allErrors.verification) {
           earliestErrorStep = 2;
-        } else if (allErrors.consultationFee || allErrors.city || allErrors.address) {
+        } else if (allErrors.clinicType) {
           earliestErrorStep = 3;
-        } else if (allErrors.terms) {
+        } else if (allErrors.consultationFee || allErrors.city || allErrors.address || allErrors.clinics) {
           earliestErrorStep = 4;
+        } else if (allErrors.terms) {
+          earliestErrorStep = 5;
         }
         
         // Navigate to the step with errors
@@ -197,51 +259,108 @@ const DoctorSignup = () => {
 
       const formData = new FormData(formRef.current);
       
+      // Get clinic type
+      const selectedClinicType = formData.get('clinicType') || clinicType;
+      formData.append('clinicType', selectedClinicType);
+      
       // Clean PMDC number
       const pmdcNumber = formData.get('pmdcNumber');
       if (pmdcNumber) {
         formData.set('pmdcNumber', pmdcNumber.trim().toUpperCase());
       }
 
-      // Add address data
-      if (addressData.address) {
-        formData.delete('address');
-        formData.delete('coordinates');
-        formData.append('address', addressData.address.toString());
-        
-        if (addressData.coordinates && Array.isArray(addressData.coordinates)) {
-          const cleanCoords = addressData.coordinates.map(coord => parseFloat(coord) || 0);
-          formData.append('coordinates', JSON.stringify(cleanCoords));
-        }
-      }
-
-      // Add timings data - use the hidden input value if available, otherwise collect from individual inputs
-      const hiddenTimingsInput = formRef.current.querySelector('input[name="timings"][type="hidden"]');
-      let timingsValue;
-      
-      if (hiddenTimingsInput && hiddenTimingsInput.value) {
-        // Use the hidden input value directly (already JSON stringified)
-        timingsValue = hiddenTimingsInput.value;
-      } else {
-        // Fallback: collect from individual timing inputs
-        const timingsData = {};
-        const timingsInputs = formRef.current.querySelectorAll('input[name^="timings."]');
-        timingsInputs.forEach(input => {
-          const nameParts = input.name.split('.');
-          if (nameParts.length === 3) {
-            const [_, day, field] = nameParts;
-            if (!timingsData[day]) timingsData[day] = { start: '', end: '', isAvailable: false };
-            timingsData[day][field] = input.value;
-            // Set isAvailable based on whether times are filled
-            if (field === 'start' || field === 'end') {
-              timingsData[day].isAvailable = !!(timingsData[day].start && timingsData[day].end);
-            }
+      // Handle clinic data based on type
+      if (selectedClinicType === 'single') {
+        // Single clinic - use existing logic
+        if (addressData.address) {
+          formData.delete('address');
+          formData.delete('coordinates');
+          formData.append('address', addressData.address.toString());
+          
+          if (addressData.coordinates && Array.isArray(addressData.coordinates)) {
+            const cleanCoords = addressData.coordinates.map(coord => parseFloat(coord) || 0);
+            formData.append('coordinates', JSON.stringify(cleanCoords));
           }
-        });
-        timingsValue = JSON.stringify(timingsData);
+        }
+
+        // FIX: Ensure all single clinic fields are included
+        // Ensure city is included
+        const cityField = formRef.current.querySelector('[name="city"]');
+        if (cityField && cityField.value) {
+          formData.set('city', cityField.value.trim());
+        } else {
+          // If city field not found or empty, set empty string
+          formData.set('city', '');
+        }
+
+        // Ensure consultation fee is included
+        const feeField = formRef.current.querySelector('[name="consultationFee"]');
+        if (feeField && feeField.value) {
+          formData.set('consultationFee', feeField.value);
+        }
+
+        // Ensure clinic name is included
+        const clinicNameField = formRef.current.querySelector('[name="clinicName"]');
+        if (clinicNameField && clinicNameField.value) {
+          formData.set('clinicName', clinicNameField.value.trim());
+        } else {
+          formData.set('clinicName', '');
+        }
+
+        // Add timings data for single clinic
+        const hiddenTimingsInput = formRef.current.querySelector('input[name="timings"][type="hidden"]');
+        let timingsValue;
+        
+        if (hiddenTimingsInput && hiddenTimingsInput.value) {
+          timingsValue = hiddenTimingsInput.value;
+        } else {
+          const timingsData = {};
+          const timingsInputs = formRef.current.querySelectorAll('input[name^="timings."]');
+          timingsInputs.forEach(input => {
+            const nameParts = input.name.split('.');
+            if (nameParts.length === 3) {
+              const [_, day, field] = nameParts;
+              if (!timingsData[day]) timingsData[day] = { start: '', end: '', isAvailable: false };
+              timingsData[day][field] = input.value;
+              if (field === 'start' || field === 'end') {
+                timingsData[day].isAvailable = !!(timingsData[day].start && timingsData[day].end);
+              }
+            }
+          });
+          timingsValue = JSON.stringify(timingsData);
+        }
+        
+        formData.append('timings', timingsValue);
+      } else if (selectedClinicType === 'multiple') {
+        // Multiple clinics - extract from clinicsData
+        const clinicsDataInput = formRef.current.querySelector('input[name="clinicsData"][type="hidden"]');
+        if (clinicsDataInput && clinicsDataInput.value) {
+          try {
+            const clinics = JSON.parse(clinicsDataInput.value);
+            // Format clinics for backend
+            const formattedClinics = clinics.map(clinic => ({
+              clinicName: clinic.clinicName || '',
+              consultationFee: parseFloat(clinic.consultationFee) || 0,
+              city: clinic.city || '',
+              address: clinic.address || '',
+              coordinates: clinic.coordinates || [0, 0],
+              timings: clinic.timings || {}
+            }));
+            formData.append('clinics', JSON.stringify(formattedClinics));
+          } catch (e) {
+            throw new Error('Invalid clinic data format');
+          }
+        } else {
+          throw new Error('No clinic data found. Please add at least one clinic.');
+        }
+        
+        // For multiple clinics, ensure single clinic fields are not sent or sent as empty
+        formData.set('city', '');
+        formData.set('address', '');
+        formData.set('coordinates', '');
+        formData.set('consultationFee', '');
+        formData.set('clinicName', '');
       }
-      
-      formData.append('timings', timingsValue);
 
       // Handle terms checkbox - ensure it's sent correctly to backend
       const termsCheckbox = formRef.current.querySelector('[name="terms"]');
@@ -253,6 +372,12 @@ const DoctorSignup = () => {
       formData.delete('terms');
       if (termsCheckbox.checked) {
         formData.append('terms', 'true');
+      }
+
+      // Debug: Log final form data being sent
+      console.log('Final form data being sent:');
+      for (let [key, value] of formData.entries()) {
+        console.log(`${key}: ${value}`);
       }
 
       // Get API URL with fallback
@@ -357,6 +482,9 @@ const DoctorSignup = () => {
         // Don't override it with a generic message
       } else if (errorMessage.includes('validation') || errorMessage.includes('required')) {
         errorMessage = 'Please fill in all required fields correctly.';
+      } else if (errorMessage.includes('city')) {
+        // Specific error message for city field
+        errorMessage = 'City field is required. Please make sure to select a valid address from the map.';
       }
       
       setFormError(errorMessage);
@@ -420,8 +548,9 @@ const DoctorSignup = () => {
   const steps = [
     { number: 1, title: 'Personal', icon: '👤' },
     { number: 2, title: 'Professional', icon: '🎓' },
-    { number: 3, title: 'Clinic', icon: '🏥' },
-    { number: 4, title: 'Availability', icon: '⏰' }
+    { number: 3, title: 'Clinic Type', icon: '🏥' },
+    { number: 4, title: 'Clinic Details', icon: '📍' },
+    { number: 5, title: 'Terms', icon: '✅' }
   ];
 
   // Filter errors for current step display
@@ -433,9 +562,11 @@ const DoctorSignup = () => {
         filteredErrors[field] = message;
       } else if (currentStep === 2 && ['specialization', 'experience', 'pmdcNumber', 'verification', 'licenseFile'].includes(field)) {
         filteredErrors[field] = message;
-      } else if (currentStep === 3 && ['consultationFee', 'city', 'address'].includes(field)) {
+      } else if (currentStep === 3 && ['clinicType'].includes(field)) {
         filteredErrors[field] = message;
-      } else if (currentStep === 4 && ['terms'].includes(field)) {
+      } else if (currentStep === 4 && ['consultationFee', 'city', 'address', 'clinics'].includes(field) || field.startsWith('clinic_')) {
+        filteredErrors[field] = message;
+      } else if (currentStep === 5 && ['terms'].includes(field)) {
         filteredErrors[field] = message;
       }
     });
@@ -500,7 +631,7 @@ const DoctorSignup = () => {
             <div className="absolute top-0 left-0 h-1 bg-gray-200 w-full -z-10"></div>
             <div 
               className="absolute top-0 left-0 h-1 bg-[#38b6ff] transition-all duration-300 -z-10"
-              style={{ width: `${((currentStep - 1) / 3) * 100}%` }}
+              style={{ width: `${((currentStep - 1) / 4) * 100}%` }}
             ></div>
           </div>
         </div>
@@ -661,59 +792,79 @@ const DoctorSignup = () => {
             <ProfessionalDetails validationErrors={validationErrors} />
           </div>
 
-          {/* Step 3: Clinic Information - Always render but hide when not active */}
+          {/* Step 3: Clinic Selection - Always render but hide when not active */}
           <div className={currentStep === 3 ? '' : 'hidden'}>
-            <ClinicInformation 
-              onAddressSelect={handleAddressSelect} 
+            <ClinicSelection 
+              onSelectionChange={(type) => {
+                setClinicType(type);
+                // Clear multiple clinics when switching to single
+                if (type === 'single') {
+                  setMultipleClinics([]);
+                }
+              }}
               validationErrors={validationErrors}
             />
           </div>
 
-          {/* Step 4: Timings - Always render but hide when not active */}
+          {/* Step 4: Clinic Information - Always render but hide when not active */}
           <div className={currentStep === 4 ? '' : 'hidden'}>
-            <>
+            {clinicType === 'single' ? (
+              <ClinicInformation 
+                onAddressSelect={handleAddressSelect} 
+                validationErrors={validationErrors}
+              />
+            ) : (
+              <MultipleClinicsForm
+                validationErrors={validationErrors}
+                onClinicsChange={setMultipleClinics}
+              />
+            )}
+          </div>
+
+          {/* Step 5: Timings (single only) & Terms - Always render but hide when not active */}
+          <div className={currentStep === 5 ? '' : 'hidden'}>
+            {clinicType === 'single' && (
               <TimingsSection />
+            )}
               
-              {/* Terms and Conditions */}
-              <div className="bg-white rounded-xl shadow-md p-6">
-                <div className="mb-6 pb-4 border-b border-gray-200">
-                  <h2 className="text-2xl font-semibold text-gray-800">Terms & Conditions</h2>
-                  <p className="text-gray-600 mt-1">Please review and accept our terms.</p>
-                </div>
-                
-                <div className="bg-gray-50 p-6 rounded-lg mb-6">
-                  <h3 className="font-semibold text-gray-800 mb-3">Medical Connect Platform Agreement</h3>
-                  <div className="space-y-3 text-sm text-gray-600 max-h-60 overflow-y-auto pr-2">
-                    <p>1. I certify that all information provided is accurate and truthful to the best of my knowledge.</p>
-                    <p>2. I am a licensed medical professional authorized to practice in my jurisdiction.</p>
-                    <p>3. I agree to maintain patient confidentiality and adhere to medical ethics.</p>
-                    <p>4. I understand that my account will be verified by administrators before approval.</p>
-                    <p>5. I agree to provide timely responses to patient inquiries through the platform.</p>
-                    <p>6. I acknowledge that I am responsible for the accuracy of my schedule and availability.</p>
-                    <p>7. I understand that fees displayed on my profile are binding for consultations.</p>
-                    <p>8. I agree to comply with all applicable laws and regulations.</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start">
-                  <input
-                    type="checkbox"
-                    id="terms"
-                    name="terms"
-                    value="true"
-                    required
-                    className={`mt-1 h-4 w-4 text-[#7ed957] rounded focus:ring-[#38b6ff] ${validationErrors.terms ? 'border-red-300' : 'border-gray-300'}`}
-                    onChange={() => setValidationErrors(prev => ({ ...prev, terms: undefined }))}
-                  />
-                  <label htmlFor="terms" className="ml-3 text-sm text-gray-700">
-                    I have read and agree to the Terms of Service and Privacy Policy. I certify that I am a licensed medical professional and all information provided is accurate.
-                  </label>
-                </div>
-                {validationErrors.terms && (
-                  <p className="mt-2 text-sm text-red-600">{validationErrors.terms}</p>
-                )}
+            {/* Terms and Conditions */}
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <div className="mb-6 pb-4 border-b border-gray-200">
+                <h2 className="text-2xl font-semibold text-gray-800">Terms & Conditions</h2>
+                <p className="text-gray-600 mt-1">Please review and accept our terms.</p>
               </div>
-            </>
+              
+              <div className="bg-gray-50 p-6 rounded-lg mb-6">
+                <h3 className="font-semibold text-gray-800 mb-3">Medical Connect Platform Agreement</h3>
+                <div className="space-y-3 text-sm text-gray-600 max-h-60 overflow-y-auto pr-2">
+                  <p>1. I certify that all information provided is accurate and truthful to the best of my knowledge.</p>
+                  <p>2. I am a licensed medical professional authorized to practice in my jurisdiction.</p>
+                  <p>3. I agree to maintain patient confidentiality and adhere to medical ethics.</p>
+                  <p>4. I understand that my account will be verified by administrators before approval.</p>
+                  <p>5. I agree to provide timely responses to patient inquiries through the platform.</p>
+                  <p>6. I acknowledge that I am responsible for the accuracy of my schedule and availability.</p>
+                  <p>7. I understand that fees displayed on my profile are binding for consultations.</p>
+                  <p>8. I agree to comply with all applicable laws and regulations.</p>
+                </div>
+              </div>
+              
+              <div className="flex items-start">
+                <input
+                  type="checkbox"
+                  id="terms"
+                  name="terms"
+                  value="true"
+                  className={`mt-1 h-4 w-4 text-[#7ed957] rounded focus:ring-[#38b6ff] ${validationErrors.terms ? 'border-red-300' : 'border-gray-300'}`}
+                  onChange={() => setValidationErrors(prev => ({ ...prev, terms: undefined }))}
+                />
+                <label htmlFor="terms" className="ml-3 text-sm text-gray-700">
+                  I have read and agree to the Terms of Service and Privacy Policy. I certify that I am a licensed medical professional and all information provided is accurate.
+                </label>
+              </div>
+              {validationErrors.terms && (
+                <p className="mt-2 text-sm text-red-600">{validationErrors.terms}</p>
+              )}
+            </div>
           </div>
 
           {/* Navigation Buttons */}
