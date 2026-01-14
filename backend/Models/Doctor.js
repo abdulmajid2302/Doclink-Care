@@ -89,7 +89,64 @@ const doctorSchema = new mongoose.Schema({
     }
   },
   
-  // Clinic Information
+  // Clinic Information - Support for multiple clinics
+  clinics: [{
+    clinicName: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Clinic name cannot exceed 100 characters']
+    },
+    consultationFee: {
+      type: Number,
+      required: [true, 'Consultation fee is required'],
+      min: [0, 'Consultation fee cannot be negative'],
+      max: [100000, 'Consultation fee cannot exceed 100,000']
+    },
+    city: {
+      type: String,
+      required: [true, 'City is required'],
+      trim: true,
+      minlength: [2, 'City must be at least 2 characters']
+    },
+    address: {
+      type: String,
+      required: [true, 'Address is required'],
+      trim: true
+    },
+    coordinates: {
+      type: {
+        type: String,
+        default: 'Point',
+        enum: ['Point']
+      },
+      coordinates: {
+        type: [Number],
+        default: [0, 0],
+        validate: {
+          validator: function(v) {
+            return v.length === 2 && 
+                   v[0] >= -180 && v[0] <= 180 && 
+                   v[1] >= -90 && v[1] <= 90;
+          },
+          message: 'Invalid coordinates'
+        }
+      }
+    },
+    timings: {
+      type: Object,
+      default: {
+        monday: { start: '09:00', end: '17:00', isAvailable: true },
+        tuesday: { start: '09:00', end: '17:00', isAvailable: true },
+        wednesday: { start: '09:00', end: '17:00', isAvailable: true },
+        thursday: { start: '09:00', end: '17:00', isAvailable: true },
+        friday: { start: '09:00', end: '17:00', isAvailable: true },
+        saturday: { start: '10:00', end: '14:00', isAvailable: true },
+        sunday: { start: '', end: '', isAvailable: false }
+      }
+    }
+  }],
+  
+  // Legacy fields for backward compatibility (deprecated)
   clinicName: {
     type: String,
     trim: true,
@@ -97,19 +154,18 @@ const doctorSchema = new mongoose.Schema({
   },
   consultationFee: {
     type: Number,
-    required: [true, 'Consultation fee is required'],
     min: [0, 'Consultation fee cannot be negative'],
     max: [100000, 'Consultation fee cannot exceed 100,000']
   },
   city: {
     type: String,
-    required: [true, 'City is required'],
     trim: true,
+    required: [true, 'City is required'], // This might be too strict
+
     minlength: [2, 'City must be at least 2 characters']
   },
   address: {
     type: String,
-    required: [true, 'Address is required'],
     trim: true
   },
   coordinates: {
@@ -132,7 +188,7 @@ const doctorSchema = new mongoose.Schema({
     }
   },
   
-  // Timings
+  // Timings (legacy - for backward compatibility)
   timings: {
     type: Object,
     default: {
@@ -165,8 +221,7 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     maxlength: [500, 'Rejection reason cannot exceed 500 characters']
   },
-  
-  // Timestamps
+
   createdAt: {
     type: Date,
     default: Date.now

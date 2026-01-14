@@ -3,6 +3,7 @@ import User from "../Models/user.js";
 import Doctor from "../Models/Doctor.js";
 import path from "path";
 import fs from "fs";
+import { fileURLToPath } from "url";
 import { sendApprovalEmail, sendRejectionEmail } from "../config/emailService.js";
 
 // ✅ Admin Signup - FIXED VERSION
@@ -298,6 +299,138 @@ export const rejectDoctor = async (req, res) => {
       success: false,
       message: "Rejection failed" 
     });
+  }
+};
+
+// ✅ View doctor license (for admin - serves file with proper headers for viewing)
+export const viewDoctorLicense = async (req, res) => {
+  try {
+    const doctor = await Doctor.findById(req.params.id);
+    
+    if (!doctor) {
+      console.error('View license: Doctor not found for ID:', req.params.id);
+      return res.status(404).json({
+        success: false,
+        message: "Doctor not found"
+      });
+    }
+
+    if (!doctor.verificationDocument || !doctor.verificationDocument.path) {
+      console.error('View license: No verification document for doctor:', doctor._id);
+      return res.status(404).json({
+        success: false,
+        message: "License not found"
+      });
+    }
+
+    // Try multiple path resolution strategies
+    let filePath = null;
+    const storedPath = doctor.verificationDocument.path;
+    
+    // Strategy 1: If path is absolute, use it directly
+    if (path.isAbsolute(storedPath)) {
+      filePath = storedPath;
+    } else {
+      // Strategy 2: Try relative to process.cwd()
+      const cwdPath = path.join(process.cwd(), storedPath);
+      if (fs.existsSync(cwdPath)) {
+        filePath = cwdPath;
+      } else {
+        // Strategy 3: Try relative to backend directory
+        const backendPath = path.join(process.cwd(), 'backend', storedPath);
+        if (fs.existsSync(backendPath)) {
+          filePath = backendPath;
+        } else {
+          // Strategy 4: Try with normalized path (remove any leading slashes or dots)
+          const normalizedPath = storedPath.replace(/^[./\\]+/, '');
+          const normalizedCwdPath = path.join(process.cwd(), normalizedPath);
+          if (fs.existsSync(normalizedCwdPath)) {
+            filePath = normalizedCwdPath;
+          } else {
+            // Strategy 5: Try with __dirname (if we can get it)
+            const __filename = fileURLToPath(import.meta.url);
+            const __dirname = path.dirname(__filename);
+            const dirnamePath = path.join(__dirname, '..', storedPath);
+            if (fs.existsSync(dirnamePath)) {
+              filePath = dirnamePath;
+            }
+          }
+        }
+      }
+    }
+
+    // If still no file found, try resolving the stored path
+    if (!filePath) {
+      filePath = path.resolve(storedPath);
+    }
+
+    console.log('View license - Attempting to load file:', {
+      doctorId: doctor._id,
+      storedPath: storedPath,
+      resolvedPath: filePath,
+      exists: fs.existsSync(filePath)
+    });
+
+    if (!fs.existsSync(filePath)) {
+      console.error('View license - File not found:', {
+        storedPath: storedPath,
+        resolvedPath: filePath,
+        cwd: process.cwd(),
+        allAttempts: [
+          storedPath,
+          path.join(process.cwd(), storedPath),
+          path.join(process.cwd(), 'backend', storedPath),
+          path.resolve(storedPath)
+        ]
+      });
+      return res.status(404).json({
+        success: false,
+        message: "License file not found on server"
+      });
+    }
+
+    // Determine content type based on file extension
+    const ext = path.extname(doctor.verificationDocument.filename || filePath).toLowerCase();
+    let contentType = 'application/octet-stream';
+    
+    if (ext === '.pdf') {
+      contentType = 'application/pdf';
+    } else if (['.jpg', '.jpeg'].includes(ext)) {
+      contentType = 'image/jpeg';
+    } else if (ext === '.png') {
+      contentType = 'image/png';
+    } else if (ext === '.gif') {
+      contentType = 'image/gif';
+    }
+
+    // Set headers for viewing (not downloading)
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${doctor.verificationDocument.filename || 'license'}"`);
+    res.setHeader('Cache-Control', 'no-cache');
+    
+    // Send the file
+    const resolvedPath = path.resolve(filePath);
+    res.sendFile(resolvedPath, (err) => {
+      if (err) {
+        console.error('View license - Error sending file:', err);
+        if (!res.headersSent) {
+          res.status(500).json({
+            success: false,
+            message: "Failed to send license file"
+          });
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('View license error:', error);
+    if (!res.headersSent) {
+      res.status(500).json({
+        success: false,
+        message: "Failed to view license",
+        error: process.env.NODE_ENV === 'development' ? error.message : undefined
+      });
+    }
   }
 };
 

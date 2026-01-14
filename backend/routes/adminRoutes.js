@@ -14,6 +14,7 @@ import {
   deletePatient,
   getDashboardStats,
   downloadDoctorLicense,
+  viewDoctorLicense,
   getDoctorDetails
 } from "../Controller/adminController.js";
 
@@ -35,6 +36,7 @@ router.get("/doctors/:id", requireAdmin, getDoctorDetails);
 router.put("/doctors/verify/:id", requireAdmin, verifyDoctor);
 router.put("/doctors/reject/:id", requireAdmin, rejectDoctor);
 router.delete("/doctors/delete/:id", requireAdmin, deleteDoctor);
+router.get("/doctors/license/:id/view", requireAdmin, viewDoctorLicense);
 router.get("/doctors/license/:id", requireAdmin, downloadDoctorLicense);
 
 // ✅ Patient Management Routes

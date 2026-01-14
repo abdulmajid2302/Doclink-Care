@@ -52,15 +52,18 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     };
   }, []);
 
-  // Extract city from Mapbox geocoding result
+  // Extract city from Mapbox geocoding result (prioritize city over province)
   const extractCity = (result) => {
     if (!result) return null;
     
     // Mapbox geocoding response structure:
     // - result.context: array of context objects
     // - Each context has id, text, and place_type
-    // - Look for place type 'place' (city) in context
+    // - Priority order: place (city) > district > locality > postcode
+    // - Avoid: region (province), country
+    
     if (result.context && Array.isArray(result.context)) {
+      // First priority: Look for 'place' type (city)
       const placeContext = result.context.find(ctx => {
         const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
         return placeTypes.includes('place');
@@ -70,31 +73,63 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
         return placeContext.text;
       }
       
-      // Fallback: look for district or locality
+      // Second priority: Look for 'district' type
       const districtContext = result.context.find(ctx => {
         const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
-        return placeTypes.includes('district') || placeTypes.includes('locality');
+        return placeTypes.includes('district');
       });
       
       if (districtContext && districtContext.text) {
         return districtContext.text;
       }
+      
+      // Third priority: Look for 'locality' type
+      const localityContext = result.context.find(ctx => {
+        const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
+        return placeTypes.includes('locality');
+      });
+      
+      if (localityContext && localityContext.text) {
+        return localityContext.text;
+      }
+      
+      // Fourth priority: Look for 'postcode' area name (sometimes contains city info)
+      const postcodeContext = result.context.find(ctx => {
+        const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
+        return placeTypes.includes('postcode');
+      });
+      
+      if (postcodeContext && postcodeContext.text) {
+        // Extract city name from postcode area if possible
+        const postcodeText = postcodeContext.text;
+        // Sometimes postcode areas have city names
+        if (postcodeText && !postcodeText.match(/^\d+$/)) {
+          return postcodeText;
+        }
+      }
     }
     
     // Fallback: try to extract from place_name or full_address
+    // Format: "Address, City, Province, Country"
     const fullAddress = result.place_name || result.properties?.full_address || '';
     if (fullAddress) {
-      const addressParts = fullAddress.split(',');
-      // City is typically the second-to-last part (before country)
-      if (addressParts.length >= 2) {
-        const cityCandidate = addressParts[addressParts.length - 2]?.trim();
-        // Filter out common non-city terms
-        if (cityCandidate && !cityCandidate.match(/^(Pakistan|PK|Province|State)$/i)) {
-          return cityCandidate;
-        }
-        // Try third-to-last if second-to-last is country
-        if (addressParts.length >= 3) {
-          return addressParts[addressParts.length - 3]?.trim() || null;
+      const addressParts = fullAddress.split(',').map(part => part.trim());
+      
+      // For Pakistan addresses, typical format is:
+      // "Street, Area, City, Province, Pakistan"
+      // We want the city (usually 3rd from end, or 2nd if no area)
+      
+      // Filter out known non-city terms
+      const nonCityTerms = ['Pakistan', 'PK', 'Province', 'State', 'Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'KPK', 'Balochistan', 'Gilgit-Baltistan', 'GB', 'Azad Kashmir', 'AJK'];
+      
+      // Try from end, skip country and province
+      for (let i = addressParts.length - 3; i >= 0; i--) {
+        const candidate = addressParts[i];
+        if (candidate && !nonCityTerms.some(term => candidate.toLowerCase().includes(term.toLowerCase()))) {
+          // Check if it's not a number (postcode)
+          if (!candidate.match(/^\d+$/)) {
+            return candidate;
+          }
         }
       }
     }

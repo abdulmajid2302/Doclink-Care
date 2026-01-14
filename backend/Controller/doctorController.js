@@ -219,6 +219,87 @@ export const signup = async (req, res) => {
       };
     }
 
+    // Handle clinic data - support both single and multiple clinics
+    const clinicType = req.body.clinicType || 'single';
+    let clinicsArray = [];
+    
+    if (clinicType === 'multiple' && req.body.clinics) {
+      // Multiple clinics
+      try {
+        const clinicsData = typeof req.body.clinics === 'string' 
+          ? JSON.parse(req.body.clinics) 
+          : req.body.clinics;
+        if (Array.isArray(clinicsData) && clinicsData.length > 0) {
+          clinicsArray = clinicsData.map(clinic => {
+            let clinicCoords = [0, 0];
+            if (clinic.coordinates) {
+              try {
+                const coords = typeof clinic.coordinates === 'string' 
+                  ? JSON.parse(clinic.coordinates) 
+                  : clinic.coordinates;
+                if (Array.isArray(coords) && coords.length === 2) {
+                  clinicCoords = coords.map(coord => parseFloat(coord) || 0);
+                }
+              } catch (e) {
+                console.warn('Invalid coordinates for clinic:', e);
+              }
+            }
+            
+            let clinicTimings = parsedTimings;
+            if (clinic.timings) {
+              try {
+                clinicTimings = typeof clinic.timings === 'string' 
+                  ? JSON.parse(clinic.timings) 
+                  : clinic.timings;
+              } catch (e) {
+                console.warn('Invalid timings for clinic:', e);
+              }
+            }
+            
+            return {
+              clinicName: (clinic.clinicName || '').trim(),
+              consultationFee: parseFloat(clinic.consultationFee) || 0,
+              city: (clinic.city || '').trim(),
+              address: (clinic.address || '').trim(),
+              coordinates: {
+                type: 'Point',
+                coordinates: clinicCoords
+              },
+              timings: clinicTimings
+            };
+          });
+        }
+      } catch (e) {
+        console.error('Error parsing clinics data:', e);
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid clinics data format'
+        });
+      }
+    } else {
+      // Single clinic - convert to array format for consistency
+      // FIX: Add null check for city before trim()
+      clinicsArray = [{
+        clinicName: clinicName ? clinicName.trim() : '',
+        consultationFee: parseFloat(consultationFee) || 0,
+        city: city ? city.trim() : '', // FIXED: Check if city exists before trim
+        address: address ? address.toString().trim() : 'Address not provided',
+        coordinates: {
+          type: 'Point',
+          coordinates: parsedCoordinates
+        },
+        timings: parsedTimings
+      }];
+    }
+
+    // Validate at least one clinic
+    if (clinicsArray.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one clinic is required'
+      });
+    }
+
     // Create doctor document
     const doctor = new Doctor({
       name: name.trim(),
@@ -229,15 +310,14 @@ export const signup = async (req, res) => {
       experience: parseInt(experience) || 0,
       pmdcNumber: cleanedPmdcNumber,
       bio: bio ? bio.trim() : '',
-      clinicName: clinicName ? clinicName.trim() : '',
-      consultationFee: parseFloat(consultationFee) || 0,
-      city: city.trim(),
-      address: address ? address.toString().trim() : 'Address not provided',
-      coordinates: {
-        type: 'Point',
-        coordinates: parsedCoordinates
-      },
-      timings: parsedTimings,
+      clinics: clinicsArray,
+      // Legacy fields for backward compatibility
+      clinicName: clinicsArray[0]?.clinicName || '',
+      consultationFee: clinicsArray[0]?.consultationFee || 0,
+      city: clinicsArray[0]?.city || '',
+      address: clinicsArray[0]?.address || '',
+      coordinates: clinicsArray[0]?.coordinates || { type: 'Point', coordinates: [0, 0] },
+      timings: clinicsArray[0]?.timings || parsedTimings,
       verificationDocument: verificationDoc,
       registrationIP,
       userAgent,
@@ -307,6 +387,7 @@ export const signup = async (req, res) => {
     });
   }
 };
+
 
 // Update login to handle the new password requirements
 export const login = async (req, res) => {
