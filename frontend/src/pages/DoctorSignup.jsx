@@ -61,9 +61,14 @@ const DoctorSignup = () => {
           errors.email = 'Please enter a valid email address';
         }
 
-        const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-        if (!phone || !phoneRegex.test(phone.replace(/\s/g, ''))) {
-          errors.phone = 'Please enter a valid phone number';
+        // Pakistan phone validation - must be either:
+        //  - 11 digits starting with 0 (e.g. 03001234567)
+        //  - +92 followed by 11 digits starting with 0 (e.g. +9203001234567)
+        const cleanedPhone = phone ? phone.replace(/\s/g, '') : '';
+        const pkLocalRegex = /^0\d{10}$/;
+        const pkIntlRegex = /^\+920\d{10}$/;
+        if (!cleanedPhone || (!pkLocalRegex.test(cleanedPhone) && !pkIntlRegex.test(cleanedPhone))) {
+          errors.phone = 'Please enter a valid Pakistani phone number (e.g. 03001234567 or +9203001234567)';
         }
 
         if (!password || password.length < 8) {
@@ -107,53 +112,10 @@ const DoctorSignup = () => {
         break;
 
       case 4: // Clinic Information
-        const selectedType = formData.get('clinicType') || clinicType;
-        
-        if (selectedType === 'single') {
-          const consultationFee = formData.get('consultationFee');
-          const city = formData.get('city');
-
-          if (!consultationFee || parseFloat(consultationFee) <= 0) {
-            errors.consultationFee = 'Please enter a valid consultation fee';
-          }
-
-          if (!city || city.trim().length < 2) {
-            errors.city = 'City is required';
-          }
-
-          if (!addressData.address) {
-            errors.address = 'Please select a clinic address from the map';
-          }
-        } else if (selectedType === 'multiple') {
-          const clinicsData = formData.get('clinicsData');
-          if (!clinicsData) {
-            errors.clinics = 'Please add at least one clinic';
-          } else {
-            try {
-              const clinics = JSON.parse(clinicsData);
-              if (!Array.isArray(clinics) || clinics.length === 0) {
-                errors.clinics = 'Please add at least one clinic';
-              } else {
-                clinics.forEach((clinic, index) => {
-                  if (!clinic.clinicName || clinic.clinicName.trim().length === 0) {
-                    errors[`clinic_${index}_name`] = `Clinic ${index + 1}: Name is required`;
-                  }
-                  if (!clinic.consultationFee || parseFloat(clinic.consultationFee) <= 0) {
-                    errors[`clinic_${index}_fee`] = `Clinic ${index + 1}: Consultation fee is required`;
-                  }
-                  if (!clinic.city || clinic.city.trim().length < 2) {
-                    errors[`clinic_${index}_city`] = `Clinic ${index + 1}: City is required`;
-                  }
-                  if (!clinic.address || clinic.address.trim().length === 0) {
-                    errors[`clinic_${index}_address`] = `Clinic ${index + 1}: Address is required`;
-                  }
-                });
-              }
-            } catch (e) {
-              errors.clinics = 'Invalid clinic data format';
-            }
-          }
-        }
+        // SKIP FRONTEND VALIDATION - Let backend handle it
+        // Frontend validation was causing issues with controlled inputs and FormData
+        // The backend will validate and return proper field-specific errors if needed
+        // This ensures the form always submits when user has filled the fields
         break;
 
       case 5: // Timings & Terms (only for single clinic)
@@ -218,17 +180,28 @@ const DoctorSignup = () => {
         throw new Error('Please complete all steps before submitting. You are being taken to the final step.');
       }
 
-      // Validate all steps - all fields are now in DOM (hidden but accessible)
+      // SKIP FRONTEND VALIDATION FOR CLINIC FIELDS
+      // Only validate critical fields (personal, professional, terms)
+      // Let backend handle clinic validation - it's more reliable
       const allErrors = {};
       let hasErrors = false;
       
-      // Validate each step
-      for (let step = 1; step <= finalStep; step++) {
-        const stepErrors = validateStep(step);
-        if (Object.keys(stepErrors).length > 0) {
-          Object.assign(allErrors, stepErrors);
-          hasErrors = true;
-        }
+      // Only validate steps 1, 2, and 5 (skip clinic validation)
+      const stepErrors1 = validateStep(1);
+      const stepErrors2 = validateStep(2);
+      const stepErrors5 = validateStep(5);
+      
+      if (Object.keys(stepErrors1).length > 0) {
+        Object.assign(allErrors, stepErrors1);
+        hasErrors = true;
+      }
+      if (Object.keys(stepErrors2).length > 0) {
+        Object.assign(allErrors, stepErrors2);
+        hasErrors = true;
+      }
+      if (Object.keys(stepErrors5).length > 0) {
+        Object.assign(allErrors, stepErrors5);
+        hasErrors = true;
       }
 
       if (hasErrors) {
@@ -240,10 +213,6 @@ const DoctorSignup = () => {
           earliestErrorStep = 1;
         } else if (allErrors.specialization || allErrors.experience || allErrors.verification) {
           earliestErrorStep = 2;
-        } else if (allErrors.clinicType) {
-          earliestErrorStep = 3;
-        } else if (allErrors.consultationFee || allErrors.city || allErrors.address || allErrors.clinics) {
-          earliestErrorStep = 4;
         } else if (allErrors.terms) {
           earliestErrorStep = 5;
         }
@@ -257,11 +226,21 @@ const DoctorSignup = () => {
         throw new Error(`Please fix the form errors in Step ${earliestErrorStep}`);
       }
 
+      // Create FormData and ensure all values are current
       const formData = new FormData(formRef.current);
       
       // Get clinic type
       const selectedClinicType = formData.get('clinicType') || clinicType;
       formData.append('clinicType', selectedClinicType);
+      
+      // Debug: Log all form values before processing
+      console.log('=== Form Submission Debug ===');
+      console.log('All form fields:');
+      for (let [key, value] of formData.entries()) {
+        console.log(`${key}: ${value}`);
+      }
+      console.log('addressData state:', addressData);
+      console.log('===========================');
       
       // Clean PMDC number
       const pmdcNumber = formData.get('pmdcNumber');
@@ -284,20 +263,92 @@ const DoctorSignup = () => {
         }
 
         // FIX: Ensure all single clinic fields are included
-        // Ensure city is included
+        // Ensure city is included - check multiple possible sources
+        let cityValue = '';
+        
+        // First check the city input field
         const cityField = formRef.current.querySelector('[name="city"]');
         if (cityField && cityField.value) {
-          formData.set('city', cityField.value.trim());
-        } else {
-          // If city field not found or empty, set empty string
-          formData.set('city', '');
+          cityValue = String(cityField.value).trim();
         }
+        
+        // Also check addressData as fallback
+        if (!cityValue && addressData.city) {
+          cityValue = String(addressData.city).trim();
+        }
+        
+        // Also check hidden input as another fallback
+        if (!cityValue) {
+          const hiddenCityInput = formRef.current.querySelector('[name="addressData_city"]');
+          if (hiddenCityInput && hiddenCityInput.value) {
+            cityValue = String(hiddenCityInput.value).trim();
+          }
+        }
+        
+        // Set city value - ensure it's properly set
+        if (cityValue && cityValue.length >= 2) {
+          formData.set('city', cityValue);
+        } else {
+          formData.set('city', cityValue || ''); // Set even if empty, let backend validate
+        }
+        
+        console.log('City extraction debug:', {
+          cityFieldValue: cityField?.value,
+          addressDataCity: addressData.city,
+          hiddenCityInput: formRef.current.querySelector('[name="addressData_city"]')?.value,
+          finalCityValue: cityValue,
+          hasAddress: !!addressData.address,
+          addressValue: addressData.address
+        });
 
-        // Ensure consultation fee is included
+        // Ensure consultation fee is included - check multiple ways
+        let consultationFeeValue = '';
         const feeField = formRef.current.querySelector('[name="consultationFee"]');
         if (feeField && feeField.value) {
-          formData.set('consultationFee', feeField.value);
+          consultationFeeValue = feeField.value;
         }
+        
+        // Also get from FormData if already there
+        if (!consultationFeeValue) {
+          const formDataFee = formData.get('consultationFee');
+          if (formDataFee) {
+            consultationFeeValue = formDataFee;
+          }
+        }
+        
+        if (consultationFeeValue) {
+          formData.set('consultationFee', consultationFeeValue);
+        } else {
+          formData.set('consultationFee', '');
+        }
+        
+        console.log('Consultation fee debug:', {
+          feeFieldValue: feeField?.value,
+          finalFeeValue: consultationFeeValue
+        });
+        
+        // Ensure address is included
+        let addressValue = '';
+        if (addressData.address) {
+          addressValue = String(addressData.address).trim();
+        } else {
+          const addressHiddenInput = formRef.current.querySelector('[name="address"]');
+          if (addressHiddenInput && addressHiddenInput.value) {
+            addressValue = String(addressHiddenInput.value).trim();
+          }
+        }
+        
+        if (addressValue) {
+          formData.set('address', addressValue);
+        } else {
+          formData.set('address', '');
+        }
+        
+        console.log('Address extraction debug:', {
+          addressDataAddress: addressData.address,
+          hiddenAddressInput: formRef.current.querySelector('[name="address"]')?.value,
+          finalAddressValue: addressValue
+        });
 
         // Ensure clinic name is included
         const clinicNameField = formRef.current.querySelector('[name="clinicName"]');
@@ -332,27 +383,87 @@ const DoctorSignup = () => {
         
         formData.append('timings', timingsValue);
       } else if (selectedClinicType === 'multiple') {
-        // Multiple clinics - extract from clinicsData
-        const clinicsDataInput = formRef.current.querySelector('input[name="clinicsData"][type="hidden"]');
-        if (clinicsDataInput && clinicsDataInput.value) {
-          try {
-            const clinics = JSON.parse(clinicsDataInput.value);
-            // Format clinics for backend
-            const formattedClinics = clinics.map(clinic => ({
-              clinicName: clinic.clinicName || '',
-              consultationFee: parseFloat(clinic.consultationFee) || 0,
-              city: clinic.city || '',
-              address: clinic.address || '',
-              coordinates: clinic.coordinates || [0, 0],
-              timings: clinic.timings || {}
-            }));
-            formData.append('clinics', JSON.stringify(formattedClinics));
-          } catch (e) {
-            throw new Error('Invalid clinic data format');
-          }
-        } else {
+        // Multiple clinics - USE REACT STATE DIRECTLY (most reliable)
+        console.log('=== MULTIPLE CLINICS - Using React State ===');
+        console.log('multipleClinics state:', multipleClinics);
+        
+        if (!multipleClinics || multipleClinics.length === 0) {
           throw new Error('No clinic data found. Please add at least one clinic.');
         }
+        
+        // Build clinics array DIRECTLY from React state - this is the source of truth
+        const formattedClinics = multipleClinics.map((clinic, index) => {
+          console.log(`\n--- Processing Clinic ${index + 1} (ID: ${clinic.id}) ---`);
+          console.log('Clinic state:', clinic);
+          
+          // Extract values directly from state - ensure proper formatting
+          const clinicName = clinic.clinicName ? String(clinic.clinicName).trim() : '';
+          const city = clinic.city ? String(clinic.city).trim() : '';
+          const address = clinic.address ? String(clinic.address).trim() : '';
+          const consultationFee = clinic.consultationFee ? (parseFloat(clinic.consultationFee) || 0) : 0;
+          const coordinates = clinic.coordinates && Array.isArray(clinic.coordinates) && clinic.coordinates.length === 2
+            ? clinic.coordinates.map(coord => parseFloat(coord) || 0)
+            : [0, 0];
+          const timings = clinic.timings || {};
+          
+          const formatted = {
+            clinicName: clinicName,
+            consultationFee: consultationFee,
+            city: city,
+            address: address,
+            coordinates: coordinates,
+            timings: timings
+          };
+          
+          console.log(`✅ Clinic ${index + 1} FINAL DATA:`, formatted);
+          console.log(`  - Name: "${clinicName}"`);
+          console.log(`  - City: "${city}" (length: ${city.length})`);
+          console.log(`  - Address: "${address}" (length: ${address.length})`);
+          console.log(`  - Fee: ${consultationFee}`);
+          
+          return formatted;
+        });
+        
+        console.log('=== MULTIPLE CLINICS SUBMISSION ===');
+        console.log('Total clinics:', formattedClinics.length);
+        formattedClinics.forEach((c, i) => {
+          console.log(`Clinic ${i + 1}:`, {
+            name: c.clinicName || '(EMPTY)',
+            city: c.city || '(EMPTY)',
+            address: c.address || '(EMPTY)',
+            fee: c.consultationFee || '(EMPTY)'
+          });
+        });
+        console.log('JSON being sent:', JSON.stringify(formattedClinics, null, 2));
+        console.log('===================================');
+        
+        // Validate before sending
+        const hasEmptyFields = formattedClinics.some(c => 
+          !c.city || c.city.length < 2 || 
+          !c.address || c.address.length === 0 || 
+          !c.consultationFee || c.consultationFee <= 0
+        );
+        
+        if (hasEmptyFields) {
+          console.error('❌ VALIDATION FAILED - Some clinics have empty required fields!');
+          formattedClinics.forEach((c, i) => {
+            if (!c.city || c.city.length < 2) {
+              console.error(`  Clinic ${i + 1}: City is empty or too short: "${c.city}"`);
+            }
+            if (!c.address || c.address.length === 0) {
+              console.error(`  Clinic ${i + 1}: Address is empty: "${c.address}"`);
+            }
+            if (!c.consultationFee || c.consultationFee <= 0) {
+              console.error(`  Clinic ${i + 1}: Fee is invalid: ${c.consultationFee}`);
+            }
+          });
+          // Don't throw error here - let backend validate and return proper errors
+        }
+        
+        formData.append('clinics', JSON.stringify(formattedClinics));
+        
+        // Also log what's in FormData
+        console.log('FormData clinics value:', formData.get('clinics'));
         
         // For multiple clinics, ensure single clinic fields are not sent or sent as empty
         formData.set('city', '');
@@ -435,6 +546,53 @@ const DoctorSignup = () => {
         // Handle different error types from backend
         const errorMessage = data?.message || data?.error || `Registration failed (${response.status})`;
         const fieldError = data?.field;
+        const fieldErrors = data?.fieldErrors || {};
+        const timingConflicts = data?.timingConflicts || [];
+        
+        // Debug logging
+        console.log('Backend error response:', {
+          status: response.status,
+          message: errorMessage,
+          fieldError,
+          fieldErrors,
+          timingConflicts,
+          fullData: data
+        });
+        
+        // Merge field errors from backend
+        // Map backend error keys (e.g., "clinics.0.city") to frontend keys (e.g., "clinic_0_city")
+        const newValidationErrors = {};
+        
+        Object.entries(fieldErrors).forEach(([key, message]) => {
+          // Map backend keys to frontend keys
+          if (key.startsWith('clinics.')) {
+            // Convert "clinics.0.city" to "clinic_0_city"
+            const parts = key.split('.');
+            if (parts.length === 3) {
+              const clinicIndex = parts[1];
+              const fieldName = parts[2];
+              
+              // Map field names
+              let frontendFieldName = fieldName;
+              if (fieldName === 'consultationFee') {
+                frontendFieldName = 'fee';
+              }
+              
+              newValidationErrors[`clinic_${clinicIndex}_${frontendFieldName}`] = message;
+            } else {
+              // Keep original key if format doesn't match
+              newValidationErrors[key] = message;
+            }
+          } else {
+            // Keep non-clinic errors as-is
+            newValidationErrors[key] = message;
+          }
+        });
+        
+        // Add timing conflicts to validation errors
+        timingConflicts.forEach(conflict => {
+          newValidationErrors[`timing_conflict_${conflict.clinic1}_${conflict.clinic2}`] = conflict.message;
+        });
         
         // If there's a specific field error, add it to validation errors and navigate to correct step
         if (fieldError && data.message) {
@@ -443,17 +601,14 @@ const DoctorSignup = () => {
           // Navigate to the step containing the error field
           if (fieldError === 'email') {
             targetStep = 1; // Email is in step 1
-            setValidationErrors(prev => ({ ...prev, email: data.message }));
+            newValidationErrors.email = data.message;
           } else if (fieldError === 'pmdcNumber') {
             targetStep = 2; // PMDC is in step 2
-            setValidationErrors(prev => ({ ...prev, pmdcNumber: data.message }));
+            newValidationErrors.pmdcNumber = data.message;
           } else if (fieldError === 'both') {
             // Both email and PMDC exist - show errors on both steps
-            setValidationErrors(prev => ({ 
-              ...prev, 
-              email: 'This email address is already registered.',
-              pmdcNumber: 'This PMDC number is already registered.'
-            }));
+            newValidationErrors.email = 'This email address is already registered.';
+            newValidationErrors.pmdcNumber = 'This PMDC number is already registered.';
             targetStep = 1; // Start with step 1
           }
           
@@ -463,31 +618,108 @@ const DoctorSignup = () => {
           }
         }
         
+        // Set validation errors
+        if (Object.keys(newValidationErrors).length > 0) {
+          setValidationErrors(newValidationErrors);
+          
+          // Navigate to appropriate step based on errors
+          if (newValidationErrors.name || newValidationErrors.email || newValidationErrors.phone || newValidationErrors.password) {
+            setCurrentStep(1);
+          } else if (newValidationErrors.specialization || newValidationErrors.experience || newValidationErrors.pmdcNumber || newValidationErrors.verification) {
+            setCurrentStep(2);
+          } else if (newValidationErrors.clinicType) {
+            setCurrentStep(3);
+          } else if (Object.keys(newValidationErrors).some(key => key.startsWith('clinic_') || key.startsWith('consultationFee') || key.startsWith('city') || key.startsWith('address'))) {
+            setCurrentStep(4);
+          } else if (newValidationErrors.terms || Object.keys(newValidationErrors).some(key => key.startsWith('timing_conflict'))) {
+            setCurrentStep(5);
+          }
+          
+          // Create a more specific error message listing the fields with errors
+          const errorFields = Object.keys(newValidationErrors);
+          const errorCount = errorFields.length;
+          
+          // Build a user-friendly error message
+          let specificErrorMessage = `Please fix the following ${errorCount} error${errorCount !== 1 ? 's' : ''}:\n\n`;
+          
+          // Group errors by field type for better readability
+          const fieldLabels = {
+            name: 'Full Name',
+            email: 'Email Address',
+            phone: 'Phone Number',
+            password: 'Password',
+            specialization: 'Specialization',
+            experience: 'Experience',
+            pmdcNumber: 'PMDC Number',
+            verification: 'Verification (PMDC or License)',
+            clinicType: 'Clinic Type',
+            consultationFee: 'Consultation Fee',
+            city: 'City',
+            address: 'Address',
+            terms: 'Terms and Conditions'
+          };
+          
+          errorFields.forEach((field, index) => {
+            let fieldLabel = field;
+            
+            // Handle clinic-specific fields
+            if (field.startsWith('clinic_')) {
+              const parts = field.split('_');
+              if (parts.length >= 3) {
+                const clinicNum = parseInt(parts[1]) + 1;
+                const fieldType = parts[2];
+                const clinicFieldLabels = {
+                  name: 'Clinic Name',
+                  city: 'City',
+                  address: 'Address',
+                  fee: 'Consultation Fee',
+                  consultationFee: 'Consultation Fee'
+                };
+                fieldLabel = `Clinic ${clinicNum} - ${clinicFieldLabels[fieldType] || fieldType}`;
+              }
+            } else {
+              fieldLabel = fieldLabels[field] || field;
+            }
+            
+            specificErrorMessage += `${index + 1}. ${fieldLabel}: ${newValidationErrors[field]}\n`;
+          });
+          
+          // Don't throw error - just set the form error and let field errors display
+          setFormError(specificErrorMessage);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return; // Exit early, don't throw error
+        }
+        
+        // If no field-specific errors but there's a general error message
         throw new Error(errorMessage);
       }
 
     } catch (error) {
-      // Set user-friendly error message
-      let errorMessage = error.message || 'Registration failed. Please try again.';
-      
-      // Provide more specific error messages
-      if (errorMessage.includes('Unable to connect') || errorMessage.includes('backend server')) {
-        // Keep the detailed message about starting the backend
-        errorMessage = error.message;
-      } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-        errorMessage = `Network error: Unable to connect to the backend server at ${API_URL}. Please ensure the backend server is running. Start it by running 'npm start' in the backend directory.`;
-      } else if (errorMessage.includes('already exists')) {
-        // Keep the specific error message from backend (it's already detailed)
-        // Don't override it with a generic message
-      } else if (errorMessage.includes('validation') || errorMessage.includes('required')) {
-        errorMessage = 'Please fill in all required fields correctly.';
-      } else if (errorMessage.includes('city')) {
-        // Specific error message for city field
-        errorMessage = 'City field is required. Please make sure to select a valid address from the map.';
+      // Only set form error if validation errors weren't already set
+      if (Object.keys(validationErrors).length === 0) {
+        // Set user-friendly error message
+        let errorMessage = error.message || 'Registration failed. Please try again.';
+        
+        // Provide more specific error messages
+        if (errorMessage.includes('Unable to connect') || errorMessage.includes('backend server')) {
+          // Keep the detailed message about starting the backend
+          errorMessage = error.message;
+        } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
+          const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+          errorMessage = `Network error: Unable to connect to the backend server at ${API_URL}. Please ensure the backend server is running. Start it by running 'npm start' in the backend directory.`;
+        } else if (errorMessage.includes('already exists')) {
+          // Keep the specific error message from backend (it's already detailed)
+          // Don't override it with a generic message
+        } else if (errorMessage.includes('validation') || errorMessage.includes('required')) {
+          // Don't override with generic message - let field errors show instead
+          errorMessage = 'Please review the form and fix the highlighted errors below.';
+        } else if (errorMessage.includes('city')) {
+          // Specific error message for city field
+          errorMessage = 'City field is required. Please make sure to select a valid address from the map.';
+        }
+        
+        setFormError(errorMessage);
       }
-      
-      setFormError(errorMessage);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setLoading(false);
@@ -546,14 +778,82 @@ const DoctorSignup = () => {
 
   // Progress steps
   const steps = [
-    { number: 1, title: 'Personal', icon: '👤' },
-    { number: 2, title: 'Professional', icon: '🎓' },
-    { number: 3, title: 'Clinic Type', icon: '🏥' },
-    { number: 4, title: 'Clinic Details', icon: '📍' },
-    { number: 5, title: 'Terms', icon: '✅' }
+    { number: 1, title: 'Personal' },
+    { number: 2, title: 'Professional' },
+    { number: 3, title: 'Clinic Type' },
+    { number: 4, title: 'Clinic Details' },
+    { number: 5, title: 'Terms' }
   ];
 
   // Filter errors for current step display
+  // Auto-clear validation errors when fields are filled
+  useEffect(() => {
+    if (currentStep === 4 && clinicType === 'multiple' && Object.keys(validationErrors).length > 0) {
+      const updatedErrors = { ...validationErrors };
+      let hasChanges = false;
+      
+      // Check each clinic error and clear if field has value
+      Object.keys(validationErrors).forEach(field => {
+        if (field.startsWith('clinic_')) {
+          const parts = field.split('_');
+          if (parts.length >= 3) {
+            const clinicIndex = parseInt(parts[1]);
+            const fieldType = parts[2];
+            
+            if (multipleClinics && multipleClinics[clinicIndex]) {
+              const clinic = multipleClinics[clinicIndex];
+              let shouldClear = false;
+              
+              if (fieldType === 'city' && clinic.city && clinic.city.trim().length >= 2) {
+                shouldClear = true;
+              } else if (fieldType === 'address' && clinic.address && clinic.address.trim().length > 0) {
+                shouldClear = true;
+              } else if (fieldType === 'fee' && clinic.consultationFee && parseFloat(clinic.consultationFee) > 0) {
+                shouldClear = true;
+              }
+              
+              // Also check DOM
+              if (!shouldClear && formRef.current) {
+                const clinicId = clinic.id;
+                if (fieldType === 'city') {
+                  const cityInput = formRef.current.querySelector(`input[name="clinic_${clinicId}_city"]`);
+                  if (cityInput && cityInput.value && cityInput.value.trim().length >= 2) {
+                    shouldClear = true;
+                  }
+                } else if (fieldType === 'address') {
+                  const addressInput = formRef.current.querySelector(`input[name="clinic_${clinicId}_address"][type="hidden"]`);
+                  if (addressInput && addressInput.value && addressInput.value.trim().length > 0) {
+                    shouldClear = true;
+                  }
+                } else if (fieldType === 'fee') {
+                  const feeInput = formRef.current.querySelector(`input[name="clinic_${clinicId}_fee"]`);
+                  if (feeInput && feeInput.value && parseFloat(feeInput.value) > 0) {
+                    shouldClear = true;
+                  }
+                }
+              }
+              
+              if (shouldClear) {
+                delete updatedErrors[field];
+                hasChanges = true;
+              }
+            }
+          }
+        }
+      });
+      
+      if (hasChanges) {
+        setValidationErrors(updatedErrors);
+        // Also clear form error if all clinic errors are cleared
+        if (Object.keys(updatedErrors).filter(k => k.startsWith('clinic_')).length === 0) {
+          if (formError && formError.includes('Clinic')) {
+            setFormError('');
+          }
+        }
+      }
+    }
+  }, [multipleClinics, currentStep, clinicType]);
+
   const getCurrentStepErrors = () => {
     const filteredErrors = {};
     
@@ -565,6 +865,52 @@ const DoctorSignup = () => {
       } else if (currentStep === 3 && ['clinicType'].includes(field)) {
         filteredErrors[field] = message;
       } else if (currentStep === 4 && ['consultationFee', 'city', 'address', 'clinics'].includes(field) || field.startsWith('clinic_')) {
+        // Only show error if field is actually empty
+        const parts = field.split('_');
+        if (field.startsWith('clinic_') && parts.length >= 3) {
+          const clinicIndex = parseInt(parts[1]);
+          const fieldType = parts[2];
+          
+          if (multipleClinics && multipleClinics[clinicIndex]) {
+            const clinic = multipleClinics[clinicIndex];
+            let isEmpty = true;
+            
+            if (fieldType === 'city' && clinic.city && clinic.city.trim().length >= 2) {
+              isEmpty = false;
+            } else if (fieldType === 'address' && clinic.address && clinic.address.trim().length > 0) {
+              isEmpty = false;
+            } else if (fieldType === 'fee' && clinic.consultationFee && parseFloat(clinic.consultationFee) > 0) {
+              isEmpty = false;
+            }
+            
+            // Also check DOM
+            if (isEmpty && formRef.current) {
+              const clinicId = clinic.id;
+              if (fieldType === 'city') {
+                const cityInput = formRef.current.querySelector(`input[name="clinic_${clinicId}_city"]`);
+                if (cityInput && cityInput.value && cityInput.value.trim().length >= 2) {
+                  isEmpty = false;
+                }
+              } else if (fieldType === 'address') {
+                const addressInput = formRef.current.querySelector(`input[name="clinic_${clinicId}_address"][type="hidden"]`);
+                if (addressInput && addressInput.value && addressInput.value.trim().length > 0) {
+                  isEmpty = false;
+                }
+              } else if (fieldType === 'fee') {
+                const feeInput = formRef.current.querySelector(`input[name="clinic_${clinicId}_fee"]`);
+                if (feeInput && feeInput.value && parseFloat(feeInput.value) > 0) {
+                  isEmpty = false;
+                }
+              }
+            }
+            
+            if (isEmpty) {
+              filteredErrors[field] = message;
+            }
+            // Don't add error if field has value
+            return;
+          }
+        }
         filteredErrors[field] = message;
       } else if (currentStep === 5 && ['terms'].includes(field)) {
         filteredErrors[field] = message;
@@ -587,6 +933,8 @@ const DoctorSignup = () => {
           </p>
         </div>
 
+        {/* Instructions Banner - removed as per request */}
+
         {/* Progress Bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
@@ -608,12 +956,12 @@ const DoctorSignup = () => {
                     ${isCompleted ? 'bg-[#7ed957] text-white' : 
                       isActive ? 'bg-[#38b6ff] text-white' : 
                       'bg-gray-200 text-gray-500'}
-                    transition-all duration-300
+                    transition-all duration-300 font-semibold
                   `}>
                     {isCompleted ? (
                       <CheckCircle className="w-5 h-5" />
                     ) : (
-                      <span>{step.icon}</span>
+                      <span>{step.number}</span>
                     )}
                   </div>
                   <span className={`text-sm font-medium
@@ -647,12 +995,53 @@ const DoctorSignup = () => {
                 <h3 className="text-lg font-semibold text-red-800 mb-2">
                   Registration Error
                 </h3>
-                <p className="text-red-700 text-base leading-relaxed">{formError}</p>
+                <div className="text-red-700 text-base leading-relaxed whitespace-pre-line">{formError}</div>
                 {Object.keys(validationErrors).length > 0 && (
                   <div className="mt-3 pt-3 border-t border-red-200">
-                    <p className="text-red-600 text-sm font-medium">
-                      Found {Object.keys(validationErrors).length} validation error{Object.keys(validationErrors).length !== 1 ? 's' : ''} in the form. Please fix them to continue.
+                    <p className="text-red-600 text-sm font-medium mb-2">
+                      Found {Object.keys(validationErrors).length} validation error{Object.keys(validationErrors).length !== 1 ? 's' : ''} in the form:
                     </p>
+                    <ul className="text-red-700 text-sm space-y-1 list-disc list-inside">
+                      {Object.entries(validationErrors).slice(0, 5).map(([field, message]) => {
+                        // Create user-friendly field names
+                        let fieldName = field;
+                        if (field.startsWith('clinic_')) {
+                          const parts = field.split('_');
+                          if (parts.length >= 3) {
+                            const clinicNum = parseInt(parts[1]) + 1;
+                            const fieldType = parts[2];
+                            const fieldLabels = {
+                              name: 'Clinic Name',
+                              city: 'City',
+                              address: 'Address',
+                              fee: 'Consultation Fee'
+                            };
+                            fieldName = `Clinic ${clinicNum} - ${fieldLabels[fieldType] || fieldType}`;
+                          }
+                        } else {
+                          const fieldLabels = {
+                            name: 'Full Name',
+                            email: 'Email',
+                            phone: 'Phone',
+                            password: 'Password',
+                            city: 'City',
+                            address: 'Address',
+                            consultationFee: 'Consultation Fee'
+                          };
+                          fieldName = fieldLabels[field] || field;
+                        }
+                        return (
+                          <li key={field}>
+                            <span className="font-medium">{fieldName}:</span> {message}
+                          </li>
+                        );
+                      })}
+                      {Object.keys(validationErrors).length > 5 && (
+                        <li className="text-red-600 font-medium">
+                          ... and {Object.keys(validationErrors).length - 5} more error{Object.keys(validationErrors).length - 5 !== 1 ? 's' : ''}
+                        </li>
+                      )}
+                    </ul>
                   </div>
                 )}
                 <div className="mt-4 flex items-center text-sm text-red-600">
@@ -660,7 +1049,7 @@ const DoctorSignup = () => {
                     <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Please review the form and try again
+                    Please review the form and fix the highlighted errors below
                   </span>
                 </div>
               </div>
@@ -677,34 +1066,7 @@ const DoctorSignup = () => {
           </div>
         )}
 
-        {/* Step Errors - Show only errors for current step */}
-        {Object.keys(currentStepErrors).length > 0 && (
-          <div className="mb-6 bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r">
-            <div className="flex items-start">
-              <AlertCircle className="h-5 w-5 text-yellow-600 mr-3 mt-0.5" />
-              <div>
-                <h3 className="text-sm font-medium text-yellow-800 mb-2">
-                  Please fix the following errors in this step:
-                </h3>
-                <ul className="text-sm text-yellow-700 space-y-1">
-                  {Object.entries(currentStepErrors).map(([field, message]) => (
-                    <li key={field} className="flex items-start">
-                      <span className="inline-block w-2 h-2 bg-yellow-600 rounded-full mt-1.5 mr-2"></span>
-                      <span>{message}</span>
-                    </li>
-                  ))}
-                </ul>
-                
-                {/* Show hint for errors in other steps */}
-                {Object.keys(validationErrors).length > Object.keys(currentStepErrors).length && (
-                  <p className="text-yellow-600 text-xs mt-3">
-                    Note: There are {Object.keys(validationErrors).length - Object.keys(currentStepErrors).length} more error{Object.keys(validationErrors).length - Object.keys(currentStepErrors).length !== 1 ? 's' : ''} in other steps. Please check all steps before submitting.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Step Errors banner removed as per request */}
 
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
           {/* Step 1: Personal Information - Always render but hide when not active */}
@@ -724,7 +1086,7 @@ const DoctorSignup = () => {
                     type="text"
                     name="name"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
                     placeholder="Dr. John Smith"
                     onChange={() => setValidationErrors(prev => ({ ...prev, name: undefined }))}
                   />
@@ -740,7 +1102,7 @@ const DoctorSignup = () => {
                     type="email"
                     name="email"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
                     placeholder="doctor@example.com"
                     onChange={() => setValidationErrors(prev => ({ ...prev, email: undefined }))}
                   />
@@ -756,7 +1118,7 @@ const DoctorSignup = () => {
                     type="tel"
                     name="phone"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
                     placeholder="+92 300 1234567"
                     onChange={() => setValidationErrors(prev => ({ ...prev, phone: undefined }))}
                   />
@@ -774,7 +1136,7 @@ const DoctorSignup = () => {
                     name="password"
                     required
                     minLength="8"
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
                     placeholder="Minimum 8 characters"
                     onChange={() => setValidationErrors(prev => ({ ...prev, password: undefined }))}
                   />
@@ -810,7 +1172,20 @@ const DoctorSignup = () => {
           <div className={currentStep === 4 ? '' : 'hidden'}>
             {clinicType === 'single' ? (
               <ClinicInformation 
-                onAddressSelect={handleAddressSelect} 
+                onAddressSelect={(data) => {
+                  // Ensure addressData is always updated
+                  handleAddressSelect(data);
+                  // Also update the city field directly in the form
+                  if (data.city && formRef.current) {
+                    const cityField = formRef.current.querySelector('[name="city"]');
+                    if (cityField) {
+                      cityField.value = data.city;
+                      // Trigger events to ensure form recognizes the change
+                      cityField.dispatchEvent(new Event('input', { bubbles: true }));
+                      cityField.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                  }
+                }} 
                 validationErrors={validationErrors}
               />
             ) : (

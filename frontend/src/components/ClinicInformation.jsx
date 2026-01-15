@@ -1,23 +1,46 @@
-import { useState, useRef } from 'react';
-import { Building, DollarSign, MapPin } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Building, DollarSign, MapPin, AlertCircle } from 'lucide-react';
 import AddressPicker from './AddressPicker';
 
 const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
   const [addressData, setAddressData] = useState({});
   const cityInputRef = useRef(null);
+  
+  // Sy
+  // nc city field value when addressData changes
+  useEffect(() => {
+    if (addressData.city && cityInputRef.current) {
+      cityInputRef.current.value = addressData.city;
+      // Trigger change event to ensure form recognizes it
+      const changeEvent = new Event('change', { bubbles: true });
+      cityInputRef.current.dispatchEvent(changeEvent);
+    }
+  }, [addressData.city]);
 
   const handleAddressSelect = (data) => {
-    setAddressData(data);
+    const updatedData = {
+      ...data,
+      address: data.address || '',
+      city: data.city || '',
+      coordinates: data.coordinates || null
+    };
+    
+    setAddressData(updatedData);
     
     // Auto-fill city field if city is available
-    if (data.city && cityInputRef.current) {
-      cityInputRef.current.value = data.city;
-      // Trigger input event to ensure form recognizes the change
-      const event = new Event('input', { bubbles: true });
-      cityInputRef.current.dispatchEvent(event);
+    if (updatedData.city && cityInputRef.current) {
+      cityInputRef.current.value = updatedData.city;
+      // Trigger multiple events to ensure form recognizes the change
+      const inputEvent = new Event('input', { bubbles: true });
+      const changeEvent = new Event('change', { bubbles: true });
+      cityInputRef.current.dispatchEvent(inputEvent);
+      cityInputRef.current.dispatchEvent(changeEvent);
     }
     
-    if (onAddressSelect) onAddressSelect(data);
+    // Always call parent callback to sync state
+    if (onAddressSelect) {
+      onAddressSelect(updatedData);
+    }
   };
 
   return (
@@ -61,11 +84,21 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
               type="number"
               name="consultationFee"
               required
-              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+              className={`pl-10 w-full px-4 py-3 rounded-lg border ${
+                validationErrors?.consultationFee 
+                  ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' 
+                  : 'border-gray-300 focus:ring-[#38b6ff]'
+              } focus:ring-2 focus:border-transparent`}
               placeholder="2000"
               min="0"
             />
           </div>
+          {validationErrors?.consultationFee && (
+            <p className="mt-1 text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-4 h-4 mr-1" />
+              {validationErrors.consultationFee}
+            </p>
+          )}
         </div>
 
         {/* City */}
@@ -81,9 +114,18 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
             type="text"
             name="city"
             required
+            defaultValue={addressData.city || ''}
+            onChange={(e) => {
+              // Update local addressData when city is manually changed
+              const updatedData = { ...addressData, city: e.target.value };
+              setAddressData(updatedData);
+              if (onAddressSelect) {
+                onAddressSelect(updatedData);
+              }
+            }}
             className={`w-full px-4 py-3 rounded-lg border ${
               validationErrors?.city 
-                ? 'border-red-300 focus:border-red-500 focus:ring-red-500' 
+                ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' 
                 : 'border-gray-300 focus:ring-[#38b6ff]'
             } focus:ring-2 focus:border-transparent`}
             placeholder="Karachi"
@@ -111,7 +153,7 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
       <MapPin className="h-5 w-5 text-gray-400" />
     </div>
     
-    {/* Hidden input for form submission */}
+    {/* Hidden inputs for form submission - ensure they're always updated */}
     <input
       type="hidden"
       name="address"
@@ -122,6 +164,12 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
       type="hidden"
       name="coordinates"
       value={addressData.coordinates ? JSON.stringify(addressData.coordinates) : ''}
+      readOnly
+    />
+    <input
+      type="hidden"
+      name="addressData_city"
+      value={addressData.city || ''}
       readOnly
     />
     {/* Mapbox Address Picker */}

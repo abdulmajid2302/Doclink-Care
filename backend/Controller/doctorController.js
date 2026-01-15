@@ -3,6 +3,10 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
+import { validatePersonalDetails } from '../utils/validation/personalDetailsValidator.js';
+import { validateProfessionalDetails } from '../utils/validation/professionalDetailsValidator.js';
+import { validateSingleClinic, validateMultipleClinics } from '../utils/validation/clinicValidator.js';
+import { processSingleClinic, processMultipleClinics } from '../utils/processors/clinicProcessor.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,20 +56,33 @@ export const signup = async (req, res) => {
       ip: registrationIP
     });
 
-    // Check if doctor already exists - check email and PMDC separately for better error messages
+    // ============================================
+    // MODULE 1: PERSONAL DETAILS VALIDATION
+    // ============================================
+    const personalValidation = validatePersonalDetails({ name, email, phone, password });
+    if (!personalValidation.isValid) {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => {});
+      }
+      return res.status(400).json({
+        success: false,
+        message: 'Please fix the personal information errors',
+        fieldErrors: personalValidation.errors
+      });
+    } 
+    // Check if doctor already exists
     const cleanedEmail = email?.toLowerCase().trim();
     const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
-    
     const existingByEmail = cleanedEmail ? await Doctor.findOne({ email: cleanedEmail }) : null;
     const existingByPmdc = cleanedPmdc && cleanedPmdc.length >= 6 ? await Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null;
 
-    if (existingByEmail || existingByPmdc) {
+    if  (existingByEmail || existingByPmdc) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
         fs.unlink(req.file.path, () => {});
       }
       
-      // Determine which field(s) already exist
       if (existingByEmail && existingByPmdc) {
         return res.status(409).json({
           success: false,
@@ -87,17 +104,28 @@ export const signup = async (req, res) => {
       }
     }
 
-    // Validate PMDC or License requirement
-    const cleanedPmdcNumber = pmdcNumber ? pmdcNumber.trim().toUpperCase() : '';
-    const hasValidPmdc = cleanedPmdcNumber && cleanedPmdcNumber.length >= 6;
+    // ============================================
+    // MODULE 2: PROFESSIONAL DETAILS VALIDATION
+    // ============================================
     const hasLicenseFile = req.file && req.file.size > 0;
-
-    if (!hasValidPmdc && !hasLicenseFile) {
+    const professionalValidation = validateProfessionalDetails(
+      { specialization, experience, pmdcNumber },
+      hasLicenseFile
+    );
+    
+    if (!professionalValidation.isValid) {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => {});
+      }
       return res.status(400).json({
         success: false,
-        message: 'Please provide either a valid PMDC number (6+ characters) OR upload a license certificate.'
+        message: 'Please fix the professional details errors',
+        fieldErrors: professionalValidation.errors
       });
     }
+
+    const cleanedPmdcNumber = professionalValidation.cleanedPmdc;
 
     // Parse coordinates with validation
     let parsedCoordinates = [0, 0];
@@ -199,6 +227,7 @@ export const signup = async (req, res) => {
 
     // Handle verification document
     let verificationDoc = null;
+    const hasValidPmdc = cleanedPmdcNumber && cleanedPmdcNumber.length >= 6;
     if (req.file) {
       uploadedFile = req.file.path;
       verificationDoc = {
@@ -219,86 +248,117 @@ export const signup = async (req, res) => {
       };
     }
 
-    // Handle clinic data - support both single and multiple clinics
-    const clinicType = req.body.clinicType || 'single';
+    // ============================================
+    // MODULE 3: CLINIC DATA PROCESSING & VALIDATION
+    // ============================================
+    // clinicType can sometimes come as an array from multer (e.g. ['multiple','multiple'])
+    let rawClinicType = req.body.clinicType || 'single';
+    const clinicType = Array.isArray(rawClinicType) ? rawClinicType[0] : rawClinicType;
     let clinicsArray = [];
+    let clinicValidationErrors = {};
+    let timingConflicts = [];
     
-    if (clinicType === 'multiple' && req.body.clinics) {
-      // Multiple clinics
+    // Get address data from request (for single clinic)
+    const addressData = req.body.addressData ? (typeof req.body.addressData === 'string' ? JSON.parse(req.body.addressData) : req.body.addressData) : null;
+    
+    // Support both "clinics" (preferred) and "clinicsData" (hidden input) for multiple clinics
+    const rawClinicsPayload = req.body.clinics || req.body.clinicsData || null;
+    
+    if (clinicType === 'multiple' && rawClinicsPayload) {
+      // Process multiple clinics using module
       try {
-        const clinicsData = typeof req.body.clinics === 'string' 
-          ? JSON.parse(req.body.clinics) 
-          : req.body.clinics;
-        if (Array.isArray(clinicsData) && clinicsData.length > 0) {
-          clinicsArray = clinicsData.map(clinic => {
-            let clinicCoords = [0, 0];
-            if (clinic.coordinates) {
-              try {
-                const coords = typeof clinic.coordinates === 'string' 
-                  ? JSON.parse(clinic.coordinates) 
-                  : clinic.coordinates;
-                if (Array.isArray(coords) && coords.length === 2) {
-                  clinicCoords = coords.map(coord => parseFloat(coord) || 0);
-                }
-              } catch (e) {
-                console.warn('Invalid coordinates for clinic:', e);
-              }
-            }
-            
-            let clinicTimings = parsedTimings;
-            if (clinic.timings) {
-              try {
-                clinicTimings = typeof clinic.timings === 'string' 
-                  ? JSON.parse(clinic.timings) 
-                  : clinic.timings;
-              } catch (e) {
-                console.warn('Invalid timings for clinic:', e);
-              }
-            }
-            
-            return {
-              clinicName: (clinic.clinicName || '').trim(),
-              consultationFee: parseFloat(clinic.consultationFee) || 0,
-              city: (clinic.city || '').trim(),
-              address: (clinic.address || '').trim(),
-              coordinates: {
-                type: 'Point',
-                coordinates: clinicCoords
-              },
-              timings: clinicTimings
-            };
+        clinicsArray = processMultipleClinics(rawClinicsPayload);
+        
+        // Validate multiple clinics using module
+        const clinicValidation = validateMultipleClinics(clinicsArray);
+        clinicValidationErrors = clinicValidation.errors;
+        timingConflicts = clinicValidation.timingConflicts;
+        
+        if (!clinicValidation.isValid) {
+          if (req.file?.path) {
+            uploadedFile = req.file.path;
+            fs.unlink(req.file.path, () => {});
+          }
+          
+          let errorMessages = [];
+          if (Object.keys(clinicValidationErrors).length > 0) {
+            errorMessages.push(`Please fix the following ${Object.keys(clinicValidationErrors).length} error(s):`);
+            Object.entries(clinicValidationErrors).forEach(([key, message], idx) => {
+              errorMessages.push(`${idx + 1}. ${message}`);
+            });
+          }
+          if (timingConflicts.length > 0) {
+            errorMessages.push('\nTiming Conflicts:');
+            timingConflicts.forEach((c, idx) => {
+              errorMessages.push(`${idx + 1}. ${c.message}`);
+            });
+          }
+          
+          return res.status(400).json({
+            success: false,
+            message: errorMessages.join('\n'),
+            fieldErrors: clinicValidationErrors,
+            timingConflicts: timingConflicts.map(c => ({
+              clinic1: c.clinic1,
+              clinic2: c.clinic2,
+              day: c.day,
+              message: c.message
+            }))
           });
         }
       } catch (e) {
-        console.error('Error parsing clinics data:', e);
+        if (req.file?.path) {
+          uploadedFile = req.file.path;
+          fs.unlink(req.file.path, () => {});
+        }
         return res.status(400).json({
           success: false,
-          message: 'Invalid clinics data format'
+          message: 'Invalid clinics data: ' + e.message,
+          fieldErrors: {}
         });
       }
     } else {
-      // Single clinic - convert to array format for consistency
-      // FIX: Add null check for city before trim()
-      clinicsArray = [{
-        clinicName: clinicName ? clinicName.trim() : '',
-        consultationFee: parseFloat(consultationFee) || 0,
-        city: city ? city.trim() : '', // FIXED: Check if city exists before trim
-        address: address ? address.toString().trim() : 'Address not provided',
-        coordinates: {
-          type: 'Point',
-          coordinates: parsedCoordinates
-        },
-        timings: parsedTimings
-      }];
+      // Process single clinic using module
+      const singleClinicData = processSingleClinic(
+        { clinicName, consultationFee, city, address },
+        addressData,
+        parsedCoordinates,
+        parsedTimings
+      );
+      clinicsArray = [singleClinicData];
+      
+      // Validate single clinic using module
+      const clinicValidation = validateSingleClinic(singleClinicData);
+      clinicValidationErrors = clinicValidation.errors;
+      
+      if (!clinicValidation.isValid) {
+        if (req.file?.path) {
+          uploadedFile = req.file.path;
+          fs.unlink(req.file.path, () => {});
+        }
+        
+        const errorMessages = Object.values(clinicValidationErrors);
+        return res.status(400).json({
+          success: false,
+          message: errorMessages.join(', '),
+          fieldErrors: clinicValidationErrors
+        });
+      }
     }
 
-    // Validate at least one clinic
-    if (clinicsArray.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'At least one clinic is required'
-      });
-    }
+    // Ensure city is properly set from clinics array for legacy field
+    // Get city from first clinic - ensure it's a valid string
+    const legacyCity = clinicsArray[0]?.city ? String(clinicsArray[0].city).trim() : '';
+    
+    // Debug logging
+    console.log('City extraction debug:', {
+      clinicType,
+      cityFromBody: city,
+      legacyCity,
+      clinicsArrayCity: clinicsArray[0]?.city,
+      clinicsArrayLength: clinicsArray.length,
+      firstClinic: clinicsArray[0]
+    });
 
     // Create doctor document
     const doctor = new Doctor({
@@ -311,11 +371,11 @@ export const signup = async (req, res) => {
       pmdcNumber: cleanedPmdcNumber,
       bio: bio ? bio.trim() : '',
       clinics: clinicsArray,
-      // Legacy fields for backward compatibility
-      clinicName: clinicsArray[0]?.clinicName || '',
+      // Legacy fields for backward compatibility - only set if valid
+      clinicName: clinicsArray[0]?.clinicName ? String(clinicsArray[0].clinicName).trim() : '',
       consultationFee: clinicsArray[0]?.consultationFee || 0,
-      city: clinicsArray[0]?.city || '',
-      address: clinicsArray[0]?.address || '',
+      city: legacyCity, // Set from clinics array - will be empty string if not provided (optional field)
+      address: clinicsArray[0]?.address ? String(clinicsArray[0].address).trim() : '',
       coordinates: clinicsArray[0]?.coordinates || { type: 'Point', coordinates: [0, 0] },
       timings: clinicsArray[0]?.timings || parsedTimings,
       verificationDocument: verificationDoc,
@@ -369,8 +429,27 @@ export const signup = async (req, res) => {
     // Handle specific MongoDB errors
     let errorMessage = 'Registration failed. Please try again.';
     let statusCode = 400;
+    const fieldErrors = {};
     
     if (error.name === 'ValidationError') {
+      // Extract field-specific errors
+      Object.keys(error.errors).forEach(field => {
+        const fieldError = error.errors[field];
+        // Handle nested clinic errors (e.g., clinics.0.city)
+        if (field.startsWith('clinics.')) {
+          const match = field.match(/clinics\.(\d+)\.(\w+)/);
+          if (match) {
+            const clinicIndex = match[1];
+            const clinicField = match[2];
+            fieldErrors[`clinic_${clinicIndex}_${clinicField}`] = fieldError.message;
+          } else {
+            fieldErrors[field] = fieldError.message;
+          }
+        } else {
+          fieldErrors[field] = fieldError.message;
+        }
+      });
+      
       const validationErrors = Object.values(error.errors).map(err => err.message);
       errorMessage = validationErrors.join(', ');
     } else if (error.code === 11000) {
@@ -378,11 +457,13 @@ export const signup = async (req, res) => {
       statusCode = 409;
     } else if (error.message.includes('password')) {
       errorMessage = 'Password must contain at least one uppercase letter, one lowercase letter, and one number.';
+      fieldErrors.password = errorMessage;
     }
 
     res.status(statusCode).json({
       success: false,
       message: errorMessage,
+      fieldErrors: Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined,
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }

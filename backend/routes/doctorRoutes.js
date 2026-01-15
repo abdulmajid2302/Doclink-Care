@@ -17,8 +17,25 @@ import upload from '../config/multer.js';
 
 const router = express.Router();
 
+// Middleware to log form data for debugging
+const logFormData = (req, res, next) => {
+  console.log('=== MULTER PARSED FORM DATA ===');
+  console.log('req.body keys:', Object.keys(req.body));
+  console.log('req.body.clinicType:', req.body.clinicType);
+  console.log('req.body.clinics type:', typeof req.body.clinics);
+  console.log('req.body.clinics exists:', !!req.body.clinics);
+  if (req.body.clinics) {
+    console.log('req.body.clinics length:', req.body.clinics?.length);
+    console.log('req.body.clinics preview:', typeof req.body.clinics === 'string' 
+      ? req.body.clinics.substring(0, 500) 
+      : JSON.stringify(req.body.clinics).substring(0, 500));
+  }
+  console.log('req.file:', req.file ? 'File uploaded' : 'No file');
+  next();
+};
+
 // Public routes
-router.post('/signup', upload.single('license'), signup);
+router.post('/signup', upload.single('license'), logFormData, signup);
 router.post('/login', login);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
