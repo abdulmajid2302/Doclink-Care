@@ -160,9 +160,15 @@ const doctorSchema = new mongoose.Schema({
   city: {
     type: String,
     trim: true,
-    required: [true, 'City is required'], // This might be too strict
-
-    minlength: [2, 'City must be at least 2 characters']
+    required: false, // Optional - city comes from clinics array for multiple clinics
+    validate: {
+      validator: function(v) {
+        // Only validate minlength if city is provided (not empty)
+        if (!v || v.trim().length === 0) return true; // Empty is allowed
+        return v.trim().length >= 2;
+      },
+      message: 'City must be at least 2 characters if provided'
+    }
   },
   address: {
     type: String,

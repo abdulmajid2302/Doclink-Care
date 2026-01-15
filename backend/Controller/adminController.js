@@ -47,8 +47,12 @@ export const adminLogin = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // 1. Find user by email
-    const user = await User.findOne({ email });
+    // 1. Normalize email and find user by email
+    const cleanedEmail = email?.toLowerCase().trim();
+    console.log('🔐 Admin login attempt:', { email: cleanedEmail });
+
+    const user = await User.findOne({ email: cleanedEmail });
+    console.log('🔐 Admin login - user found:', !!user, user ? { id: user._id, role: user.role, email: user.email } : null);
     
     // 2. Check if user exists
     if (!user) {
@@ -57,6 +61,7 @@ export const adminLogin = async (req, res) => {
 
     // 3. VERIFY USER IS ADMIN
     if (user.role !== "admin") {
+      console.log('🔐 Admin login - user is not admin, role:', user.role);
       return res.status(403).json({ 
         message: "Access denied. Admin privileges required." 
       });
@@ -64,6 +69,8 @@ export const adminLogin = async (req, res) => {
 
     // 4. Verify password
     const isPasswordValid = await bcrypt.compare(password, user.password);
+    console.log('🔐 Admin login - password valid:', isPasswordValid);
+
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
@@ -109,14 +116,31 @@ export const getAdminProfile = async (req, res) => {
 // ✅ Get Pending Doctor Requests (Doctor collection)
 export const getPendingDoctors = async (req, res) => {
   try {
-    const requests = await Doctor.find({ 
+    const requestDocs = await Doctor.find({ 
       verificationStatus: { $in: ['pending'] }
-    }).select("name email phone _id specialization experience pmdcNumber bio clinicName consultationFee city address coordinates timings createdAt verificationStatus verificationDocument");
+    }).select("name email phone _id specialization experience pmdcNumber bio clinics clinicName consultationFee city address coordinates timings createdAt verificationStatus verificationDocument");
+    
+    // Ensure legacy single-clinic fields are populated from first clinic for admins
+    const normalizedRequests = requestDocs.map(doc => {
+      const doctor = doc.toObject();
+      if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
+        const primary = doctor.clinics[0];
+        doctor.clinicName = primary.clinicName || doctor.clinicName || '';
+        doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
+        doctor.city = primary.city || doctor.city || '';
+        doctor.address = primary.address || doctor.address || '';
+        doctor.coordinates = primary.coordinates || doctor.coordinates;
+        doctor.timings = primary.timings || doctor.timings;
+      }
+      // Helper flag so frontend can decide whether to show license link
+      doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');
+      return doctor;
+    });
     
     res.json({
       success: true,
-      count: requests.length,
-      data: requests
+      count: normalizedRequests.length,
+      data: normalizedRequests
     });
   } catch (error) {
     console.error(error);
@@ -132,15 +156,31 @@ export const getDoctorDetails = async (req, res) => {
   try {
     const { id } = req.params;
     
-    const doctor = await Doctor.findById(id)
+    const doctorDoc = await Doctor.findById(id)
       .select("-password -verificationDocument.path");
     
-    if (!doctor) {
+    if (!doctorDoc) {
       return res.status(404).json({ 
         success: false,
         message: "Doctor not found" 
       });
     }
+    
+    // Normalize doctor object and ensure legacy single-clinic fields are populated
+    const doctor = doctorDoc.toObject();
+    
+    if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
+      const primary = doctor.clinics[0];
+      doctor.clinicName = primary.clinicName || doctor.clinicName || '';
+      doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
+      doctor.city = primary.city || doctor.city || '';
+      doctor.address = primary.address || doctor.address || '';
+      doctor.coordinates = primary.coordinates || doctor.coordinates;
+      doctor.timings = primary.timings || doctor.timings;
+    }
+    
+    // Add helper flag so frontend can decide whether to show license document
+    doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');
     
     res.json({
       success: true,
@@ -180,13 +220,31 @@ export const getAllDoctors = async (req, res) => {
     
     const skip = (page - 1) * limit;
     
-    const doctors = await Doctor.find(query)
+    const doctorDocs = await Doctor.find(query)
       .select("-password")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
     
     const total = await Doctor.countDocuments(query);
+    
+    // Normalize doctors and ensure legacy single-clinic fields + license flag
+    const doctors = doctorDocs.map(doc => {
+      const doctor = doc.toObject();
+      
+      if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
+        const primary = doctor.clinics[0];
+        doctor.clinicName = primary.clinicName || doctor.clinicName || '';
+        doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
+        doctor.city = primary.city || doctor.city || '';
+        doctor.address = primary.address || doctor.address || '';
+        doctor.coordinates = primary.coordinates || doctor.coordinates;
+        doctor.timings = primary.timings || doctor.timings;
+      }
+      
+      doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');
+      return doctor;
+    });
     
     res.json({
       success: true,
