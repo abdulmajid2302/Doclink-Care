@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Building, DollarSign, MapPin, Clock, AlertTriangle } from 'lucide-react';
-import AddressPicker from './AddressPicker';
-import TimingsSection from './TimingsSection';
+import AddressPicker from '../patient/AddressPicker';
+import TimingsSection from '../doctor/TimingsSection';
 
 const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   const [timingConflicts, setTimingConflicts] = useState([]);

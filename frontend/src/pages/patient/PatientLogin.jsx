@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Mail, Lock } from 'lucide-react';
-import logo from '../assets/logo.jpg';
+import logo from '../../assets/logo.jpg';
 
 const PatientLogin = () => {
   const navigate = useNavigate();

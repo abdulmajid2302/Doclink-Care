@@ -2,20 +2,20 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import WelcomePage from './pages/wellcomepage';
 import RoleSelectionPage from './pages/role-Selection';
-import PatientDashboard from './pages/PatientDashboard';
+import PatientDashboard from './pages/patient/PatientDashboard';
 
-import DoctorSignup from './pages/DoctorSignup';
-import DoctorLogin from './pages/DoctorLogin';
-import DoctorHome from './pages/DoctorHome';
-import AdminSignup from './pages/AdminSignup';
-import AdminLogin from './pages/AdminLogin'
-import AdminDashboard from './pages/AdminDashboard';
-import DoctorPending from './pages/DoctorPending';
-import DoctorRejected from './pages/DoctorRejected';
-import PatientSignup from './pages/PatientSignup';
-import PatientLogin from './pages/PatientLogin';
-import AdminDoctors from './pages/AdminDoctors';
-import AdminPatients from './pages/AdminPatients';
+import DoctorSignup from './pages/doctor/DoctorSignup';
+import DoctorLogin from './pages/doctor/DoctorLogin';
+import DoctorHome from './pages/doctor/DoctorHome';
+import AdminSignup from './pages/admin/AdminSignup';
+import AdminLogin from './pages/admin/AdminLogin'
+import AdminDashboard from './pages/admin/AdminDashboard';
+import DoctorPending from './pages/doctor/DoctorPending';
+import DoctorRejected from './pages/doctor/DoctorRejected';
+import PatientSignup from './pages/patient/PatientSignup';
+import PatientLogin from './pages/patient/PatientLogin';
+import AdminDoctors from './pages/admin/AdminDoctors';
+import AdminPatients from './pages/admin/AdminPatients';
 
 function App() {
   return (

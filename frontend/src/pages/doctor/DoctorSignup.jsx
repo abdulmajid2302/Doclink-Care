@@ -1,10 +1,10 @@
 import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import ProfessionalDetails from '../components/ProfessionalDetails';
-import ClinicInformation from '../components/ClinicInformation';
-import ClinicSelection from '../components/ClinicSelection';
-import MultipleClinicsForm from '../components/MultipleClinicsForm';
-import TimingsSection from '../components/TimingsSection';
+import ProfessionalDetails from '../../components/doctor/ProfessionalDetails';
+import ClinicInformation from '../../components/doctor/ClinicInformation';
+import ClinicSelection from '../../components/doctor/ClinicSelection';
+import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
+import TimingsSection from '../../components/doctor/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft } from 'lucide-react';
 
 const DoctorSignup = () => {
@@ -753,8 +753,14 @@ const DoctorSignup = () => {
         const parsedData = JSON.parse(savedData);
         Object.entries(parsedData).forEach(([name, value]) => {
           const element = form.elements[name];
-          if (element) element.value = value;
+          if (!element) return;
+        
+          // ❗ Skip file inputs
+          if (element.type === 'file') return;
+        
+          element.value = value;
         });
+        
       }
       
       return () => {

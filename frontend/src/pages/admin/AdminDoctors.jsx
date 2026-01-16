@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import AdminNavbar from "../components/AdminNavbar";
+import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown } from "lucide-react";
 
 const AdminDoctors = () => {
@@ -440,28 +440,40 @@ const AdminDoctors = () => {
                       <p className="text-gray-900">{selectedDoctor.bio}</p>
                     </div>
                   )}
-                  {selectedDoctor.verificationDocument && (
-                    <div>
-                      <label className="text-sm font-medium text-gray-500">License Document</label>
-                      <div className="flex items-center gap-2 mt-2">
-                        <button
-                          onClick={() => handleViewLicense(selectedDoctor)}
-                          className="text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
-                        >
-                          <Eye className="h-4 w-4" />
-                          View {selectedDoctor.verificationDocument.filename}
-                        </button>
-                        <span className="text-gray-400">|</span>
-                        <button
-                          onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
-                          className="text-[#38b6ff] hover:text-blue-600 underline flex items-center gap-1"
-                        >
-                          <FileDown className="h-4 w-4" />
-                          Download
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.type === 'license' ? (
+  <div>
+    <label className="text-sm font-medium text-gray-500">License Document</label>
+    <div className="flex items-center gap-2 mt-2">
+      <button
+        onClick={() => handleViewLicense(selectedDoctor)}
+        className="text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
+      >
+        <Eye className="h-4 w-4" />
+        View {selectedDoctor.verificationDocument.filename}
+      </button>
+      <span className="text-gray-400">|</span>
+      <button
+        onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
+        className="text-[#38b6ff] hover:text-blue-600 underline flex items-center gap-1"
+      >
+        <FileDown className="h-4 w-4" />
+        Download
+      </button>
+    </div>
+  </div>
+) : selectedDoctor.pmdcNumber ? (
+  <div>
+    <label className="text-sm font-medium text-gray-500">Verification</label>
+    <div className="mt-2 p-3 bg-blue-50 rounded">
+      <p className="text-sm text-gray-700">
+        <span className="font-medium">PMDC Number:</span> {selectedDoctor.pmdcNumber}
+      </p>
+      <p className="text-sm text-gray-500 mt-1">
+        Verified via PMDC registration. No license file was uploaded.
+      </p>
+    </div>
+  </div>
+) : null}
                 </div>
               </div>
             </div>

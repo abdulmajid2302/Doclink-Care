@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Building, DollarSign, MapPin, AlertCircle } from 'lucide-react';
-import AddressPicker from './AddressPicker';
+import AddressPicker from '../patient/AddressPicker';
 
 const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
   const [addressData, setAddressData] = useState({});

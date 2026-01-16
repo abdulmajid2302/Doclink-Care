@@ -21,7 +21,7 @@ import {
   DollarSign,
   Activity
 } from "lucide-react";
-import PatientNavbar from "../components/PatientNavbar";
+import PatientNavbar from "../../components/patient/PatientNavbar";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();

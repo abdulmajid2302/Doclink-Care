@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, LogIn, LogOut } from 'lucide-react';
-import logo from '../assets/logo.jpg';
+import logo from '../../assets/logo.jpg';
 
 const PatientNavbar = ({ isLoggedIn, patientName, onLogout }) => {
   const navigate = useNavigate();

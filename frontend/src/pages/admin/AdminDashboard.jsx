@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import AdminNavbar from "../components/AdminNavbar";
+import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2 } from "lucide-react";
 
 const AdminDashboard = () => {
@@ -336,30 +336,35 @@ const AdminDashboard = () => {
                     <td className="border p-3">{doc.name}</td>
                     <td className="border p-3">{doc.email}</td>
                     <td className="border p-3">{doc.pmdcNumber || '—'}</td>
-                    <td className="border p-3">
-                      {doc.verificationDocument ? (
-                        <div className="flex gap-2 items-center">
-                          <button
-                            className="text-blue-600 hover:text-blue-800 underline text-sm flex items-center gap-1"
-                            onClick={() => handleViewLicense(doc)}
-                          >
-                            <Eye className="h-4 w-4" />
-                            View
-                          </button>
-                          <span className="text-gray-400">|</span>
-                          <button
-                            className="text-[#38b6ff] hover:text-blue-600 underline text-sm flex items-center gap-1"
-                            onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
-                            disabled={downloadingId === doc._id}
-                          >
-                            <FileDown className="h-4 w-4" />
-                            {downloadingId === doc._id ? "Downloading..." : "Download"}
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400 text-sm">No file</span>
-                      )}
-                    </td>
+<td className="border p-3">
+  {doc.verificationDocument && doc.verificationDocument.type === 'license' ? (
+    <div className="flex gap-2 items-center">
+      <button
+        className="text-blue-600 hover:text-blue-800 underline text-sm flex items-center gap-1"
+        onClick={() => handleViewLicense(doc)}
+      >
+        <Eye className="h-4 w-4" />
+        View
+      </button>
+      <span className="text-gray-400">|</span>
+      <button
+        className="text-[#38b6ff] hover:text-blue-600 underline text-sm flex items-center gap-1"
+        onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
+        disabled={downloadingId === doc._id}
+      >
+        <FileDown className="h-4 w-4" />
+        {downloadingId === doc._id ? "Downloading..." : "Download"}
+      </button>
+    </div>
+  ) : doc.pmdcNumber ? (
+    <div className="text-sm">
+      <span className="text-green-600 font-medium">PMDC Verified</span>
+      <div className="text-gray-500 text-xs">No license file uploaded</div>
+    </div>
+  ) : (
+    <span className="text-gray-400 text-sm">No verification document</span>
+  )}
+</td>
                     <td className="border p-3">
                       <div className="flex gap-2">
                         <button
