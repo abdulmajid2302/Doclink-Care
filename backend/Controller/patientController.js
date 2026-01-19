@@ -1,4 +1,4 @@
-import User from '../Models/user.js';
+﻿import User from '../Models/user.js';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import bcrypt from 'bcryptjs';
@@ -17,7 +17,7 @@ export const patientSignup = async (req, res) => {
     }
 
     // Check if patient already exists
-    const existingPatient = await User.findOne({ 
+    const existingPatient = await User.findOne({
       email: email.toLowerCase().trim(),
       role: 'patient'
     });
@@ -26,6 +26,23 @@ export const patientSignup = async (req, res) => {
       return res.status(409).json({
         success: false,
         message: 'An account with this email already exists'
+      });
+    }
+
+    // Enhanced Validation
+    const passwordRegex = /.{8,}/;
+    if (!passwordRegex.test(password)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long.'
+      });
+    }
+
+    const phoneRegex = /^0\d{10}$/;
+    if (!phoneRegex.test(phone.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid 11-digit phone number'
       });
     }
 
@@ -42,7 +59,7 @@ export const patientSignup = async (req, res) => {
     });
 
     // Set session
-    req.session.patientId = patient._id;
+    req.session.userId = patient._id.toString();
     req.session.patientEmail = patient.email;
     req.session.userRole = 'patient';
 
@@ -67,10 +84,10 @@ export const patientSignup = async (req, res) => {
 
   } catch (error) {
     console.error('Patient signup error:', error);
-    
+
     let errorMessage = 'Registration failed. Please try again.';
     let statusCode = 400;
-    
+
     if (error.name === 'ValidationError') {
       const validationErrors = Object.values(error.errors).map(err => err.message);
       errorMessage = validationErrors.join(', ');
@@ -100,7 +117,7 @@ export const patientLogin = async (req, res) => {
     }
 
     // Find patient with password field included
-    const patient = await User.findOne({ 
+    const patient = await User.findOne({
       email: email.toLowerCase(),
       role: 'patient'
     }).select('+password');
@@ -126,7 +143,7 @@ export const patientLogin = async (req, res) => {
     await patient.save();
 
     // Set session
-    req.session.patientId = patient._id;
+    req.session.userId = patient._id.toString();
     req.session.patientEmail = patient.email;
     req.session.userRole = 'patient';
 
@@ -159,6 +176,173 @@ export const patientLogin = async (req, res) => {
   }
 };
 
+// Find Account by Phone
+export const findAccountByPhone = async (req, res) => {
+  try {
+    const { phone } = req.body;
+
+    if (!phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number is required'
+      });
+    }
+
+    const patient = await User.findOne({
+      phone: phone.trim(),
+      role: 'patient'
+    }).select('name email phone');
+
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: 'No patient account found with this phone number'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        name: patient.name,
+        email: patient.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length)),
+        phone: patient.phone
+      }
+    });
+
+  } catch (error) {
+    console.error('Find account error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// Send OTP
+export const sendOTP = async (req, res) => {
+  try {
+    const { phone } = req.body;
+
+    if (!phone) {
+      return res.status(400).json({ success: false, message: 'Phone is required' });
+    }
+
+    const patient = await User.findOne({ phone, role: 'patient' });
+    if (!patient) {
+      return res.status(404).json({ success: false, message: 'Account not found' });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+
+    patient.otp = otp;
+    patient.otpExpiry = otpExpiry;
+    await patient.save();
+
+    // SIMULATION: In a real app, send via SMS API (e.g., Twilio)
+    console.log(`[AUTH] OTP for ${phone}: ${otp}`);
+
+    res.status(200).json({
+      success: true,
+      message: 'OTP sent to your registered phone number'
+    });
+
+  } catch (error) {
+    console.error('Send OTP error:', error);
+    res.status(500).json({ success: false, message: 'Failed to send OTP' });
+  }
+};
+
+// Verify OTP
+export const verifyOTP = async (req, res) => {
+  try {
+    const { phone, otp } = req.body;
+
+    if (!phone || !otp) {
+      return res.status(400).json({ success: false, message: 'Phone and OTP are required' });
+    }
+
+    const patient = await User.findOne({
+      phone,
+      otp,
+      otpExpiry: { $gt: Date.now() },
+      role: 'patient'
+    });
+
+    if (!patient) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'OTP verified successfully'
+    });
+
+  } catch (error) {
+    console.error('Verify OTP error:', error);
+    res.status(500).json({ success: false, message: 'Verification failed' });
+  }
+};
+
+// Reset Password with OTP
+export const resetPassword = async (req, res) => {
+  try {
+    const { phone, otp, newPassword } = req.body;
+
+    if (!phone || !otp || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'All fields are required'
+      });
+    }
+
+    // Secure password validation
+    // Flexible password validation
+    const passwordRegex = /.{8,}/;
+    if (!passwordRegex.test(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 8 characters long.'
+      });
+    }
+
+    const patient = await User.findOne({
+      phone,
+      otp,
+      otpExpiry: { $gt: Date.now() },
+      role: 'patient'
+    });
+
+    if (!patient) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP'
+      });
+    }
+
+    // Update password
+    patient.password = newPassword;
+    // Clear OTP fields for security
+    patient.otp = undefined;
+    patient.otpExpiry = undefined;
+
+    await patient.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successfully. Please login with your new password.'
+    });
+
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to reset password. Please try again.'
+    });
+  }
+};
+
 // Patient Logout
 export const patientLogout = (req, res) => {
   req.session.destroy((err) => {
@@ -169,7 +353,7 @@ export const patientLogout = (req, res) => {
       });
     }
 
-    res.clearCookie('connect.sid');
+    res.clearCookie('doclink.sid');
     res.status(200).json({
       success: true,
       message: 'Logout successful'
@@ -180,14 +364,14 @@ export const patientLogout = (req, res) => {
 // Get Patient Profile
 export const getPatientProfile = async (req, res) => {
   try {
-    if (!req.session.patientId) {
+    if (!req.session.userId) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
       });
     }
 
-    const patient = await User.findById(req.session.patientId)
+    const patient = await User.findById(req.session.userId)
       .select('-password');
 
     if (!patient || patient.role !== 'patient') {
@@ -217,7 +401,7 @@ export const getPatientProfile = async (req, res) => {
 // Check pending appointments count (to prevent multiple bookings)
 export const checkAppointments = async (req, res) => {
   try {
-    if (!req.session.patientId) {
+    if (!req.session.userId) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -225,7 +409,7 @@ export const checkAppointments = async (req, res) => {
     }
 
     const pendingCount = await Appointment.countDocuments({
-      patientId: req.session.patientId,
+      patientId: req.session.userId,
       status: 'pending'
     });
 
@@ -250,7 +434,7 @@ export const checkAppointments = async (req, res) => {
 // Book appointment
 export const bookAppointment = async (req, res) => {
   try {
-    if (!req.session.patientId) {
+    if (!req.session.userId) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required. Please sign in to book an appointment.'
@@ -266,9 +450,24 @@ export const bookAppointment = async (req, res) => {
       });
     }
 
+    // Check if patient is blocked by the doctor (3-Strikes Rule)
+    const BlockedPatient = (await import('../Models/BlockedPatient.js')).default;
+    const isBlocked = await BlockedPatient.findOne({
+      doctorId,
+      patientId: req.session.userId,
+      isBlocked: true
+    });
+
+    if (isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are unable to book an appointment with this doctor.'
+      });
+    }
+
     // Check if patient already has 2+ pending appointments
     const pendingCount = await Appointment.countDocuments({
-      patientId: req.session.patientId,
+      patientId: req.session.userId,
       status: 'pending'
     });
 
@@ -281,7 +480,7 @@ export const bookAppointment = async (req, res) => {
 
     // Check if patient already has a pending appointment with this doctor
     const existingAppointment = await Appointment.findOne({
-      patientId: req.session.patientId,
+      patientId: req.session.userId,
       doctorId: doctorId,
       status: 'pending'
     });
@@ -294,7 +493,7 @@ export const bookAppointment = async (req, res) => {
     }
 
     // Get patient details
-    const patient = await User.findById(req.session.patientId);
+    const patient = await User.findById(req.session.userId);
     if (!patient || patient.role !== 'patient') {
       return res.status(404).json({
         success: false,
@@ -313,11 +512,11 @@ export const bookAppointment = async (req, res) => {
 
     // Create appointment
     const appointment = await Appointment.create({
-      patientId: req.session.patientId,
+      patientId: req.session.userId,
       doctorId: doctorId,
       patientName: patient.name,
       patientEmail: patient.email,
-      patientPhone: patient.phone || '',
+      patientPhone: patient.phone || 'Not Provided',
       doctorName: doctorName || doctor.name,
       specialization: specialization || doctor.specialization,
       consultationFee: consultationFee || doctor.consultationFee,
@@ -336,8 +535,8 @@ export const bookAppointment = async (req, res) => {
     console.error('Book appointment error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to book appointment',
-      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      message: 'Failed to book appointment: ' + error.message,
+      error: error.stack
     });
   }
 };
@@ -345,7 +544,7 @@ export const bookAppointment = async (req, res) => {
 // Get patient appointments
 export const getPatientAppointments = async (req, res) => {
   try {
-    if (!req.session.patientId) {
+    if (!req.session.userId) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -353,7 +552,7 @@ export const getPatientAppointments = async (req, res) => {
     }
 
     const appointments = await Appointment.find({
-      patientId: req.session.patientId
+      patientId: req.session.userId
     })
       .populate('doctorId', 'name specialization city clinicName consultationFee')
       .sort({ createdAt: -1 });
@@ -374,10 +573,163 @@ export const getPatientAppointments = async (req, res) => {
   }
 };
 
+
+// Submit Review
+export const submitReview = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const { appointmentId, rating, comment } = req.body;
+
+    const Appointment = (await import('../Models/Appointment.js')).default;
+    const Review = (await import('../Models/Review.js')).default;
+
+    const appointment = await Appointment.findOne({
+      _id: appointmentId,
+      patientId: req.session.userId
+    });
+
+    if (!appointment) {
+      return res.status(404).json({ success: false, message: 'Appointment not found' });
+    }
+
+    // Check if already reviewed
+    const existingReview = await Review.findOne({ appointmentId });
+    if (existingReview) {
+      return res.status(400).json({ success: false, message: 'You have already reviewed this appointment' });
+    }
+
+    const review = await Review.create({
+      doctorId: appointment.doctorId,
+      patientId: req.session.userId,
+      appointmentId,
+      rating,
+      comment
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Review submitted successfully',
+      data: review
+    });
+
+  } catch (error) {
+    console.error('Submit review error:', error);
+    res.status(500).json({ success: false, message: 'Failed to submit review' });
+  }
+};
+
+// Get Doctor Slots for next 7 days
+export const getDoctorSlots = async (req, res) => {
+  try {
+    const { doctorId } = req.params;
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found' });
+    }
+
+    const { timings, visitDuration = 30 } = doctor;
+    const slotsData = [];
+    const today = new Date();
+
+    // Find all appointments for this doctor starting from today
+    const appointments = await Appointment.find({
+      doctorId,
+      appointmentDate: {
+        $gte: new Date(today.setHours(0, 0, 0, 0))
+      },
+      status: { $in: ['pending', 'confirmed'] }
+    });
+
+    // Helper to format time
+    const formatTime = (date) => {
+      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    };
+
+    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+    // Generate slots for next 7 days
+    for (let i = 0; i < 7; i++) {
+      const currentDate = new Date();
+      currentDate.setDate(today.getDate() + i);
+
+      const dayName = days[currentDate.getDay()];
+      const dayTiming = timings[dayName];
+
+      const daySlots = {
+        date: currentDate.toISOString().split('T')[0],
+        day: dayName,
+        isAvailable: false,
+        slots: []
+      };
+
+      if (dayTiming && dayTiming.isAvailable && dayTiming.start && dayTiming.end) {
+        daySlots.isAvailable = true;
+
+        // Parse start and end times (e.g., "09:00", "17:00")
+        const [startHour, startMinute] = dayTiming.start.split(':').map(Number);
+        const [endHour, endMinute] = dayTiming.end.split(':').map(Number);
+
+        let currentSlotTime = new Date(currentDate);
+        currentSlotTime.setHours(startHour, startMinute, 0, 0);
+
+        const endTime = new Date(currentDate);
+        endTime.setHours(endHour, endMinute, 0, 0);
+
+        while (currentSlotTime < endTime) {
+          const timeString = formatTime(currentSlotTime); // "09:00"
+
+          // Check if this slot is already booked
+          // We assume booked if an appointment exists with this date and time
+          // Note: Appointment model stores appointmentTime as string "09:00" or "09:00 AM/PM" depending on frontend
+          // We should ideally normalize this. For now let's match loosely.
+
+          // Format slot time for display (e.g. "09:00 AM")
+          const displayTime = currentSlotTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+          const isBooked = appointments.some(app => {
+            const appDate = new Date(app.appointmentDate).toDateString();
+            const thisDate = currentDate.toDateString();
+            return appDate === thisDate && (app.appointmentTime === displayTime || app.appointmentTime === timeString || app.preferredTime === displayTime);
+          });
+
+          // Also check if this slot is in the past (for today)
+          const now = new Date();
+          const isPast = currentDate.toDateString() === now.toDateString() && currentSlotTime < now;
+
+          if (!isPast) {
+            daySlots.slots.push({
+              time: displayTime,
+              isBooked: isBooked
+            });
+          }
+
+          // Increment by visitDuration
+          currentSlotTime.setMinutes(currentSlotTime.getMinutes() + visitDuration);
+        }
+      }
+
+      slotsData.push(daySlots);
+    }
+
+    res.status(200).json({
+      success: true,
+      data: slotsData
+    });
+
+  } catch (error) {
+    console.error('Get slots error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch slots' });
+  }
+};
+
 // Middleware to check if patient is authenticated
 export const requirePatientAuth = async (req, res, next) => {
   try {
-    if (!req.session || !req.session.patientId || req.session.userRole !== 'patient') {
+    if (!req.session || !req.session.userId || req.session.userRole !== 'patient') {
       return res.status(401).json({
         success: false,
         message: 'Patient authentication required'
@@ -385,8 +737,8 @@ export const requirePatientAuth = async (req, res, next) => {
     }
 
     // Verify patient still exists (in case they were deleted)
-    const patient = await User.findById(req.session.patientId);
-    
+    const patient = await User.findById(req.session.userId);
+
     if (!patient || patient.role !== 'patient') {
       // Patient account has been deleted - destroy session
       req.session.destroy();

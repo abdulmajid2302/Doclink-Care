@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Users } from "lucide-react";
+import toast from 'react-hot-toast';
 
 const AdminPatients = () => {
   const [patients, setPatients] = useState([]);
@@ -20,14 +21,14 @@ const AdminPatients = () => {
       navigate("/admin/login");
       return;
     }
-    
+
     const parsedData = JSON.parse(adminData);
     if (parsedData.role !== "admin") {
       localStorage.removeItem("adminData");
       navigate("/admin/login");
       return;
     }
-    
+
     setAdminInfo(parsedData);
   }, [navigate]);
 
@@ -36,27 +37,27 @@ const AdminPatients = () => {
     setLoading(true);
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const url = searchTerm 
+      const url = searchTerm
         ? `${API_URL}/api/admin/patients/all?search=${encodeURIComponent(searchTerm)}`
         : `${API_URL}/api/admin/patients/all`;
-      
+
       const response = await fetch(url, {
         credentials: "include"
       });
-      
+
       if (response.status === 401 || response.status === 403) {
         localStorage.removeItem("adminData");
         navigate("/admin/login");
         return;
       }
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || `Failed to fetch patients: ${response.status}`);
       }
-      
+
       const data = await response.json();
-      
+
       if (data.success && data.data) {
         setPatients(data.data || []);
       } else {
@@ -96,7 +97,7 @@ const AdminPatients = () => {
         method: "DELETE",
         credentials: "include"
       });
-      
+
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("adminData");
@@ -105,7 +106,7 @@ const AdminPatients = () => {
         }
         throw new Error("Failed to delete patient");
       }
-      
+
       setMessage({ type: 'success', text: 'Patient removed successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchPatients();
@@ -117,7 +118,46 @@ const AdminPatients = () => {
   };
 
   // Handle logout
-  const handleLogout = async () => {
+  // Handle logout
+  const handleLogout = () => {
+    toast((t) => (
+      <div className="flex flex-col gap-3 p-1">
+        <p className="font-semibold text-gray-800">
+          Do you really want to logout, <span className="text-blue-600">{adminInfo?.name || 'Admin'}</span>?
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors capitalize"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => {
+              toast.dismiss(t.id);
+              performLogout();
+            }}
+            className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200 capitalize"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 5000,
+      position: 'top-center',
+      style: {
+        borderRadius: '1.2rem',
+        background: '#fff',
+        color: '#333',
+        boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+        border: '1px solid #f1f5f9',
+        padding: '12px'
+      }
+    });
+  };
+
+  const performLogout = async () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       await fetch(`${API_URL}/api/admin/logout`, {
@@ -127,8 +167,9 @@ const AdminPatients = () => {
     } catch (error) {
       console.error("Logout error:", error);
     }
-    
+
     localStorage.removeItem("adminData");
+    toast.success('Admin logged out');
     navigate("/admin/login");
   };
 
@@ -137,30 +178,29 @@ const AdminPatients = () => {
   }
 
   const filteredPatients = patients.filter(patient => {
-    const matchesSearch = 
+    const matchesSearch =
       patient.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       patient.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       patient.phone?.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     return matchesSearch;
   });
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <AdminNavbar 
+      <AdminNavbar
         adminName={adminInfo.name}
         onLogout={handleLogout}
         currentPage="patients"
       />
-      
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Message Display */}
         {message.text && (
-          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${
-            message.type === 'success' 
-              ? 'bg-green-50 text-green-800 border border-green-200' 
-              : 'bg-red-50 text-red-800 border border-red-200'
-          }`}>
+          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
+            ? 'bg-green-50 text-green-800 border border-green-200'
+            : 'bg-red-50 text-red-800 border border-red-200'
+            }`}>
             {message.type === 'success' ? (
               <CheckCircle className="h-5 w-5" />
             ) : (
@@ -286,7 +326,7 @@ const AdminPatients = () => {
                     <XCircle className="h-6 w-6" />
                   </button>
                 </div>
-                
+
                 <div className="space-y-4">
                   <div>
                     <label className="text-sm font-medium text-gray-500">Name</label>

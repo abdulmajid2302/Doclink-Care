@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import api from '../../utils/api';
 
 const DoctorLogin = () => {
   const navigate = useNavigate();
@@ -38,47 +39,15 @@ const DoctorLogin = () => {
 
     setLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/doctor/login`, {
+      const data = await api('/api/doctor/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({ email, password })
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        // Handle different verification statuses
-        if (data.verificationStatus === 'rejected') {
-          // Redirect to rejection page
-          navigate('/doctor/rejected', { 
-            state: { 
-              message: data.message,
-              rejectionReason: data.rejectionReason 
-            } 
-          });
-          return;
-        } else if (data.verificationStatus === 'pending') {
-          // Redirect to pending page with clear message
-          navigate('/doctor/pending', { 
-            state: { 
-              message: data.message || 'Your account is pending admin approval. Please wait for verification.',
-              email: email
-            } 
-          });
-          return;
-        }
-        // For other errors (like wrong password), show error message
-        setError(data.message || 'Login failed. Please check your credentials.');
-        return;
-      }
-
-      // Success response - doctor is approved (we only reach here if approved)
+      // Success response - doctor is approved
       if (data.success && data.data) {
         const doctorData = data.data;
-        
-        // Since we passed the backend check, doctor should be approved
-        // But double-check to be safe
+
         if (doctorData.isApproved === true || doctorData.verificationStatus === 'approved') {
           // Save doctor info locally
           localStorage.setItem('doctorData', JSON.stringify(doctorData));
@@ -86,19 +55,38 @@ const DoctorLogin = () => {
         } else {
           // Fallback: if somehow not approved, redirect to pending
           console.warn('Doctor login successful but not approved:', doctorData);
-          navigate('/doctor/pending', { 
-            state: { 
+          navigate('/doctor/pending', {
+            state: {
               message: 'Your account is still pending approval. Please wait for admin verification.',
               email: doctorData.email
-            } 
+            }
           });
         }
       } else {
-        // This shouldn't happen for successful login, but handle it
         console.error('Unexpected login response:', data);
         setError(data.message || 'Login failed. Please try again.');
       }
     } catch (err) {
+      const data = err.data;
+      if (data) {
+        if (data.verificationStatus === 'rejected') {
+          navigate('/doctor/rejected', {
+            state: {
+              message: data.message,
+              rejectionReason: data.rejectionReason
+            }
+          });
+          return;
+        } else if (data.verificationStatus === 'pending') {
+          navigate('/doctor/pending', {
+            state: {
+              message: data.message || 'Your account is pending admin approval. Please wait for verification.',
+              email: email
+            }
+          });
+          return;
+        }
+      }
       setError(err.message || 'Login failed');
     } finally {
       setLoading(false);

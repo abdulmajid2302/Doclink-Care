@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown } from "lucide-react";
+import toast from 'react-hot-toast';
 
 const AdminDoctors = () => {
   const [doctors, setDoctors] = useState([]);
@@ -25,14 +26,14 @@ const AdminDoctors = () => {
       navigate("/admin/login");
       return;
     }
-    
+
     const parsedData = JSON.parse(adminData);
     if (parsedData.role !== "admin") {
       localStorage.removeItem("adminData");
       navigate("/admin/login");
       return;
     }
-    
+
     setAdminInfo(parsedData);
   }, [navigate]);
 
@@ -44,15 +45,15 @@ const AdminDoctors = () => {
       const response = await fetch(`${API_URL}/api/admin/doctors/all?status=${statusFilter === 'all' ? '' : statusFilter}&search=${searchTerm}`, {
         credentials: "include"
       });
-      
+
       if (response.status === 401 || response.status === 403) {
         localStorage.removeItem("adminData");
         navigate("/admin/login");
         return;
       }
-      
+
       if (!response.ok) throw new Error("Failed to fetch doctors");
-      
+
       const data = await response.json();
       setDoctors(data.data || []);
     } catch (error) {
@@ -82,7 +83,7 @@ const AdminDoctors = () => {
         method: "DELETE",
         credentials: "include"
       });
-      
+
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("adminData");
@@ -91,7 +92,7 @@ const AdminDoctors = () => {
         }
         throw new Error("Failed to delete doctor");
       }
-      
+
       setMessage({ type: 'success', text: 'Doctor removed successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctors();
@@ -109,11 +110,11 @@ const AdminDoctors = () => {
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       return;
     }
-    
+
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const viewUrl = `${API_URL}/api/admin/doctors/license/${doctor._id}/view`;
-      
+
       // Fetch the file with credentials to get the blob
       const response = await fetch(viewUrl, {
         method: 'GET',
@@ -127,7 +128,7 @@ const AdminDoctors = () => {
       // Create blob URL for viewing
       const blob = await response.blob();
       const blobUrl = window.URL.createObjectURL(blob);
-      
+
       setLicenseViewerUrl(blobUrl);
       setLicenseFileName(doctor.verificationDocument.filename || 'License Document');
       setViewingDoctorId(doctor._id);
@@ -173,7 +174,7 @@ const AdminDoctors = () => {
       const response = await fetch(`${API_URL}/api/admin/doctors/${id}`, {
         credentials: "include"
       });
-      
+
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("adminData");
@@ -182,7 +183,7 @@ const AdminDoctors = () => {
         }
         throw new Error("Failed to fetch doctor details");
       }
-      
+
       const data = await response.json();
       setSelectedDoctor(data.data);
       setShowDetailsModal(true);
@@ -194,7 +195,45 @@ const AdminDoctors = () => {
   };
 
   // Handle logout
-  const handleLogout = async () => {
+  const handleLogout = () => {
+    toast((t) => (
+      <div className="flex flex-col gap-3 p-1">
+        <p className="font-semibold text-gray-800">
+          Do you really want to logout, <span className="text-blue-600">{adminInfo?.name || 'Admin'}</span>?
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors capitalize"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => {
+              toast.dismiss(t.id);
+              performLogout();
+            }}
+            className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200 capitalize"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 5000,
+      position: 'top-center',
+      style: {
+        borderRadius: '1.2rem',
+        background: '#fff',
+        color: '#333',
+        boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+        border: '1px solid #f1f5f9',
+        padding: '12px'
+      }
+    });
+  };
+
+  const performLogout = async () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       await fetch(`${API_URL}/api/admin/logout`, {
@@ -204,8 +243,9 @@ const AdminDoctors = () => {
     } catch (error) {
       console.error("Logout error:", error);
     }
-    
+
     localStorage.removeItem("adminData");
+    toast.success('Admin logged out');
     navigate("/admin/login");
   };
 
@@ -214,30 +254,29 @@ const AdminDoctors = () => {
   }
 
   const filteredDoctors = doctors.filter(doctor => {
-    const matchesSearch = 
+    const matchesSearch =
       doctor.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       doctor.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       doctor.pmdcNumber?.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     return matchesSearch;
   });
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <AdminNavbar 
+      <AdminNavbar
         adminName={adminInfo.name}
         onLogout={handleLogout}
         currentPage="doctors"
       />
-      
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Message Display */}
         {message.text && (
-          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${
-            message.type === 'success' 
-              ? 'bg-green-50 text-green-800 border border-green-200' 
-              : 'bg-red-50 text-red-800 border border-red-200'
-          }`}>
+          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
+            ? 'bg-green-50 text-green-800 border border-green-200'
+            : 'bg-red-50 text-red-800 border border-red-200'
+            }`}>
             {message.type === 'success' ? (
               <CheckCircle className="h-5 w-5" />
             ) : (
@@ -330,13 +369,12 @@ const AdminDoctors = () => {
                         <div className="text-sm text-gray-500">{doctor.experience} years</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          doctor.verificationStatus === 'approved' 
-                            ? 'bg-green-100 text-green-800'
-                            : doctor.verificationStatus === 'pending'
+                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${doctor.verificationStatus === 'approved'
+                          ? 'bg-green-100 text-green-800'
+                          : doctor.verificationStatus === 'pending'
                             ? 'bg-yellow-100 text-yellow-800'
                             : 'bg-red-100 text-red-800'
-                        }`}>
+                          }`}>
                           {doctor.verificationStatus === 'approved' && <UserCheck className="h-3 w-3 mr-1" />}
                           {doctor.verificationStatus === 'pending' && <Clock className="h-3 w-3 mr-1" />}
                           {doctor.verificationStatus === 'rejected' && <UserX className="h-3 w-3 mr-1" />}
@@ -384,7 +422,7 @@ const AdminDoctors = () => {
                     <XCircle className="h-6 w-6" />
                   </button>
                 </div>
-                
+
                 <div className="space-y-4">
                   <div>
                     <label className="text-sm font-medium text-gray-500">Name</label>
@@ -410,27 +448,74 @@ const AdminDoctors = () => {
                     <label className="text-sm font-medium text-gray-500">PMDC Number</label>
                     <p className="text-gray-900">{selectedDoctor.pmdcNumber || 'N/A'}</p>
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">City</label>
-                    <p className="text-gray-900">{selectedDoctor.city}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Address</label>
-                    <p className="text-gray-900">{selectedDoctor.address}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500">Consultation Fee</label>
-                    <p className="text-gray-900">PKR {selectedDoctor.consultationFee}</p>
-                  </div>
+                  {/* Professional Details */}
+                  {selectedDoctor.clinics && selectedDoctor.clinics.length > 0 ? (
+                    <div className="border-t border-gray-200 pt-4 mt-4">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-3">Clinics ({selectedDoctor.clinics.length})</h3>
+                      <div className="space-y-4">
+                        {selectedDoctor.clinics.map((clinic, index) => (
+                          <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <h4 className="font-medium text-blue-600 mb-2">
+                              {clinic.clinicName || `Clinic ${index + 1}`}
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <span className="block text-gray-500 text-xs">Address</span>
+                                <span className="text-gray-900">{clinic.address}</span>
+                              </div>
+                              <div>
+                                <span className="block text-gray-500 text-xs">City</span>
+                                <span className="text-gray-900">{clinic.city}</span>
+                              </div>
+                              <div>
+                                <span className="block text-gray-500 text-xs">Consultation Fee</span>
+                                <span className="text-gray-900">PKR {clinic.consultationFee}</span>
+                              </div>
+                              <div>
+                                <span className="block text-gray-500 text-xs">Timings</span>
+                                {clinic.timings && (
+                                  <div className="space-y-1 mt-1">
+                                    {Object.entries(clinic.timings).map(([day, time]) => (
+                                      time.isAvailable && (
+                                        <div key={day} className="flex justify-between text-xs">
+                                          <span className="capitalize w-20 text-gray-500">{day}</span>
+                                          <span className="text-gray-900">{time.start} - {time.end}</span>
+                                        </div>
+                                      )
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Legacy Single Clinic View */}
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">City</label>
+                        <p className="text-gray-900">{selectedDoctor.city}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Address</label>
+                        <p className="text-gray-900">{selectedDoctor.address}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-gray-500">Consultation Fee</label>
+                        <p className="text-gray-900">PKR {selectedDoctor.consultationFee}</p>
+                      </div>
+                    </>
+                  )}
                   <div>
                     <label className="text-sm font-medium text-gray-500">Status</label>
-                    <p className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                      selectedDoctor.verificationStatus === 'approved' 
-                        ? 'bg-green-100 text-green-800'
-                        : selectedDoctor.verificationStatus === 'pending'
+                    <p className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${selectedDoctor.verificationStatus === 'approved'
+                      ? 'bg-green-100 text-green-800'
+                      : selectedDoctor.verificationStatus === 'pending'
                         ? 'bg-yellow-100 text-yellow-800'
                         : 'bg-red-100 text-red-800'
-                    }`}>
+                      }`}>
                       {selectedDoctor.verificationStatus || 'pending'}
                     </p>
                   </div>
@@ -440,40 +525,40 @@ const AdminDoctors = () => {
                       <p className="text-gray-900">{selectedDoctor.bio}</p>
                     </div>
                   )}
-                {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.type === 'license' ? (
-  <div>
-    <label className="text-sm font-medium text-gray-500">License Document</label>
-    <div className="flex items-center gap-2 mt-2">
-      <button
-        onClick={() => handleViewLicense(selectedDoctor)}
-        className="text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
-      >
-        <Eye className="h-4 w-4" />
-        View {selectedDoctor.verificationDocument.filename}
-      </button>
-      <span className="text-gray-400">|</span>
-      <button
-        onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
-        className="text-[#38b6ff] hover:text-blue-600 underline flex items-center gap-1"
-      >
-        <FileDown className="h-4 w-4" />
-        Download
-      </button>
-    </div>
-  </div>
-) : selectedDoctor.pmdcNumber ? (
-  <div>
-    <label className="text-sm font-medium text-gray-500">Verification</label>
-    <div className="mt-2 p-3 bg-blue-50 rounded">
-      <p className="text-sm text-gray-700">
-        <span className="font-medium">PMDC Number:</span> {selectedDoctor.pmdcNumber}
-      </p>
-      <p className="text-sm text-gray-500 mt-1">
-        Verified via PMDC registration. No license file was uploaded.
-      </p>
-    </div>
-  </div>
-) : null}
+                  {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.type === 'license' ? (
+                    <div>
+                      <label className="text-sm font-medium text-gray-500">License Document</label>
+                      <div className="flex items-center gap-2 mt-2">
+                        <button
+                          onClick={() => handleViewLicense(selectedDoctor)}
+                          className="text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
+                        >
+                          <Eye className="h-4 w-4" />
+                          View {selectedDoctor.verificationDocument.filename}
+                        </button>
+                        <span className="text-gray-400">|</span>
+                        <button
+                          onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
+                          className="text-[#38b6ff] hover:text-blue-600 underline flex items-center gap-1"
+                        >
+                          <FileDown className="h-4 w-4" />
+                          Download
+                        </button>
+                      </div>
+                    </div>
+                  ) : selectedDoctor.pmdcNumber ? (
+                    <div>
+                      <label className="text-sm font-medium text-gray-500">Verification</label>
+                      <div className="mt-2 p-3 bg-blue-50 rounded">
+                        <p className="text-sm text-gray-700">
+                          <span className="font-medium">PMDC Number:</span> {selectedDoctor.pmdcNumber}
+                        </p>
+                        <p className="text-sm text-gray-500 mt-1">
+                          Verified via PMDC registration. No license file was uploaded.
+                        </p>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </div>

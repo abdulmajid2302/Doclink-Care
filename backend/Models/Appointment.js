@@ -26,8 +26,9 @@ const appointmentSchema = new mongoose.Schema({
   },
   patientPhone: {
     type: String,
-    required: true,
-    trim: true
+    required: false,
+    trim: true,
+    default: ''
   },
   doctorName: {
     type: String,
@@ -103,7 +104,7 @@ appointmentSchema.index({ doctorId: 1, status: 1 });
 appointmentSchema.index({ createdAt: -1 });
 
 // Pre-save middleware to update updatedAt
-appointmentSchema.pre('save', function() {
+appointmentSchema.pre('save', function () {
   this.updatedAt = Date.now();
 });
 

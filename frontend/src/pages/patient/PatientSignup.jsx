@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { User, Mail, Phone, Lock, Calendar } from 'lucide-react';
+import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import logo from '../../assets/logo.jpg';
+import api from '../../utils/api';
+import toast from 'react-hot-toast';
 
 const PatientSignup = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const returnTo = location.state?.returnTo || '/patient';
-  const doctorId = location.state?.doctorId;
-  
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -18,73 +17,76 @@ const PatientSignup = () => {
     dateOfBirth: '',
     gender: ''
   });
-  const [errors, setErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [passwordStrength, setPasswordStrength] = useState(0);
+
+  const returnTo = location.state?.returnTo || '/patient';
+  const doctorId = location.state?.doctorId;
+
+  const calculateStrength = (pass) => {
+    let score = 0;
+    if (pass.length >= 8) score++;
+    if (/[A-Z]/.test(pass)) score++;
+    if (/[a-z]/.test(pass)) score++;
+    if (/[0-9]/.test(pass)) score++;
+    if (/[@$!%*?&]/.test(pass)) score++;
+    return score;
+  };
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
-    // Clear error when user starts typing
-    if (errors[e.target.name]) {
-      setErrors({ ...errors, [e.target.name]: '' });
+    if (e.target.name === 'password') {
+      setPasswordStrength(calculateStrength(e.target.value));
     }
   };
 
   const validate = () => {
-    const newErrors = {};
-
-    if (!formData.name || formData.name.trim().length < 2) {
-      newErrors.name = 'Name must be at least 2 characters';
+    if (formData.name.trim().length < 2) {
+      toast.error('Name must be at least 2 characters');
+      return false;
     }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!formData.email || !emailRegex.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      toast.error('Please enter a valid email address');
+      return false;
     }
-
-    const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-    if (!formData.phone || !phoneRegex.test(formData.phone.replace(/\s/g, ''))) {
-      newErrors.phone = 'Please enter a valid phone number';
+    if (!/^0\d{10}$/.test(formData.phone.trim())) {
+      toast.error('Please enter a valid 11-digit phone number');
+      return false;
     }
-
-    if (!formData.password || formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+    if (formData.password.length < 8) {
+      toast.error('Password must be at least 8 characters long');
+      return false;
     }
-
     if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      toast.error('Passwords do not match');
+      return false;
     }
-
     if (!formData.dateOfBirth) {
-      newErrors.dateOfBirth = 'Date of birth is required';
+      toast.error('Date of birth is required');
+      return false;
     }
-
     if (!formData.gender) {
-      newErrors.gender = 'Gender is required';
+      toast.error('Please select your gender');
+      return false;
     }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return true;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (!validate()) {
-      return;
-    }
+
+    if (!validate()) return;
 
     setLoading(true);
+    const loadingToast = toast.loading('Creating your account...');
+
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/patient/signup`, {
+      const data = await api('/api/patient/signup', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
         body: JSON.stringify({
           name: formData.name.trim(),
           email: formData.email.toLowerCase().trim(),
@@ -96,21 +98,6 @@ const PatientSignup = () => {
         }),
       });
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (parseError) {
-        if (response.status === 404) {
-          throw new Error('Route not found. Please ensure the backend server is running and has been restarted after adding patient routes.');
-        }
-        throw new Error(`Server error: ${response.status} ${response.statusText || 'Unknown error'}`);
-      }
-
-      if (!response.ok) {
-        throw new Error(data.message || data.error || `Registration failed (${response.status})`);
-      }
-
-      // Store patient data
       localStorage.setItem('patientData', JSON.stringify({
         id: data.data?._id || data.data?.id,
         name: data.data?.name || formData.name,
@@ -119,225 +106,238 @@ const PatientSignup = () => {
         isAuthenticated: true
       }));
 
-      alert('Account created successfully!');
-      // Navigate back to where they came from, or patient dashboard
-      navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
+      toast.success('Account created successfully!', { id: loadingToast });
+
+      setTimeout(() => {
+        navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
+      }, 800);
+
     } catch (error) {
-      alert(`Error: ${error.message}`);
+      toast.error(error.message || 'Registration failed', { id: loadingToast });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        {/* Logo and Header */}
-        <div className="text-center">
-          <div className="flex justify-center mb-4">
-            <img 
-              src={logo} 
-              alt="DocLink Logo" 
-              className="h-16 w-16 rounded-full object-cover"
-            />
+    <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4 py-12 relative overflow-hidden">
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-[100px] opacity-50"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-green-100 rounded-full blur-[100px] opacity-50"></div>
+
+      <div className="max-w-[550px] w-full z-10">
+        <div className="bg-white/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
+              <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Join DocLink</h1>
+            <p className="text-gray-500 font-medium">Create your patient profile for better healthcare</p>
           </div>
-          <h2 className="text-3xl font-bold text-gray-900">
-            Create Patient Account
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Sign up to book appointments with verified doctors
-          </p>
-        </div>
 
-        <form className="mt-8 space-y-6 bg-white p-8 rounded-2xl shadow-lg" onSubmit={handleSubmit}>
-          <div className="space-y-4">
-            {/* Name */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Full Name *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="h-5 w-5 text-gray-400" />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Name */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Full Name</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <User className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                  </div>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                    placeholder="John Doe"
+                    required
+                  />
                 </div>
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  value={formData.name}
-                  onChange={handleChange}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    errors.name ? 'border-red-300' : 'border-gray-300'
-                  } focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                  placeholder="John Doe"
-                />
               </div>
-              {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
+
+              {/* Email */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Email</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Mail className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                  </div>
+                  <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                    placeholder="email@example.com"
+                    required
+                  />
+                </div>
+              </div>
             </div>
 
-            {/* Email */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Phone */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Phone</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                  </div>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400"
+                    placeholder="03XXXXXXXXX"
+                    pattern="0\d{10}"
+                    title="Please enter a valid 11-digit phone number"
+                    required
+                  />
                 </div>
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    errors.email ? 'border-red-300' : 'border-gray-300'
-                  } focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                  placeholder="john@example.com"
-                />
               </div>
-              {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
+
+              {/* Date of Birth */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Birthday</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Calendar className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                  </div>
+                  <input
+                    type="date"
+                    name="dateOfBirth"
+                    value={formData.dateOfBirth}
+                    onChange={handleChange}
+                    max={new Date().toISOString().split('T')[0]}
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                    required
+                  />
+                </div>
+              </div>
             </div>
 
-            {/* Phone */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Phone Number *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Phone className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  type="tel"
-                  name="phone"
-                  required
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    errors.phone ? 'border-red-300' : 'border-gray-300'
-                  } focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                  placeholder="+92 300 1234567"
-                />
+            {/* Gender Selection */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Gender</label>
+              <div className="grid grid-cols-3 gap-3">
+                {['Male', 'Female', 'Other'].map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, gender: item.toLowerCase() })}
+                    className={`py-2 rounded-xl border font-bold text-sm transition-all ${formData.gender === item.toLowerCase()
+                      ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-200'
+                      : 'bg-white border-gray-100 text-gray-500 hover:border-blue-200 hover:bg-blue-50'
+                      }`}
+                  >
+                    {item}
+                  </button>
+                ))}
               </div>
-              {errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone}</p>}
-            </div>
-
-            {/* Date of Birth */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Date of Birth *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Calendar className="h-5 w-5 text-gray-400" />
-                </div>
-                <input
-                  type="date"
-                  name="dateOfBirth"
-                  required
-                  value={formData.dateOfBirth}
-                  onChange={handleChange}
-                  max={new Date().toISOString().split('T')[0]}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    errors.dateOfBirth ? 'border-red-300' : 'border-gray-300'
-                  } focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                />
-              </div>
-              {errors.dateOfBirth && <p className="mt-1 text-sm text-red-600">{errors.dateOfBirth}</p>}
-            </div>
-
-            {/* Gender */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Gender *
-              </label>
-              <select
-                name="gender"
-                required
-                value={formData.gender}
-                onChange={handleChange}
-                className={`w-full px-4 py-3 rounded-lg border ${
-                  errors.gender ? 'border-red-300' : 'border-gray-300'
-                } focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-              >
-                <option value="">Select Gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
-              {errors.gender && <p className="mt-1 text-sm text-red-600">{errors.gender}</p>}
             </div>
 
             {/* Password */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Password *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Password</label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <Lock className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                 </div>
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   name="password"
-                  required
-                  minLength="6"
                   value={formData.password}
                   onChange={handleChange}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    errors.password ? 'border-red-300' : 'border-gray-300'
-                  } focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                  placeholder="Minimum 6 characters"
+                  placeholder="Create a strong password"
+                  className="w-full pl-10 pr-12 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                  required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-              {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
+
+              {/* Strength Indicator */}
+              {formData.password && (
+                <div className="space-y-2 mt-2 animate-in fade-in slide-in-from-top-1 duration-300">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400">Security Strength</span>
+                    <span className={`text-[10px] uppercase tracking-wider font-bold ${passwordStrength >= 5 ? 'text-green-500' : passwordStrength >= 3 ? 'text-orange-500' : 'text-red-500'
+                      }`}>
+                      {passwordStrength >= 5 ? 'Strong' : passwordStrength >= 3 ? 'Moderate' : 'Weak'}
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5 h-1.5">
+                    {[1, 2, 3, 4, 5].map((level) => (
+                      <div
+                        key={level}
+                        className={`flex-1 rounded-full transition-all duration-500 ${level <= passwordStrength
+                          ? passwordStrength >= 5
+                            ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]'
+                            : passwordStrength >= 3
+                              ? 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.4)]'
+                              : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'
+                          : 'bg-gray-100'
+                          }`}
+                      ></div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Confirm Password */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Confirm Password *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Confirm Password</label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <ShieldCheck className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                 </div>
                 <input
                   type="password"
                   name="confirmPassword"
-                  required
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    errors.confirmPassword ? 'border-red-300' : 'border-gray-300'
-                  } focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                  placeholder="Re-enter password"
+                  placeholder="Repeat your password"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                  required
                 />
+                {formData.confirmPassword && formData.password === formData.confirmPassword && (
+                  <div className="absolute inset-y-0 right-0 pr-4 flex items-center text-green-500">
+                    <Check className="h-4 w-4" />
+                  </div>
+                )}
               </div>
-              {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>}
             </div>
-          </div>
 
-          <div>
+            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full mt-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-4 rounded-2xl shadow-[0_10px_20px_rgba(37,99,235,0.2)] transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-2"
             >
-              {loading ? 'Creating Account...' : 'Create Account'}
+              {loading ? (
+                <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  Create Account <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                </>
+              )}
             </button>
-          </div>
+          </form>
 
-          <div className="text-center">
-            <p className="text-sm text-gray-600">
+          <div className="mt-8 text-center">
+            <p className="text-gray-500 font-medium">
               Already have an account?{' '}
-              <Link to="/patient/login" className="font-medium text-blue-600 hover:text-blue-500">
-                Sign In
-              </Link>
+              <Link to="/patient/login" className="text-blue-600 font-bold hover:text-blue-700 transition-colors">Sign In</Link>
             </p>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

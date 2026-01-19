@@ -29,7 +29,7 @@ const userSchema = new mongoose.Schema({
     enum: ["admin", "doctor", "patient"],
     default: "patient"
   },
-  
+
   // Doctor-specific fields
   specialization: {
     type: String,
@@ -73,7 +73,7 @@ const userSchema = new mongoose.Schema({
     path: String,
     mimetype: String
   },
-  
+
   // Timings for doctors
   timings: {
     type: Map,
@@ -83,7 +83,7 @@ const userSchema = new mongoose.Schema({
       isAvailable: Boolean
     }
   },
-  
+
   // Verification & Status
   isVerified: {
     type: Boolean,
@@ -110,7 +110,7 @@ const userSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"
   },
-  
+
   // Patient-specific fields
   dateOfBirth: Date,
   gender: {
@@ -121,7 +121,7 @@ const userSchema = new mongoose.Schema({
     type: String,
     enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
   },
-  
+
   // Common fields
   profilePicture: {
     filename: String,
@@ -129,7 +129,11 @@ const userSchema = new mongoose.Schema({
     mimetype: String
   },
   lastLogin: Date,
-  
+
+  // OTP for Password Recovery
+  otp: String,
+  otpExpiry: Date,
+
   // Timestamps
   createdAt: {
     type: Date,
@@ -144,10 +148,10 @@ const userSchema = new mongoose.Schema({
   discriminatorKey: "role"
 });
 // Pre-save middleware - combined password hashing and timestamp update
-userSchema.pre("save", async function() {
+userSchema.pre("save", async function () {
   // Always update updatedAt
   this.updatedAt = Date.now();
-  
+
   // Only hash password if it's modified
   if (this.isModified("password")) {
     try {
@@ -160,32 +164,32 @@ userSchema.pre("save", async function() {
 });
 
 // Compare password method
-userSchema.methods.comparePassword = async function(candidatePassword) {
+userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
 };
 
 // Virtual for full name
-userSchema.virtual("fullName").get(function() {
+userSchema.virtual("fullName").get(function () {
   return this.name;
 });
 
 // Method to get user type
-userSchema.methods.getUserType = function() {
+userSchema.methods.getUserType = function () {
   return this.role;
 };
 
 // Method to check if user is admin
-userSchema.methods.isAdmin = function() {
+userSchema.methods.isAdmin = function () {
   return this.role === "admin";
 };
 
 // Method to check if user is doctor
-userSchema.methods.isDoctor = function() {
+userSchema.methods.isDoctor = function () {
   return this.role === "doctor";
 };
 
 // Method to check if user is patient
-userSchema.methods.isPatient = function() {
+userSchema.methods.isPatient = function () {
   return this.role === "patient";
 };
 

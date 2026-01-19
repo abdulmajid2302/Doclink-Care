@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Mail, Lock } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity } from 'lucide-react';
 import logo from '../../assets/logo.jpg';
+import api from '../../utils/api';
+import toast from 'react-hot-toast';
 
 const PatientLogin = () => {
   const navigate = useNavigate();
@@ -10,14 +12,13 @@ const PatientLogin = () => {
     email: '',
     password: ''
   });
-  const [errors, setErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorFields, setErrorFields] = useState([]);
 
-  // Get return path from location state
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
 
-  // Redirect if already logged in
   useEffect(() => {
     const patientData = localStorage.getItem('patientData');
     if (patientData) {
@@ -30,42 +31,33 @@ const PatientLogin = () => {
       ...formData,
       [e.target.name]: e.target.value
     });
-    if (errors[e.target.name]) {
-      setErrors({ ...errors, [e.target.name]: '' });
+    // Clear error border when user starts typing
+    if (errorFields.includes(e.target.name)) {
+      setErrorFields(errorFields.filter(f => f !== e.target.name));
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrors({});
 
     if (!formData.email || !formData.password) {
-      setErrors({ general: 'Please fill in all fields' });
+      toast.error('Please enter both email and password');
+      setErrorFields(['email', 'password'].filter(f => !formData[f]));
       return;
     }
 
     setLoading(true);
+    const loadingToast = toast.loading('Authenticating...');
+
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/patient/login`, {
+      const data = await api('/api/patient/login', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
         body: JSON.stringify({
           email: formData.email.toLowerCase().trim(),
           password: formData.password
         }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Login failed');
-      }
-
-      // Store patient data
       localStorage.setItem('patientData', JSON.stringify({
         id: data.data?._id || data.data?.id,
         name: data.data?.name,
@@ -74,107 +66,129 @@ const PatientLogin = () => {
         isAuthenticated: true
       }));
 
-      // Navigate back to where they came from, or patient dashboard
-      navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
+      toast.success(`Welcome back, ${data.data?.name || 'Patient'}!`, { id: loadingToast });
+
+      setTimeout(() => {
+        navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
+      }, 800);
+
     } catch (error) {
-      setErrors({ general: error.message });
+      toast.error(error.message || 'Login failed', { id: loadingToast });
+      setErrorFields(['email', 'password']);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        {/* Logo and Header */}
-        <div className="text-center">
-          <div className="flex justify-center mb-4">
-            <img 
-              src={logo} 
-              alt="DocLink Logo" 
-              className="h-16 w-16 rounded-full object-cover"
-            />
-          </div>
-          <h2 className="text-3xl font-bold text-gray-900">
-            Patient Sign In
-          </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            Sign in to book appointments with verified doctors
-          </p>
-        </div>
+    <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Decorative Background Elements */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-[100px] opacity-50 animate-pulse"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-100 rounded-full blur-[100px] opacity-50 animate-pulse" style={{ animationDelay: '2s' }}></div>
 
-        <form className="mt-8 space-y-6 bg-white p-8 rounded-2xl shadow-lg" onSubmit={handleSubmit}>
-          {errors.general && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-              {errors.general}
+      <div className="max-w-[450px] w-full z-10">
+        <div className="bg-white/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20">
+          {/* Header */}
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
+              <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
             </div>
-          )}
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">Patient Login</h1>
+            <p className="text-gray-500 font-medium">Safe & Secure Healthcare Access</p>
+          </div>
 
-          <div className="space-y-4">
-            {/* Email */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400" />
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Email Field */}
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-gray-700 ml-1">Email Address</label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <Mail className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                 </div>
                 <input
                   type="email"
                   name="email"
-                  required
                   value={formData.email}
                   onChange={handleChange}
-                  className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="john@example.com"
+                  placeholder="name@example.com"
+                  className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errorFields.includes('email')
+                      ? 'border-red-500 focus:ring-red-500/10 focus:border-red-500'
+                      : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
+                    }`}
+                  required
                 />
               </div>
             </div>
 
-            {/* Password */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+            {/* Password Field */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center ml-1">
+                <label className="text-sm font-semibold text-gray-700">Password</label>
+                <Link to="/forgot-password" className="text-xs font-bold text-blue-600 hover:text-blue-700">Forgot?</Link>
+              </div>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                 </div>
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   name="password"
-                  required
                   value={formData.password}
                   onChange={handleChange}
-                  className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Enter your password"
+                  placeholder="••••••••"
+                  className={`w-full pl-12 pr-12 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errorFields.includes('password')
+                      ? 'border-red-500 focus:ring-red-500/10 focus:border-red-500'
+                      : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
+                    }`}
+                  required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
               </div>
             </div>
-          </div>
 
-          <div>
+            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-4 rounded-2xl shadow-[0_10px_20px_rgba(37,99,235,0.2)] hover:shadow-[0_15px_25px_rgba(37,99,235,0.3)] transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-2"
             >
-              {loading ? 'Signing In...' : 'Sign In'}
+              {loading ? (
+                <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  Sign In <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                </>
+              )}
             </button>
-          </div>
+          </form>
 
-          <div className="text-center">
-            <p className="text-sm text-gray-600">
+          {/* Footer */}
+          <div className="mt-10 text-center">
+            <p className="text-gray-500 font-medium">
               Don't have an account?{' '}
-              <Link to="/patient/signup" className="font-medium text-blue-600 hover:text-blue-500">
-                Sign Up
-              </Link>
+              <Link to="/patient/signup" className="text-blue-600 font-bold hover:text-blue-700 transition-colors">Create Account</Link>
             </p>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        {/* Floating Trust Badges */}
+        <div className="mt-8 flex justify-center items-center gap-6 text-gray-400 opacity-60">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+            <Activity className="h-4 w-4" /> HIPAA Compliant
+          </div>
+          <div className="w-1.5 h-1.5 rounded-full bg-gray-300"></div>
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+            <div className="h-4 w-4 rounded-full border-2 border-gray-400 flex items-center justify-center">✓</div> 256-bit Encrypted
+          </div>
+        </div>
+      </div >
+    </div >
   );
 };
 

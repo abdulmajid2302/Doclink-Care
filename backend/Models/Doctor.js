@@ -28,14 +28,14 @@ const doctorSchema = new mongoose.Schema({
     required: [true, 'Password is required'],
     minlength: [8, 'Password must be at least 8 characters'],
     validate: {
-      validator: function(v) {
+      validator: function (v) {
         // Require at least one uppercase, one lowercase, and one number
         return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/.test(v);
       },
       message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number'
     }
   },
-  
+
   // Professional Details
   specialization: {
     type: String,
@@ -48,6 +48,12 @@ const doctorSchema = new mongoose.Schema({
     min: [0, 'Experience cannot be negative'],
     max: [50, 'Experience cannot exceed 50 years']
   },
+  visitDuration: {
+    type: Number,
+    default: 30, // Default 30 minutes per patient
+    min: [10, 'Visit duration must be at least 10 minutes'],
+    max: [120, 'Visit duration cannot exceed 120 minutes']
+  },
   pmdcNumber: {
     type: String,
     required: false,
@@ -56,7 +62,7 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     uppercase: true,
     validate: {
-      validator: function(v) {
+      validator: function (v) {
         if (!v) return true; // Optional
         return /^[A-Z0-9]{6,10}$/.test(v);
       },
@@ -88,7 +94,7 @@ const doctorSchema = new mongoose.Schema({
       default: Date.now
     }
   },
-  
+
   // Clinic Information - Support for multiple clinics
   clinics: [{
     clinicName: {
@@ -123,10 +129,10 @@ const doctorSchema = new mongoose.Schema({
         type: [Number],
         default: [0, 0],
         validate: {
-          validator: function(v) {
-            return v.length === 2 && 
-                   v[0] >= -180 && v[0] <= 180 && 
-                   v[1] >= -90 && v[1] <= 90;
+          validator: function (v) {
+            return v.length === 2 &&
+              v[0] >= -180 && v[0] <= 180 &&
+              v[1] >= -90 && v[1] <= 90;
           },
           message: 'Invalid coordinates'
         }
@@ -145,7 +151,7 @@ const doctorSchema = new mongoose.Schema({
       }
     }
   }],
-  
+
   // Legacy fields for backward compatibility (deprecated)
   clinicName: {
     type: String,
@@ -162,7 +168,7 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     required: false, // Optional - city comes from clinics array for multiple clinics
     validate: {
-      validator: function(v) {
+      validator: function (v) {
         // Only validate minlength if city is provided (not empty)
         if (!v || v.trim().length === 0) return true; // Empty is allowed
         return v.trim().length >= 2;
@@ -184,16 +190,16 @@ const doctorSchema = new mongoose.Schema({
       type: [Number],
       default: [0, 0],
       validate: {
-        validator: function(v) {
-          return v.length === 2 && 
-                 v[0] >= -180 && v[0] <= 180 && 
-                 v[1] >= -90 && v[1] <= 90;
+        validator: function (v) {
+          return v.length === 2 &&
+            v[0] >= -180 && v[0] <= 180 &&
+            v[1] >= -90 && v[1] <= 90;
         },
         message: 'Invalid coordinates'
       }
     }
   },
-  
+
   // Timings (legacy - for backward compatibility)
   timings: {
     type: Object,
@@ -207,7 +213,7 @@ const doctorSchema = new mongoose.Schema({
       sunday: { start: '', end: '', isAvailable: false }
     }
   },
-  
+
   // Account Status
   isVerified: {
     type: Boolean,
@@ -236,7 +242,7 @@ const doctorSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   },
-  
+
   // Additional fields for tracking
   registrationIP: String,
   userAgent: String,
@@ -260,17 +266,17 @@ doctorSchema.index({ city: 1 });
 doctorSchema.index({ specialization: 1 });
 
 // Virtual for full name
-doctorSchema.virtual('fullName').get(function() {
+doctorSchema.virtual('fullName').get(function () {
   return `Dr. ${this.name}`;
 });
 
 // Pre-save middleware - combined password hashing and data cleaning
-doctorSchema.pre('save', async function() {
+doctorSchema.pre('save', async function () {
   // Clean and format data
   if (this.pmdcNumber) {
     this.pmdcNumber = this.pmdcNumber.trim().toUpperCase();
   }
-  
+
   // Capitalize name
   if (this.name) {
     this.name = this.name
@@ -278,15 +284,15 @@ doctorSchema.pre('save', async function() {
       .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(' ');
   }
-  
+
   // Capitalize city
   if (this.city) {
     this.city = this.city.charAt(0).toUpperCase() + this.city.slice(1).toLowerCase();
   }
-  
+
   // Update timestamp
   this.updatedAt = Date.now();
-  
+
   // Hash password if it's modified (only for new documents or when password changes)
   if (this.isModified('password')) {
     try {
@@ -299,7 +305,7 @@ doctorSchema.pre('save', async function() {
 });
 
 // Method to compare password
-doctorSchema.methods.comparePassword = async function(candidatePassword) {
+doctorSchema.methods.comparePassword = async function (candidatePassword) {
   try {
     return await bcrypt.compare(candidatePassword, this.password);
   } catch (error) {
@@ -308,7 +314,7 @@ doctorSchema.methods.comparePassword = async function(candidatePassword) {
 };
 
 // Method to get safe user object (without sensitive data)
-doctorSchema.methods.getSafeObject = function() {
+doctorSchema.methods.getSafeObject = function () {
   const obj = this.toObject();
   delete obj.password;
   if (obj.verificationDocument && obj.verificationDocument.path) {

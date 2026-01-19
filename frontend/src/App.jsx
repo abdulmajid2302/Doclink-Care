@@ -7,6 +7,8 @@ import PatientDashboard from './pages/patient/PatientDashboard';
 import DoctorSignup from './pages/doctor/DoctorSignup';
 import DoctorLogin from './pages/doctor/DoctorLogin';
 import DoctorHome from './pages/doctor/DoctorHome';
+import DoctorAppointments from './pages/doctor/DoctorAppointments';
+import DoctorPatients from './pages/doctor/DoctorPatients';
 import AdminSignup from './pages/admin/AdminSignup';
 import AdminLogin from './pages/admin/AdminLogin'
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -14,24 +16,31 @@ import DoctorPending from './pages/doctor/DoctorPending';
 import DoctorRejected from './pages/doctor/DoctorRejected';
 import PatientSignup from './pages/patient/PatientSignup';
 import PatientLogin from './pages/patient/PatientLogin';
+import ForgotPassword from './pages/patient/ForgotPassword';
 import AdminDoctors from './pages/admin/AdminDoctors';
 import AdminPatients from './pages/admin/AdminPatients';
+
+import { Toaster } from 'react-hot-toast';
 
 function App() {
   return (
     <Router>
+      <Toaster position="top-right" reverseOrder={false} />
       <Routes>
         <Route path="/" element={<WelcomePage />} />
         <Route path="/role-selection" element={<RoleSelectionPage />} />
         <Route path="/patient" element={<PatientDashboard />} />
         <Route path="/patient/signup" element={<PatientSignup />} />
         <Route path="/patient/login" element={<PatientLogin />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/admin/doctors" element={<AdminDoctors />} />
         <Route path="/admin/patients" element={<AdminPatients />} />
 
         <Route path="/doctor/signup" element={<DoctorSignup />} />
         <Route path="/doctor/login" element={<DoctorLogin />} />
         <Route path="/doctor/home" element={<DoctorHome />} />
+        <Route path="/doctor/appointments" element={<DoctorAppointments />} />
+        <Route path="/doctor/patients" element={<DoctorPatients />} />
         <Route path="/doctor/pending" element={<DoctorPending />} />
         <Route path="/doctor/rejected" element={<DoctorRejected />} />
         {/* Admin Routes */}

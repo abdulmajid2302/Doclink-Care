@@ -1,0 +1,56 @@
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const api = async (endpoint, options = {}) => {
+    const url = `${API_URL}${endpoint}`;
+
+    // Default headers
+    const defaultHeaders = {
+        'Content-Type': 'application/json',
+    };
+
+    const config = {
+        ...options,
+        headers: {
+            ...defaultHeaders,
+            ...options.headers,
+        },
+        credentials: 'include', // Important for sessions
+    };
+
+    try {
+        const response = await fetch(url, config);
+        const data = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+            // Session expired or user removed/blocked
+            console.warn('Session expired or unauthorized. Logging out...');
+            localStorage.removeItem('patientData');
+            localStorage.removeItem('doctorData');
+            localStorage.removeItem('adminId');
+
+            // Only redirect if not already on a login/welcome page
+            const publicPaths = ['/login', '/signup', '/welcome', '/role-selection', '/'];
+            const currentPath = window.location.pathname;
+
+            if (!publicPaths.some(path => currentPath.endsWith(path))) {
+                window.location.href = '/role-selection';
+            }
+
+            throw new Error(data.message || 'Unauthorized');
+        }
+
+        if (!response.ok) {
+            const error = new Error(data.message || 'Something went wrong');
+            error.data = data;
+            error.status = response.status;
+            throw error;
+        }
+
+        return data;
+    } catch (error) {
+        console.error('API Error:', error);
+        throw error;
+    }
+};
+
+export default api;

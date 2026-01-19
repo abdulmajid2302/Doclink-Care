@@ -11,7 +11,11 @@ import {
   requireAuth,
   requireAdmin,
   checkStatus,
-  validateDoctor
+  validateDoctor,
+  getDashboardStats,
+  getDoctorAppointments,
+  handleAppointment,
+  getReviews
 } from '../Controller/doctorController.js';
 import upload from '../config/multer.js';
 
@@ -26,8 +30,8 @@ const logFormData = (req, res, next) => {
   console.log('req.body.clinics exists:', !!req.body.clinics);
   if (req.body.clinics) {
     console.log('req.body.clinics length:', req.body.clinics?.length);
-    console.log('req.body.clinics preview:', typeof req.body.clinics === 'string' 
-      ? req.body.clinics.substring(0, 500) 
+    console.log('req.body.clinics preview:', typeof req.body.clinics === 'string'
+      ? req.body.clinics.substring(0, 500)
       : JSON.stringify(req.body.clinics).substring(0, 500));
   }
   console.log('req.file:', req.file ? 'File uploaded' : 'No file');
@@ -43,6 +47,10 @@ router.get('/approved', getAllApprovedDoctors); // Public endpoint for patients 
 
 // Protected doctor routes
 router.get('/profile', requireAuth, getProfile);
+router.get('/dashboard-stats', requireAuth, getDashboardStats);
+router.get('/appointments', requireAuth, getDoctorAppointments);
+router.put('/appointments/:id/status', requireAuth, handleAppointment);
+router.get('/reviews', requireAuth, getReviews);
 router.post('/logout', requireAuth, logout);
 
 // Admin routes (commented but ready)
