@@ -488,7 +488,8 @@ export const login = async (req, res) => {
     if (!doctor) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: 'Invalid or wrong email',
+        field: 'email'
       });
     }
 
@@ -497,7 +498,8 @@ export const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: 'Incorrect password',
+        field: 'password'
       });
     }
 

@@ -8,12 +8,14 @@ const AdminLogin = () => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
+  const [errors, setErrors] = useState({ email: '', password: '' });
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMessage({ type: '', text: '' });
+    setErrors({ email: '', password: '' });
 
     try {
       const data = await api('/api/admin/login', {
@@ -35,7 +37,17 @@ const AdminLogin = () => {
         navigate("/admin/dashboard");
       }, 1000);
     } catch (err) {
-      setMessage({ type: 'error', text: err.message || 'Login failed. Please check your credentials.' });
+      const field = err.field;
+      if (field === 'password') {
+        setErrors(prev => ({ ...prev, password: err.message }));
+      } else if (field === 'email') {
+        setErrors({
+          email: err.message,
+          password: err.message
+        });
+      } else {
+        setMessage({ type: 'error', text: err.message || 'Login failed. Please check your credentials.' });
+      }
     } finally {
       setLoading(false);
     }
@@ -48,8 +60,8 @@ const AdminLogin = () => {
 
         {message.text && (
           <div className={`mb-4 p-3 rounded-lg flex items-center space-x-2 ${message.type === 'success'
-              ? 'bg-green-50 text-green-800 border border-green-200'
-              : 'bg-red-50 text-red-800 border border-red-200'
+            ? 'bg-green-50 text-green-800 border border-green-200'
+            : 'bg-red-50 text-red-800 border border-red-200'
             }`}>
             {message.type === 'success' ? (
               <CheckCircle className="h-5 w-5" />
@@ -67,10 +79,18 @@ const AdminLogin = () => {
               type="email"
               placeholder="admin@system.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setErrors(prev => ({ ...prev, email: '' }));
+              }}
               required
-              className="w-full p-2 border rounded"
+              className={`w-full p-2 border rounded transition-all ${errors.email ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-500/20' : 'border-gray-300'}`}
             />
+            {errors.email && (
+              <p className="text-[11px] text-red-500 font-bold mt-1 ml-1">
+                {errors.email}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Password</label>
@@ -78,15 +98,23 @@ const AdminLogin = () => {
               type="password"
               placeholder="Enter admin password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrors(prev => ({ ...prev, password: '' }));
+              }}
               required
-              className="w-full p-2 border rounded"
+              className={`w-full p-2 border rounded transition-all ${errors.password ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-500/20' : 'border-gray-300'}`}
             />
+            {errors.password && (
+              <p className="text-[11px] text-red-500 font-bold mt-1 ml-1">
+                {errors.password}
+              </p>
+            )}
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 text-white py-2 rounded disabled:opacity-50"
+            className="bg-blue-600 hover:bg-blue-700 text-white py-2 rounded disabled:opacity-50 transition-colors"
           >
             {loading ? "Logging in..." : "Login"}
           </button>

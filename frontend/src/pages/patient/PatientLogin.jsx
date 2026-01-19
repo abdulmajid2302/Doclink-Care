@@ -14,7 +14,7 @@ const PatientLogin = () => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorFields, setErrorFields] = useState([]);
+  const [errors, setErrors] = useState({ email: '', password: '' });
 
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
@@ -27,24 +27,44 @@ const PatientLogin = () => {
   }, [navigate, returnTo]);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-    // Clear error border when user starts typing
-    if (errorFields.includes(e.target.name)) {
-      setErrorFields(errorFields.filter(f => f !== e.target.name));
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
     }
+  };
+
+  const validateForm = () => {
+    const newErrors = { email: '', password: '' };
+    let isValid = true;
+
+    if (!formData.email) {
+      newErrors.email = 'Email address is required';
+      isValid = false;
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      newErrors.email = 'Please enter a valid email address';
+      isValid = false;
+    }
+
+    if (!formData.password) {
+      newErrors.password = 'Password is required';
+      isValid = false;
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!formData.email || !formData.password) {
-      toast.error('Please enter both email and password');
-      setErrorFields(['email', 'password'].filter(f => !formData[f]));
-      return;
-    }
+    if (!validateForm()) return;
 
     setLoading(true);
     const loadingToast = toast.loading('Authenticating...');
@@ -74,7 +94,21 @@ const PatientLogin = () => {
 
     } catch (error) {
       toast.error(error.message || 'Login failed', { id: loadingToast });
-      setErrorFields(['email', 'password']);
+
+      const field = error.field; // New hint from backend
+      if (field === 'password') {
+        // Correct email, but wrong password - only red password
+        setErrors(prev => ({ ...prev, password: error.message }));
+      } else if (field === 'email') {
+        // Email not found - show the backend message under both fields
+        setErrors({
+          email: error.message,
+          password: error.message
+        });
+      } else {
+        // Fallback for general errors
+        setErrors({ email: 'Invalid credentials', password: 'Invalid credentials' });
+      }
     } finally {
       setLoading(false);
     }
@@ -111,13 +145,17 @@ const PatientLogin = () => {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="name@example.com"
-                  className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errorFields.includes('email')
-                      ? 'border-red-500 focus:ring-red-500/10 focus:border-red-500'
-                      : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
+                  className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errors.email
+                    ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
+                    : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
                     }`}
-                  required
                 />
               </div>
+              {errors.email && (
+                <p className="text-[11px] text-red-500 font-bold ml-1 animate-in fade-in slide-in-from-top-1">
+                  {errors.email}
+                </p>
+              )}
             </div>
 
             {/* Password Field */}
@@ -136,11 +174,10 @@ const PatientLogin = () => {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className={`w-full pl-12 pr-12 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errorFields.includes('password')
-                      ? 'border-red-500 focus:ring-red-500/10 focus:border-red-500'
-                      : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
+                  className={`w-full pl-12 pr-12 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errors.password
+                    ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
+                    : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
                     }`}
-                  required
                 />
                 <button
                   type="button"
@@ -150,6 +187,11 @@ const PatientLogin = () => {
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
+              {errors.password && (
+                <p className="text-[11px] text-red-500 font-bold ml-1 animate-in fade-in slide-in-from-top-1">
+                  {errors.password}
+                </p>
+              )}
             </div>
 
             {/* Submit Button */}

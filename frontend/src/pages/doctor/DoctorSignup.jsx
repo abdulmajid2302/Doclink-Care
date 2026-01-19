@@ -22,7 +22,7 @@ const DoctorSignup = () => {
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
     setAddressData(data);
-    
+
     // Auto-fill city field if city is available in address data
     if (data.city && formRef.current) {
       const cityField = formRef.current.querySelector('[name="city"]');
@@ -37,12 +37,12 @@ const DoctorSignup = () => {
   // Validate specific step
   const validateStep = (step) => {
     const errors = {};
-    
+
     // Check if form ref exists
     if (!formRef.current) {
       return errors;
     }
-    
+
     const formData = new FormData(formRef.current);
 
     switch (step) {
@@ -137,7 +137,7 @@ const DoctorSignup = () => {
   const goToStep = (step) => {
     const maxSteps = clinicType === 'multiple' ? 5 : 5; // Both have 5 steps, but step 4 differs
     if (step < 1 || step > maxSteps) return;
-    
+
     // Validate current step before moving forward
     if (step > currentStep) {
       const errors = validateStep(currentStep);
@@ -146,11 +146,11 @@ const DoctorSignup = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      
+
       // Mark current step as completed
       setCompletedSteps(prev => new Set([...prev, currentStep, step]));
     }
-    
+
     setCurrentStep(step);
     setValidationErrors({});
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -185,12 +185,12 @@ const DoctorSignup = () => {
       // Let backend handle clinic validation - it's more reliable
       const allErrors = {};
       let hasErrors = false;
-      
+
       // Only validate steps 1, 2, and 5 (skip clinic validation)
       const stepErrors1 = validateStep(1);
       const stepErrors2 = validateStep(2);
       const stepErrors5 = validateStep(5);
-      
+
       if (Object.keys(stepErrors1).length > 0) {
         Object.assign(allErrors, stepErrors1);
         hasErrors = true;
@@ -206,7 +206,7 @@ const DoctorSignup = () => {
 
       if (hasErrors) {
         setValidationErrors(allErrors);
-        
+
         // Find the earliest step with errors
         let earliestErrorStep = 1;
         if (allErrors.name || allErrors.email || allErrors.phone || allErrors.password) {
@@ -216,23 +216,23 @@ const DoctorSignup = () => {
         } else if (allErrors.terms) {
           earliestErrorStep = 5;
         }
-        
+
         // Navigate to the step with errors
         if (earliestErrorStep !== currentStep) {
           setCurrentStep(earliestErrorStep);
         }
-        
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
         throw new Error(`Please fix the form errors in Step ${earliestErrorStep}`);
       }
 
       // Create FormData and ensure all values are current
       const formData = new FormData(formRef.current);
-      
+
       // Get clinic type
       const selectedClinicType = formData.get('clinicType') || clinicType;
       formData.append('clinicType', selectedClinicType);
-      
+
       // Debug: Log all form values before processing
       console.log('=== Form Submission Debug ===');
       console.log('All form fields:');
@@ -241,7 +241,7 @@ const DoctorSignup = () => {
       }
       console.log('addressData state:', addressData);
       console.log('===========================');
-      
+
       // Clean PMDC number
       const pmdcNumber = formData.get('pmdcNumber');
       if (pmdcNumber) {
@@ -255,7 +255,7 @@ const DoctorSignup = () => {
           formData.delete('address');
           formData.delete('coordinates');
           formData.append('address', addressData.address.toString());
-          
+
           if (addressData.coordinates && Array.isArray(addressData.coordinates)) {
             const cleanCoords = addressData.coordinates.map(coord => parseFloat(coord) || 0);
             formData.append('coordinates', JSON.stringify(cleanCoords));
@@ -265,18 +265,18 @@ const DoctorSignup = () => {
         // FIX: Ensure all single clinic fields are included
         // Ensure city is included - check multiple possible sources
         let cityValue = '';
-        
+
         // First check the city input field
         const cityField = formRef.current.querySelector('[name="city"]');
         if (cityField && cityField.value) {
           cityValue = String(cityField.value).trim();
         }
-        
+
         // Also check addressData as fallback
         if (!cityValue && addressData.city) {
           cityValue = String(addressData.city).trim();
         }
-        
+
         // Also check hidden input as another fallback
         if (!cityValue) {
           const hiddenCityInput = formRef.current.querySelector('[name="addressData_city"]');
@@ -284,14 +284,14 @@ const DoctorSignup = () => {
             cityValue = String(hiddenCityInput.value).trim();
           }
         }
-        
+
         // Set city value - ensure it's properly set
         if (cityValue && cityValue.length >= 2) {
           formData.set('city', cityValue);
         } else {
           formData.set('city', cityValue || ''); // Set even if empty, let backend validate
         }
-        
+
         console.log('City extraction debug:', {
           cityFieldValue: cityField?.value,
           addressDataCity: addressData.city,
@@ -307,7 +307,7 @@ const DoctorSignup = () => {
         if (feeField && feeField.value) {
           consultationFeeValue = feeField.value;
         }
-        
+
         // Also get from FormData if already there
         if (!consultationFeeValue) {
           const formDataFee = formData.get('consultationFee');
@@ -315,18 +315,18 @@ const DoctorSignup = () => {
             consultationFeeValue = formDataFee;
           }
         }
-        
+
         if (consultationFeeValue) {
           formData.set('consultationFee', consultationFeeValue);
         } else {
           formData.set('consultationFee', '');
         }
-        
+
         console.log('Consultation fee debug:', {
           feeFieldValue: feeField?.value,
           finalFeeValue: consultationFeeValue
         });
-        
+
         // Ensure address is included
         let addressValue = '';
         if (addressData.address) {
@@ -337,13 +337,13 @@ const DoctorSignup = () => {
             addressValue = String(addressHiddenInput.value).trim();
           }
         }
-        
+
         if (addressValue) {
           formData.set('address', addressValue);
         } else {
           formData.set('address', '');
         }
-        
+
         console.log('Address extraction debug:', {
           addressDataAddress: addressData.address,
           hiddenAddressInput: formRef.current.querySelector('[name="address"]')?.value,
@@ -361,7 +361,7 @@ const DoctorSignup = () => {
         // Add timings data for single clinic
         const hiddenTimingsInput = formRef.current.querySelector('input[name="timings"][type="hidden"]');
         let timingsValue;
-        
+
         if (hiddenTimingsInput && hiddenTimingsInput.value) {
           timingsValue = hiddenTimingsInput.value;
         } else {
@@ -380,22 +380,22 @@ const DoctorSignup = () => {
           });
           timingsValue = JSON.stringify(timingsData);
         }
-        
+
         formData.append('timings', timingsValue);
       } else if (selectedClinicType === 'multiple') {
         // Multiple clinics - USE REACT STATE DIRECTLY (most reliable)
         console.log('=== MULTIPLE CLINICS - Using React State ===');
         console.log('multipleClinics state:', multipleClinics);
-        
+
         if (!multipleClinics || multipleClinics.length === 0) {
           throw new Error('No clinic data found. Please add at least one clinic.');
         }
-        
+
         // Build clinics array DIRECTLY from React state - this is the source of truth
         const formattedClinics = multipleClinics.map((clinic, index) => {
           console.log(`\n--- Processing Clinic ${index + 1} (ID: ${clinic.id}) ---`);
           console.log('Clinic state:', clinic);
-          
+
           // Extract values directly from state - ensure proper formatting
           const clinicName = clinic.clinicName ? String(clinic.clinicName).trim() : '';
           const city = clinic.city ? String(clinic.city).trim() : '';
@@ -405,7 +405,7 @@ const DoctorSignup = () => {
             ? clinic.coordinates.map(coord => parseFloat(coord) || 0)
             : [0, 0];
           const timings = clinic.timings || {};
-          
+
           const formatted = {
             clinicName: clinicName,
             consultationFee: consultationFee,
@@ -414,16 +414,16 @@ const DoctorSignup = () => {
             coordinates: coordinates,
             timings: timings
           };
-          
+
           console.log(`✅ Clinic ${index + 1} FINAL DATA:`, formatted);
           console.log(`  - Name: "${clinicName}"`);
           console.log(`  - City: "${city}" (length: ${city.length})`);
           console.log(`  - Address: "${address}" (length: ${address.length})`);
           console.log(`  - Fee: ${consultationFee}`);
-          
+
           return formatted;
         });
-        
+
         console.log('=== MULTIPLE CLINICS SUBMISSION ===');
         console.log('Total clinics:', formattedClinics.length);
         formattedClinics.forEach((c, i) => {
@@ -436,14 +436,14 @@ const DoctorSignup = () => {
         });
         console.log('JSON being sent:', JSON.stringify(formattedClinics, null, 2));
         console.log('===================================');
-        
+
         // Validate before sending
-        const hasEmptyFields = formattedClinics.some(c => 
-          !c.city || c.city.length < 2 || 
-          !c.address || c.address.length === 0 || 
+        const hasEmptyFields = formattedClinics.some(c =>
+          !c.city || c.city.length < 2 ||
+          !c.address || c.address.length === 0 ||
           !c.consultationFee || c.consultationFee <= 0
         );
-        
+
         if (hasEmptyFields) {
           console.error('❌ VALIDATION FAILED - Some clinics have empty required fields!');
           formattedClinics.forEach((c, i) => {
@@ -459,12 +459,12 @@ const DoctorSignup = () => {
           });
           // Don't throw error here - let backend validate and return proper errors
         }
-        
+
         formData.append('clinics', JSON.stringify(formattedClinics));
-        
+
         // Also log what's in FormData
         console.log('FormData clinics value:', formData.get('clinics'));
-        
+
         // For multiple clinics, ensure single clinic fields are not sent or sent as empty
         formData.set('city', '');
         formData.set('address', '');
@@ -478,7 +478,7 @@ const DoctorSignup = () => {
       if (!termsCheckbox) {
         throw new Error('Terms checkbox not found. Please refresh the page and try again.');
       }
-      
+
       // Remove any existing terms value and set it explicitly based on checkbox state
       formData.delete('terms');
       if (termsCheckbox.checked) {
@@ -533,14 +533,14 @@ const DoctorSignup = () => {
       if (response.ok) {
         // Clear local storage
         localStorage.removeItem('doctorSignupDraft');
-        
+
         // Navigate to pending page
-        navigate('/doctor/pending', { 
-          state: { 
+        navigate('/doctor/pending', {
+          state: {
             email: formData.get('email'),
             timestamp: new Date().toISOString()
           },
-          replace: true 
+          replace: true
         });
       } else {
         // Handle different error types from backend
@@ -548,7 +548,7 @@ const DoctorSignup = () => {
         const fieldError = data?.field;
         const fieldErrors = data?.fieldErrors || {};
         const timingConflicts = data?.timingConflicts || [];
-        
+
         // Debug logging
         console.log('Backend error response:', {
           status: response.status,
@@ -558,11 +558,11 @@ const DoctorSignup = () => {
           timingConflicts,
           fullData: data
         });
-        
+
         // Merge field errors from backend
         // Map backend error keys (e.g., "clinics.0.city") to frontend keys (e.g., "clinic_0_city")
         const newValidationErrors = {};
-        
+
         Object.entries(fieldErrors).forEach(([key, message]) => {
           // Map backend keys to frontend keys
           if (key.startsWith('clinics.')) {
@@ -571,13 +571,13 @@ const DoctorSignup = () => {
             if (parts.length === 3) {
               const clinicIndex = parts[1];
               const fieldName = parts[2];
-              
+
               // Map field names
               let frontendFieldName = fieldName;
               if (fieldName === 'consultationFee') {
                 frontendFieldName = 'fee';
               }
-              
+
               newValidationErrors[`clinic_${clinicIndex}_${frontendFieldName}`] = message;
             } else {
               // Keep original key if format doesn't match
@@ -588,16 +588,16 @@ const DoctorSignup = () => {
             newValidationErrors[key] = message;
           }
         });
-        
+
         // Add timing conflicts to validation errors
         timingConflicts.forEach(conflict => {
           newValidationErrors[`timing_conflict_${conflict.clinic1}_${conflict.clinic2}`] = conflict.message;
         });
-        
+
         // If there's a specific field error, add it to validation errors and navigate to correct step
         if (fieldError && data.message) {
           let targetStep = currentStep;
-          
+
           // Navigate to the step containing the error field
           if (fieldError === 'email') {
             targetStep = 1; // Email is in step 1
@@ -611,17 +611,17 @@ const DoctorSignup = () => {
             newValidationErrors.pmdcNumber = 'This PMDC number is already registered.';
             targetStep = 1; // Start with step 1
           }
-          
+
           // Navigate to the step with the error
           if (targetStep !== currentStep) {
             setCurrentStep(targetStep);
           }
         }
-        
+
         // Set validation errors
         if (Object.keys(newValidationErrors).length > 0) {
           setValidationErrors(newValidationErrors);
-          
+
           // Navigate to appropriate step based on errors
           if (newValidationErrors.name || newValidationErrors.email || newValidationErrors.phone || newValidationErrors.password) {
             setCurrentStep(1);
@@ -634,14 +634,14 @@ const DoctorSignup = () => {
           } else if (newValidationErrors.terms || Object.keys(newValidationErrors).some(key => key.startsWith('timing_conflict'))) {
             setCurrentStep(5);
           }
-          
+
           // Create a more specific error message listing the fields with errors
           const errorFields = Object.keys(newValidationErrors);
           const errorCount = errorFields.length;
-          
+
           // Build a user-friendly error message
           let specificErrorMessage = `Please fix the following ${errorCount} error${errorCount !== 1 ? 's' : ''}:\n\n`;
-          
+
           // Group errors by field type for better readability
           const fieldLabels = {
             name: 'Full Name',
@@ -658,10 +658,10 @@ const DoctorSignup = () => {
             address: 'Address',
             terms: 'Terms and Conditions'
           };
-          
+
           errorFields.forEach((field, index) => {
             let fieldLabel = field;
-            
+
             // Handle clinic-specific fields
             if (field.startsWith('clinic_')) {
               const parts = field.split('_');
@@ -680,16 +680,16 @@ const DoctorSignup = () => {
             } else {
               fieldLabel = fieldLabels[field] || field;
             }
-            
+
             specificErrorMessage += `${index + 1}. ${fieldLabel}: ${newValidationErrors[field]}\n`;
           });
-          
+
           // Don't throw error - just set the form error and let field errors display
           setFormError(specificErrorMessage);
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return; // Exit early, don't throw error
         }
-        
+
         // If no field-specific errors but there's a general error message
         throw new Error(errorMessage);
       }
@@ -699,7 +699,7 @@ const DoctorSignup = () => {
       if (Object.keys(validationErrors).length === 0) {
         // Set user-friendly error message
         let errorMessage = error.message || 'Registration failed. Please try again.';
-        
+
         // Provide more specific error messages
         if (errorMessage.includes('Unable to connect') || errorMessage.includes('backend server')) {
           // Keep the detailed message about starting the backend
@@ -717,7 +717,7 @@ const DoctorSignup = () => {
           // Specific error message for city field
           errorMessage = 'City field is required. Please make sure to select a valid address from the map.';
         }
-        
+
         setFormError(errorMessage);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -731,14 +731,14 @@ const DoctorSignup = () => {
     const saveFormData = () => {
       const formElements = formRef.current?.elements;
       if (!formElements) return;
-      
+
       const data = {};
       Array.from(formElements).forEach(element => {
         if (element.name && !element.name.includes('password')) {
           data[element.name] = element.value;
         }
       });
-      
+
       localStorage.setItem('doctorSignupDraft', JSON.stringify(data));
     };
 
@@ -746,7 +746,7 @@ const DoctorSignup = () => {
     if (form) {
       form.addEventListener('change', saveFormData);
       form.addEventListener('input', saveFormData);
-      
+
       // Load saved data
       const savedData = localStorage.getItem('doctorSignupDraft');
       if (savedData) {
@@ -754,15 +754,15 @@ const DoctorSignup = () => {
         Object.entries(parsedData).forEach(([name, value]) => {
           const element = form.elements[name];
           if (!element) return;
-        
+
           // ❗ Skip file inputs
           if (element.type === 'file') return;
-        
+
           element.value = value;
         });
-        
+
       }
-      
+
       return () => {
         form.removeEventListener('change', saveFormData);
         form.removeEventListener('input', saveFormData);
@@ -797,7 +797,7 @@ const DoctorSignup = () => {
     if (currentStep === 4 && clinicType === 'multiple' && Object.keys(validationErrors).length > 0) {
       const updatedErrors = { ...validationErrors };
       let hasChanges = false;
-      
+
       // Check each clinic error and clear if field has value
       Object.keys(validationErrors).forEach(field => {
         if (field.startsWith('clinic_')) {
@@ -805,11 +805,11 @@ const DoctorSignup = () => {
           if (parts.length >= 3) {
             const clinicIndex = parseInt(parts[1]);
             const fieldType = parts[2];
-            
+
             if (multipleClinics && multipleClinics[clinicIndex]) {
               const clinic = multipleClinics[clinicIndex];
               let shouldClear = false;
-              
+
               if (fieldType === 'city' && clinic.city && clinic.city.trim().length >= 2) {
                 shouldClear = true;
               } else if (fieldType === 'address' && clinic.address && clinic.address.trim().length > 0) {
@@ -817,7 +817,7 @@ const DoctorSignup = () => {
               } else if (fieldType === 'fee' && clinic.consultationFee && parseFloat(clinic.consultationFee) > 0) {
                 shouldClear = true;
               }
-              
+
               // Also check DOM
               if (!shouldClear && formRef.current) {
                 const clinicId = clinic.id;
@@ -838,7 +838,7 @@ const DoctorSignup = () => {
                   }
                 }
               }
-              
+
               if (shouldClear) {
                 delete updatedErrors[field];
                 hasChanges = true;
@@ -847,7 +847,7 @@ const DoctorSignup = () => {
           }
         }
       });
-      
+
       if (hasChanges) {
         setValidationErrors(updatedErrors);
         // Also clear form error if all clinic errors are cleared
@@ -862,7 +862,7 @@ const DoctorSignup = () => {
 
   const getCurrentStepErrors = () => {
     const filteredErrors = {};
-    
+
     Object.entries(validationErrors).forEach(([field, message]) => {
       if (currentStep === 1 && ['name', 'email', 'phone', 'password'].includes(field)) {
         filteredErrors[field] = message;
@@ -876,11 +876,11 @@ const DoctorSignup = () => {
         if (field.startsWith('clinic_') && parts.length >= 3) {
           const clinicIndex = parseInt(parts[1]);
           const fieldType = parts[2];
-          
+
           if (multipleClinics && multipleClinics[clinicIndex]) {
             const clinic = multipleClinics[clinicIndex];
             let isEmpty = true;
-            
+
             if (fieldType === 'city' && clinic.city && clinic.city.trim().length >= 2) {
               isEmpty = false;
             } else if (fieldType === 'address' && clinic.address && clinic.address.trim().length > 0) {
@@ -888,7 +888,7 @@ const DoctorSignup = () => {
             } else if (fieldType === 'fee' && clinic.consultationFee && parseFloat(clinic.consultationFee) > 0) {
               isEmpty = false;
             }
-            
+
             // Also check DOM
             if (isEmpty && formRef.current) {
               const clinicId = clinic.id;
@@ -909,7 +909,7 @@ const DoctorSignup = () => {
                 }
               }
             }
-            
+
             if (isEmpty) {
               filteredErrors[field] = message;
             }
@@ -948,7 +948,7 @@ const DoctorSignup = () => {
               const isActive = currentStep === step.number;
               const isCompleted = completedSteps.has(step.number);
               const canClick = completedSteps.has(step.number) || step.number <= currentStep;
-              
+
               return (
                 <button
                   key={step.number}
@@ -959,9 +959,9 @@ const DoctorSignup = () => {
                 >
                   <div className={`
                     w-10 h-10 rounded-full flex items-center justify-center mb-2
-                    ${isCompleted ? 'bg-[#7ed957] text-white' : 
-                      isActive ? 'bg-[#38b6ff] text-white' : 
-                      'bg-gray-200 text-gray-500'}
+                    ${isCompleted ? 'bg-[#7ed957] text-white' :
+                      isActive ? 'bg-[#38b6ff] text-white' :
+                        'bg-gray-200 text-gray-500'}
                     transition-all duration-300 font-semibold
                   `}>
                     {isCompleted ? (
@@ -971,9 +971,9 @@ const DoctorSignup = () => {
                     )}
                   </div>
                   <span className={`text-sm font-medium
-                    ${isActive ? 'text-[#38b6ff]' : 
-                      isCompleted ? 'text-[#7ed957]' : 
-                      'text-gray-500'}
+                    ${isActive ? 'text-[#38b6ff]' :
+                      isCompleted ? 'text-[#7ed957]' :
+                        'text-gray-500'}
                   `}>
                     {step.title}
                   </span>
@@ -983,7 +983,7 @@ const DoctorSignup = () => {
           </div>
           <div className="relative">
             <div className="absolute top-0 left-0 h-1 bg-gray-200 w-full -z-10"></div>
-            <div 
+            <div
               className="absolute top-0 left-0 h-1 bg-[#38b6ff] transition-all duration-300 -z-10"
               style={{ width: `${((currentStep - 1) / 4) * 100}%` }}
             ></div>
@@ -1162,7 +1162,7 @@ const DoctorSignup = () => {
 
           {/* Step 3: Clinic Selection - Always render but hide when not active */}
           <div className={currentStep === 3 ? '' : 'hidden'}>
-            <ClinicSelection 
+            <ClinicSelection
               onSelectionChange={(type) => {
                 setClinicType(type);
                 // Clear multiple clinics when switching to single
@@ -1177,7 +1177,7 @@ const DoctorSignup = () => {
           {/* Step 4: Clinic Information - Always render but hide when not active */}
           <div className={currentStep === 4 ? '' : 'hidden'}>
             {clinicType === 'single' ? (
-              <ClinicInformation 
+              <ClinicInformation
                 onAddressSelect={(data) => {
                   // Ensure addressData is always updated
                   handleAddressSelect(data);
@@ -1191,7 +1191,7 @@ const DoctorSignup = () => {
                       cityField.dispatchEvent(new Event('change', { bubbles: true }));
                     }
                   }
-                }} 
+                }}
                 validationErrors={validationErrors}
               />
             ) : (
@@ -1207,14 +1207,14 @@ const DoctorSignup = () => {
             {clinicType === 'single' && (
               <TimingsSection />
             )}
-              
+
             {/* Terms and Conditions */}
             <div className="bg-white rounded-xl shadow-md p-6">
               <div className="mb-6 pb-4 border-b border-gray-200">
                 <h2 className="text-2xl font-semibold text-gray-800">Terms & Conditions</h2>
                 <p className="text-gray-600 mt-1">Please review and accept our terms.</p>
               </div>
-              
+
               <div className="bg-gray-50 p-6 rounded-lg mb-6">
                 <h3 className="font-semibold text-gray-800 mb-3">Medical Connect Platform Agreement</h3>
                 <div className="space-y-3 text-sm text-gray-600 max-h-60 overflow-y-auto pr-2">
@@ -1228,7 +1228,7 @@ const DoctorSignup = () => {
                   <p>8. I agree to comply with all applicable laws and regulations.</p>
                 </div>
               </div>
-              
+
               <div className="flex items-start">
                 <input
                   type="checkbox"
@@ -1262,7 +1262,7 @@ const DoctorSignup = () => {
                 </button>
               )}
             </div>
-            
+
             <div className="space-x-4">
               <button
                 type="button"
@@ -1271,7 +1271,7 @@ const DoctorSignup = () => {
               >
                 Cancel
               </button>
-              
+
               {currentStep < 4 ? (
                 <button
                   type="button"
