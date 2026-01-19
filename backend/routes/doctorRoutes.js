@@ -15,7 +15,12 @@ import {
   getDashboardStats,
   getDoctorAppointments,
   handleAppointment,
-  getReviews
+  getReviews,
+  updateProfile,
+  findDoctorByPhone,
+  sendDoctorOTP,
+  verifyDoctorOTP,
+  resetDoctorPassword
 } from '../Controller/doctorController.js';
 import upload from '../config/multer.js';
 
@@ -41,12 +46,17 @@ const logFormData = (req, res, next) => {
 // Public routes
 router.post('/signup', upload.single('license'), logFormData, signup);
 router.post('/login', login);
+router.post('/find-account', findDoctorByPhone);
+router.post('/send-otp', sendDoctorOTP);
+router.post('/verify-otp', verifyDoctorOTP);
+router.post('/reset-password', resetDoctorPassword);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
 router.get('/approved', getAllApprovedDoctors); // Public endpoint for patients to view approved doctors
 
 // Protected doctor routes
 router.get('/profile', requireAuth, getProfile);
+router.put('/profile', requireAuth, updateProfile);
 router.get('/dashboard-stats', requireAuth, getDashboardStats);
 router.get('/appointments', requireAuth, getDoctorAppointments);
 router.put('/appointments/:id/status', requireAuth, handleAppointment);

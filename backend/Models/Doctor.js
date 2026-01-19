@@ -249,7 +249,10 @@ const doctorSchema = new mongoose.Schema({
   termsAccepted: {
     type: Boolean,
     default: false
-  }
+  },
+  // OTP for Password Recovery
+  otp: String,
+  otpExpiry: Date
 }, {
   timestamps: true,
   toJSON: { virtuals: true },

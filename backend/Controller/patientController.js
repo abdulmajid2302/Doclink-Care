@@ -147,23 +147,35 @@ export const patientLogin = async (req, res) => {
     req.session.patientEmail = patient.email;
     req.session.userRole = 'patient';
 
-    // Return safe patient object
-    const safePatient = {
-      _id: patient._id,
-      name: patient.name,
-      email: patient.email,
-      phone: patient.phone,
-      role: patient.role,
-      dateOfBirth: patient.dateOfBirth,
-      gender: patient.gender,
-      bloodGroup: patient.bloodGroup,
-      lastLogin: patient.lastLogin
-    };
+    // Save session explicitly before response
+    req.session.save((err) => {
+      if (err) {
+        console.error('Session save error:', err);
+        return res.status(500).json({
+          success: false,
+          message: 'Session creation failed'
+        });
+      }
 
-    res.status(200).json({
-      success: true,
-      message: 'Login successful',
-      data: safePatient
+      // Return safe patient object
+      const safePatient = {
+        _id: patient._id,
+        name: patient.name,
+        email: patient.email,
+        phone: patient.phone,
+        role: patient.role,
+        dateOfBirth: patient.dateOfBirth,
+        gender: patient.gender,
+        bloodGroup: patient.bloodGroup,
+        lastLogin: patient.lastLogin,
+        isAuthenticated: true // Added for frontend consistency
+      };
+
+      res.status(200).json({
+        success: true,
+        message: 'Login successful',
+        data: safePatient
+      });
     });
 
   } catch (error) {
@@ -393,6 +405,77 @@ export const getPatientProfile = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch profile',
+      error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+};
+
+// Update Patient Profile
+export const updatePatientProfile = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    const { name, phone, city, age, gender, bloodGroup } = req.body;
+
+    // Find and update the patient
+    const patient = await User.findById(req.session.userId);
+
+    if (!patient || patient.role !== 'patient') {
+      return res.status(404).json({
+        success: false,
+        message: 'Patient account not found'
+      });
+    }
+
+    // Update fields if provided
+    if (name) patient.name = name.trim();
+    if (phone) patient.phone = phone.trim();
+    if (city) patient.city = city.trim();
+    if (gender) patient.gender = gender;
+    if (bloodGroup) patient.bloodGroup = bloodGroup;
+
+    // Convert age to DOB if needed, or just store age if you add it to schema
+    // For now we'll assume the schema handles what we send or we map purposefully.
+    // Based on user.js, it has dateOfBirth, gender, bloodGroup.
+    if (age) {
+      // Simple conversion: subtract age from current year
+      const dob = new Date();
+      dob.setFullYear(dob.getFullYear() - parseInt(age));
+      patient.dateOfBirth = dob;
+    }
+
+    await patient.save();
+
+    // Return safe patient object
+    const safePatient = {
+      _id: patient._id,
+      name: patient.name,
+      email: patient.email,
+      phone: patient.phone,
+      role: patient.role,
+      dateOfBirth: patient.dateOfBirth,
+      gender: patient.gender,
+      bloodGroup: patient.bloodGroup,
+      city: patient.city,
+      isAuthenticated: true
+    };
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: safePatient
+    });
+
+  } catch (error) {
+    console.error('Update patient profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update profile',
       error: process.env.NODE_ENV === 'development' ? error.stack : undefined
     });
   }
@@ -670,8 +753,13 @@ export const getDoctorSlots = async (req, res) => {
         daySlots.isAvailable = true;
 
         // Parse start and end times (e.g., "09:00", "17:00")
-        const [startHour, startMinute] = dayTiming.start.split(':').map(Number);
-        const [endHour, endMinute] = dayTiming.end.split(':').map(Number);
+        const startParts = (dayTiming.start || "09:00").split(':');
+        const endParts = (dayTiming.end || "17:00").split(':');
+
+        const startHour = parseInt(startParts[0]) || 0;
+        const startMinute = parseInt(startParts[1]) || 0;
+        const endHour = parseInt(endParts[0]) || 0;
+        const endMinute = parseInt(endParts[1]) || 0;
 
         let currentSlotTime = new Date(currentDate);
         currentSlotTime.setHours(startHour, startMinute, 0, 0);
@@ -679,21 +767,31 @@ export const getDoctorSlots = async (req, res) => {
         const endTime = new Date(currentDate);
         endTime.setHours(endHour, endMinute, 0, 0);
 
-        while (currentSlotTime < endTime) {
-          const timeString = formatTime(currentSlotTime); // "09:00"
+        // Safety check to prevent infinite loop if timings are invalid
+        if (isNaN(currentSlotTime.getTime()) || isNaN(endTime.getTime()) || currentSlotTime >= endTime) {
+          console.warn(`Invalid timings for doctor ${doctorId} on ${dayName}:`, dayTiming);
+          continue;
+        }
 
-          // Check if this slot is already booked
-          // We assume booked if an appointment exists with this date and time
-          // Note: Appointment model stores appointmentTime as string "09:00" or "09:00 AM/PM" depending on frontend
-          // We should ideally normalize this. For now let's match loosely.
+        while (currentSlotTime < endTime) {
+          const time24 = formatTime(currentSlotTime); // "09:00"
 
           // Format slot time for display (e.g. "09:00 AM")
-          const displayTime = currentSlotTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+          const displayTime = currentSlotTime.toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+          });
 
           const isBooked = appointments.some(app => {
             const appDate = new Date(app.appointmentDate).toDateString();
             const thisDate = currentDate.toDateString();
-            return appDate === thisDate && (app.appointmentTime === displayTime || app.appointmentTime === timeString || app.preferredTime === displayTime);
+            return appDate === thisDate && (
+              app.appointmentTime === displayTime ||
+              app.appointmentTime === time24 ||
+              app.preferredTime === displayTime ||
+              app.preferredTime === time24
+            );
           });
 
           // Also check if this slot is in the past (for today)
@@ -702,13 +800,17 @@ export const getDoctorSlots = async (req, res) => {
 
           if (!isPast) {
             daySlots.slots.push({
-              time: displayTime,
+              time: time24, // 24h format for logic
+              displayTime: displayTime, // 12h format for UI
               isBooked: isBooked
             });
           }
 
           // Increment by visitDuration
           currentSlotTime.setMinutes(currentSlotTime.getMinutes() + visitDuration);
+
+          // Emergency break for safety
+          if (daySlots.slots.length > 100) break;
         }
       }
 

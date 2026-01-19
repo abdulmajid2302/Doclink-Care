@@ -14,6 +14,8 @@ import AdminLogin from './pages/admin/AdminLogin'
 import AdminDashboard from './pages/admin/AdminDashboard';
 import DoctorPending from './pages/doctor/DoctorPending';
 import DoctorRejected from './pages/doctor/DoctorRejected';
+import ProfileSettings from './pages/doctor/ProfileSettings';
+import DoctorForgotPassword from './pages/doctor/DoctorForgotPassword';
 import PatientSignup from './pages/patient/PatientSignup';
 import PatientLogin from './pages/patient/PatientLogin';
 import ForgotPassword from './pages/patient/ForgotPassword';
@@ -32,6 +34,7 @@ function App() {
         <Route path="/patient" element={<PatientDashboard />} />
         <Route path="/patient/signup" element={<PatientSignup />} />
         <Route path="/patient/login" element={<PatientLogin />} />
+        <Route path="/patient/forgot-password" element={<ForgotPassword />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/admin/doctors" element={<AdminDoctors />} />
         <Route path="/admin/patients" element={<AdminPatients />} />
@@ -43,6 +46,8 @@ function App() {
         <Route path="/doctor/patients" element={<DoctorPatients />} />
         <Route path="/doctor/pending" element={<DoctorPending />} />
         <Route path="/doctor/rejected" element={<DoctorRejected />} />
+        <Route path="/doctor/settings" element={<ProfileSettings />} />
+        <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
         {/* Admin Routes */}
         <Route path="/admin/signup" element={<AdminSignup />} />
         <Route path="/admin/login" element={<AdminLogin />} />

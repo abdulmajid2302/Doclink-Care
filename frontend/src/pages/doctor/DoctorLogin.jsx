@@ -140,6 +140,16 @@ const DoctorLogin = () => {
           >
             {loading ? 'Signing in...' : 'Login'}
           </button>
+
+          <div className="mt-3 text-center">
+            <button
+              type="button"
+              onClick={() => navigate('/doctor/forgot-password')}
+              className="text-sm text-gray-500 hover:text-[#38b6ff] font-medium"
+            >
+              Forgot password?
+            </button>
+          </div>
         </form>
 
         <div className="mt-4 text-sm text-center text-gray-600">

@@ -127,6 +127,8 @@ const DoctorHome = () => {
       navigate('/doctor/appointments');
     } else if (page === 'patients') {
       navigate('/doctor/patients');
+    } else if (page === 'settings') {
+      navigate('/doctor/settings');
     }
     // For dashboard, we stay here
   };
@@ -159,13 +161,13 @@ const DoctorHome = () => {
         {/* Right Column / Sidebar Widgets */}
         <div className="space-y-6">
           <div className="bg-gradient-to-br from-[#38b6ff] to-blue-600 rounded-2xl p-6 text-white shadow-lg">
-            <h3 className="text-lg font-bold mb-2">Complete Profile</h3>
-            <p className="text-blue-100 text-sm mb-4">Add more details to your profile to get better visibility.</p>
-            <div className="w-full bg-blue-900/30 rounded-full h-2 mb-4">
-              <div className="bg-white rounded-full h-2 w-3/4"></div>
-            </div>
-            <button className="w-full py-2 bg-white text-blue-600 rounded-lg font-medium text-sm hover:bg-blue-50 transition-colors">
-              Update Profile
+            <h3 className="text-lg font-bold mb-2">Practice Settings</h3>
+            <p className="text-blue-100 text-sm mb-4">Manage your availability and professional details to keep patients informed.</p>
+            <button
+              onClick={() => navigate('/doctor/settings')}
+              className="w-full py-2 bg-white text-blue-600 rounded-lg font-medium text-sm hover:bg-blue-50 transition-colors"
+            >
+              Update Settings
             </button>
           </div>
 

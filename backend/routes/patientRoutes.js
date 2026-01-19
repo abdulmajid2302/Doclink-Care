@@ -13,23 +13,16 @@ import {
   resetPassword,
   findAccountByPhone,
   sendOTP,
-  verifyOTP
+  verifyOTP,
+  updatePatientProfile
 } from '../Controller/patientController.js';
 
 const router = express.Router();
 
-// Debug: Log route registration
-console.log('📋 Registering patient routes...');
-console.log('  - POST /api/patient/signup');
-console.log('  - POST /api/patient/login');
-
-// Test route to verify patient routes are working
-router.get('/test', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Patient routes are working!',
-    timestamp: new Date().toISOString()
-  });
+// Logging middleware for patient routes
+router.use((req, res, next) => {
+  console.log(`[PATIENT-ROUTE] ${req.method} ${req.path}`);
+  next();
 });
 
 // Public routes
@@ -40,9 +33,12 @@ router.post('/find-account', findAccountByPhone);
 router.post('/send-otp', sendOTP);
 router.post('/verify-otp', verifyOTP);
 
-// Protected patient routes
+// Protected routes
 router.post('/logout', requirePatientAuth, patientLogout);
 router.get('/profile', requirePatientAuth, getPatientProfile);
+router.put('/profile', requirePatientAuth, updatePatientProfile);
+
+// Appointment routes
 router.get('/appointments/check', requirePatientAuth, checkAppointments);
 router.post('/appointments/book', requirePatientAuth, bookAppointment);
 router.get('/appointments', requirePatientAuth, getPatientAppointments);

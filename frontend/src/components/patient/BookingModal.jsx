@@ -69,7 +69,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
         try {
             await onConfirm({
                 preferredDate: slotsData[selectedDayIndex].date,
-                preferredTime: selectedSlot.time
+                preferredTime: selectedSlot.displayTime
             });
         } finally {
             setIsSubmitting(false);
@@ -78,18 +78,6 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
 
     const currentDay = slotsData[selectedDayIndex];
 
-    // Function to format time for display
-    const formatTimeDisplay = (timeString) => {
-        if (!timeString) return '';
-        try {
-            const [hours, minutes] = timeString.split(':').map(Number);
-            const period = hours >= 12 ? 'PM' : 'AM';
-            const displayHours = hours % 12 || 12;
-            return `${displayHours}:${minutes.toString().padStart(2, '0')} ${period}`;
-        } catch {
-            return timeString;
-        }
-    };
 
     // Group slots by session type
     const getSessionSlots = () => {
@@ -255,7 +243,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                         {selectedSlot && (
                                             <span className="text-[10px] text-emerald-600 font-black uppercase tracking-wider flex items-center gap-1 bg-emerald-50 px-2 py-1 rounded-full border border-emerald-100">
                                                 <CheckCircle className="w-3 h-3" />
-                                                {formatTimeDisplay(selectedSlot.time)}
+                                                {selectedSlot.displayTime}
                                             </span>
                                         )}
                                     </div>
@@ -313,7 +301,6 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                             >
                                                 {sessionSlots.map((slot, index) => {
                                                     const isSelected = selectedSlot?.time === slot.time;
-                                                    const timeDisplay = formatTimeDisplay(slot.time);
                                                     const [hours] = slot.time.split(':').map(Number);
                                                     const isMorning = hours < 12;
                                                     const isAfternoon = hours >= 12 && hours < 17;
@@ -343,10 +330,10 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
 
                                                             <div className="flex flex-col items-start min-w-[60px]">
                                                                 <span className="text-[11px] font-black leading-none mb-0.5">
-                                                                    {timeDisplay}
+                                                                    {slot.displayTime}
                                                                 </span>
                                                                 <span className={`text-[8px] font-bold uppercase tracking-wider ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
-                                                                    {slot.duration || '30 MIN'}
+                                                                    {doctor.visitDuration || 30} MIN
                                                                 </span>
                                                             </div>
 
