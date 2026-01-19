@@ -10,17 +10,18 @@ import {
     Menu,
     ChevronDown,
     LogOut,
-    Settings
+    Settings,
+    User
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
     <button
         onClick={onClick}
         className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 ${active
-                ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-200'
-                : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+            ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-200'
+            : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
             }`}
     >
         <Icon className="w-5 h-5" />
@@ -30,6 +31,19 @@ const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
 
 const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLogout }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsProfileOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     return (
         <div className="min-h-screen bg-gray-50 flex">
@@ -40,7 +54,10 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
             >
                 <div className="h-full flex flex-col p-6">
                     {/* Logo */}
-                    <div className="flex items-center space-x-3 mb-10">
+                    <div
+                        className="flex items-center space-x-3 mb-10 cursor-pointer hover:opacity-80 transition-opacity"
+                        onClick={() => onNavigate('dashboard')}
+                    >
                         <div className="w-10 h-10 bg-[#38b6ff] rounded-xl flex items-center justify-center">
                             <Activity className="w-6 h-6 text-white" />
                         </div>
@@ -132,9 +149,58 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
                             </button>
                             <div className="h-8 w-px bg-gray-200 mx-2"></div>
-                            <p className="text-sm text-gray-600 hidden sm:block">
-                                {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                            </p>
+
+                            {/* Profile Dropdown */}
+                            <div className="relative" ref={dropdownRef}>
+                                <button
+                                    onClick={() => setIsProfileOpen(!isProfileOpen)}
+                                    className="flex items-center space-x-3 p-1.5 hover:bg-gray-50 rounded-xl transition-all border border-transparent hover:border-gray-100"
+                                >
+                                    <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 font-black text-xs">
+                                        {doctor?.name?.charAt(0) || 'D'}
+                                    </div>
+                                    <div className="hidden sm:block text-left">
+                                        <p className="text-xs font-bold text-gray-900 leading-none">Dr. {doctor?.name?.split(' ')[0]}</p>
+                                        <p className="text-[9px] text-gray-400 font-medium mt-1 uppercase tracking-wider">{doctor?.specialization}</p>
+                                    </div>
+                                    <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                                </button>
+
+                                {isProfileOpen && (
+                                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-gray-100 py-2 animate-in fade-in zoom-in duration-200 z-[100]">
+                                        <div className="px-4 py-3 border-b border-gray-50 mb-1">
+                                            <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Account</p>
+                                            <p className="text-sm font-bold text-gray-800 mt-1 truncate">{doctor?.email}</p>
+                                        </div>
+
+                                        <button
+                                            onClick={() => { onNavigate('dashboard'); setIsProfileOpen(false); }}
+                                            className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 hover:bg-blue-50 hover:text-blue-600 transition-all text-sm font-bold"
+                                        >
+                                            <Activity className="w-4 h-4" />
+                                            <span>Dashboard</span>
+                                        </button>
+
+                                        <button
+                                            onClick={() => { onNavigate('settings'); setIsProfileOpen(false); }}
+                                            className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 hover:bg-blue-50 hover:text-blue-600 transition-all text-sm font-bold"
+                                        >
+                                            <Settings className="w-4 h-4" />
+                                            <span>Profile Settings</span>
+                                        </button>
+
+                                        <div className="h-px bg-gray-50 mx-4 my-1"></div>
+
+                                        <button
+                                            onClick={() => { onLogout(); setIsProfileOpen(false); }}
+                                            className="w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 transition-all text-sm font-bold"
+                                        >
+                                            <LogOut className="w-4 h-4" />
+                                            <span>Logout</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </header>

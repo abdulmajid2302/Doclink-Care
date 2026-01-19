@@ -526,17 +526,29 @@ export const login = async (req, res) => {
     req.session.userRole = 'doctor';
     req.session.doctorEmail = doctor.email;
 
-    // Return safe doctor object
-    const safeDoctor = doctor.getSafeObject();
-
-    res.status(200).json({
-      success: true,
-      message: 'Login successful',
-      data: safeDoctor,
-      session: {
-        doctorId: doctor._id,
-        expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+    // Save session explicitly before response
+    req.session.save((err) => {
+      if (err) {
+        console.error('Session save error:', err);
+        return res.status(500).json({
+          success: false,
+          message: 'Session creation failed'
+        });
       }
+
+      // Return safe doctor object
+      const safeDoctor = doctor.getSafeObject();
+      safeDoctor.isAuthenticated = true; // Added for frontend consistency
+
+      res.status(200).json({
+        success: true,
+        message: 'Login successful',
+        data: safeDoctor,
+        session: {
+          doctorId: doctor._id,
+          expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+        }
+      });
     });
 
   } catch (error) {
@@ -640,6 +652,80 @@ export const checkStatus = async (req, res) => {
   }
 };
 
+
+// Update doctor profile
+export const updateProfile = async (req, res) => {
+  try {
+    const doctorId = req.session.userId;
+    if (!doctorId) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const {
+      name,
+      phone,
+      specialization,
+      experience,
+      bio,
+      timings,
+      visitDuration,
+      clinics // For multiple clinics if provided
+    } = req.body;
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found' });
+    }
+
+    // Update basic info
+    if (name) doctor.name = name;
+    if (phone) doctor.phone = phone;
+    if (specialization) doctor.specialization = specialization;
+    if (experience) doctor.experience = experience;
+    if (bio !== undefined) doctor.bio = bio;
+    if (visitDuration) doctor.visitDuration = visitDuration;
+
+    // Update timings (legacy/single clinic support)
+    if (timings) {
+      doctor.timings = typeof timings === 'string' ? JSON.parse(timings) : timings;
+    }
+
+    // Update clinics if provided
+    if (clinics) {
+      doctor.clinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+
+      // Update legacy fields from first clinic for backward compatibility
+      if (doctor.clinics.length > 0) {
+        const firstClinic = doctor.clinics[0];
+        doctor.clinicName = firstClinic.clinicName;
+        doctor.consultationFee = firstClinic.consultationFee;
+        doctor.city = firstClinic.city;
+        doctor.address = firstClinic.address;
+        doctor.coordinates = firstClinic.coordinates;
+        if (firstClinic.timings) doctor.timings = firstClinic.timings;
+      }
+    }
+
+    await doctor.save();
+
+    const safeDoctor = doctor.getSafeObject();
+    safeDoctor.isAuthenticated = true;
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: safeDoctor
+    });
+
+  } catch (error) {
+    console.error('Update profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update profile',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
 
 // Get doctor profile
 export const getProfile = async (req, res) => {
@@ -1034,5 +1120,173 @@ export const getReviews = async (req, res) => {
   } catch (error) {
     console.error('Get reviews error:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch reviews' });
+  }
+};
+
+// --- DOCTOR PASSWORD RECOVERY FLOW ---
+
+// Find Doctor by Phone or PMDC
+export const findDoctorByPhone = async (req, res) => {
+  try {
+    const { phone, pmdcNumber } = req.body;
+
+    if (!phone && !pmdcNumber) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number or PMDC number is required'
+      });
+    }
+
+    let query = {};
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query).select('name email phone pmdcNumber');
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'No doctor account found with these details'
+      });
+    }
+
+    // Mask email for privacy
+    const maskedEmail = doctor.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        name: doctor.name,
+        email: maskedEmail,
+        phone: doctor.phone,
+        pmdcNumber: doctor.pmdcNumber
+      }
+    });
+
+  } catch (error) {
+    console.error('Find doctor error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// Send OTP to Doctor
+export const sendDoctorOTP = async (req, res) => {
+  try {
+    const { phone, pmdcNumber } = req.body;
+
+    let query = {};
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor account not found' });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+
+    doctor.otp = otp;
+    doctor.otpExpiry = otpExpiry;
+    await doctor.save();
+
+    // SIMULATION
+    console.log(`[AUTH-DOCTOR] OTP for ${doctor.phone}: ${otp}`);
+
+    res.status(200).json({
+      success: true,
+      message: 'OTP sent successfully to your registered device'
+    });
+
+  } catch (error) {
+    console.error('Send Doctor OTP error:', error);
+    res.status(500).json({ success: false, message: 'Failed to send OTP' });
+  }
+};
+
+// Verify Doctor OTP
+export const verifyDoctorOTP = async (req, res) => {
+  try {
+    const { phone, pmdcNumber, otp } = req.body;
+
+    if (!otp) {
+      return res.status(400).json({ success: false, message: 'OTP is required' });
+    }
+
+    let query = { otp, otpExpiry: { $gt: Date.now() } };
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query);
+
+    if (!doctor) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'OTP verified successfully'
+    });
+
+  } catch (error) {
+    console.error('Verify Doctor OTP error:', error);
+    res.status(500).json({ success: false, message: 'Verification failed' });
+  }
+};
+
+// Reset Doctor Password
+export const resetDoctorPassword = async (req, res) => {
+  try {
+    const { phone, pmdcNumber, otp, newPassword } = req.body;
+
+    if (!otp || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'OTP and new password are required'
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long'
+      });
+    }
+
+    let query = { otp, otpExpiry: { $gt: Date.now() } };
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query);
+
+    if (!doctor) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP'
+      });
+    }
+
+    // Update password
+    doctor.password = newPassword;
+    doctor.otp = undefined;
+    doctor.otpExpiry = undefined;
+
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successfully. You can now login with your new password.'
+    });
+
+  } catch (error) {
+    console.error('Reset Doctor password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to reset password'
+    });
   }
 };

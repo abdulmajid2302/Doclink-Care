@@ -25,6 +25,7 @@ import {
 import PatientNavbar from "../../components/patient/PatientNavbar";
 import FeedbackModal from "../../components/patient/FeedbackModal";
 import BookingModal from "../../components/patient/BookingModal";
+import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AppointmentProgressBar from "../../components/patient/AppointmentProgressBar";
 import toast from 'react-hot-toast';
 
@@ -37,33 +38,49 @@ const PatientDashboard = () => {
 
   // Check patient login status on mount
   useEffect(() => {
-    const storedPatientData = localStorage.getItem('patientData');
-    if (storedPatientData) {
-      try {
-        const parsed = JSON.parse(storedPatientData);
-        if (parsed.isAuthenticated) {
-          setIsLoggedIn(true);
-          setPatientData(parsed);
-          setPatient({
-            name: parsed.name || "Guest",
-            age: null,
-            location: "",
-            profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (parsed.name || "Patient"),
-            upcomingAppointments: 0,
-            lastVisit: null
-          });
+    const fetchPatientProfile = async () => {
+      const storedPatientData = localStorage.getItem('patientData');
+      if (storedPatientData) {
+        try {
+          const parsed = JSON.parse(storedPatientData);
+          if (parsed.isAuthenticated) {
+            setIsLoggedIn(true);
+            setPatientData(parsed);
+
+            // Fetch real data from backend
+            const response = await api('/api/patient/profile');
+            if (response.success && response.data) {
+              const p = response.data;
+              setPatient({
+                name: p.name || parsed.name || "Guest",
+                phone: p.phone || "",
+                location: p.city || "",
+                gender: p.gender || "male",
+                bloodGroup: p.bloodGroup || "O+",
+                age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
+                profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient"),
+                upcomingAppointments: 0,
+                lastVisit: null
+              });
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching patient profile:', error);
         }
-      } catch (error) {
-        console.error('Error parsing patient data:', error);
       }
-    }
+    };
+
+    fetchPatientProfile();
   }, []);
 
   // Patient data
   const [patient, setPatient] = useState({
     name: "Guest",
-    age: null,
+    phone: "",
+    age: "",
     location: "",
+    gender: "male",
+    bloodGroup: "O+",
     profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
     upcomingAppointments: 0,
     lastVisit: null
@@ -146,6 +163,8 @@ const PatientDashboard = () => {
   // Booking Modal State
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileDoctor, setProfileDoctor] = useState(null);
 
   // State variables
   const [searchTerm, setSearchTerm] = useState("");
@@ -434,6 +453,58 @@ const PatientDashboard = () => {
     }
   };
 
+  // Open detailed profile modal
+  const handleViewProfile = (doctor) => {
+    setProfileDoctor(doctor);
+    setShowProfileModal(true);
+  };
+
+  // Handle Profile Update
+  const handleUpdateProfile = async (e) => {
+    if (e) e.preventDefault();
+    try {
+      const response = await api('/api/patient/profile', {
+        method: 'PUT',
+        body: JSON.stringify({
+          name: patient.name,
+          phone: patient.phone,
+          city: patient.location,
+          age: patient.age,
+          gender: patient.gender,
+          bloodGroup: patient.bloodGroup
+        })
+      });
+
+      if (response.success) {
+        toast.success('Profile updated successfully!');
+
+        const p = response.data;
+        // Update the detailed patient object (for cards/form)
+        setPatient(prev => ({
+          ...prev,
+          name: p.name,
+          phone: p.phone || "",
+          location: p.city || "",
+          gender: p.gender || "male",
+          bloodGroup: p.bloodGroup || "O+",
+          age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : prev.age,
+          profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient")
+        }));
+
+        // Update local storage to keep navbar in sync
+        const updatedData = {
+          ...patientData,
+          name: p.name,
+          phone: p.phone
+        };
+        localStorage.setItem('patientData', JSON.stringify(updatedData));
+        setPatientData(updatedData);
+      }
+    } catch (error) {
+      toast.error(error.message || 'Failed to update profile');
+    }
+  };
+
   // Handle logout
   const handleLogout = () => {
     toast((t) => (
@@ -520,6 +591,7 @@ const PatientDashboard = () => {
         isLoggedIn={isLoggedIn}
         patientName={patientData?.name}
         onLogout={handleLogout}
+        onViewChange={(view) => setCurrentView(view)}
       />
 
       {/* Booking Modal */}
@@ -528,6 +600,13 @@ const PatientDashboard = () => {
         onClose={() => setShowBookingModal(false)}
         onConfirm={handleConfirmBooking}
         doctor={selectedDoctor}
+      />
+
+      {/* Doctor Detailed Profile Modal */}
+      <DoctorPublicProfile
+        isOpen={showProfileModal}
+        onClose={() => setShowProfileModal(false)}
+        doctor={profileDoctor}
       />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -785,10 +864,17 @@ const PatientDashboard = () => {
                                 </div>
 
                                 {/* Action Buttons */}
-                                <div className="flex space-x-3">
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={() => handleViewProfile(doctor)}
+                                    className="p-2.5 bg-slate-100 text-slate-600 rounded-xl hover:bg-slate-200 transition-all active:scale-95"
+                                    title="View Profile"
+                                  >
+                                    <User className="h-4 w-4" />
+                                  </button>
                                   <button
                                     onClick={() => handleBookAppointment(doctor.id)}
-                                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2 px-4 rounded-lg transition-all duration-300 flex items-center shadow-md hover:shadow-lg"
+                                    className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-2.5 px-6 rounded-xl transition-all duration-300 flex items-center shadow-lg shadow-blue-100 active:scale-95 text-xs uppercase tracking-widest"
                                   >
                                     <Calendar className="h-4 w-4 mr-2" />
                                     Book Now
@@ -882,118 +968,228 @@ const PatientDashboard = () => {
           </div>
         )}
 
-        {/* Profile View */}
+        {/* Premium Profile View */}
         {currentView === "profile" && (
-          <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
-            {/* Profile Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-8 text-white">
-              <div className="flex flex-col md:flex-row md:items-center">
-                <img
-                  src={patient.profilePic}
-                  alt="Profile"
-                  className="h-24 w-24 rounded-full border-4 border-white mb-4 md:mb-0 md:mr-6"
-                />
-                <div>
-                  <h2 className="text-2xl font-bold">{patient.name}</h2>
-                  <p className="text-blue-100">Patient ID: P-789456</p>
-                  <div className="flex items-center mt-2">
-                    <MapPin className="h-4 w-4 mr-1" />
-                    <span>{userLocation}</span>
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Header Card */}
+            <div className="relative bg-white rounded-3xl shadow-xl shadow-blue-100/50 overflow-hidden border border-white">
+              <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-700"></div>
+              <div className="relative pt-12 pb-8 px-8">
+                <div className="flex flex-col md:flex-row md:items-end gap-6">
+                  <div className="relative">
+                    <div className="h-32 w-32 rounded-3xl bg-white p-1 shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500">
+                      <img
+                        src={patient.profilePic}
+                        alt="Profile"
+                        className="h-full w-full rounded-[1.4rem] object-cover bg-slate-100"
+                      />
+                    </div>
+                    <div className="absolute -bottom-2 -right-2 bg-emerald-500 text-white p-2 rounded-xl shadow-lg border-2 border-white">
+                      <CheckCircle className="w-5 h-5" />
+                    </div>
                   </div>
+                  <div className="flex-1 mb-2">
+                    <div className="flex flex-wrap items-center gap-3 mb-2">
+                      <h2 className="text-3xl font-black text-slate-800 tracking-tight">{patient.name}</h2>
+                      <span className="px-3 py-1 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest rounded-full border border-blue-100">Verified Patient</span>
+                    </div>
+                    <p className="text-slate-500 font-medium flex items-center gap-2">
+                      <Mail className="w-4 h-4" /> {patientData?.email || 'patient@example.com'}
+                      <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
+                      <Phone className="w-4 h-4" /> {patient.phone || '+92 300 0000000'}
+                    </p>
+                  </div>
+                  <button className="mb-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg active:scale-95">
+                    Update Account
+                  </button>
                 </div>
               </div>
             </div>
 
-            {/* Profile Details */}
-            <div className="p-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                  <h3 className="text-xl font-bold text-gray-800 mb-6">Personal Information</h3>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                      <input
-                        type="text"
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                        value={patient.name}
-                        onChange={(e) => setPatient({ ...patient, name: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Age</label>
-                        <input
-                          type="number"
-                          className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                          value={patient.age}
-                          onChange={(e) => setPatient({ ...patient, age: e.target.value })}
-                        />
+            {/* Content Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Left Column: Stats & Information */}
+              <div className="lg:col-span-2 space-y-8">
+                {/* Health Metrics */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {[
+                    { label: 'Blood Group', value: patient.bloodGroup || 'O+', icon: Heart, color: 'text-rose-500', bg: 'bg-rose-50' },
+                    { label: 'Gender', value: patient.gender || 'Male', icon: User, color: 'text-blue-500', bg: 'bg-blue-50' },
+                    { label: 'Age', value: patient.age || '28', icon: Activity, color: 'text-emerald-500', bg: 'bg-emerald-50' },
+                    { label: 'Weight', value: '72kg', icon: Shield, color: 'text-violet-500', bg: 'bg-violet-50' }
+                  ].map((stat, i) => (
+                    <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all">
+                      <div className={`${stat.bg} ${stat.color} w-10 h-10 rounded-xl flex items-center justify-center mb-3`}>
+                        <stat.icon className="w-5 h-5" />
                       </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
-                        <input
-                          type="text"
-                          className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                          value={patient.location}
-                          onChange={(e) => setPatient({ ...patient, location: e.target.value })}
-                        />
-                      </div>
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{stat.label}</p>
+                      <p className="text-lg font-black text-slate-800">{stat.value}</p>
                     </div>
-                  </div>
+                  ))}
                 </div>
 
-                <div>
-                  <h3 className="text-xl font-bold text-gray-800 mb-6">Health Information</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-100">
-                      <div className="flex items-center">
-                        <Heart className="h-5 w-5 text-red-500 mr-3" />
-                        <div>
-                          <p className="font-medium text-gray-800">Blood Type</p>
-                          <p className="text-gray-600">O Positive</p>
-                        </div>
+                {/* Account Details Form */}
+                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
+                  <h3 className="text-xl font-black text-slate-800 mb-8 flex items-center gap-3">
+                    <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center">
+                      <User className="w-5 h-5" />
+                    </div>
+                    Personal Profile
+                  </h3>
+
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Full Name</label>
+                        <input
+                          type="text"
+                          value={patient.name}
+                          onChange={(e) => setPatient({ ...patient, name: e.target.value })}
+                          className="w-full px-5 py-3.5 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 transition-all"
+                        />
                       </div>
-                      <button className="text-blue-600 hover:text-blue-800 font-medium">
-                        Edit
-                      </button>
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Email Address</label>
+                        <input
+                          type="email"
+                          value={patientData?.email || ""}
+                          disabled
+                          className="w-full px-5 py-3.5 bg-slate-100 border-none rounded-2xl text-slate-400 font-bold cursor-not-allowed"
+                        />
+                      </div>
                     </div>
 
-                    <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg border border-green-100">
-                      <div className="flex items-center">
-                        <Shield className="h-5 w-5 text-green-500 mr-3" />
-                        <div>
-                          <p className="font-medium text-gray-800">Insurance</p>
-                          <p className="text-gray-600">HealthCare Plus</p>
-                        </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Phone</label>
+                        <input
+                          type="text"
+                          value={patient.phone}
+                          onChange={(e) => setPatient({ ...patient, phone: e.target.value })}
+                          placeholder="+92 300 1234567"
+                          className="w-full px-5 py-3.5 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 transition-all"
+                        />
                       </div>
-                      <button className="text-blue-600 hover:text-blue-800 font-medium">
-                        View
-                      </button>
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">City</label>
+                        <input
+                          type="text"
+                          value={patient.location}
+                          onChange={(e) => setPatient({ ...patient, location: e.target.value })}
+                          className="w-full px-5 py-3.5 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 transition-all"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Age</label>
+                        <input
+                          type="number"
+                          value={patient.age || ""}
+                          onChange={(e) => setPatient({ ...patient, age: e.target.value })}
+                          className="w-full px-5 py-3.5 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 transition-all"
+                        />
+                      </div>
                     </div>
 
-                    <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg border border-purple-100">
-                      <div className="flex items-center">
-                        <Calendar className="h-5 w-5 text-purple-500 mr-3" />
-                        <div>
-                          <p className="font-medium text-gray-800">Last Visit</p>
-                          <p className="text-gray-600">October 15, 2023</p>
-                        </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Gender</label>
+                        <select
+                          value={patient.gender}
+                          onChange={(e) => setPatient({ ...patient, gender: e.target.value })}
+                          className="w-full px-5 py-3.5 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 transition-all"
+                        >
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                          <option value="other">Other</option>
+                        </select>
                       </div>
-                      <button className="text-blue-600 hover:text-blue-800 font-medium">
-                        History
+                      <div className="space-y-2">
+                        <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">Blood Group</label>
+                        <select
+                          value={patient.bloodGroup}
+                          onChange={(e) => setPatient({ ...patient, bloodGroup: e.target.value })}
+                          className="w-full px-5 py-3.5 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 font-bold text-slate-700 transition-all"
+                        >
+                          {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
+                            <option key={bg} value={bg}>{bg}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end pt-4">
+                      <button
+                        onClick={handleUpdateProfile}
+                        className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-4 px-10 rounded-2xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                      >
+                        Save Preferences
                       </button>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Save Button */}
-              <div className="mt-8 pt-8 border-t border-gray-200 flex justify-end">
-                <button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 px-8 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg">
-                  Save Changes
-                </button>
+              {/* Right Column: Cards & Details */}
+              <div className="space-y-8">
+                {/* Insurance Card */}
+                <div className="bg-slate-900 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
+                  <div className="absolute top-[-20%] right-[-20%] w-64 h-64 bg-blue-600/20 rounded-full blur-3xl"></div>
+                  <div className="relative z-10">
+                    <div className="flex justify-between items-start mb-12">
+                      <div className="w-12 h-12 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20">
+                        <Shield className="w-6 h-6 text-white" />
+                      </div>
+                      <span className="text-white/40 font-black text-[10px] uppercase tracking-widest">Medical Card</span>
+                    </div>
+                    <div className="space-y-1 mb-8">
+                      <p className="text-white/60 text-[10px] font-black uppercase tracking-widest">Member Name</p>
+                      <p className="text-xl font-bold text-white tracking-wide">{patient.name}</p>
+                    </div>
+                    <div className="flex justify-between items-end">
+                      <p className="text-white font-mono text-lg tracking-[0.2em]">•••• •••• •••• 4521</p>
+                      <div className="text-right">
+                        <p className="text-white/40 text-[8px] font-black uppercase tracking-widest">Expires</p>
+                        <p className="text-white font-bold text-xs">12/28</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Health Overview */}
+                <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
+                  <h3 className="font-black text-slate-800 text-sm mb-4 uppercase tracking-widest">System Status</h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4 p-3 bg-slate-50 rounded-2xl">
+                      <div className="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
+                        <CheckCircle className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-black text-slate-800">Account Active</p>
+                        <p className="text-[10px] text-slate-500 font-medium italic">Verified specialist access granted</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 p-3 bg-slate-50 rounded-2xl">
+                      <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
+                        <Activity className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-black text-slate-800">Health Sync</p>
+                        <p className="text-[10px] text-slate-500 font-medium italic">All metrics are up to date</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Card */}
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-3xl p-6">
+                  <h4 className="font-black text-blue-900 text-sm mb-2">Patient Advocate</h4>
+                  <p className="text-blue-700/70 text-xs leading-relaxed font-medium mb-4">
+                    Need help managing your medical documents or finding a specialized doctor? Our advocates are here.
+                  </p>
+                  <button className="w-full py-3 bg-white text-blue-600 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-sm hover:shadow-md transition-all">
+                    Contact Advocate
+                  </button>
+                </div>
               </div>
             </div>
           </div>
