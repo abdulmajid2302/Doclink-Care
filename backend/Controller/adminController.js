@@ -56,7 +56,7 @@ export const adminLogin = async (req, res) => {
 
     // 2. Check if user exists
     if (!user) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: "Invalid or wrong email", field: "email" });
     }
 
     // 3. VERIFY USER IS ADMIN
@@ -72,7 +72,7 @@ export const adminLogin = async (req, res) => {
     console.log('🔐 Admin login - password valid:', isPasswordValid);
 
     if (!isPasswordValid) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: "Incorrect password", field: "password" });
     }
 
     // 5. Create session
