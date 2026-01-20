@@ -70,7 +70,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
           <h2 className="text-xl font-semibold text-gray-800">Weekly Schedule</h2>
         </div>
       )}
-      
+
       <div className="bg-gray-50 rounded-xl p-6">
         <div className="space-y-4">
           {days.map(({ key, label }) => (
@@ -87,7 +87,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                   {label}
                 </label>
               </div>
-              
+
               {timings[key].isAvailable ? (
                 <div className="flex items-center space-x-3">
                   <div className="flex items-center">
@@ -97,7 +97,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                       name={clinicId ? `clinic_${clinicId}_timings.${key}.start` : `timings.${key}.start`}
                       value={timings[key].start}
                       onChange={(e) => handleTimingChange(key, 'start', e.target.value)}
-                      className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+                      className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900"
                     />
                   </div>
                   <span className="text-gray-400">to</span>
@@ -106,7 +106,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                     name={clinicId ? `clinic_${clinicId}_timings.${key}.end` : `timings.${key}.end`}
                     value={timings[key].end}
                     onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900"
                   />
                 </div>
               ) : (
@@ -117,7 +117,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
             </div>
           ))}
         </div>
-        
+
         {/* Hidden input for form submission */}
         <input
           type="hidden"

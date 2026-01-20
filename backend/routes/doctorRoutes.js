@@ -20,9 +20,14 @@ import {
   findDoctorByPhone,
   sendDoctorOTP,
   verifyDoctorOTP,
-  resetDoctorPassword
+  resetDoctorPassword,
+  getNotifications,
+  markNotificationsRead,
+  uploadProfileImage,
+  deleteProfileImage
 } from '../Controller/doctorController.js';
 import upload from '../config/multer.js';
+import uploadProfile from '../config/multerProfile.js';
 
 const router = express.Router();
 
@@ -57,10 +62,14 @@ router.get('/approved', getAllApprovedDoctors); // Public endpoint for patients 
 // Protected doctor routes
 router.get('/profile', requireAuth, getProfile);
 router.put('/profile', requireAuth, updateProfile);
+router.post('/profile/upload-image', requireAuth, uploadProfile.single('profileImage'), uploadProfileImage);
+router.delete('/profile/delete-image', requireAuth, deleteProfileImage);
 router.get('/dashboard-stats', requireAuth, getDashboardStats);
 router.get('/appointments', requireAuth, getDoctorAppointments);
 router.put('/appointments/:id/status', requireAuth, handleAppointment);
 router.get('/reviews', requireAuth, getReviews);
+router.get('/notifications', requireAuth, getNotifications);
+router.put('/notifications/read', requireAuth, markNotificationsRead);
 router.post('/logout', requireAuth, logout);
 
 // Admin routes (commented but ready)

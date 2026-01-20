@@ -80,6 +80,11 @@ const appointmentSchema = new mongoose.Schema({
     type: String,
     enum: ['patient', 'doctor', 'admin']
   },
+  isRead: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
   createdAt: {
     type: Date,
     default: Date.now

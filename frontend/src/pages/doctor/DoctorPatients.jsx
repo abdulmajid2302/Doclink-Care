@@ -17,10 +17,20 @@ const DoctorPatients = () => {
     }, []);
 
     return (
-        <DoctorDashboardLayout activePage="patients" onNavigate={(page) => {
-            if (page === 'dashboard') navigate('/doctor/home');
-            else if (page === 'appointments') navigate('/doctor/appointments');
-        }} doctor={doctor}>
+        <DoctorDashboardLayout
+            activePage="patients"
+            onNavigate={(page) => {
+                if (page === 'dashboard') navigate('/doctor/home');
+                else if (page === 'appointments') navigate('/doctor/appointments');
+                else if (page === 'profile') navigate('/doctor/profile');
+                else if (page === 'settings') navigate('/doctor/settings');
+            }}
+            doctor={doctor}
+            onLogout={() => {
+                localStorage.removeItem('doctorData');
+                navigate('/role-selection');
+            }}
+        >
             <div className="mb-6">
                 <h1 className="text-2xl font-bold text-gray-900">My Patients</h1>
                 <p className="text-gray-500">View your patient history</p>

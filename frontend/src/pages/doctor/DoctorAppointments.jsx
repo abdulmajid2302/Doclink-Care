@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import { Search, Filter, Calendar, Clock, CheckCircle, XCircle } from 'lucide-react';
+import api from '../../utils/api';
 
 const DoctorAppointments = () => {
     const navigate = useNavigate();
@@ -21,17 +22,10 @@ const DoctorAppointments = () => {
                 }
                 setDoctor(JSON.parse(doctorData));
 
-                const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-                const response = await fetch(`${API_URL}/api/doctor/appointments?status=${filter}`, {
-                    credentials: 'include'
-                });
+                const result = await api(`/api/doctor/appointments?status=${filter}`);
 
-                if (response.ok) {
-                    const result = await response.json();
+                if (result.success) {
                     setAppointments(result.data);
-                } else if (response.status === 401) {
-                    localStorage.removeItem('doctorData');
-                    navigate('/doctor/login');
                 }
             } catch (error) {
                 console.error('Failed to fetch appointments:', error);
@@ -45,15 +39,12 @@ const DoctorAppointments = () => {
 
     const handleStatusUpdate = async (id, status) => {
         try {
-            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-            const response = await fetch(`${API_URL}/api/doctor/appointments/${id}/status`, {
+            const result = await api(`/api/doctor/appointments/${id}/status`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status }),
-                credentials: 'include'
+                body: JSON.stringify({ status })
             });
 
-            if (response.ok) {
+            if (result.success) {
                 // Refresh list
                 const updatedList = appointments.map(apt =>
                     apt._id === id ? { ...apt, status: status === 'rejected' ? 'cancelled' : status } : apt
@@ -68,10 +59,20 @@ const DoctorAppointments = () => {
     if (loading) return <div>Loading...</div>;
 
     return (
-        <DoctorDashboardLayout activePage="appointments" onNavigate={(page) => {
-            if (page === 'dashboard') navigate('/doctor/home');
-            else if (page === 'patients') navigate('/doctor/patients');
-        }} doctor={doctor}>
+        <DoctorDashboardLayout
+            activePage="appointments"
+            onNavigate={(page) => {
+                if (page === 'dashboard') navigate('/doctor/home');
+                else if (page === 'patients') navigate('/doctor/patients');
+                else if (page === 'profile') navigate('/doctor/profile');
+                else if (page === 'settings') navigate('/doctor/settings');
+            }}
+            doctor={doctor}
+            onLogout={() => {
+                localStorage.removeItem('doctorData');
+                navigate('/role-selection');
+            }}
+        >
             <div className="mb-6 flex justify-between items-center">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Appointments</h1>

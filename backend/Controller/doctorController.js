@@ -1,4 +1,5 @@
 import Doctor from '../Models/Doctor.js';
+import Appointment from '../Models/Appointment.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -1292,3 +1293,198 @@ export const resetDoctorPassword = async (req, res) => {
     });
   }
 };
+
+// Get notifications for doctor (pending appointments)
+export const getNotifications = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    // Fetch pending appointments as notifications
+    const appointments = await Appointment.find({
+      doctorId: req.session.userId,
+      status: 'pending'
+    })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean();
+
+    // Transform appointments into notification format
+    const notifications = appointments.map(apt => ({
+      _id: apt._id,
+      patientName: apt.patientName,
+      patientEmail: apt.patientEmail,
+      patientPhone: apt.patientPhone,
+      preferredDate: apt.preferredDate,
+      preferredTime: apt.preferredTime,
+      notes: apt.notes,
+      createdAt: apt.createdAt,
+      isRead: apt.isRead || false // Track if notification has been viewed
+    }));
+
+    res.status(200).json({
+      success: true,
+      data: notifications
+    });
+
+  } catch (error) {
+    console.error('Get notifications error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch notifications'
+    });
+  }
+};
+
+// Mark notifications as read
+export const markNotificationsRead = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    const { notificationId } = req.body;
+
+    if (!notificationId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Notification ID is required'
+      });
+    }
+
+    // Update the appointment to mark as read
+    const appointment = await Appointment.findOneAndUpdate(
+      {
+        _id: notificationId,
+        doctorId: req.session.userId
+      },
+      { isRead: true },
+      { new: true }
+    );
+
+    if (!appointment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Notification not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Notification marked as read'
+    });
+
+  } catch (error) {
+    console.error('Mark notification read error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to mark notification as read'
+    });
+  }
+};
+
+// Upload Profile Image
+export const uploadProfileImage = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No image file provided'
+      });
+    }
+
+    const doctor = await Doctor.findById(req.session.userId);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Delete old profile image if exists
+    if (doctor.profileImage) {
+      const oldImagePath = path.join(__dirname, '..', doctor.profileImage);
+      if (fs.existsSync(oldImagePath)) {
+        fs.unlinkSync(oldImagePath);
+      }
+    }
+
+    // Save new profile image path (relative to backend root)
+    doctor.profileImage = `/uploads/profiles/${req.file.filename}`;
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile image uploaded successfully',
+      data: {
+        profileImage: doctor.profileImage
+      }
+    });
+
+  } catch (error) {
+    console.error('Upload profile image error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to upload profile image'
+    });
+  }
+};
+
+// Delete Profile Image
+export const deleteProfileImage = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    const doctor = await Doctor.findById(req.session.userId);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Delete image file if exists
+    if (doctor.profileImage) {
+      const imagePath = path.join(__dirname, '..', doctor.profileImage);
+      if (fs.existsSync(imagePath)) {
+        fs.unlinkSync(imagePath);
+      }
+    }
+
+    // Remove profile image from database
+    doctor.profileImage = null;
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile image deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete profile image error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete profile image'
+    });
+  }
+};
+

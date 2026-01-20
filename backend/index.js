@@ -24,16 +24,18 @@ dotenv.config();
 const app = express();
 
 // Security middleware
+// Security middleware
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https:"],
+      imgSrc: ["'self'", "data:", "https:", "http:"], // Added http: for localhost
       scriptSrc: ["'self'", "'unsafe-inline'"]
     }
-  }
+  },
+  crossOriginResourcePolicy: { policy: "cross-origin" } // Allow images to be loaded by other origins
 }));
 
 // Rate limiting
