@@ -5,7 +5,7 @@ const api = async (endpoint, options = {}) => {
 
     // Default headers
     const defaultHeaders = {
-        'Content-Type': 'application/json',
+        ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     };
 
     const config = {

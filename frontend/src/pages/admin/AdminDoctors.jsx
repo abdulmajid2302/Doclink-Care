@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown } from "lucide-react";
+import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
 
 const AdminDoctors = () => {
@@ -358,6 +359,7 @@ const AdminDoctors = () => {
                     <tr key={doctor._id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
+                          <DoctorAvatar doctor={doctor} size="sm" className="mr-3" />
                           <div>
                             <div className="text-sm font-medium text-gray-900">{doctor.name}</div>
                             <div className="text-sm text-gray-500">{doctor.pmdcNumber || 'N/A'}</div>

@@ -27,6 +27,7 @@ import FeedbackModal from "../../components/patient/FeedbackModal";
 import BookingModal from "../../components/patient/BookingModal";
 import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AppointmentProgressBar from "../../components/patient/AppointmentProgressBar";
+import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
 
 const PatientDashboard = () => {
@@ -318,7 +319,7 @@ const PatientDashboard = () => {
               id: doctor._id,
               name: doctor.name,
               specialty: doctor.specialization || 'General Physician',
-              rating: 4.5 + (Math.random() * 0.5), // Mock rating (can be added to backend)
+              rating: doctor.rating || 0, // Real rating or 0
               experience: experienceText,
               location: doctor.clinicName || doctor.address || doctor.city || 'Location not specified',
               distance: distance,
@@ -336,7 +337,8 @@ const PatientDashboard = () => {
               coordinates: doctor.coordinates,
               bio: doctor.bio,
               timings: doctor.timings,
-              consultationFee: doctor.consultationFee || 0 // Store original fee for booking
+              consultationFee: doctor.consultationFee || 0, // Store original fee for booking
+              profileImage: doctor.profileImage // Include profile image path
             };
           });
 
@@ -779,11 +781,9 @@ const PatientDashboard = () => {
                           <div className="p-6 border-b">
                             <div className="flex items-start">
                               <div className="relative">
-                                <div className="h-16 w-16 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-xl">
-                                  {doctor.name.split(" ").map(n => n[0]).join("")}
-                                </div>
+                                <DoctorAvatar doctor={doctor} size="lg" className="h-16 w-16" />
                                 {doctor.isNearby && (
-                                  <div className="absolute -top-1 -right-1 bg-green-500 text-white rounded-full p-1">
+                                  <div className="absolute -top-1 -right-1 bg-green-500 text-white rounded-full p-1 z-10">
                                     <Navigation className="h-3 w-3" />
                                   </div>
                                 )}
@@ -797,7 +797,7 @@ const PatientDashboard = () => {
                                   </div>
                                   <div className="bg-blue-50 px-3 py-1 rounded-full flex items-center">
                                     <Star className="h-4 w-4 text-yellow-500 mr-1" />
-                                    <span className="font-bold">{doctor.rating}</span>
+                                    <span className="font-bold">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'}</span>
                                   </div>
                                 </div>
 

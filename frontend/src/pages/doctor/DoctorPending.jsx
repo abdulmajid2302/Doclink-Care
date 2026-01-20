@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import api from '../../utils/api';
 
 const DoctorPending = () => {
   const location = useLocation();
@@ -31,15 +32,15 @@ const DoctorPending = () => {
     const checkApprovalStatus = async () => {
       try {
         setCheckingStatus(true);
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/api/doctor/check-status?email=${encodeURIComponent(email)}`,
-          { credentials: 'include' }
-        );
+        const response = await api(`/api/doctor/check-status?email=${encodeURIComponent(email)}`);
 
-        if (response.ok) {
-          const data = await response.json();
-          
-          if (data.data.isApproved && data.data.verificationStatus === 'approved') {
+        // Response from api is the data object directly (after json parsing)
+        // Adjusting logic: api returns { success: true, data: { ... } } or throws error
+
+        if (response.success && response.data) {
+          const data = response.data;
+
+          if (data.isApproved && data.verificationStatus === 'approved') {
             // Doctor is approved - redirect to login
             navigate('/doctor/login', {
               state: {
@@ -48,12 +49,12 @@ const DoctorPending = () => {
               }
             });
             return;
-          } else if (data.data.verificationStatus === 'rejected') {
+          } else if (data.verificationStatus === 'rejected') {
             // Doctor is rejected - redirect to rejected page
             navigate('/doctor/rejected', {
               state: {
                 message: 'Your account has been rejected.',
-                rejectionReason: data.data.rejectionReason
+                rejectionReason: data.rejectionReason
               }
             });
             return;

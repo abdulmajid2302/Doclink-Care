@@ -5,6 +5,7 @@ import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout
 import DashboardStats from '../../components/doctor/DashboardStats';
 import RecentAppointments from '../../components/doctor/RecentAppointments';
 import toast from 'react-hot-toast';
+import api from '../../utils/api';
 
 const DoctorHome = () => {
   const navigate = useNavigate();
@@ -46,13 +47,9 @@ const DoctorHome = () => {
       setDoctor(doctorData);
 
       try {
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-        const response = await fetch(`${API_URL}/api/doctor/dashboard-stats`, {
-          credentials: 'include'
-        });
+        const result = await api('/api/doctor/dashboard-stats');
 
-        if (response.ok) {
-          const result = await response.json();
+        if (result.success) {
           setDashboardData({
             stats: result.data.stats,
             recentAppointments: result.data.recentAppointments
@@ -108,10 +105,7 @@ const DoctorHome = () => {
 
   const performLogout = async () => {
     try {
-      await fetch(`${import.meta.env.VITE_API_URL}/api/doctor/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      });
+      await api('/api/doctor/logout', { method: 'POST' });
     } catch (err) {
       // ignore
     }
@@ -129,6 +123,8 @@ const DoctorHome = () => {
       navigate('/doctor/patients');
     } else if (page === 'settings') {
       navigate('/doctor/settings');
+    } else if (page === 'profile') {
+      navigate('/doctor/profile');
     }
     // For dashboard, we stay here
   };

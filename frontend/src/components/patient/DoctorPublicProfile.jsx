@@ -1,10 +1,10 @@
-
 import React from 'react';
 import {
     X, Star, MapPin, Award, Clock,
     Shield, CheckCircle, Globe, Phone,
     Mail, Briefcase, Activity, Landmark
 } from 'lucide-react';
+import DoctorAvatar from '../doctor/DoctorAvatar';
 
 const DoctorPublicProfile = ({ isOpen, onClose, doctor }) => {
     if (!isOpen || !doctor) return null;
@@ -31,13 +31,11 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor }) => {
                     <div className="absolute -bottom-12 left-8 flex items-end gap-6">
                         <div className="h-32 w-32 rounded-3xl bg-white p-1.5 shadow-2xl">
                             <div className="w-full h-full bg-slate-100 rounded-[1.4rem] overflow-hidden flex items-center justify-center">
-                                {doctor.profilePic ? (
-                                    <img src={doctor.profilePic} alt={doctor.name} className="w-full h-full object-cover" />
-                                ) : (
-                                    <span className="text-3xl font-black text-indigo-600">
-                                        {doctor.name.split(' ').map(n => n[0]).join('')}
-                                    </span>
-                                )}
+                                <DoctorAvatar
+                                    doctor={doctor}
+                                    size="xl"
+                                    className="w-full h-full rounded-[1.4rem]"
+                                />
                             </div>
                         </div>
                         <div className="mb-4">
@@ -45,7 +43,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor }) => {
                                 <span className="px-3 py-1 bg-white/20 backdrop-blur-md text-white text-[10px] font-black uppercase tracking-widest rounded-lg border border-white/10">Verified Specialist</span>
                                 <div className="flex items-center gap-1.5 text-yellow-400 bg-white/10 backdrop-blur-md px-2 py-1 rounded-lg border border-white/10">
                                     <Star className="w-3.5 h-3.5 fill-current" />
-                                    <span className="text-[10px] font-black">{doctor.rating || '4.9'}</span>
+                                    <span className="text-[10px] font-black">{doctor.rating > 0 ? doctor.rating : 'New'}</span>
                                 </div>
                             </div>
                             <h2 className="text-3xl font-black text-white tracking-tight">{doctor.name}</h2>
@@ -68,9 +66,9 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor }) => {
                             <p className="text-sm font-black text-slate-800 truncate px-2">{doctor.specialty || doctor.specialization}</p>
                         </div>
                         <div className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm text-center">
-                            <Activity className="w-5 h-5 text-rose-500 mx-auto mb-2" />
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Success Rate</p>
-                            <p className="text-sm font-black text-slate-800">98%</p>
+                            <Shield className="w-5 h-5 text-emerald-500 mx-auto mb-2" />
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</p>
+                            <p className="text-sm font-black text-slate-800">Verified</p>
                         </div>
                     </div>
 
@@ -164,7 +162,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor }) => {
                 <div className="p-6 bg-white border-t border-slate-100 flex items-center justify-between gap-6">
                     <div className="flex items-baseline gap-1.5 pl-2">
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest mr-1">Fee:</span>
-                        <span className="text-2xl font-black text-slate-900">{doctor.fees || 'PKR 1500'}</span>
+                        <span className="text-2xl font-black text-slate-900">{doctor.fees}</span>
                         <span className="text-[10px] text-slate-400 font-medium">/visit</span>
                     </div>
                     <button
