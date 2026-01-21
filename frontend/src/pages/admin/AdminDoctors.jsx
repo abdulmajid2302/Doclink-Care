@@ -288,9 +288,9 @@ const AdminDoctors = () => {
         )}
 
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">All Doctors</h1>
-          <p className="text-gray-600 mt-1">Manage and view all doctors in the system</p>
+        <div className="mb-8">
+          <h1 className="text-4xl font-black text-[#0f172a] tracking-tight">Professional Network</h1>
+          <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-1">Management Portal for Verified Doctors</p>
         </div>
 
         {/* Filters */}
@@ -302,7 +302,7 @@ const AdminDoctors = () => {
               placeholder="Search by name, email, or PMDC number..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-[#0f172a] font-medium placeholder:text-gray-400"
             />
           </div>
           <div className="relative">
@@ -310,7 +310,7 @@ const AdminDoctors = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="pl-10 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="pl-10 pr-8 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-[#0f172a] font-medium"
             >
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -335,21 +335,21 @@ const AdminDoctors = () => {
           <div className="bg-white rounded-lg shadow overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+                <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Doctor
+                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 uppercase tracking-widest">
+                      Medical Professional
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 uppercase tracking-widest">
                       Specialization
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Status
+                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 uppercase tracking-widest">
+                      Verification
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Email
+                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 uppercase tracking-widest">
+                      Email Contact
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 uppercase tracking-widest">
                       Actions
                     </th>
                   </tr>
@@ -389,10 +389,10 @@ const AdminDoctors = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                         <button
                           onClick={() => handleViewDetails(doctor._id)}
-                          className="text-blue-600 hover:text-blue-900 inline-flex items-center"
+                          className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100"
                         >
-                          <Eye className="h-4 w-4 mr-1" />
-                          View
+                          <Eye className="h-3 w-3 mr-1.5" />
+                          Review
                         </button>
                         <button
                           onClick={() => handleDelete(doctor._id, doctor.name)}

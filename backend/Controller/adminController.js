@@ -84,7 +84,10 @@ export const adminLogin = async (req, res) => {
       adminId: user._id,
       name: user.name,
       role: user.role,
-      email: user.email
+      email: user.email,
+      session: {
+        expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+      }
     });
   } catch (err) {
     console.error("Login error:", err);

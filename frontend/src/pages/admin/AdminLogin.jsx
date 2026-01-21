@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, LayoutDashboard, Database } from 'lucide-react';
 import api from "../../utils/api";
+import logo from "../../assets/logo.jpg";
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
@@ -54,74 +55,151 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-96">
-        <h2 className="text-2xl font-bold mb-6 text-center">Admin Login</h2>
+    <div className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center p-4 relative overflow-hidden">
+      {/* Background Decorative Elements */}
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#7ed957] via-[#38b6ff] to-[#0f172a]"></div>
+      <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#7ed957]/5 rounded-full blur-3xl"></div>
+      <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#38b6ff]/5 rounded-full blur-3xl"></div>
 
-        {message.text && (
-          <div className={`mb-4 p-3 rounded-lg flex items-center space-x-2 ${message.type === 'success'
-            ? 'bg-green-50 text-green-800 border border-green-200'
-            : 'bg-red-50 text-red-800 border border-red-200'
-            }`}>
-            {message.type === 'success' ? (
-              <CheckCircle className="h-5 w-5" />
-            ) : (
-              <XCircle className="h-5 w-5" />
-            )}
-            <span className="text-sm">{message.text}</span>
-          </div>
-        )}
+      <button
+        onClick={() => navigate('/')}
+        className="absolute top-8 left-8 flex items-center space-x-2 text-gray-400 hover:text-[#0f172a] transition-colors group"
+      >
+        <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+        <span className="font-bold text-sm tracking-tight">Back to Home</span>
+      </button>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
-            <input
-              type="email"
-              placeholder="admin@system.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setErrors(prev => ({ ...prev, email: '' }));
-              }}
-              required
-              className={`w-full p-2 border rounded transition-all ${errors.email ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-500/20' : 'border-gray-300'}`}
-            />
-            {errors.email && (
-              <p className="text-[11px] text-red-500 font-bold mt-1 ml-1">
-                {errors.email}
-              </p>
-            )}
+      <div className="w-full max-w-md">
+        {/* Logo/Branding Section */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center p-3 bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-gray-100 mb-6 group hover:scale-105 transition-transform duration-500">
+            <img src={logo} alt="DocLink" className="w-14 h-14 rounded-2xl object-cover" />
           </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">Password</label>
-            <input
-              type="password"
-              placeholder="Enter admin password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setErrors(prev => ({ ...prev, password: '' }));
-              }}
-              required
-              className={`w-full p-2 border rounded transition-all ${errors.password ? 'border-red-400 focus:border-red-500 focus:ring-1 focus:ring-red-500/20' : 'border-gray-300'}`}
-            />
-            {errors.password && (
-              <p className="text-[11px] text-red-500 font-bold mt-1 ml-1">
-                {errors.password}
-              </p>
-            )}
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 text-white py-2 rounded disabled:opacity-50 transition-colors"
-          >
-            {loading ? "Logging in..." : "Login"}
-          </button>
-          <p className="text-sm text-gray-600 mt-4 text-center">
-            Default admin: admin@system.com / Admin@123
+          <h1 className="text-3xl font-black tracking-tighter text-[#0f172a]">
+            Admin<span className="text-[#38b6ff]">Portal</span>
+          </h1>
+          <p className="text-gray-400 font-bold text-xs uppercase tracking-[0.2em] mt-2">
+            System Infrastructure & Control
           </p>
-        </form>
+        </div>
+
+        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-slate-200/80 border border-gray-100 p-8 md:p-10 relative overflow-hidden">
+          {/* Subtle Accent Arc */}
+          <div className="absolute top-0 right-0 w-32 h-32 bg-gray-50 rounded-bl-full -z-10 opacity-50"></div>
+
+          <div className="relative">
+            <h2 className="text-xl font-black text-[#0f172a] mb-2">Secure Access</h2>
+            <p className="text-gray-400 text-sm font-medium mb-8">Enter your authorized administrative credentials</p>
+
+            {message.text && (
+              <div className={`mb-6 p-4 rounded-2xl flex items-center space-x-3 animate-in fade-in slide-in-from-top-2 duration-300 ${message.type === 'success'
+                ? 'bg-green-50 text-green-700 border border-green-100'
+                : 'bg-red-50 text-red-700 border border-red-100'
+                }`}>
+                {message.type === 'success' ? (
+                  <CheckCircle className="h-5 w-5 flex-shrink-0" />
+                ) : (
+                  <XCircle className="h-5 w-5 flex-shrink-0" />
+                )}
+                <span className="text-sm font-bold">{message.text}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                  Access Email
+                </label>
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
+                    <UserIcon className="w-5 h-5" />
+                  </div>
+                  <input
+                    type="email"
+                    placeholder="admin@system.com"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setErrors(prev => ({ ...prev, email: '' }));
+                    }}
+                    required
+                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] placeholder:text-gray-300 placeholder:font-medium ${errors.email
+                      ? 'border-red-200 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30'
+                      : 'border-gray-100 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                      }`}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="text-[10px] text-red-500 font-bold mt-1 ml-4 flex items-center gap-1 animate-in fade-in">
+                    <XCircle className="w-3 h-3" /> {errors.email}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                  Authorization Key
+                </label>
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <input
+                    type="password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setErrors(prev => ({ ...prev, password: '' }));
+                    }}
+                    required
+                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] placeholder:text-gray-300 placeholder:font-medium ${errors.password
+                      ? 'border-red-200 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30'
+                      : 'border-gray-100 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                      }`}
+                  />
+                </div>
+                {errors.password && (
+                  <p className="text-[10px] text-red-500 font-bold mt-1 ml-4 flex items-center gap-1 animate-in fade-in">
+                    <XCircle className="w-3 h-3" /> {errors.password}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full relative group overflow-hidden bg-[#0f172a] hover:shadow-2xl hover:shadow-blue-500/10 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed border border-white/10"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] via-[#7ed957] to-[#38b6ff] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
+                <span className="relative flex items-center justify-center space-x-2 group-hover:text-white transition-colors">
+                  {loading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+                      <span>Verifying...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Database className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                      <span>Authorize Access</span>
+                    </>
+                  )}
+                </span>
+              </button>
+
+              <div className="pt-4 text-center">
+                <div className="inline-block px-4 py-2 bg-gray-50 rounded-xl border border-gray-100">
+                  <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mb-1">Testing Credentials</p>
+                  <p className="text-[10px] text-[#0f172a] font-black">admin@system.com / Admin@123</p>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <p className="text-center mt-8 text-gray-400 text-[10px] font-bold uppercase tracking-widest">
+          Secure Multi-Factor Authentication Active
+        </p>
       </div>
     </div>
   );

@@ -35,6 +35,21 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                 const firstAvailableDayIndex = response.data.findIndex(day => day.isAvailable && day.slots.length > 0);
                 if (firstAvailableDayIndex !== -1) {
                     setSelectedDayIndex(firstAvailableDayIndex);
+
+                    // Auto-select session with slots
+                    const dayData = response.data[firstAvailableDayIndex];
+                    if (dayData.slots && dayData.slots.length > 0) {
+                        const hasMorning = dayData.slots.some(s => parseInt(s.time.split(':')[0]) < 12);
+                        const hasAfternoon = dayData.slots.some(s => {
+                            const h = parseInt(s.time.split(':')[0]);
+                            return h >= 12 && h < 17;
+                        });
+                        const hasEvening = dayData.slots.some(s => parseInt(s.time.split(':')[0]) >= 17);
+
+                        if (hasMorning) setActiveSession('morning');
+                        else if (hasAfternoon) setActiveSession('afternoon');
+                        else if (hasEvening) setActiveSession('evening');
+                    }
                 }
             }
         } catch (error) {
@@ -253,9 +268,9 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                         <button
                                             type="button"
                                             onClick={() => setActiveSession('morning')}
-                                            className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${activeSession === 'morning'
-                                                ? 'bg-white text-blue-600 shadow-sm'
-                                                : 'text-slate-600 hover:text-slate-800'
+                                            className={`flex-1 py-1.5 rounded-md text-xs font-black transition-all duration-200 ${activeSession === 'morning'
+                                                ? 'bg-[#38b6ff] text-white shadow-sm'
+                                                : 'text-gray-500 hover:text-gray-900'
                                                 }`}
                                         >
                                             Morning
@@ -263,9 +278,9 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                         <button
                                             type="button"
                                             onClick={() => setActiveSession('afternoon')}
-                                            className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${activeSession === 'afternoon'
-                                                ? 'bg-white text-blue-600 shadow-sm'
-                                                : 'text-slate-600 hover:text-slate-800'
+                                            className={`flex-1 py-1.5 rounded-md text-xs font-black transition-all duration-200 ${activeSession === 'afternoon'
+                                                ? 'bg-[#38b6ff] text-white shadow-sm'
+                                                : 'text-gray-500 hover:text-gray-900'
                                                 }`}
                                         >
                                             Afternoon
@@ -273,9 +288,9 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                         <button
                                             type="button"
                                             onClick={() => setActiveSession('evening')}
-                                            className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${activeSession === 'evening'
-                                                ? 'bg-white text-blue-600 shadow-sm'
-                                                : 'text-slate-600 hover:text-slate-800'
+                                            className={`flex-1 py-1.5 rounded-md text-xs font-black transition-all duration-200 ${activeSession === 'evening'
+                                                ? 'bg-[#38b6ff] text-white shadow-sm'
+                                                : 'text-gray-500 hover:text-gray-900'
                                                 }`}
                                         >
                                             Evening
@@ -338,7 +353,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                                             </div>
 
                                                             {!slot.isBooked && (
-                                                                <div className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${isMorning ? 'bg-orange-400' : isAfternoon ? 'bg-yellow-400' : 'bg-indigo-400'}`} />
+                                                                <div className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${isMorning ? 'bg-[#7ed957]' : 'bg-[#38b6ff]'}`} />
                                                             )}
                                                         </button>
                                                     );
@@ -366,16 +381,12 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                     <div className="flex items-center justify-between text-[10px] text-slate-500 px-1">
                                         <div className="flex items-center gap-2">
                                             <div className="flex items-center gap-1">
-                                                <div className="w-2 h-2 rounded-full bg-orange-400"></div>
+                                                <div className="w-2 h-2 rounded-full bg-[#7ed957]"></div>
                                                 <span>Morning</span>
                                             </div>
                                             <div className="flex items-center gap-1">
-                                                <div className="w-2 h-2 rounded-full bg-yellow-400"></div>
-                                                <span>Afternoon</span>
-                                            </div>
-                                            <div className="flex items-center gap-1">
-                                                <div className="w-2 h-2 rounded-full bg-indigo-400"></div>
-                                                <span>Evening</span>
+                                                <div className="w-2 h-2 rounded-full bg-[#38b6ff]"></div>
+                                                <span>Rest</span>
                                             </div>
                                         </div>
                                         <span>{sessionSlots.length} slots</span>

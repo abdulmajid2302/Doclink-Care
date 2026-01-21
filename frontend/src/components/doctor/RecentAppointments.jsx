@@ -13,7 +13,7 @@ const RecentAppointments = ({ appointments }) => {
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-900">Recent Appointments</h2>
+                <h2 className="text-xl font-black text-[#0f172a] tracking-tight">Recent <span className="text-[#38b6ff]">Appointments</span></h2>
                 <button className="text-sm text-[#38b6ff] font-medium hover:text-blue-600">
                     View All
                 </button>
@@ -21,12 +21,12 @@ const RecentAppointments = ({ appointments }) => {
             <div className="overflow-x-auto">
                 <table className="w-full">
                     <thead>
-                        <tr className="bg-gray-50">
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Patient</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date & Time</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Fee</th>
-                            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Action</th>
+                        <tr className="bg-[#0f172a]">
+                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Patient</th>
+                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Date & Time</th>
+                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Status</th>
+                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Fee</th>
+                            <th className="px-6 py-4 text-right text-[10px] font-black text-white uppercase tracking-widest">Action</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -34,23 +34,23 @@ const RecentAppointments = ({ appointments }) => {
                             <tr key={index} className="hover:bg-gray-50 transition-colors">
                                 <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="flex items-center">
-                                        <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs mr-3">
+                                        <div className="w-8 h-8 rounded-full bg-[#38b6ff]/10 text-[#38b6ff] flex items-center justify-center font-black text-xs mr-3">
                                             {apt.patientName?.charAt(0) || 'P'}
                                         </div>
-                                        <span className="text-sm font-medium text-gray-900">{apt.patientName}</span>
+                                        <span className="text-sm font-bold text-gray-900">{apt.patientName}</span>
                                     </div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm text-gray-900">
+                                    <div className="text-sm font-bold text-gray-900">
                                         {new Date(apt.appointmentDate).toLocaleDateString()}
                                     </div>
-                                    <div className="text-xs text-gray-500">{apt.appointmentTime}</div>
+                                    <div className="text-xs text-gray-400 font-medium">{apt.appointmentTime}</div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap">
-                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${apt.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                                            apt.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                apt.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-                                                    'bg-red-100 text-red-800'
+                                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${apt.status === 'confirmed' ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20' :
+                                        apt.status === 'pending' ? 'bg-[#38b6ff]/10 text-[#38b6ff] border border-[#38b6ff]/20' :
+                                            apt.status === 'completed' ? 'bg-[#38b6ff]/10 text-[#38b6ff] border border-[#38b6ff]/20' :
+                                                'bg-red-50 text-red-600 border border-red-100'
                                         }`}>
                                         {apt.status === 'confirmed' && <CheckCircle className="w-3 h-3 mr-1" />}
                                         {apt.status === 'pending' && <Clock className="w-3 h-3 mr-1" />}

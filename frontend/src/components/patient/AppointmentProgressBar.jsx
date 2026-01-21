@@ -58,25 +58,25 @@ const AppointmentProgressBar = ({ appointment }) => {
     return (
         <div className="mt-4 pt-4 border-t border-gray-100">
             <div className="flex justify-between items-center mb-2 text-sm">
-                <div className="flex items-center text-green-600 font-medium">
-                    <CheckCircle className="w-4 h-4 mr-1" />
+                <div className="flex items-center text-[#7ed957] font-black uppercase tracking-widest text-[10px]">
+                    <CheckCircle className="w-3 h-3 mr-1" />
                     <span>Booking Confirmed</span>
                 </div>
-                <div className="flex items-center text-blue-600 font-medium">
-                    <Clock className="w-4 h-4 mr-1" />
+                <div className="flex items-center text-[#38b6ff] font-black uppercase tracking-widest text-[10px]">
+                    <Clock className="w-3 h-3 mr-1" />
                     <span>{timeLeft}</span>
                 </div>
             </div>
 
             {/* Progress Bar Container */}
-            <div className="h-3 w-full bg-gray-100 rounded-full overflow-hidden relative">
+            <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden relative">
                 {/* Progress Fill */}
                 <div
-                    className="h-full bg-gradient-to-r from-green-400 to-blue-500 transition-all duration-1000 ease-out rounded-full"
+                    className="h-full bg-gradient-to-r from-[#7ed957] to-[#38b6ff] transition-all duration-1000 ease-out rounded-full shadow-[0_0_10px_rgba(56,182,255,0.3)]"
                     style={{ width: `${progress}%` }}
                 >
                     {/* Shimmer effect */}
-                    <div className="absolute inset-0 bg-white opacity-20 w-full animate-pulse"></div>
+                    <div className="absolute inset-0 bg-white/20 w-full animate-pulse"></div>
                 </div>
             </div>
 

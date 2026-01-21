@@ -34,7 +34,7 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '' }) => {
         <div className={`relative ${sizeClasses[size]} ${className}`}>
             {showFallback ? (
                 // Fallback: First letter avatar
-                <div className="w-full h-full rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-black shadow-lg">
+                <div className="w-full h-full rounded-full bg-[#38b6ff] flex items-center justify-center text-white font-black shadow-lg shadow-[#38b6ff]/20">
                     {firstLetter}
                 </div>
             ) : (

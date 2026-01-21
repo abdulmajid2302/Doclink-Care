@@ -81,24 +81,26 @@ const WelcomePage = () => {
           <div className="text-center space-y-5 md:space-y-6 lg:space-y-7">
             {/* Title */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
-              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-bold text-gray-800 mb-2 md:mb-3">
+              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-black text-[#0f172a] mb-2 md:mb-3 tracking-tight">
                 Welcome to{" "}
-                <span className="text-sky-400">DocLink</span>
+                <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
               </h1>
             </div>
 
             {/* Subtitle */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
-              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 leading-relaxed px-2 md:px-4">
+              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 leading-relaxed px-2 md:px-4 font-medium">
                 Book appointments easily and <br className="hidden xs:block" />
                 connect with doctors instantly.
               </p>
             </div>
 
             {/* Button */}
-            <div onClick={() => navigate("/role-selection")}
-              className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
-              <button className="mt-4 md:mt-6 lg:mt-8 w-full max-w-[300px] xs:max-w-[320px] md:max-w-[340px] py-3 xs:py-4 md:py-4 rounded-2xl bg-sky-400 text-white text-base xs:text-lg md:text-lg font-semibold shadow-xl hover:bg-sky-500 transition-all duration-300 active:scale-[0.98] mx-auto">
+            <div className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
+              <button
+                className="mt-4 md:mt-6 lg:mt-8 w-full max-w-[300px] xs:max-w-[320px] md:max-w-[340px] py-4 md:py-4.5 rounded-2xl bg-[#38b6ff] text-white text-base xs:text-lg md:text-lg font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-blue-500/20 hover:bg-[#2a9bdb] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
+                onClick={() => navigate('/role-selection')}
+              >
                 Get Started
               </button>
             </div>

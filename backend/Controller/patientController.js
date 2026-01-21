@@ -176,7 +176,10 @@ export const patientLogin = async (req, res) => {
       res.status(200).json({
         success: true,
         message: 'Login successful',
-        data: safePatient
+        data: safePatient,
+        session: {
+          expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+        }
       });
     });
 
@@ -716,7 +719,43 @@ export const getDoctorSlots = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Doctor not found' });
     }
 
-    const { timings, visitDuration = 30 } = doctor;
+    // Use clinic timings if top-level timings are missing (support for newer profiles)
+    let timingsArr = doctor.timings || {};
+
+    // Helper to normalize a timing object/string
+    const normalizeTimings = (t) => {
+      if (!t) return {};
+      if (Array.isArray(t)) {
+        // Pick the LAST valid timing entry, as it's likely the most recent update
+        const latestValid = [...t].reverse().find(item =>
+          item && (typeof item === 'object' || (typeof item === 'string' && item.length > 10))
+        );
+        t = latestValid || {};
+      }
+
+      if (typeof t === 'string' && t.trim().startsWith('{')) {
+        try {
+          return JSON.parse(t);
+        } catch (e) {
+          console.error('Failed to parse timings string:', e);
+          return {};
+        }
+      }
+      return (t && typeof t === 'object') ? t : {};
+    };
+
+    let timings = normalizeTimings(timingsArr);
+
+    // Fallback to clinic timings if still empty or no available days found
+    const hasAvailableDay = (obj) => obj && Object.values(obj).some(d => d && (d.isAvailable === true || d.isAvailable === 'true'));
+
+    if (!timings || Object.keys(timings).length === 0 || !hasAvailableDay(timings)) {
+      if (doctor.clinics && doctor.clinics.length > 0 && doctor.clinics[0].timings) {
+        timings = normalizeTimings(doctor.clinics[0].timings);
+      }
+    }
+
+    const visitDuration = parseInt(doctor.visitDuration) || 30;
     const slotsData = [];
     const today = new Date();
 
@@ -744,6 +783,7 @@ export const getDoctorSlots = async (req, res) => {
       const dayName = days[currentDate.getDay()];
       // Check both lowercase and capitalized keys to be safe
       const dayTiming = timings[dayName] || timings[dayName.charAt(0).toUpperCase() + dayName.slice(1)];
+      const isAvailable = dayTiming && (dayTiming.isAvailable === true || dayTiming.isAvailable === 'true');
 
       const daySlots = {
         date: currentDate.toISOString().split('T')[0],
@@ -752,7 +792,7 @@ export const getDoctorSlots = async (req, res) => {
         slots: []
       };
 
-      if (dayTiming && dayTiming.isAvailable && dayTiming.start && dayTiming.end) {
+      if (isAvailable && dayTiming.start && dayTiming.end) {
         daySlots.isAvailable = true;
 
         // Parse start and end times (e.g., "09:00", "17:00")
@@ -776,6 +816,8 @@ export const getDoctorSlots = async (req, res) => {
           continue;
         }
 
+        const maxAppointmentsPerSlot = parseInt(dayTiming.slotLimit) || 10;
+
         while (currentSlotTime < endTime) {
           const time24 = formatTime(currentSlotTime); // "09:00"
 
@@ -786,7 +828,8 @@ export const getDoctorSlots = async (req, res) => {
             hour12: true
           });
 
-          const isBooked = appointments.some(app => {
+          // Count existing appointments for this specific slot
+          const appointmentsCount = appointments.filter(app => {
             const appDate = new Date(app.appointmentDate).toDateString();
             const thisDate = currentDate.toDateString();
             return appDate === thisDate && (
@@ -795,7 +838,9 @@ export const getDoctorSlots = async (req, res) => {
               app.preferredTime === displayTime ||
               app.preferredTime === time24
             );
-          });
+          }).length;
+
+          const isBooked = appointmentsCount >= maxAppointmentsPerSlot;
 
           // Also check if this slot is in the past (for today)
           const now = new Date();
@@ -805,7 +850,9 @@ export const getDoctorSlots = async (req, res) => {
             daySlots.slots.push({
               time: time24, // 24h format for logic
               displayTime: displayTime, // 12h format for UI
-              isBooked: isBooked
+              isBooked: isBooked,
+              bookedCount: appointmentsCount,
+              maxLimit: maxAppointmentsPerSlot
             });
           }
 
