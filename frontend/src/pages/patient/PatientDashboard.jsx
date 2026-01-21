@@ -181,13 +181,16 @@ const PatientDashboard = () => {
   const [myAppointmentsLoading, setMyAppointmentsLoading] = useState(false);
 
   // Fetch appointments when view changes to 'appointments'
+  // Fetch appointments always when logged in
   useEffect(() => {
-    if (currentView === 'appointments' && isLoggedIn) {
+    if (isLoggedIn) {
       const fetchAppointments = async () => {
         try {
           setMyAppointmentsLoading(true);
           const data = await api('/api/patient/appointments');
-          setMyAppointments(data.data);
+          if (data.success) {
+            setMyAppointments(data.data);
+          }
         } catch (error) {
           console.error('Error fetching appointments:', error);
         } finally {
@@ -197,7 +200,7 @@ const PatientDashboard = () => {
 
       fetchAppointments();
     }
-  }, [currentView, isLoggedIn]);
+  }, [isLoggedIn]);
 
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackAppointment, setFeedbackAppointment] = useState(null);
@@ -215,14 +218,10 @@ const PatientDashboard = () => {
         const reviewedAppointments = JSON.parse(localStorage.getItem('reviewedAppointments') || '[]');
 
         const eligibleAppointment = appointments.find(apt => {
-          if (apt.status !== 'confirmed' && apt.status !== 'completed') return false;
-          // Check if already reviewed locally
-          if (reviewedAppointments.includes(apt._id)) return false;
-
-          const aptDate = new Date(apt.appointmentDate || apt.createdAt);
-          const timeDiff = now - aptDate;
-          // 40 minutes = 40 * 60 * 1000 = 2400000
-          return timeDiff > 2400000 && timeDiff < 604800000; // > 40 mins and < 7 days
+          if (apt.status === 'completed' && !reviewedAppointments.includes(apt._id)) {
+            return true;
+          }
+          return false;
         });
 
         if (eligibleAppointment) {
@@ -338,7 +337,8 @@ const PatientDashboard = () => {
               bio: doctor.bio,
               timings: doctor.timings,
               consultationFee: doctor.consultationFee || 0, // Store original fee for booking
-              profileImage: doctor.profileImage // Include profile image path
+              profileImage: doctor.profileImage, // Include profile image path
+              visitDuration: doctor.visitDuration // Pass visit duration for booking modal
             };
           });
 
@@ -605,10 +605,15 @@ const PatientDashboard = () => {
       />
 
       {/* Doctor Detailed Profile Modal */}
+      {/* Doctor Detailed Profile Modal */}
       <DoctorPublicProfile
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}
         doctor={profileDoctor}
+        onBook={() => {
+          setShowProfileModal(false);
+          if (profileDoctor) handleBookAppointment(profileDoctor.id);
+        }}
       />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -626,6 +631,45 @@ const PatientDashboard = () => {
             {/* CARDS REMOVED - Yeh wala section hata diya gaya hai */}
           </div>
         </div>
+
+        {/* Next Appointment Card */}
+        {isLoggedIn && myAppointments.length > 0 && currentView === 'doctors' && (
+          (() => {
+            const nextApt = myAppointments
+              .filter(a => a.status === 'confirmed' && new Date(a.appointmentDate || a.createdAt) > new Date())
+              .sort((a, b) => new Date(a.appointmentDate || a.createdAt) - new Date(b.appointmentDate || b.createdAt))[0];
+
+            if (!nextApt) return null;
+
+            return (
+              <div className="mb-8 bg-white rounded-2xl shadow-lg p-6 border border-blue-100 relative overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-blue-600"></div>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-blue-600" />
+                    Upcoming Appointment
+                  </h3>
+                  <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    Confirmed
+                  </span>
+                </div>
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                  <div>
+                    <p className="font-bold text-xl text-gray-900">{nextApt.doctorName}</p>
+                    <p className="text-blue-600 font-medium">{nextApt.specialization}</p>
+                  </div>
+                  <div className="text-left md:text-right bg-blue-50 px-4 py-2 rounded-xl border border-blue-100">
+                    <p className="font-bold text-gray-800">
+                      {new Date(nextApt.appointmentDate || nextApt.createdAt).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    </p>
+                    <p className="text-blue-600 font-black text-lg">{nextApt.preferredTime || nextApt.appointmentTime}</p>
+                  </div>
+                </div>
+                <AppointmentProgressBar appointment={nextApt} />
+              </div>
+            );
+          })()
+        )}
 
         {/* Main Content */}
         {currentView === "doctors" && (
@@ -776,110 +820,119 @@ const PatientDashboard = () => {
                   {filteredDoctors.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {filteredDoctors.map(doctor => (
-                        <div key={doctor.id} className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 border border-gray-100">
+                        <div
+                          key={doctor.id}
+                          onDoubleClick={() => handleViewProfile(doctor)}
+                          className="bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 group cursor-pointer"
+                        >
                           {/* Doctor Header */}
-                          <div className="p-6 border-b">
-                            <div className="flex items-start">
-                              <div className="relative">
-                                <DoctorAvatar doctor={doctor} size="lg" className="h-16 w-16" />
+                          <div className="p-6 border-b border-gray-50 relative overflow-hidden">
+                            {/* Decorative Background for Card Header */}
+                            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
+
+                            <div className="flex items-start gap-4">
+                              <div
+                                className="relative flex-shrink-0 cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleViewProfile(doctor);
+                                }}
+                              >
+                                <div className="p-1 bg-white rounded-[1.2rem] border border-gray-100 shadow-sm">
+                                  <DoctorAvatar doctor={doctor} size="lg" className="h-20 w-20 rounded-2xl object-cover" />
+                                </div>
                                 {doctor.isNearby && (
-                                  <div className="absolute -top-1 -right-1 bg-green-500 text-white rounded-full p-1 z-10">
+                                  <div className="absolute -top-2 -right-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white p-1.5 rounded-xl shadow-lg border-2 border-white z-10" title="Nearby">
                                     <Navigation className="h-3 w-3" />
                                   </div>
                                 )}
                               </div>
 
-                              <div className="ml-4 flex-1">
-                                <div className="flex justify-between items-start">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex justify-between items-start mb-1">
                                   <div>
-                                    <h3 className="text-xl font-bold text-gray-800">{doctor.name}</h3>
-                                    <p className="text-gray-600 text-sm">{doctor.specialty}</p>
+                                    <h3
+                                      className="text-lg font-bold text-gray-900 truncate group-hover:text-blue-600 transition-colors"
+                                      onClick={() => handleViewProfile(doctor)}
+                                    >
+                                      {doctor.name}
+                                    </h3>
+                                    <p className="text-blue-600 text-xs font-bold uppercase tracking-wider mb-2">{doctor.specialty}</p>
                                   </div>
-                                  <div className="bg-blue-50 px-3 py-1 rounded-full flex items-center">
-                                    <Star className="h-4 w-4 text-yellow-500 mr-1" />
-                                    <span className="font-bold">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'}</span>
+                                  <div className="flex flex-col items-end gap-1">
+                                    <div className="bg-yellow-50 text-yellow-700 px-2 py-1 rounded-lg flex items-center gap-1 border border-yellow-100">
+                                      <Star className="h-3.5 w-3.5 fill-yellow-500 text-yellow-500" />
+                                      <span className="font-bold text-xs">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'}</span>
+                                    </div>
                                   </div>
                                 </div>
 
-                                <div className="flex items-center mt-2 text-sm">
-                                  <Award className="h-4 w-4 text-gray-400 mr-1" />
-                                  <span className="text-gray-600 mr-3">{doctor.experience}</span>
-                                  <MapPin className="h-4 w-4 text-gray-400 mr-1" />
-                                  <span className="text-gray-600">{doctor.distance}</span>
+                                <div className="flex items-center gap-4 text-xs font-medium text-gray-500">
+                                  <div className="flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-md">
+                                    <Award className="h-3.5 w-3.5 text-blue-500" />
+                                    <span>{doctor.experience}</span>
+                                  </div>
+                                  <div className="flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-md">
+                                    <MapPin className="h-3.5 w-3.5 text-red-500" />
+                                    <span>{doctor.distance}</span>
+                                  </div>
                                 </div>
                               </div>
                             </div>
                           </div>
 
                           {/* Doctor Details */}
-                          <div className="p-6">
+                          <div className="p-5 bg-gradient-to-b from-white to-gray-50/50">
                             <div className="space-y-4">
-                              {/* Availability */}
-                              <div className="flex items-center">
-                                <Clock className="h-5 w-5 text-blue-500 mr-3" />
-                                <div>
-                                  <p className="font-medium text-gray-800">Next Available</p>
-                                  <p className={doctor.availableToday ? "text-green-600 font-medium" : "text-gray-600"}>
-                                    {doctor.nextSlot}
-                                    {doctor.availableToday && (
-                                      <span className="ml-2 bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">
-                                        Available Today
-                                      </span>
-                                    )}
-                                  </p>
-                                </div>
-                              </div>
-
-                              {/* Location */}
-                              <div className="flex items-center">
-                                <MapPin className="h-5 w-5 text-blue-500 mr-3" />
-                                <div>
-                                  <p className="font-medium text-gray-800">Location</p>
-                                  <p className="text-gray-600 text-sm">{doctor.location}</p>
-                                </div>
-                              </div>
-
-                              {/* Languages */}
-                              <div className="flex items-center">
-                                <div className="h-5 w-5 text-blue-500 mr-3 flex items-center justify-center">
-                                  <span className="text-sm font-bold">🌐</span>
-                                </div>
-                                <div>
-                                  <p className="font-medium text-gray-800">Languages</p>
-                                  <div className="flex flex-wrap gap-2 mt-1">
-                                    {doctor.languages.map((lang, idx) => (
-                                      <span key={idx} className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded">
-                                        {lang}
-                                      </span>
-                                    ))}
+                              {/* Availability Badge */}
+                              <div className="flex justify-between items-center text-sm p-3 bg-white rounded-xl border border-gray-100 shadow-sm">
+                                <div className="flex items-center gap-2">
+                                  <div className={`p-1.5 rounded-full ${doctor.availableToday ? 'bg-green-100 text-green-600' : 'bg-blue-100 text-blue-600'}`}>
+                                    <Clock className="h-4 w-4" />
+                                  </div>
+                                  <div>
+                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Next Slot</p>
+                                    <p className={`font-bold ${doctor.availableToday ? 'text-green-700' : 'text-gray-700'}`}>
+                                      {doctor.availableToday ? 'Available Today' : doctor.nextSlot}
+                                    </p>
                                   </div>
                                 </div>
                               </div>
 
-                              {/* Fees */}
-                              <div className="flex items-center justify-between border-t pt-4">
+                              {/* Info Grid */}
+                              <div className="grid grid-cols-2 gap-3 text-sm">
                                 <div>
-                                  <p className="text-sm text-gray-500">Consultation Fee</p>
-                                  <p className="text-xl font-bold text-gray-800">{doctor.fees}</p>
+                                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Fee</p>
+                                  <p className="font-bold text-gray-800">{doctor.fees}</p>
                                 </div>
+                                <div className="text-right">
+                                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Languages</p>
+                                  <p className="font-medium text-gray-600 truncate">{doctor.languages.slice(0, 2).join(", ")}{doctor.languages.length > 2 && "+"}</p>
+                                </div>
+                              </div>
 
-                                {/* Action Buttons */}
-                                <div className="flex gap-2">
-                                  <button
-                                    onClick={() => handleViewProfile(doctor)}
-                                    className="p-2.5 bg-slate-100 text-slate-600 rounded-xl hover:bg-slate-200 transition-all active:scale-95"
-                                    title="View Profile"
-                                  >
-                                    <User className="h-4 w-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleBookAppointment(doctor.id)}
-                                    className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-2.5 px-6 rounded-xl transition-all duration-300 flex items-center shadow-lg shadow-blue-100 active:scale-95 text-xs uppercase tracking-widest"
-                                  >
-                                    <Calendar className="h-4 w-4 mr-2" />
-                                    Book Now
-                                  </button>
-                                </div>
+                              {/* Action Buttons */}
+                              <div className="grid grid-cols-5 gap-2 pt-2">
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleViewProfile(doctor);
+                                  }}
+                                  className="col-span-1 flex items-center justify-center p-3 bg-white border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all hover:text-blue-600 active:scale-95 shadow-sm"
+                                  title="View Full Profile"
+                                >
+                                  <User className="h-5 w-5" />
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleBookAppointment(doctor.id);
+                                  }}
+                                  className="col-span-4 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl transition-all duration-300 flex items-center justify-center shadow-lg shadow-gray-200 active:scale-95 group/btn"
+                                >
+                                  <Calendar className="h-4 w-4 mr-2 group-hover/btn:animate-pulse" />
+                                  <span className="uppercase tracking-widest text-xs">Book Appointment</span>
+                                </button>
                               </div>
                             </div>
                           </div>

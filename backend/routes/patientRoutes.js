@@ -10,6 +10,7 @@ import {
   requirePatientAuth,
   submitReview,
   getDoctorSlots,
+  getDoctorReviews,
   resetPassword,
   findAccountByPhone,
   sendOTP,
@@ -32,6 +33,7 @@ router.post('/reset-password', resetPassword);
 router.post('/find-account', findAccountByPhone);
 router.post('/send-otp', sendOTP);
 router.post('/verify-otp', verifyOTP);
+router.get('/doctors/:doctorId/reviews', getDoctorReviews); // Made public so guests can see reviews
 
 // Protected routes
 router.post('/logout', requirePatientAuth, patientLogout);
@@ -44,5 +46,6 @@ router.post('/appointments/book', requirePatientAuth, bookAppointment);
 router.get('/appointments', requirePatientAuth, getPatientAppointments);
 router.post('/appointments/review', requirePatientAuth, submitReview);
 router.get('/doctors/:doctorId/slots', requirePatientAuth, getDoctorSlots);
+
 
 export default router;

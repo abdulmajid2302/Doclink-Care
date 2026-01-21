@@ -155,6 +155,14 @@ const DoctorAppointments = () => {
                                             </button>
                                         </div>
                                     )}
+                                    {apt.status === 'confirmed' && (
+                                        <button
+                                            onClick={() => handleStatusUpdate(apt._id, 'completed')}
+                                            className="ml-auto px-3 py-1 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition shadow-sm"
+                                        >
+                                            Mark Complete
+                                        </button>
+                                    )}
                                 </td>
                             </tr>
                         ))}

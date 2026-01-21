@@ -12,7 +12,9 @@ import {
     MapPin,
     Star,
     Calendar,
-    Loader2
+    Loader2,
+    Trash2,
+    MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
@@ -21,9 +23,11 @@ const DoctorProfile = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
     const [doctor, setDoctor] = useState(null);
+    const [reviews, setReviews] = useState([]);
 
     useEffect(() => {
         fetchProfile();
+        fetchReviews();
     }, []);
 
     const fetchProfile = async () => {
@@ -43,6 +47,37 @@ const DoctorProfile = () => {
             }
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchReviews = async () => {
+        try {
+            const result = await api('/api/doctor/reviews');
+            if (result.success) {
+                setReviews(result.data);
+            }
+        } catch (error) {
+            console.error('Reviews fetch error:', error);
+        }
+    };
+
+    const handleDeleteReview = async (reviewId) => {
+        if (!window.confirm('Are you sure you want to delete this review?')) return;
+
+        try {
+            const result = await api(`/api/doctor/reviews/${reviewId}`, {
+                method: 'DELETE'
+            });
+
+            if (result.success) {
+                toast.success('Review deleted successfully');
+                setReviews(prev => prev.filter(r => r._id !== reviewId));
+                // Update doctor rating count locally if needed, but fetchProfile updates master data
+            } else {
+                toast.error(result.message || 'Failed to delete review');
+            }
+        } catch (error) {
+            toast.error('Failed to delete review');
         }
     };
 
@@ -231,6 +266,51 @@ const DoctorProfile = () => {
                                                     {clinic.city}, {clinic.state} {clinic.pincode}
                                                 </p>
                                             )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Reviews Section */}
+                        {reviews.length > 0 && (
+                            <div className="border-t border-gray-100 dark:border-gray-700 pt-8 mt-8">
+                                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-6 flex items-center gap-2">
+                                    <MessageSquare className="w-5 h-5 text-blue-500" />
+                                    Patient Reviews ({reviews.length})
+                                </h3>
+                                <div className="space-y-4">
+                                    {reviews.map((review) => (
+                                        <div key={review._id} className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl relative group">
+                                            <div className="flex justify-between items-start">
+                                                <div className="flex items-center gap-3 mb-2">
+                                                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold uppercase">
+                                                        {review.patientId?.name?.charAt(0) || 'P'}
+                                                    </div>
+                                                    <div>
+                                                        <p className="font-bold text-gray-900 dark:text-gray-100">{review.patientId?.name || 'Anonymous'}</p>
+                                                        <div className="flex items-center text-xs text-gray-500">
+                                                            <span>{new Date(review.createdAt).toLocaleDateString()}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-1 bg-white dark:bg-gray-800 px-2 py-1 rounded-lg">
+                                                    <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                                                    <span className="font-bold text-gray-800 dark:text-gray-200">{review.rating}</span>
+                                                </div>
+                                            </div>
+
+                                            <p className="text-gray-600 dark:text-gray-300 mt-2 text-sm leading-relaxed">
+                                                {review.comment}
+                                            </p>
+
+                                            <button
+                                                onClick={() => handleDeleteReview(review._id)}
+                                                className="absolute top-4 right-14 opacity-0 group-hover:opacity-100 transition-opacity p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                                                title="Delete Review"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
                                         </div>
                                     ))}
                                 </div>
