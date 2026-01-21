@@ -108,6 +108,18 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                     onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
                     className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900"
                   />
+                  <div className="flex items-center ml-4 pl-4 border-l border-gray-200">
+                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-2">Limit</span>
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="∞"
+                      title="Max appointments for this day"
+                      value={timings[key].slotLimit || ''}
+                      onChange={(e) => handleTimingChange(key, 'slotLimit', e.target.value)}
+                      className="w-16 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 text-center font-bold"
+                    />
+                  </div>
                 </div>
               ) : (
                 <span className="text-gray-500 text-sm bg-gray-100 px-3 py-1 rounded-full">

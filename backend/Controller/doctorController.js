@@ -1488,3 +1488,26 @@ export const deleteProfileImage = async (req, res) => {
   }
 };
 
+// Delete Review (Doctor only)
+export const deleteReview = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const doctorId = req.session.userId;
+    const Review = (await import('../Models/Review.js')).default;
+
+    // Ensure review belongs to this doctor
+    const review = await Review.findOne({ _id: id, doctorId });
+
+    if (!review) {
+      return res.status(404).json({ success: false, message: 'Review not found or unauthorized' });
+    }
+
+    await Review.deleteOne({ _id: id });
+
+    res.json({ success: true, message: 'Review deleted successfully' });
+  } catch (error) {
+    console.error('Delete review error:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete review' });
+  }
+};
+

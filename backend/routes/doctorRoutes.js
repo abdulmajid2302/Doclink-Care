@@ -24,7 +24,8 @@ import {
   getNotifications,
   markNotificationsRead,
   uploadProfileImage,
-  deleteProfileImage
+  deleteProfileImage,
+  deleteReview
 } from '../Controller/doctorController.js';
 import upload from '../config/multer.js';
 import uploadProfile from '../config/multerProfile.js';
@@ -68,6 +69,7 @@ router.get('/dashboard-stats', requireAuth, getDashboardStats);
 router.get('/appointments', requireAuth, getDoctorAppointments);
 router.put('/appointments/:id/status', requireAuth, handleAppointment);
 router.get('/reviews', requireAuth, getReviews);
+router.delete('/reviews/:id', requireAuth, deleteReview);
 router.get('/notifications', requireAuth, getNotifications);
 router.put('/notifications/read', requireAuth, markNotificationsRead);
 router.post('/logout', requireAuth, logout);

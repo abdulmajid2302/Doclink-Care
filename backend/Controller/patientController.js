@@ -742,7 +742,8 @@ export const getDoctorSlots = async (req, res) => {
       currentDate.setDate(today.getDate() + i);
 
       const dayName = days[currentDate.getDay()];
-      const dayTiming = timings[dayName];
+      // Check both lowercase and capitalized keys to be safe
+      const dayTiming = timings[dayName] || timings[dayName.charAt(0).toUpperCase() + dayName.slice(1)];
 
       const daySlots = {
         date: currentDate.toISOString().split('T')[0],
@@ -808,6 +809,9 @@ export const getDoctorSlots = async (req, res) => {
             });
           }
 
+          // Check Limit
+          if (dayTiming.slotLimit && daySlots.slots.length >= parseInt(dayTiming.slotLimit)) break;
+
           // Increment by visitDuration
           currentSlotTime.setMinutes(currentSlotTime.getMinutes() + visitDuration);
 
@@ -827,6 +831,26 @@ export const getDoctorSlots = async (req, res) => {
   } catch (error) {
     console.error('Get slots error:', error);
     res.status(500).json({ success: false, message: 'Failed to fetch slots' });
+  }
+};
+
+// Get Doctor Reviews (Public/Patient)
+export const getDoctorReviews = async (req, res) => {
+  try {
+    const { doctorId } = req.params;
+    const Review = (await import('../Models/Review.js')).default;
+
+    const reviews = await Review.find({ doctorId })
+      .populate('patientId', 'name')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: reviews
+    });
+  } catch (error) {
+    console.error('Get doctor reviews error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch reviews' });
   }
 };
 
