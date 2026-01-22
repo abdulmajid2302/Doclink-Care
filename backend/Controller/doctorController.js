@@ -696,11 +696,14 @@ export const updateProfile = async (req, res) => {
     // Update timings (legacy/single clinic support)
     if (timings) {
       doctor.timings = typeof timings === 'string' ? JSON.parse(timings) : timings;
+      doctor.markModified('timings');
     }
 
     // Update clinics if provided
     if (clinics) {
-      doctor.clinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+      const updatedClinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+      doctor.clinics = updatedClinics;
+      doctor.markModified('clinics');
 
       // Update legacy fields from first clinic for backward compatibility
       if (doctor.clinics.length > 0) {
@@ -710,7 +713,14 @@ export const updateProfile = async (req, res) => {
         doctor.city = firstClinic.city;
         doctor.address = firstClinic.address;
         doctor.coordinates = firstClinic.coordinates;
-        if (firstClinic.timings) {
+
+        // Sync Logic:
+        // 1. If we provided 'timings' in root, sync IT to the first clinic
+        // 2. Otherwise if clinic has timings, sync FROM clinic to root
+        if (timings) {
+          firstClinic.timings = doctor.timings;
+          doctor.markModified('clinics');
+        } else if (firstClinic.timings) {
           let t = firstClinic.timings;
           if (typeof t === 'string' && t.trim().startsWith('{')) {
             try { t = JSON.parse(t); } catch (e) { /* keep as is */ }

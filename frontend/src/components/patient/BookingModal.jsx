@@ -344,11 +344,16 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                                             <div className={`w-px h-6 transition-colors duration-300 ${isSelected ? 'bg-white/20' : 'bg-slate-100'}`}></div>
 
                                                             <div className="flex flex-col items-start min-w-[60px]">
-                                                                <span className="text-[11px] font-black leading-none mb-0.5">
+                                                                <span className="text-[11px] font-black leading-none mb-0.5 flex items-center gap-1.5">
                                                                     {slot.displayTime}
+                                                                    {slot.maxLimit > 1 && !slot.isBooked && (
+                                                                        <span className="text-[9px] bg-emerald-100 text-emerald-600 px-1 rounded-sm font-black">
+                                                                            {slot.maxLimit - slot.bookedCount} LFT
+                                                                        </span>
+                                                                    )}
                                                                 </span>
                                                                 <span className={`text-[8px] font-bold uppercase tracking-wider ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
-                                                                    {doctor.visitDuration || 30} MIN
+                                                                    {doctor.visitDuration || 30} MIN • {slot.maxLimit || 1} M
                                                                 </span>
                                                             </div>
 
@@ -376,21 +381,6 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                             <p className="text-slate-400 text-xs mt-1">Try another session or date</p>
                                         </div>
                                     )}
-
-                                    {/* Session Info */}
-                                    <div className="flex items-center justify-between text-[10px] text-slate-500 px-1">
-                                        <div className="flex items-center gap-2">
-                                            <div className="flex items-center gap-1">
-                                                <div className="w-2 h-2 rounded-full bg-[#7ed957]"></div>
-                                                <span>Morning</span>
-                                            </div>
-                                            <div className="flex items-center gap-1">
-                                                <div className="w-2 h-2 rounded-full bg-[#38b6ff]"></div>
-                                                <span>Rest</span>
-                                            </div>
-                                        </div>
-                                        <span>{sessionSlots.length} slots</span>
-                                    </div>
                                 </div>
                             </div>
                         )}
