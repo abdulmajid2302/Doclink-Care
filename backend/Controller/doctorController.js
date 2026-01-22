@@ -378,7 +378,13 @@ export const signup = async (req, res) => {
       city: legacyCity, // Set from clinics array - will be empty string if not provided (optional field)
       address: clinicsArray[0]?.address ? String(clinicsArray[0].address).trim() : '',
       coordinates: clinicsArray[0]?.coordinates || { type: 'Point', coordinates: [0, 0] },
-      timings: clinicsArray[0]?.timings || parsedTimings,
+      timings: (function () {
+        let t = clinicsArray[0]?.timings || parsedTimings;
+        if (typeof t === 'string' && t.trim().startsWith('{')) {
+          try { return JSON.parse(t); } catch (e) { return t; }
+        }
+        return t;
+      })(), // Sync to top-level as object
       verificationDocument: verificationDoc,
       registrationIP,
       userAgent,
@@ -548,7 +554,6 @@ export const login = async (req, res) => {
         message: 'Login successful',
         data: safeDoctor,
         session: {
-          doctorId: doctor._id,
           expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
         }
       });
@@ -691,11 +696,14 @@ export const updateProfile = async (req, res) => {
     // Update timings (legacy/single clinic support)
     if (timings) {
       doctor.timings = typeof timings === 'string' ? JSON.parse(timings) : timings;
+      doctor.markModified('timings');
     }
 
     // Update clinics if provided
     if (clinics) {
-      doctor.clinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+      const updatedClinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+      doctor.clinics = updatedClinics;
+      doctor.markModified('clinics');
 
       // Update legacy fields from first clinic for backward compatibility
       if (doctor.clinics.length > 0) {
@@ -705,7 +713,21 @@ export const updateProfile = async (req, res) => {
         doctor.city = firstClinic.city;
         doctor.address = firstClinic.address;
         doctor.coordinates = firstClinic.coordinates;
-        if (firstClinic.timings) doctor.timings = firstClinic.timings;
+
+        // Sync Logic:
+        // 1. If we provided 'timings' in root, sync IT to the first clinic
+        // 2. Otherwise if clinic has timings, sync FROM clinic to root
+        if (timings) {
+          firstClinic.timings = doctor.timings;
+          doctor.markModified('clinics');
+        } else if (firstClinic.timings) {
+          let t = firstClinic.timings;
+          if (typeof t === 'string' && t.trim().startsWith('{')) {
+            try { t = JSON.parse(t); } catch (e) { /* keep as is */ }
+          }
+          doctor.timings = t;
+          doctor.markModified('timings');
+        }
       }
     }
 

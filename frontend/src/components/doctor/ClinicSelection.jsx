@@ -13,27 +13,29 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
 
   return (
     <div className="bg-white rounded-xl p-6 shadow border mb-6">
-      <div className="flex items-center mb-6">
-        <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
-          <Building2 className="w-4 h-4 text-white" />
+      <div className="flex items-center mb-8 pb-4 border-b border-gray-50">
+        <div className="w-10 h-10 rounded-2xl bg-[#7ed957] flex items-center justify-center mr-4 shadow-lg shadow-green-500/10">
+          <Building2 className="w-5 h-5 text-white" />
         </div>
-        <h2 className="text-xl font-semibold text-gray-800">Clinic Setup</h2>
+        <div>
+          <h2 className="text-xl font-black text-[#0f172a] tracking-tight">Clinic Setup</h2>
+          <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5">Define your practice environment</p>
+        </div>
       </div>
 
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-700 mb-3">
           How many clinics do you practice at? <span className="text-red-500">*</span>
         </label>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Single Clinic Option */}
           <div
             onClick={() => handleTypeChange('single')}
-            className={`cursor-pointer p-6 rounded-lg border-2 transition-all ${
-              clinicType === 'single'
-                ? 'border-[#38b6ff] bg-blue-50 shadow-md'
-                : 'border-gray-300 hover:border-gray-400'
-            }`}
+            className={`cursor-pointer p-8 rounded-3xl border-2 transition-all duration-500 ${clinicType === 'single'
+                ? 'border-[#38b6ff] bg-[#38b6ff]/5 shadow-xl shadow-blue-500/10'
+                : 'border-gray-50 hover:border-[#38b6ff]/20 bg-gray-50/30'
+              }`}
           >
             <div className="flex items-center mb-3">
               <input
@@ -44,23 +46,22 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
                 onChange={() => handleTypeChange('single')}
                 className="w-5 h-5 text-[#38b6ff] focus:ring-[#38b6ff]"
               />
-              <label className="ml-3 text-lg font-semibold text-gray-800">
+              <label className="ml-3 text-lg font-black text-[#0f172a] tracking-tight">
                 Single Clinic
               </label>
             </div>
-            <p className="text-sm text-gray-600 ml-8">
-              I practice at one clinic location
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-8">
+              Practicing at one dedicated location
             </p>
           </div>
 
           {/* Multiple Clinics Option */}
           <div
             onClick={() => handleTypeChange('multiple')}
-            className={`cursor-pointer p-6 rounded-lg border-2 transition-all ${
-              clinicType === 'multiple'
-                ? 'border-[#38b6ff] bg-blue-50 shadow-md'
-                : 'border-gray-300 hover:border-gray-400'
-            }`}
+            className={`cursor-pointer p-8 rounded-3xl border-2 transition-all duration-500 ${clinicType === 'multiple'
+                ? 'border-[#38b6ff] bg-[#38b6ff]/5 shadow-xl shadow-blue-500/10'
+                : 'border-gray-50 hover:border-[#38b6ff]/20 bg-gray-50/30'
+              }`}
           >
             <div className="flex items-center mb-3">
               <input
@@ -71,12 +72,12 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
                 onChange={() => handleTypeChange('multiple')}
                 className="w-5 h-5 text-[#38b6ff] focus:ring-[#38b6ff]"
               />
-              <label className="ml-3 text-lg font-semibold text-gray-800">
+              <label className="ml-3 text-lg font-black text-[#0f172a] tracking-tight">
                 Multiple Clinics
               </label>
             </div>
-            <p className="text-sm text-gray-600 ml-8">
-              I practice at multiple clinic locations
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-8">
+              Practicing at multiple medical centers
             </p>
           </div>
         </div>

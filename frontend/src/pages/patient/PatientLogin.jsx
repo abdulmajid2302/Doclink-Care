@@ -127,8 +127,10 @@ const PatientLogin = () => {
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
               <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Patient Login</h1>
-            <p className="text-gray-500 font-medium">Safe & Secure Healthcare Access</p>
+            <h1 className="text-3xl font-black text-[#0f172a] mb-2 tracking-tight">
+              <span className="text-[#38b6ff]">Patient</span> Login
+            </h1>
+            <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Secure Healthcare Gateway</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -198,7 +200,7 @@ const PatientLogin = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-4 rounded-2xl shadow-[0_10px_20px_rgba(37,99,235,0.2)] hover:shadow-[0_15px_25px_rgba(37,99,235,0.3)] transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-2"
+              className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
             >
               {loading ? (
                 <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>

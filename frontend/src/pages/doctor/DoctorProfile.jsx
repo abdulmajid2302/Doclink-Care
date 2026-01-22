@@ -226,28 +226,44 @@ const DoctorProfile = () => {
                         )}
 
                         {/* Working Hours */}
-                        {doctor?.timings && Object.keys(doctor.timings).length > 0 && (
-                            <div className="mb-8">
-                                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-                                    <Clock className="w-5 h-5 text-blue-500" />
-                                    Working Hours
-                                </h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {Object.entries(doctor.timings).map(([day, timing]) => (
-                                        <div key={day} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                                            <span className="font-bold text-gray-900 dark:text-gray-100 capitalize">{day}</span>
-                                            {timing.isAvailable ? (
-                                                <span className="text-sm text-gray-600 dark:text-gray-400">
-                                                    {timing.start} - {timing.end}
-                                                </span>
-                                            ) : (
-                                                <span className="text-sm text-red-500">Closed</span>
-                                            )}
-                                        </div>
-                                    ))}
+                        {(function () {
+                            const rawTimings = doctor?.timings || {};
+                            // Defensive check: ensure it's an object and not an array or string
+                            let timings = (rawTimings && typeof rawTimings === 'object' && !Array.isArray(rawTimings))
+                                ? rawTimings
+                                : {};
+
+                            // If empty, don't show the section OR show a message
+                            if (Object.keys(timings).length === 0) return null;
+
+                            return (
+                                <div className="mb-8">
+                                    <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-blue-500" />
+                                        Working Hours
+                                    </h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => {
+                                            const timing = timings[day] || timings[day.charAt(0).toUpperCase() + day.slice(1)];
+                                            if (!timing) return null;
+
+                                            return (
+                                                <div key={day} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                                    <span className="font-bold text-gray-900 dark:text-gray-100 capitalize">{day}</span>
+                                                    {timing.isAvailable ? (
+                                                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                                                            {timing.start} - {timing.end}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-sm text-red-500">Closed</span>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            </div>
-                        )}
+                            );
+                        })()}
 
                         {/* Clinics */}
                         {doctor?.clinics && doctor.clinics.length > 0 && (

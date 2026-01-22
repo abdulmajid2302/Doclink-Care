@@ -130,8 +130,10 @@ const PatientSignup = () => {
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
               <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Join DocLink</h1>
-            <p className="text-gray-500 font-medium">Create your patient profile for better healthcare</p>
+            <h1 className="text-3xl font-black text-[#0f172a] mb-2 tracking-tight">
+              Join <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
+            </h1>
+            <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Create your healthcare profile</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -148,7 +150,7 @@ const PatientSignup = () => {
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
                     placeholder="John Doe"
                     required
                   />
@@ -167,7 +169,7 @@ const PatientSignup = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
                     placeholder="email@example.com"
                     required
                   />
@@ -188,7 +190,7 @@ const PatientSignup = () => {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] font-medium"
                     placeholder="03XXXXXXXXX"
                     pattern="0\d{10}"
                     title="Please enter a valid 11-digit phone number"
@@ -210,7 +212,7 @@ const PatientSignup = () => {
                     value={formData.dateOfBirth}
                     onChange={handleChange}
                     max={new Date().toISOString().split('T')[0]}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium"
                     required
                   />
                 </div>
@@ -226,9 +228,9 @@ const PatientSignup = () => {
                     key={item}
                     type="button"
                     onClick={() => setFormData({ ...formData, gender: item.toLowerCase() })}
-                    className={`py-2 rounded-xl border font-bold text-sm transition-all ${formData.gender === item.toLowerCase()
-                      ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-200'
-                      : 'bg-white border-gray-100 text-gray-500 hover:border-blue-200 hover:bg-blue-50'
+                    className={`py-3 rounded-2xl border font-black text-xs uppercase tracking-widest transition-all ${formData.gender === item.toLowerCase()
+                      ? 'bg-[#38b6ff] border-[#38b6ff] text-white shadow-xl shadow-blue-500/20'
+                      : 'bg-white border-gray-100 text-gray-500 hover:border-[#38b6ff]/20 hover:bg-gray-50'
                       }`}
                   >
                     {item}
@@ -250,7 +252,7 @@ const PatientSignup = () => {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Create a strong password"
-                  className="w-full pl-10 pr-12 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                  className="w-full pl-10 pr-12 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
                   required
                 />
                 <button
@@ -304,7 +306,7 @@ const PatientSignup = () => {
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   placeholder="Repeat your password"
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
                   required
                 />
                 {formData.confirmPassword && formData.password === formData.confirmPassword && (
@@ -319,7 +321,7 @@ const PatientSignup = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-4 rounded-2xl shadow-[0_10px_20px_rgba(37,99,235,0.2)] transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-2"
+              className="w-full mt-4 bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-black py-5 rounded-2xl shadow-2xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
             >
               {loading ? (
                 <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>

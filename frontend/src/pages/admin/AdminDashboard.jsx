@@ -356,9 +356,9 @@ const AdminDashboard = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Message Display */}
         {message.text && (
-          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
-            ? 'bg-green-50 text-green-800 border border-green-200'
-            : 'bg-red-50 text-red-800 border border-red-200'
+          <div className={`mb-4 p-4 rounded-xl flex items-center space-x-2 font-bold text-sm ${message.type === 'success'
+            ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20'
+            : 'bg-red-50 text-red-600 border border-red-100'
             }`}>
             {message.type === 'success' ? (
               <CheckCircle className="h-5 w-5" />
@@ -370,14 +370,19 @@ const AdminDashboard = () => {
         )}
 
         {/* Dashboard Header */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Manage doctors and patients</p>
+        <div className="mb-8">
+          <h1 className="text-4xl font-black text-[#0f172a] tracking-tight">Admin <span className="text-[#38b6ff]">Dashboard</span></h1>
+          <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-2 px-1">System Control & Management Center</p>
         </div>
 
         {/* Doctor Requests Section */}
-        <div className="bg-white p-6 rounded-lg shadow">
-          <h2 className="text-2xl font-bold mb-4">Doctor Verification Requests</h2>
+        <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-200/50 border border-gray-100 overflow-hidden">
+          <h2 className="text-xl font-black text-[#0f172a] mb-6 flex items-center gap-3">
+            <div className="p-2 bg-[#7ed957]/10 rounded-xl">
+              <CheckCircle2 className="h-5 w-5 text-[#7ed957]" />
+            </div>
+            Doctor Verification Requests
+          </h2>
 
           {loading ? (
             <p className="text-center py-8">Loading requests...</p>
@@ -387,12 +392,12 @@ const AdminDashboard = () => {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="bg-gray-50">
-                    <th className="border p-3 text-left">Name</th>
-                    <th className="border p-3 text-left">Email</th>
-                    <th className="border p-3 text-left">PMDC #</th>
-                    <th className="border p-3 text-left">License</th>
-                    <th className="border p-3 text-left">Actions</th>
+                  <tr className="bg-[#0f172a]">
+                    <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tl-2xl">Name</th>
+                    <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Email</th>
+                    <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">PMDC #</th>
+                    <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">License</th>
+                    <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tr-2xl text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -405,7 +410,7 @@ const AdminDashboard = () => {
                         {doc.verificationDocument && doc.verificationDocument.type === 'license' ? (
                           <div className="flex gap-2 items-center">
                             <button
-                              className="text-blue-600 hover:text-blue-800 underline text-sm flex items-center gap-1"
+                              className="text-[#38b6ff] hover:text-blue-800 underline text-sm flex items-center gap-1"
                               onClick={() => handleViewLicense(doc)}
                             >
                               <Eye className="h-4 w-4" />
@@ -423,7 +428,7 @@ const AdminDashboard = () => {
                           </div>
                         ) : doc.pmdcNumber ? (
                           <div className="text-sm">
-                            <span className="text-green-600 font-medium">PMDC Verified</span>
+                            <span className="text-[#7ed957] font-black uppercase tracking-wider">PMDC Verified</span>
                             <div className="text-gray-500 text-xs">No license file uploaded</div>
                           </div>
                         ) : (
@@ -433,13 +438,13 @@ const AdminDashboard = () => {
                       <td className="border p-3">
                         <div className="flex gap-2">
                           <button
-                            className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm"
+                            className="bg-[#38b6ff] hover:bg-[#38b6ff]/90 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
                             onClick={() => handleViewDetails(doc._id)}
                           >
-                            View Details
+                            Details
                           </button>
                           <button
-                            className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded"
+                            className="bg-[#7ed957] hover:bg-[#7ed957]/90 text-white px-4 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
                             onClick={() => handleVerify(doc._id)}
                           >
                             Verify
@@ -507,10 +512,10 @@ const AdminDashboard = () => {
                   <div>
                     <h3 className="font-semibold text-gray-700 mb-2">Verification</h3>
                     <div className="space-y-2 text-sm">
-                      <p><span className="font-medium">Status:</span>
-                        <span className={`ml-2 px-2 py-1 rounded ${selectedDoctor.verificationStatus === 'approved' ? 'bg-green-100 text-green-800' :
-                          selectedDoctor.verificationStatus === 'rejected' ? 'bg-red-100 text-red-800' :
-                            'bg-yellow-100 text-yellow-800'
+                      <p><span className="font-bold text-gray-900 uppercase tracking-tight text-xs">Status:</span>
+                        <span className={`ml-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${selectedDoctor.verificationStatus === 'approved' ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20' :
+                          selectedDoctor.verificationStatus === 'rejected' ? 'bg-red-50 text-red-600 border border-red-100' :
+                            'bg-[#38b6ff]/10 text-[#38b6ff] border border-[#38b6ff]/20'
                           }`}>
                           {selectedDoctor.verificationStatus}
                         </span>
@@ -520,10 +525,10 @@ const AdminDashboard = () => {
                           <span className="font-medium">License:</span>
                           <button
                             onClick={() => handleViewLicense(selectedDoctor)}
-                            className="text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
+                            className="text-[#38b6ff] hover:underline flex items-center gap-1 font-bold"
                           >
                             <Eye className="h-4 w-4" />
-                            View {selectedDoctor.verificationDocument.filename}
+                            View License
                           </button>
                           <span className="text-gray-400">|</span>
                           <button
@@ -548,7 +553,7 @@ const AdminDashboard = () => {
                 <div className="mt-6 flex justify-end gap-2">
                   <button
                     onClick={() => setShowDetailsModal(false)}
-                    className="px-4 py-2 border border-gray-300 rounded"
+                    className="px-6 py-2.5 border-2 border-gray-100 rounded-xl font-bold text-gray-500 hover:bg-gray-50 transition-all"
                   >
                     Close
                   </button>
@@ -557,7 +562,7 @@ const AdminDashboard = () => {
                       handleVerify(selectedDoctor._id);
                       setShowDetailsModal(false);
                     }}
-                    className="px-4 py-2 bg-green-500 text-white rounded"
+                    className="px-8 py-2.5 bg-[#7ed957] text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-green-100 active:scale-95 transition-all"
                   >
                     Approve
                   </button>
@@ -566,7 +571,7 @@ const AdminDashboard = () => {
                       handleReject(selectedDoctor._id);
                       setShowDetailsModal(false);
                     }}
-                    className="px-4 py-2 bg-red-500 text-white rounded"
+                    className="px-8 py-2.5 bg-red-500 text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-red-100 active:scale-95 transition-all"
                   >
                     Reject
                   </button>
@@ -605,7 +610,7 @@ const AdminDashboard = () => {
                         console.error('Download error:', error);
                       }
                     }}
-                    className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 flex items-center gap-1"
+                    className="px-4 py-2 bg-[#38b6ff] text-white rounded-xl font-bold hover:bg-[#38b6ff]/90 transition-all shadow-md active:scale-95 flex items-center gap-2"
                   >
                     <FileDown className="h-4 w-4" />
                     Download

@@ -930,13 +930,11 @@ const DoctorSignup = () => {
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 py-8 px-4">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
-            Doctor Registration
+        <div className="text-center mb-10">
+          <h1 className="text-4xl font-black tracking-tight text-[#7ed957] mb-2">
+            Doc<span className="text-[#38b6ff]">Link</span> <span className="text-[#0f172a]">Registration</span>
           </h1>
-          <p className="text-gray-600">
-            Complete all steps to join our medical network
-          </p>
+          <p className="text-[#38b6ff] font-black uppercase tracking-[0.2em] text-[10px] drop-shadow-sm">Join our verified medical network</p>
         </div>
 
         {/* Instructions Banner - removed as per request */}
@@ -955,25 +953,24 @@ const DoctorSignup = () => {
                   type="button"
                   onClick={() => canClick && goToStep(step.number)}
                   disabled={!canClick}
-                  className={`flex flex-col items-center flex-1 ${!canClick ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                  className={`flex flex-col items-center flex-1 transition-all duration-500 ${!canClick ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer group'}`}
                 >
                   <div className={`
-                    w-10 h-10 rounded-full flex items-center justify-center mb-2
-                    ${isCompleted ? 'bg-[#7ed957] text-white' :
-                      isActive ? 'bg-[#38b6ff] text-white' :
-                        'bg-gray-200 text-gray-500'}
-                    transition-all duration-300 font-semibold
+                    w-12 h-12 rounded-2xl flex items-center justify-center mb-3 transition-all duration-500
+                    ${isCompleted ? 'bg-[#7ed957] text-white shadow-lg shadow-green-500/20' :
+                      isActive ? 'bg-[#38b6ff] text-white shadow-xl shadow-blue-500/20 scale-110' :
+                        'bg-white border-2 border-gray-100 text-gray-400'}
                   `}>
                     {isCompleted ? (
-                      <CheckCircle className="w-5 h-5" />
+                      <CheckCircle className="w-6 h-6" />
                     ) : (
-                      <span>{step.number}</span>
+                      <span className="font-black">{step.number}</span>
                     )}
                   </div>
-                  <span className={`text-sm font-medium
-                    ${isActive ? 'text-[#38b6ff]' :
+                  <span className={`text-[10px] font-black uppercase tracking-widest transition-colors duration-500
+                    ${isActive ? 'text-[#0f172a]' :
                       isCompleted ? 'text-[#7ed957]' :
-                        'text-gray-500'}
+                        'text-gray-400'}
                   `}>
                     {step.title}
                   </span>
@@ -981,10 +978,10 @@ const DoctorSignup = () => {
               );
             })}
           </div>
-          <div className="relative">
-            <div className="absolute top-0 left-0 h-1 bg-gray-200 w-full -z-10"></div>
+          <div className="relative mt-4">
+            <div className="absolute top-0 left-0 h-1 bg-gray-100 w-full rounded-full -z-10"></div>
             <div
-              className="absolute top-0 left-0 h-1 bg-[#38b6ff] transition-all duration-300 -z-10"
+              className={`absolute top-0 left-0 h-1 transition-all duration-700 rounded-full -z-10 ${currentStep === 5 ? 'bg-[#7ed957]' : 'bg-[#38b6ff]'}`}
               style={{ width: `${((currentStep - 1) / 4) * 100}%` }}
             ></div>
           </div>
@@ -1092,7 +1089,7 @@ const DoctorSignup = () => {
                     type="text"
                     name="name"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
                     placeholder="Dr. John Smith"
                     onChange={() => setValidationErrors(prev => ({ ...prev, name: undefined }))}
                   />
@@ -1108,7 +1105,7 @@ const DoctorSignup = () => {
                     type="email"
                     name="email"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
                     placeholder="doctor@example.com"
                     onChange={() => setValidationErrors(prev => ({ ...prev, email: undefined }))}
                   />
@@ -1124,7 +1121,7 @@ const DoctorSignup = () => {
                     type="tel"
                     name="phone"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
                     placeholder="+92 300 1234567"
                     onChange={() => setValidationErrors(prev => ({ ...prev, phone: undefined }))}
                   />
@@ -1142,7 +1139,7 @@ const DoctorSignup = () => {
                     name="password"
                     required
                     minLength="8"
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
                     placeholder="Minimum 8 characters"
                     onChange={() => setValidationErrors(prev => ({ ...prev, password: undefined }))}
                   />
@@ -1249,52 +1246,58 @@ const DoctorSignup = () => {
           </div>
 
           {/* Navigation Buttons */}
-          <div className="flex justify-between pt-6">
+          <div className="flex justify-between pt-10 border-t border-gray-100">
             <div>
               {currentStep > 1 && (
                 <button
                   type="button"
                   onClick={() => goToStep(currentStep - 1)}
-                  className="flex items-center px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition duration-200"
+                  className="group flex items-center px-6 py-3.5 border border-gray-200 text-[#0f172a]/60 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-gray-50 hover:text-[#0f172a] hover:border-gray-300 transition-all duration-300 active:scale-95"
                 >
-                  <ChevronLeft className="w-4 h-4 mr-2" />
-                  Back
+                  <ChevronLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
+                  Previous
                 </button>
               )}
             </div>
 
-            <div className="space-x-4">
+            <div className="flex items-center space-x-4">
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition duration-200"
+                className="px-6 py-3.5 text-[#0f172a]/40 font-bold text-xs uppercase tracking-widest hover:text-red-500 transition-colors"
               >
                 Cancel
               </button>
 
-              {currentStep < 4 ? (
+              {currentStep < 5 ? (
                 <button
                   type="button"
                   onClick={() => goToStep(currentStep + 1)}
-                  className="flex items-center px-6 py-3 bg-[#38b6ff] text-white rounded-lg hover:bg-[#2a9bdb] transition duration-200"
+                  className="relative group overflow-hidden bg-[#0f172a] text-white px-10 py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-xl shadow-blue-500/5 hover:shadow-2xl hover:shadow-blue-500/10"
                 >
-                  Next Step
-                  <ChevronRight className="w-4 h-4 ml-2" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] via-[#7ed957] to-[#38b6ff] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
+                  <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
+                    Next Phase
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </span>
                 </button>
               ) : (
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-3 bg-[#7ed957] text-white rounded-lg hover:bg-[#6bc946] disabled:opacity-50 disabled:cursor-not-allowed transition duration-200 flex items-center"
+                  className="relative group overflow-hidden bg-[#0f172a] text-white px-10 py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-2xl shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {loading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                      Processing...
-                    </>
-                  ) : (
-                    'Submit for Verification'
-                  )}
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ed957] via-[#38b6ff] to-[#7ed957] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
+                  <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
+                    {loading ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
+                        Verifying...
+                      </>
+                    ) : (
+                      'Finish Registration'
+                    )}
+                  </span>
                 </button>
               )}
             </div>
@@ -1302,8 +1305,19 @@ const DoctorSignup = () => {
         </form>
 
         {/* Progress Indicator */}
-        <div className="mt-8 text-center text-sm text-gray-500">
-          Step {currentStep} of 4 • Fields marked with * are required
+        <div className="mt-8 text-center">
+          <div className="inline-flex items-center gap-4 bg-gray-50 px-6 py-2 rounded-full border border-gray-100">
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Initialization Progress</span>
+            <div className="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map(step => (
+                <div
+                  key={step}
+                  className={`w-2 h-2 rounded-full transition-all duration-500 ${step <= currentStep ? (step === currentStep ? 'w-6 bg-[#38b6ff]' : 'bg-[#7ed957]') : 'bg-gray-200'}`}
+                />
+              ))}
+            </div>
+            <span className="text-[10px] font-black text-[#0f172a]">{currentStep} / 5</span>
+          </div>
         </div>
 
         {/* Privacy Notice */}

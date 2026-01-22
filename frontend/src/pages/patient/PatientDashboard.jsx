@@ -273,14 +273,38 @@ const PatientDashboard = () => {
         if (result.success && result.data) {
           // Map backend doctor data to frontend format
           const mappedDoctors = result.data.map((doctor, index) => {
-            // Get timings for availability
-            const timings = doctor.timings || {};
+            // Get timings for availability (with robust normalization)
+            const normalizeTimings = (t) => {
+              if (!t) return {};
+              if (Array.isArray(t)) {
+                // Pick the LAST valid timing entry
+                const latestValid = [...t].reverse().find(item =>
+                  item && (typeof item === 'object' || (typeof item === 'string' && item.length > 10))
+                );
+                t = latestValid || {};
+              }
+              if (typeof t === 'string' && t.trim().startsWith('{')) {
+                try { return JSON.parse(t); } catch (e) { return {}; }
+              }
+              return (t && typeof t === 'object') ? t : {};
+            }
+
+            let timings = normalizeTimings(doctor.timings);
+
+            // Fallback to clinic timings if empty
+            const hasAvailableDay = (obj) => obj && Object.values(obj).some(d => d && (d.isAvailable === true || d.isAvailable === 'true'));
+            if (!timings || Object.keys(timings).length === 0 || !hasAvailableDay(timings)) {
+              if (doctor.clinics && doctor.clinics.length > 0 && doctor.clinics[0].timings) {
+                timings = normalizeTimings(doctor.clinics[0].timings);
+              }
+            }
+
             // Get current day name in lowercase (monday, tuesday, etc.)
             const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
             const todayIndex = new Date().getDay();
             const today = dayNames[todayIndex];
-            const todayTiming = timings[today] || {};
-            const isAvailableToday = todayTiming.isAvailable || false;
+            const todayTiming = timings[today] || timings[today.charAt(0).toUpperCase() + today.slice(1)] || {};
+            const isAvailableToday = todayTiming && (todayTiming.isAvailable === true || todayTiming.isAvailable === 'true');
 
             // Format experience
             const experienceText = doctor.experience
@@ -622,10 +646,10 @@ const PatientDashboard = () => {
           <div className="flex flex-col md:flex-row md:items-center justify-between">
             <div>
               {/* WELCOME MESSAGE CHANGED HERE */}
-              <h1 className="text-3xl font-bold text-gray-800">
-                Welcome to <span className="text-blue-600">DocLink</span>!
+              <h1 className="text-4xl font-black text-[#0f172a] tracking-tight">
+                Welcome to <span className="text-[#38b6ff]">DocLink</span>!
               </h1>
-              <p className="text-gray-600 mt-2">Connect with verified medical specialists in your area</p>
+              <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2">Connecting you with verified medical excellence</p>
             </div>
 
             {/* CARDS REMOVED - Yeh wala section hata diya gaya hai */}
@@ -642,27 +666,27 @@ const PatientDashboard = () => {
             if (!nextApt) return null;
 
             return (
-              <div className="mb-8 bg-white rounded-2xl shadow-lg p-6 border border-blue-100 relative overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500">
-                <div className="absolute top-0 left-0 w-1.5 h-full bg-blue-600"></div>
+              <div className="mb-8 bg-white rounded-2xl shadow-lg p-6 border border-[#38b6ff]/20 relative overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500 cursor-pointer hover:shadow-xl transition-all" onClick={() => setCurrentView('appointments')}>
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-[#38b6ff]"></div>
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-blue-600" />
+                  <h3 className="text-lg font-black text-gray-800 flex items-center gap-2 uppercase tracking-tight">
+                    <Clock className="w-5 h-5 text-[#38b6ff]" />
                     Upcoming Appointment
                   </h3>
-                  <span className="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                  <span className="bg-[#38b6ff]/10 text-[#38b6ff] text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider border border-[#38b6ff]/20">
                     Confirmed
                   </span>
                 </div>
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                   <div>
-                    <p className="font-bold text-xl text-gray-900">{nextApt.doctorName}</p>
-                    <p className="text-blue-600 font-medium">{nextApt.specialization}</p>
+                    <p className="font-black text-xl text-gray-900">{nextApt.doctorName}</p>
+                    <p className="text-[#38b6ff] font-bold">{nextApt.specialization}</p>
                   </div>
-                  <div className="text-left md:text-right bg-blue-50 px-4 py-2 rounded-xl border border-blue-100">
+                  <div className="text-left md:text-right bg-[#38b6ff]/5 px-4 py-2 rounded-xl border border-[#38b6ff]/10">
                     <p className="font-bold text-gray-800">
                       {new Date(nextApt.appointmentDate || nextApt.createdAt).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                     </p>
-                    <p className="text-blue-600 font-black text-lg">{nextApt.preferredTime || nextApt.appointmentTime}</p>
+                    <p className="text-[#38b6ff] font-black text-lg">{nextApt.preferredTime || nextApt.appointmentTime}</p>
                   </div>
                 </div>
                 <AppointmentProgressBar appointment={nextApt} />
@@ -687,7 +711,7 @@ const PatientDashboard = () => {
                     </div>
                     <input
                       type="text"
-                      className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                      className="w-full pl-12 pr-4 py-4 border-2 border-gray-100 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] bg-gray-50/50 transition-all font-medium"
                       placeholder="Search by doctor name, specialty, or condition..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
@@ -702,7 +726,7 @@ const PatientDashboard = () => {
                         Specialty
                       </label>
                       <select
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                        className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] bg-gray-50/50 transition-all font-bold text-gray-700"
                         value={selectedSpecialty}
                         onChange={(e) => setSelectedSpecialty(e.target.value)}
                       >
@@ -718,29 +742,28 @@ const PatientDashboard = () => {
                     <div className="flex items-center">
                       <button
                         onClick={toggleNearbyFilter}
-                        className={`flex items-center px-4 py-2 rounded-lg font-medium transition-all ${showNearbyOnly ? 'bg-blue-100 text-blue-700 border border-blue-300' : 'bg-gray-100 text-gray-700 border border-gray-300 hover:bg-gray-200'}`}
+                        className={`flex items-center px-6 py-3 rounded-xl font-black uppercase tracking-wider text-xs transition-all ${showNearbyOnly ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-100' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
                       >
-                        <Navigation className="h-5 w-5 mr-2" />
-                        {showNearbyOnly ? "Nearby Only" : "Show All"}
+                        <Navigation className="h-4 w-4 mr-2" />
+                        {showNearbyOnly ? "Nearby Status: ON" : "Nearby Status: OFF"}
                       </button>
                     </div>
                   </div>
 
-                  {/* My Appointments and My Profile Buttons - BLUE COLOR KAR DIYA */}
-                  <div className="flex space-x-2 mt-6">
+                  {/* My Appointments and My Profile Buttons - NAVY COLOR KAR DIYA */}
+                  <div className="flex flex-wrap gap-3 mt-6">
                     <button
                       onClick={() => setCurrentView("appointments")}
-                      className="flex items-center px-6 py-3 rounded-xl font-medium transition-all bg-blue-600 text-white hover:bg-blue-700 shadow-md border border-blue-700"
+                      className="flex-1 min-w-[160px] flex items-center justify-center px-6 py-4.5 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all bg-[#0f172a] text-white hover:bg-[#1e293b] shadow-xl shadow-slate-900/10 active:scale-95"
                     >
-                      <Calendar className="h-5 w-5 mr-2" />
-                      My Appointments
+                      <Calendar className="h-4 w-4 mr-2" />
+                      Appointments
                     </button>
-
                     <button
                       onClick={() => setCurrentView("profile")}
-                      className="flex items-center px-6 py-3 rounded-xl font-medium transition-all bg-blue-600 text-white hover:bg-blue-700 shadow-md border border-blue-700"
+                      className="flex-1 min-w-[160px] flex items-center justify-center px-6 py-4.5 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all bg-[#0f172a] text-white hover:bg-[#1e293b] shadow-xl shadow-slate-900/10 active:scale-95"
                     >
-                      <User className="h-5 w-5 mr-2" />
+                      <User className="h-4 w-4 mr-2" />
                       My Profile
                     </button>
                   </div>
@@ -748,34 +771,40 @@ const PatientDashboard = () => {
 
                 {/* Professional Quick Stats Panel */}
                 <div className="lg:w-1/3 lg:pl-6">
-                  <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-5 border border-blue-100">
-                    <h3 className="font-bold text-gray-800 mb-4 flex items-center">
-                      <Activity className="h-5 w-5 mr-2 text-blue-600" />
-                      Practice Analytics
+                  <div className="bg-white rounded-2xl p-6 border-2 border-gray-50 shadow-sm">
+                    <h3 className="font-black text-gray-900 mb-6 flex items-center uppercase tracking-widest text-xs">
+                      <Activity className="h-4 w-4 mr-2 text-[#38b6ff]" />
+                      Practice Overview
                     </h3>
-                    <div className="space-y-4">
-                      <div className="flex justify-between items-center pb-3 border-b border-blue-100">
-                        <div>
-                          <p className="text-xs text-gray-600 uppercase font-semibold">Total Specialists</p>
-                          <p className="text-lg font-bold text-gray-800">{doctors.length}</p>
+                    <div className="space-y-6">
+                      <div className="flex justify-between items-center group">
+                        <div className="p-3 bg-[#38b6ff]/10 rounded-xl group-hover:scale-110 transition-transform">
+                          <Users className="h-5 w-5 text-[#38b6ff]" />
                         </div>
-                        <Users className="h-5 w-5 text-blue-500" />
+                        <div className="text-right">
+                          <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Total Specialists</p>
+                          <p className="text-xl font-black text-gray-900">{doctors.length}</p>
+                        </div>
                       </div>
 
-                      <div className="flex justify-between items-center pb-3 border-b border-blue-100">
-                        <div>
-                          <p className="text-xs text-gray-600 uppercase font-semibold">Nearby Available</p>
-                          <p className="text-lg font-bold text-green-600">{nearbyDoctorsCount}</p>
+                      <div className="flex justify-between items-center group">
+                        <div className="p-3 bg-[#7ed957]/10 rounded-xl group-hover:scale-110 transition-transform">
+                          <Navigation className="h-5 w-5 text-[#7ed957]" />
                         </div>
-                        <Navigation className="h-5 w-5 text-green-500" />
+                        <div className="text-right">
+                          <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Nearby Available</p>
+                          <p className="text-xl font-black text-[#7ed957]">{nearbyDoctorsCount}</p>
+                        </div>
                       </div>
 
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <p className="text-xs text-gray-600 uppercase font-semibold">Available Today</p>
-                          <p className="text-lg font-bold text-purple-600">{doctors.filter(d => d.availableToday).length}</p>
+                      <div className="flex justify-between items-center group">
+                        <div className="p-3 bg-[#38b6ff]/10 rounded-xl group-hover:scale-110 transition-transform">
+                          <Calendar className="h-5 w-5 text-[#38b6ff]" />
                         </div>
-                        <Calendar className="h-5 w-5 text-purple-500" />
+                        <div className="text-right">
+                          <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Available Today</p>
+                          <p className="text-xl font-black text-gray-900">{doctors.filter(d => d.availableToday).length}</p>
+                        </div>
                       </div>
                     </div>
                   </div>

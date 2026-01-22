@@ -156,15 +156,20 @@ const DoctorHome = () => {
 
         {/* Right Column / Sidebar Widgets */}
         <div className="space-y-6">
-          <div className="bg-gradient-to-br from-[#38b6ff] to-blue-600 rounded-2xl p-6 text-white shadow-lg">
-            <h3 className="text-lg font-bold mb-2">Practice Settings</h3>
-            <p className="text-blue-100 text-sm mb-4">Manage your availability and professional details to keep patients informed.</p>
-            <button
-              onClick={() => navigate('/doctor/settings')}
-              className="w-full py-2 bg-white text-blue-600 rounded-lg font-medium text-sm hover:bg-blue-50 transition-colors"
-            >
-              Update Settings
-            </button>
+          <div className="relative group bg-gradient-to-br from-[#38b6ff] via-[#38b6ff] to-[#7ed957] rounded-3xl p-8 text-white shadow-2xl shadow-blue-500/20 overflow-hidden">
+            {/* Decorative background element */}
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-white/20 transition-all duration-700"></div>
+
+            <div className="relative z-10">
+              <h3 className="text-xl font-black tracking-tight mb-2">Practice Settings</h3>
+              <p className="text-blue-50/90 text-sm font-bold mb-6 leading-relaxed">Manage your availability and professional details to keep patients informed.</p>
+              <button
+                onClick={() => navigate('/doctor/settings')}
+                className="w-full py-3 bg-white/10 backdrop-blur-md border border-white/20 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-white hover:text-[#38b6ff] transition-all duration-500 shadow-lg shadow-black/5"
+              >
+                Update Settings
+              </button>
+            </div>
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">

@@ -12,11 +12,17 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
     sunday: { start: '', end: '', isAvailable: false }
   };
 
-  const [timings, setTimings] = useState(initialTimings || defaultTimings);
+  const [timings, setTimings] = useState(() => {
+    const base = { ...defaultTimings };
+    if (initialTimings) {
+      return { ...base, ...initialTimings };
+    }
+    return base;
+  });
 
   useEffect(() => {
     if (initialTimings) {
-      setTimings(initialTimings);
+      setTimings(prev => ({ ...defaultTimings, ...initialTimings }));
     }
   }, [initialTimings]);
 
@@ -79,7 +85,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                 <input
                   type="checkbox"
                   id={key}
-                  checked={timings[key].isAvailable}
+                  checked={timings[key]?.isAvailable || false}
                   onChange={() => toggleDayAvailability(key)}
                   className="w-5 h-5 text-[#7ed957] rounded focus:ring-[#38b6ff]"
                 />
@@ -88,14 +94,14 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                 </label>
               </div>
 
-              {timings[key].isAvailable ? (
+              {timings[key]?.isAvailable ? (
                 <div className="flex items-center space-x-3">
                   <div className="flex items-center">
                     <Clock className="w-4 h-4 text-gray-400 mr-2" />
                     <input
                       type="time"
                       name={clinicId ? `clinic_${clinicId}_timings.${key}.start` : `timings.${key}.start`}
-                      value={timings[key].start}
+                      value={timings[key]?.start || ''}
                       onChange={(e) => handleTimingChange(key, 'start', e.target.value)}
                       className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900"
                     />
@@ -104,20 +110,23 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                   <input
                     type="time"
                     name={clinicId ? `clinic_${clinicId}_timings.${key}.end` : `timings.${key}.end`}
-                    value={timings[key].end}
+                    value={timings[key]?.end || ''}
                     onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
                     className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900"
                   />
                   <div className="flex items-center ml-4 pl-4 border-l border-gray-200">
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-2">Limit</span>
+                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-2 text-[10px]">Slots</span>
                     <input
                       type="number"
                       min="1"
                       placeholder="∞"
-                      title="Max appointments for this day"
-                      value={timings[key].slotLimit || ''}
-                      onChange={(e) => handleTimingChange(key, 'slotLimit', e.target.value)}
-                      className="w-16 px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 text-center font-bold"
+                      title="Max appointments per slot (Default: 10)"
+                      value={timings[key]?.slotLimit || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        handleTimingChange(key, 'slotLimit', val === '' ? '' : parseInt(val));
+                      }}
+                      className="w-14 px-1 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 text-center font-black text-sm"
                     />
                   </div>
                 </div>

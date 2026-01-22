@@ -1,6 +1,26 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+const normalizeTimings = (t) => {
+  if (!t) return {};
+  if (Array.isArray(t)) {
+    // Pick the LAST valid timing entry
+    const latestValid = [...t].reverse().find(item =>
+      item && (typeof item === 'object' || (typeof item === 'string' && item.length > 10))
+    );
+    t = latestValid || {};
+  }
+
+  if (typeof t === 'string' && t.trim().startsWith('{')) {
+    try {
+      return JSON.parse(t);
+    } catch (e) {
+      return {};
+    }
+  }
+  return (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
+};
+
 const doctorSchema = new mongoose.Schema({
   // Personal Information
   name: {
@@ -260,8 +280,20 @@ const doctorSchema = new mongoose.Schema({
   otpExpiry: Date
 }, {
   timestamps: true,
-  toJSON: { virtuals: true },
-  toObject: { virtuals: true }
+  toJSON: {
+    virtuals: true,
+    transform: function (doc, ret) {
+      if (ret.timings) ret.timings = normalizeTimings(ret.timings);
+      return ret;
+    }
+  },
+  toObject: {
+    virtuals: true,
+    transform: function (doc, ret) {
+      if (ret.timings) ret.timings = normalizeTimings(ret.timings);
+      return ret;
+    }
+  }
 });
 
 // Indexes for better query performance

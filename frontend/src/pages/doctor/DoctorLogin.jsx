@@ -159,18 +159,20 @@ const DoctorLogin = () => {
   return (
     <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4 relative overflow-hidden">
       {/* Decorative Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-[100px] opacity-50 animate-pulse"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-sky-100 rounded-full blur-[100px] opacity-50 animate-pulse" style={{ animationDelay: '2s' }}></div>
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-slate-900/5 rounded-full blur-[100px] opacity-50 animate-pulse"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-50 rounded-full blur-[100px] opacity-50 animate-pulse" style={{ animationDelay: '2s' }}></div>
 
       <div className="max-w-[450px] w-full z-10">
         <div className="bg-white/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20">
           {/* Header */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
-              <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-[2rem] bg-white shadow-xl mb-6 overflow-hidden p-1 border border-gray-50">
+              <img src={logo} alt="DocLink" className="w-full h-full object-cover rounded-[1.8rem]" />
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Doctor Login</h1>
-            <p className="text-gray-500 font-medium italic">Empowering your medical practice</p>
+            <h1 className="text-3xl font-black tracking-tight text-[#7ed957] mb-1">
+              Doc<span className="text-[#38b6ff]">Link</span>
+            </h1>
+            <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-[0.2em] drop-shadow-sm">Medical Professional Portal</p>
           </div>
 
           {successMessage && (
@@ -246,15 +248,18 @@ const DoctorLogin = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#38b6ff] hover:bg-[#2da9f0] text-white font-bold py-4 rounded-2xl shadow-[0_10px_20px_rgba(56,182,255,0.2)] hover:shadow-[0_15px_25px_rgba(56,182,255,0.3)] transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-2"
+              className="w-full relative group overflow-hidden bg-[#0f172a] hover:shadow-2xl hover:shadow-blue-500/10 text-white font-black py-4 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-3 uppercase tracking-[0.2em] text-xs border border-white/10"
             >
-              {loading ? (
-                <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  Doctor Access <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                </>
-              )}
+              <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] via-[#7ed957] to-[#38b6ff] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
+              <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
+                {loading ? (
+                  <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+                ) : (
+                  <>
+                    Enter Clinical Portal <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
+              </span>
             </button>
           </form>
 
