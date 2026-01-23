@@ -170,11 +170,52 @@ const PatientDashboard = () => {
   // State variables
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSpecialty, setSelectedSpecialty] = useState("all");
-  const [showNearbyOnly, setShowNearbyOnly] = useState(true);
+  const [showNearbyOnly, setShowNearbyOnly] = useState(false); // Default to false to avoid forcing location immediately
   const [currentView, setCurrentView] = useState("doctors"); // doctors, appointments, profile
   const [userLocation, setUserLocation] = useState("");
+  const [userCoords, setUserCoords] = useState(null); // { lat, lng }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Haversine formula to calculate distance in km
+  const calculateDistance = (lat1, lon1, lat2, lon2) => {
+    const R = 6371; // Radius of the earth in km
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c; // Distance in km
+  };
+
+  const requestLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser");
+      setShowNearbyOnly(false);
+      return;
+    }
+
+    const toastId = toast.loading("Accessing your location...");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setUserCoords({ lat: latitude, lng: longitude });
+        setShowNearbyOnly(true);
+        toast.success("Location accessed! Showing doctors within 800m.", { id: toastId });
+      },
+      (error) => {
+        console.error("Error getting location:", error);
+        let msg = "Failed to get your location.";
+        if (error.code === 1) msg = "Location access denied. Please enable it in browser settings.";
+        toast.error(msg, { id: toastId });
+        setShowNearbyOnly(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
 
   // Appointments state
   const [myAppointments, setMyAppointments] = useState([]);
@@ -316,9 +357,6 @@ const PatientDashboard = () => {
               ? `PKR ${doctor.consultationFee}`
               : 'Contact for pricing';
 
-            // Calculate distance (mock for now - can be enhanced with real geolocation)
-            const distance = index < 3 ? `${(index + 1) * 0.5} km` : `${(index + 1) * 1.2} km`;
-
             // Determine next available slot
             let nextSlot = "Contact for availability";
             if (isAvailableToday && todayTiming.start) {
@@ -342,16 +380,15 @@ const PatientDashboard = () => {
               id: doctor._id,
               name: doctor.name,
               specialty: doctor.specialization || 'General Physician',
-              rating: doctor.rating || 0, // Real rating or 0
+              rating: doctor.rating || 0,
               experience: experienceText,
               location: doctor.clinicName || doctor.address || doctor.city || 'Location not specified',
-              distance: distance,
+              distance: "N/A",
               availableToday: isAvailableToday,
               nextSlot: nextSlot,
               fees: feeText,
-              languages: ["English", "Urdu"], // Default languages
-              isNearby: index < 3, // First 3 are considered nearby
-              // Backend data
+              languages: ["English", "Urdu"],
+              isNearby: false,
               _id: doctor._id,
               email: doctor.email,
               phone: doctor.phone,
@@ -360,9 +397,10 @@ const PatientDashboard = () => {
               coordinates: doctor.coordinates,
               bio: doctor.bio,
               timings: doctor.timings,
-              consultationFee: doctor.consultationFee || 0, // Store original fee for booking
-              profileImage: doctor.profileImage, // Include profile image path
-              visitDuration: doctor.visitDuration // Pass visit duration for booking modal
+              consultationFee: doctor.consultationFee || 0,
+              profileImage: doctor.profileImage,
+              visitDuration: doctor.visitDuration,
+              rawClinics: doctor.clinics
             };
           });
 
@@ -379,6 +417,47 @@ const PatientDashboard = () => {
 
     fetchDoctors();
   }, []);
+
+  // Recalculate distances whenever userCoords changes
+  useEffect(() => {
+    if (!userCoords || doctors.length === 0) return;
+
+    setDoctors(prevDoctors => prevDoctors.map(doctor => {
+      let minDistance = Infinity;
+      let hasValidCoords = false;
+
+      // Check main coordinates
+      if (doctor.coordinates && doctor.coordinates.coordinates) {
+        const [lng, lat] = doctor.coordinates.coordinates;
+        if (lng !== 0 || lat !== 0) {
+          const d = calculateDistance(userCoords.lat, userCoords.lng, lat, lng);
+          if (d < minDistance) minDistance = d;
+          hasValidCoords = true;
+        }
+      }
+
+      // Check clinics coordinates
+      const clinics = doctor.rawClinics || [];
+      clinics.forEach(clinic => {
+        if (clinic.coordinates && clinic.coordinates.coordinates) {
+          const [lng, lat] = clinic.coordinates.coordinates;
+          if (lng !== 0 || lat !== 0) {
+            const d = calculateDistance(userCoords.lat, userCoords.lng, lat, lng);
+            if (d < minDistance) minDistance = d;
+            hasValidCoords = true;
+          }
+        }
+      });
+
+      if (!hasValidCoords) return doctor;
+
+      return {
+        ...doctor,
+        distance: minDistance < 1 ? `${Math.round(minDistance * 1000)} m` : `${minDistance.toFixed(1)} km`,
+        isNearby: minDistance <= 0.8 // 800 meters
+      };
+    }));
+  }, [userCoords]);
 
   // Get unique specialties from doctors for filter
   const specialties = [
@@ -595,7 +674,15 @@ const PatientDashboard = () => {
 
   // Toggle nearby filter
   const toggleNearbyFilter = () => {
-    setShowNearbyOnly(!showNearbyOnly);
+    if (!showNearbyOnly) {
+      if (!userCoords) {
+        requestLocation();
+      } else {
+        setShowNearbyOnly(true);
+      }
+    } else {
+      setShowNearbyOnly(false);
+    }
   };
 
   // Get nearby doctors count
