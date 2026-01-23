@@ -15,8 +15,11 @@ import {
   findAccountByPhone,
   sendOTP,
   verifyOTP,
-  updatePatientProfile
+  updatePatientProfile,
+  uploadProfileImage,
+  deleteProfileImage
 } from '../Controller/patientController.js';
+import uploadProfile from '../config/multerProfile.js';
 
 const router = express.Router();
 
@@ -39,6 +42,9 @@ router.get('/doctors/:doctorId/reviews', getDoctorReviews); // Made public so gu
 router.post('/logout', requirePatientAuth, patientLogout);
 router.get('/profile', requirePatientAuth, getPatientProfile);
 router.put('/profile', requirePatientAuth, updatePatientProfile);
+// Profile Image Routes
+router.post('/profile/upload-image', requirePatientAuth, uploadProfile.single('profileImage'), uploadProfileImage);
+router.delete('/profile/delete-image', requirePatientAuth, deleteProfileImage);
 
 // Appointment routes
 router.get('/appointments/check', requirePatientAuth, checkAppointments);

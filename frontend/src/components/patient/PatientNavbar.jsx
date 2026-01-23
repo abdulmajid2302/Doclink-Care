@@ -4,7 +4,7 @@ import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark
 import { useState, useRef, useEffect } from 'react';
 import logo from '../../assets/logo.jpg';
 
-const PatientNavbar = ({ isLoggedIn, patientName, onLogout, onViewChange }) => {
+const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onViewChange }) => {
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -51,8 +51,16 @@ const PatientNavbar = ({ isLoggedIn, patientName, onLogout, onViewChange }) => {
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
                     className="flex items-center space-x-3 p-1.5 hover:bg-gray-50 rounded-xl transition-all border border-transparent hover:border-gray-100"
                   >
-                    <div className="w-9 h-9 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow-sm">
-                      {patientName?.charAt(0) || 'P'}
+                    <div className="w-9 h-9 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow-sm overflow-hidden">
+                      {(profileImage && !profileImage.includes('dicebear')) ? (
+                        <img
+                          src={profileImage}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span>{patientName?.charAt(0) || 'P'}</span>
+                      )}
                     </div>
                     <div className="text-left">
                       <p className="text-sm font-bold text-gray-800 leading-none">{patientName || 'Patient'}</p>
@@ -159,8 +167,16 @@ const PatientNavbar = ({ isLoggedIn, patientName, onLogout, onViewChange }) => {
 
               <div className="px-5 py-8 border-b border-gray-100 bg-white">
                 <div className="flex items-center space-x-3">
-                  <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20">
-                    {patientName?.charAt(0) || 'P'}
+                  <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden">
+                    {(profileImage && !profileImage.includes('dicebear')) ? (
+                      <img
+                        src={profileImage}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span>{patientName?.charAt(0) || 'P'}</span>
+                    )}
                   </div>
                   <div>
                     <p className="font-black text-[#0f172a] text-lg tracking-tight">{patientName || 'Patient'}</p>

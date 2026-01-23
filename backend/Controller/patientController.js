@@ -2,6 +2,12 @@
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import bcrypt from 'bcryptjs';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Patient Signup
 export const patientSignup = async (req, res) => {
@@ -73,6 +79,7 @@ export const patientSignup = async (req, res) => {
       dateOfBirth: patient.dateOfBirth,
       gender: patient.gender,
       bloodGroup: patient.bloodGroup,
+      profileImage: patient.profileImage,
       createdAt: patient.createdAt
     };
 
@@ -169,6 +176,7 @@ export const patientLogin = async (req, res) => {
         dateOfBirth: patient.dateOfBirth,
         gender: patient.gender,
         bloodGroup: patient.bloodGroup,
+        profileImage: patient.profileImage, // Include profile image
         lastLogin: patient.lastLogin,
         isAuthenticated: true // Added for frontend consistency
       };
@@ -415,6 +423,104 @@ export const getPatientProfile = async (req, res) => {
   }
 };
 
+// Upload Profile Image
+export const uploadProfileImage = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No image file provided'
+      });
+    }
+
+    const patient = await User.findById(req.session.userId);
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: 'Patient not found'
+      });
+    }
+
+    // Delete old profile image if exists and it's not an external URL (like dicebear)
+    if (patient.profileImage && !patient.profileImage.startsWith('http')) {
+      const oldImagePath = path.join(__dirname, '..', patient.profileImage);
+      if (fs.existsSync(oldImagePath)) {
+        fs.unlinkSync(oldImagePath);
+      }
+    }
+
+    // Save new profile image path (relative to backend root)
+    patient.profileImage = `/uploads/profiles/${req.file.filename}`;
+    await patient.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile image uploaded successfully',
+      data: {
+        profileImage: patient.profileImage
+      }
+    });
+
+  } catch (error) {
+    console.error('Upload profile image error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to upload profile image'
+    });
+  }
+};
+
+// Delete Profile Image
+export const deleteProfileImage = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    const patient = await User.findById(req.session.userId);
+    if (!patient) {
+      return res.status(404).json({
+        success: false,
+        message: 'Patient not found'
+      });
+    }
+
+    // Delete image file if exists
+    if (patient.profileImage && !patient.profileImage.startsWith('http')) {
+      const imagePath = path.join(__dirname, '..', patient.profileImage);
+      if (fs.existsSync(imagePath)) {
+        fs.unlinkSync(imagePath);
+      }
+    }
+
+    // Remove profile image from database
+    patient.profileImage = null;
+    await patient.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile image deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete profile image error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete profile image'
+    });
+  }
+};
+
 // Update Patient Profile
 export const updatePatientProfile = async (req, res) => {
   try {
@@ -467,6 +573,7 @@ export const updatePatientProfile = async (req, res) => {
       gender: patient.gender,
       bloodGroup: patient.bloodGroup,
       city: patient.city,
+      profileImage: patient.profileImage,
       isAuthenticated: true
     };
 
