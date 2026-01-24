@@ -17,6 +17,21 @@ const DoctorHome = () => {
   });
   const [activePage, setActivePage] = useState('dashboard');
 
+  const fetchDashboardData = async () => {
+    try {
+      const result = await api('/api/doctor/dashboard-stats');
+
+      if (result.success) {
+        setDashboardData({
+          stats: result.data.stats,
+          recentAppointments: result.data.recentAppointments
+        });
+      }
+    } catch (error) {
+      console.error('Failed to fetch dashboard stats:', error);
+    }
+  };
+
   useEffect(() => {
     const checkAuthAndFetchData = async () => {
       const data = localStorage.getItem('doctorData');
@@ -46,20 +61,8 @@ const DoctorHome = () => {
 
       setDoctor(doctorData);
 
-      try {
-        const result = await api('/api/doctor/dashboard-stats');
-
-        if (result.success) {
-          setDashboardData({
-            stats: result.data.stats,
-            recentAppointments: result.data.recentAppointments
-          });
-        }
-      } catch (error) {
-        console.error('Failed to fetch dashboard stats:', error);
-      } finally {
-        setLoading(false);
-      }
+      await fetchDashboardData();
+      setLoading(false);
     };
 
     checkAuthAndFetchData();
@@ -151,7 +154,7 @@ const DoctorHome = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-          <RecentAppointments appointments={dashboardData.recentAppointments} />
+          <RecentAppointments appointments={dashboardData.recentAppointments} onRefresh={fetchDashboardData} />
         </div>
 
         {/* Right Column / Sidebar Widgets */}
