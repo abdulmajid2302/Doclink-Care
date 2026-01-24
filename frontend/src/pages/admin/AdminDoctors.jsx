@@ -386,21 +386,23 @@ const AdminDoctors = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {doctor.email}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <button
-                          onClick={() => handleViewDetails(doctor._id)}
-                          className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100"
-                        >
-                          <Eye className="h-3 w-3 mr-1.5" />
-                          Review
-                        </button>
-                        <button
-                          onClick={() => handleDelete(doctor._id, doctor.name)}
-                          className="text-red-600 hover:text-red-900 inline-flex items-center"
-                        >
-                          <Trash2 className="h-4 w-4 mr-1" />
-                          Remove
-                        </button>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <div className="flex flex-row items-center gap-3">
+                          <button
+                            onClick={() => handleViewDetails(doctor._id)}
+                            className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100"
+                          >
+                            <Eye className="h-3 w-3 mr-1.5" />
+                            Review
+                          </button>
+                          <button
+                            onClick={() => handleDelete(doctor._id, doctor.name)}
+                            className="text-red-600 hover:text-red-900 inline-flex items-center px-3 py-2 rounded-xl hover:bg-red-50 transition-colors text-[10px] font-bold uppercase tracking-widest"
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Remove
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -412,8 +414,8 @@ const AdminDoctors = () => {
 
         {/* Details Modal */}
         {showDetailsModal && selectedDoctor && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200">
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <h2 className="text-2xl font-bold text-gray-900">Doctor Details</h2>
@@ -569,8 +571,8 @@ const AdminDoctors = () => {
 
         {/* License Viewer Modal */}
         {showLicenseViewer && licenseViewerUrl && (
-          <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-6xl w-full max-h-[95vh] flex flex-col">
+          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center z-50 p-4 transition-all duration-300">
+            <div className="bg-white rounded-lg max-w-6xl w-full max-h-[95vh] flex flex-col shadow-2xl animate-in fade-in zoom-in duration-200">
               <div className="flex justify-between items-center p-4 border-b">
                 <h2 className="text-xl font-bold">View License Document</h2>
                 <div className="flex items-center gap-2">

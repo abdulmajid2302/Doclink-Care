@@ -271,7 +271,25 @@ const AdminPatients = () => {
                   {filteredPatients.map((patient) => (
                     <tr key={patient._id} className="hover:bg-gray-50">
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-gray-900">{patient.name}</div>
+                        <div className="flex items-center">
+                          <div className="flex-shrink-0 h-10 w-10">
+                            <img
+                              className="h-10 w-10 rounded-full object-cover border border-gray-200"
+                              src={patient.profileImage
+                                ? (patient.profileImage.startsWith('http') ? patient.profileImage : `http://localhost:5000${patient.profileImage}`)
+                                : `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`}
+                              alt=""
+                              onError={(e) => {
+                                e.target.onerror = null;
+                                e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`;
+                              }}
+                            />
+                          </div>
+                          <div className="ml-4">
+                            <div className="text-sm font-medium text-gray-900">{patient.name}</div>
+                            {patient.profileImage && <div className="text-[10px] text-green-600 font-bold">Has photo</div>}
+                          </div>
+                        </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {patient.email}
@@ -286,23 +304,25 @@ const AdminPatients = () => {
                         {patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : 'N/A'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button
-                          onClick={() => {
-                            setSelectedPatient(patient);
-                            setShowDetailsModal(true);
-                          }}
-                          className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100 mr-4"
-                        >
-                          <Eye className="h-3 w-3 mr-1.5" />
-                          Review
-                        </button>
-                        <button
-                          onClick={() => handleDelete(patient._id, patient.name)}
-                          className="text-red-600 hover:text-red-900 inline-flex items-center"
-                        >
-                          <Trash2 className="h-4 w-4 mr-1" />
-                          Remove
-                        </button>
+                        <div className="flex flex-row items-center gap-3">
+                          <button
+                            onClick={() => {
+                              setSelectedPatient(patient);
+                              setShowDetailsModal(true);
+                            }}
+                            className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100"
+                          >
+                            <Eye className="h-3 w-3 mr-1.5" />
+                            Review
+                          </button>
+                          <button
+                            onClick={() => handleDelete(patient._id, patient.name)}
+                            className="text-red-600 hover:text-red-900 inline-flex items-center px-3 py-2 rounded-xl hover:bg-red-50 transition-colors text-[10px] font-bold uppercase tracking-widest"
+                          >
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Remove
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -314,8 +334,8 @@ const AdminPatients = () => {
 
         {/* Details Modal */}
         {showDetailsModal && selectedPatient && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+            <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200">
               <div className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <h2 className="text-2xl font-bold text-gray-900">Patient Details</h2>
@@ -325,6 +345,24 @@ const AdminPatients = () => {
                   >
                     <XCircle className="h-6 w-6" />
                   </button>
+                </div>
+
+                <div className="flex flex-col items-center mb-6">
+                  <div className="h-24 w-24 rounded-full border-4 border-blue-50 overflow-hidden shadow-sm mb-3">
+                    <img
+                      className="h-full w-full object-cover"
+                      src={selectedPatient.profileImage
+                        ? (selectedPatient.profileImage.startsWith('http') ? selectedPatient.profileImage : `http://localhost:5000${selectedPatient.profileImage}`)
+                        : `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`}
+                      alt={selectedPatient.name}
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`;
+                      }}
+                    />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900">{selectedPatient.name}</h3>
+                  <p className="text-sm text-gray-500">{selectedPatient.email}</p>
                 </div>
 
                 <div className="space-y-4">

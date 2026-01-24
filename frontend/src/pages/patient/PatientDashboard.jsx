@@ -25,7 +25,8 @@ import {
   Camera,
   Trash2,
   X,
-  Check
+  Check,
+  Loader2
 } from "lucide-react";
 import PatientNavbar from "../../components/patient/PatientNavbar";
 import FeedbackModal from "../../components/patient/FeedbackModal";
@@ -65,10 +66,23 @@ const PatientDashboard = () => {
                 gender: p.gender || "male",
                 bloodGroup: p.bloodGroup || "O+",
                 age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
-                profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient"),
+                profilePic: p.profileImage
+                  ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+                  : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient"),
                 upcomingAppointments: 0,
                 lastVisit: null
               });
+
+              // Sync localStorage with fresh data
+              const refreshedData = {
+                ...parsed,
+                name: p.name,
+                profilePic: p.profileImage
+                  ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+                  : parsed.profilePic
+              };
+              localStorage.setItem('patientData', JSON.stringify(refreshedData));
+              setPatientData(refreshedData);
             }
           }
         } catch (error) {
@@ -172,6 +186,11 @@ const PatientDashboard = () => {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDoctor, setProfileDoctor] = useState(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // State variables
   const [searchTerm, setSearchTerm] = useState("");
@@ -619,6 +638,7 @@ const PatientDashboard = () => {
   // Handle Profile Update
   const handleUpdateProfile = async (e) => {
     if (e) e.preventDefault();
+    setSaving(true);
     try {
       const response = await api('/api/patient/profile', {
         method: 'PUT',
@@ -645,20 +665,27 @@ const PatientDashboard = () => {
           gender: p.gender || "male",
           bloodGroup: p.bloodGroup || "O+",
           age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : prev.age,
-          profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient")
+          profilePic: p.profileImage
+            ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+            : prev.profilePic // Keep existing if not changed, or fallback
         }));
 
         // Update local storage to keep navbar in sync
         const updatedData = {
           ...patientData,
           name: p.name,
-          phone: p.phone
+          phone: p.phone,
+          profilePic: p.profileImage
+            ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+            : patientData.profilePic
         };
         localStorage.setItem('patientData', JSON.stringify(updatedData));
         setPatientData(updatedData);
       }
     } catch (error) {
       toast.error(error.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
     }
 
   };
@@ -667,24 +694,49 @@ const PatientDashboard = () => {
   const fileInputRef = React.useRef(null);
 
   // Handle Image Upload
-  const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
+  // Handle Image Selection (for Preview)
+  const handleImageSelect = (e) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('Please upload an image file (JPEG, PNG, GIF)');
+      toast.error('Only image files are allowed');
       return;
     }
 
     // Validate file size (5MB)
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size should be less than 5MB');
+      toast.error('File size must be less than 5MB');
       return;
     }
 
+    // Create preview URL
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setSelectedFile(file);
+      setPreviewUrl(event.target.result);
+      setShowPreviewModal(true);
+    };
+    reader.onerror = () => toast.error('Failed to read file');
+    reader.readAsDataURL(file);
+
+    // Reset input so same file can be selected again if needed
+    e.target.value = '';
+  };
+
+  const handleCancelPreview = () => {
+    setShowPreviewModal(false);
+    setSelectedFile(null);
+    setPreviewUrl(null);
+  };
+
+  const handleConfirmUpload = async () => {
+    if (!selectedFile) return;
+
+    setUploading(true);
     const formData = new FormData();
-    formData.append('profileImage', file);
+    formData.append('profileImage', selectedFile);
 
     const toastId = toast.loading('Uploading profile picture...');
 
@@ -700,21 +752,28 @@ const PatientDashboard = () => {
         // Update local state
         const imageUrl = response.data.profileImage.startsWith('http')
           ? response.data.profileImage
-          : `http://localhost:5000${response.data.profileImage}`; // Adjust base URL if needed
+          : `http://localhost:5000${response.data.profileImage}`;
 
         setPatient(prev => ({
           ...prev,
           profilePic: imageUrl
         }));
 
-        // Update local storage to persist change across app
+        // Update local storage
         const updatedData = { ...patientData, profilePic: imageUrl };
         localStorage.setItem('patientData', JSON.stringify(updatedData));
-        setPatientData(updatedData); // Also update the state for other components if they share it
+        setPatientData(updatedData);
+
+        // Close modal
+        setShowPreviewModal(false);
+        setSelectedFile(null);
+        setPreviewUrl(null);
       }
     } catch (error) {
       console.error('Upload error:', error);
       toast.error(error.message || 'Failed to upload image', { id: toastId });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -1304,22 +1363,24 @@ const PatientDashboard = () => {
                       </div>
                     </div>
 
-                    {/* Action Buttons */}
-                    <div className="flex gap-2">
+                    {/* Action Buttons - Professional Look */}
+                    <div className="flex gap-3">
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                        className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors font-bold text-xs uppercase tracking-wide"
                         title="Upload Photo"
                       >
                         <Camera className="w-4 h-4" />
+                        Upload
                       </button>
                       {(patient.profilePic && !patient.profilePic.includes('dicebear')) && (
                         <button
                           onClick={handleRemoveImage}
-                          className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors"
+                          className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors font-bold text-xs uppercase tracking-wide"
                           title="Remove Photo"
                         >
                           <Trash2 className="w-4 h-4" />
+                          Remove
                         </button>
                       )}
                     </div>
@@ -1328,7 +1389,7 @@ const PatientDashboard = () => {
                       ref={fileInputRef}
                       className="hidden"
                       accept="image/*"
-                      onChange={handleImageUpload}
+                      onChange={handleImageSelect}
                     />
                   </div>
 
@@ -1343,9 +1404,6 @@ const PatientDashboard = () => {
                       <Phone className="w-4 h-4" /> {patient.phone || '+92 300 0000000'}
                     </p>
                   </div>
-                  <button className="mb-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg active:scale-95">
-                    Update Account
-                  </button>
                 </div>
               </div>
             </div>
@@ -1483,9 +1541,11 @@ const PatientDashboard = () => {
                     <div className="flex justify-end pt-4">
                       <button
                         onClick={handleUpdateProfile}
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-4 px-10 rounded-2xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                        disabled={saving}
+                        className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-4 px-10 rounded-2xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
                       >
-                        Save Preferences
+                        {saving && <Loader2 className="w-5 h-5 animate-spin" />}
+                        {saving ? 'Saving...' : 'Save Preferences'}
                       </button>
                     </div>
                   </div>
@@ -1556,18 +1616,93 @@ const PatientDashboard = () => {
               </div>
             </div>
           </div>
-        )}
-      </main>
+        )
+        }
+      </main >
 
       {/* Updated Footer - DOCLINK TEXT REMOVED */}
 
-      <FeedbackModal
+      < FeedbackModal
         isOpen={showFeedbackModal}
         onClose={handleFeedbackDismiss}
         onSubmit={handleFeedbackSubmit}
         doctorName={feedbackAppointment?.doctorName || 'Doctor'}
       />
-    </div>
+
+      {/* Image Preview Modal (Professional) */}
+      {
+        showPreviewModal && (
+          <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-[9999] p-4 transition-all duration-300">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-200">
+              {/* Modal Header */}
+              <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-white">Preview Profile Photo</h3>
+                <button
+                  onClick={handleCancelPreview}
+                  disabled={uploading}
+                  className="text-white/80 hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-6">
+                {/* Image Preview */}
+                <div className="flex flex-col items-center gap-4">
+                  <div className="relative">
+                    <img
+                      src={previewUrl}
+                      alt="Preview"
+                      className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100"
+                    />
+                    <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm font-bold text-gray-900">
+                      {selectedFile?.name}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {(selectedFile?.size / 1024).toFixed(2)} KB
+                    </p>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleCancelPreview}
+                    disabled={uploading}
+                    className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleConfirmUpload}
+                    disabled={uploading}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-bold hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {uploading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4" />
+                        Confirm & Upload
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      }
+    </div >
   );
 };
 

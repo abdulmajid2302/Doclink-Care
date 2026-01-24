@@ -128,6 +128,9 @@ const userSchema = new mongoose.Schema({
     path: String,
     mimetype: String
   },
+  profileImage: {
+    type: String
+  },
   lastLogin: Date,
 
   // OTP for Password Recovery
