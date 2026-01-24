@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle } from 'lucide-react';
 
@@ -11,12 +11,21 @@ const AdminSignup = () => {
   const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
 
+  useEffect(() => {
+    // Check for theme preference
+    const savedTheme = localStorage.getItem('theme');
+    const isDark = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    
     setMessage({ type: '', text: '' });
-    
     if (!secretKey) {
       setMessage({ type: 'error', text: 'Security key is required for admin signup' });
       setLoading(false);
@@ -66,19 +75,18 @@ const AdminSignup = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-96">
-        <h2 className="text-2xl font-bold mb-6 text-center">Admin Signup</h2>
-        <p className="text-sm text-gray-600 mb-4 text-center">
+    <div className="min-h-screen flex flex-col justify-center items-center bg-gray-100 dark:bg-slate-950 transition-colors duration-300">
+      <div className="bg-white dark:bg-slate-900 p-8 rounded-lg shadow-md dark:shadow-none border dark:border-slate-800 w-96 transition-colors">
+        <h2 className="text-2xl font-bold mb-6 text-center text-gray-900 dark:text-white">Admin Signup</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 text-center">
           Note: Admin creation requires a security key
         </p>
-        
+
         {message.text && (
-          <div className={`mb-4 p-3 rounded-lg flex items-center space-x-2 ${
-            message.type === 'success' 
-              ? 'bg-green-50 text-green-800 border border-green-200' 
-              : 'bg-red-50 text-red-800 border border-red-200'
-          }`}>
+          <div className={`mb-4 p-3 rounded-lg flex items-center space-x-2 ${message.type === 'success'
+            ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
+            : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
+            }`}>
             {message.type === 'success' ? (
               <CheckCircle className="h-5 w-5" />
             ) : (
@@ -87,45 +95,45 @@ const AdminSignup = () => {
             <span className="text-sm">{message.text}</span>
           </div>
         )}
-        
+
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <input 
-            type="text" 
-            placeholder="Full Name" 
-            value={name} 
-            onChange={(e) => setName(e.target.value)} 
-            required 
-            className="p-2 border rounded"
+          <input
+            type="text"
+            placeholder="Full Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            className="p-2 border rounded bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder:text-gray-500"
           />
-          <input 
-            type="email" 
-            placeholder="Email Address" 
-            value={email} 
-            onChange={(e) => setEmail(e.target.value)} 
-            required 
-            className="p-2 border rounded"
+          <input
+            type="email"
+            placeholder="Email Address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="p-2 border rounded bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder:text-gray-500"
           />
-          <input 
-            type="password" 
-            placeholder="Password (min. 6 characters)" 
-            value={password} 
-            onChange={(e) => setPassword(e.target.value)} 
-            required 
+          <input
+            type="password"
+            placeholder="Password (min. 6 characters)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
             minLength="6"
-            className="p-2 border rounded"
+            className="p-2 border rounded bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder:text-gray-500"
           />
-          <input 
-            type="password" 
-            placeholder="Security Key" 
-            value={secretKey} 
-            onChange={(e) => setSecretKey(e.target.value)} 
-            required 
-            className="p-2 border rounded"
+          <input
+            type="password"
+            placeholder="Security Key"
+            value={secretKey}
+            onChange={(e) => setSecretKey(e.target.value)}
+            required
+            className="p-2 border rounded bg-white dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder:text-gray-500"
           />
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={loading}
-            className="bg-green-600 hover:bg-green-700 text-white py-2 rounded disabled:opacity-50"
+            className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white py-2 rounded disabled:opacity-50 transition-colors"
           >
             {loading ? "Creating Account..." : "Create Admin Account"}
           </button>

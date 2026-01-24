@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, LayoutDashboard, Database } from 'lucide-react';
 import api from "../../utils/api";
@@ -11,6 +11,18 @@ const AdminLogin = () => {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [errors, setErrors] = useState({ email: '', password: '' });
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Check for theme preference
+    const savedTheme = localStorage.getItem('theme');
+    const isDark = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -55,15 +67,15 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0f172a] flex flex-col items-center justify-center p-4 relative overflow-hidden transition-colors duration-500">
       {/* Background Decorative Elements */}
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#7ed957] via-[#38b6ff] to-[#0f172a]"></div>
-      <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#7ed957]/5 rounded-full blur-3xl"></div>
-      <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#38b6ff]/5 rounded-full blur-3xl"></div>
+      <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#7ed957]/5 dark:bg-[#7ed957]/10 rounded-full blur-3xl"></div>
+      <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 rounded-full blur-3xl"></div>
 
       <button
         onClick={() => navigate('/')}
-        className="absolute top-8 left-8 flex items-center space-x-2 text-gray-400 hover:text-[#0f172a] transition-colors group"
+        className="absolute top-8 left-8 flex items-center space-x-2 text-gray-400 hover:text-[#0f172a] dark:hover:text-white transition-colors group"
       >
         <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
         <span className="font-bold text-sm tracking-tight">Back to Home</span>
@@ -72,10 +84,10 @@ const AdminLogin = () => {
       <div className="w-full max-w-md">
         {/* Logo/Branding Section */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center p-3 bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-gray-100 mb-6 group hover:scale-105 transition-transform duration-500">
+          <div className="inline-flex items-center justify-center p-3 bg-white dark:bg-slate-800 rounded-3xl shadow-xl shadow-slate-200/60 dark:shadow-none border border-gray-100 dark:border-slate-700 mb-6 group hover:scale-105 transition-transform duration-500">
             <img src={logo} alt="DocLink" className="w-14 h-14 rounded-2xl object-cover" />
           </div>
-          <h1 className="text-3xl font-black tracking-tighter text-[#0f172a]">
+          <h1 className="text-3xl font-black tracking-tighter text-[#0f172a] dark:text-white transition-colors">
             Admin<span className="text-[#38b6ff]">Portal</span>
           </h1>
           <p className="text-gray-400 font-bold text-xs uppercase tracking-[0.2em] mt-2">
@@ -83,18 +95,18 @@ const AdminLogin = () => {
           </p>
         </div>
 
-        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-slate-200/80 border border-gray-100 p-8 md:p-10 relative overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl shadow-slate-200/80 dark:shadow-black/20 border border-gray-100 dark:border-slate-800 p-8 md:p-10 relative overflow-hidden transition-colors duration-500">
           {/* Subtle Accent Arc */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gray-50 rounded-bl-full -z-10 opacity-50"></div>
+          <div className="absolute top-0 right-0 w-32 h-32 bg-gray-50 dark:bg-slate-800/50 rounded-bl-full -z-10 opacity-50 transition-colors"></div>
 
           <div className="relative">
-            <h2 className="text-xl font-black text-[#0f172a] mb-2">Secure Access</h2>
+            <h2 className="text-xl font-black text-[#0f172a] dark:text-white mb-2 transition-colors">Secure Access</h2>
             <p className="text-gray-400 text-sm font-medium mb-8">Enter your authorized administrative credentials</p>
 
             {message.text && (
               <div className={`mb-6 p-4 rounded-2xl flex items-center space-x-3 animate-in fade-in slide-in-from-top-2 duration-300 ${message.type === 'success'
-                ? 'bg-green-50 text-green-700 border border-green-100'
-                : 'bg-red-50 text-red-700 border border-red-100'
+                ? 'bg-green-50 text-green-700 border border-green-100 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
+                : 'bg-red-50 text-red-700 border border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
                 }`}>
                 {message.type === 'success' ? (
                   <CheckCircle className="h-5 w-5 flex-shrink-0" />
@@ -123,9 +135,9 @@ const AdminLogin = () => {
                       setErrors(prev => ({ ...prev, email: '' }));
                     }}
                     required
-                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] placeholder:text-gray-300 placeholder:font-medium ${errors.email
-                      ? 'border-red-200 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30'
-                      : 'border-gray-100 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 placeholder:font-medium ${errors.email
+                      ? 'border-red-200 dark:border-red-900/50 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30 dark:bg-red-900/10'
+                      : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
                       }`}
                   />
                 </div>
@@ -153,9 +165,9 @@ const AdminLogin = () => {
                       setErrors(prev => ({ ...prev, password: '' }));
                     }}
                     required
-                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] placeholder:text-gray-300 placeholder:font-medium ${errors.password
-                      ? 'border-red-200 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30'
-                      : 'border-gray-100 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 placeholder:font-medium ${errors.password
+                      ? 'border-red-200 dark:border-red-900/50 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30 dark:bg-red-900/10'
+                      : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
                       }`}
                   />
                 </div>
@@ -169,7 +181,7 @@ const AdminLogin = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full relative group overflow-hidden bg-[#0f172a] hover:shadow-2xl hover:shadow-blue-500/10 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed border border-white/10"
+                className="w-full relative group overflow-hidden bg-[#0f172a] dark:bg-white hover:shadow-2xl hover:shadow-blue-500/10 text-white dark:text-[#0f172a] py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed border border-white/10 dark:border-transparent"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] via-[#7ed957] to-[#38b6ff] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
                 <span className="relative flex items-center justify-center space-x-2 group-hover:text-white transition-colors">
@@ -188,9 +200,9 @@ const AdminLogin = () => {
               </button>
 
               <div className="pt-4 text-center">
-                <div className="inline-block px-4 py-2 bg-gray-50 rounded-xl border border-gray-100">
+                <div className="inline-block px-4 py-2 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700 transition-colors">
                   <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mb-1">Testing Credentials</p>
-                  <p className="text-[10px] text-[#0f172a] font-black">admin@system.com / Admin@123</p>
+                  <p className="text-[10px] text-[#0f172a] dark:text-white font-black">admin@system.com / Admin@123</p>
                 </div>
               </div>
             </form>

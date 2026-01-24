@@ -947,6 +947,7 @@ export const getDashboardStats = async (req, res) => {
 
     const totalAppointments = await Appointment.countDocuments({ doctorId });
     const pendingAppointments = await Appointment.countDocuments({ doctorId, status: 'pending' });
+    const confirmedAppointments = await Appointment.countDocuments({ doctorId, status: 'confirmed' });
     const completedAppointments = await Appointment.countDocuments({ doctorId, status: 'completed' });
 
     // Calculate total earnings
@@ -972,6 +973,7 @@ export const getDashboardStats = async (req, res) => {
         stats: {
           totalAppointments,
           pendingAppointments,
+          confirmedAppointments,
           completedAppointments,
           totalPatients,
           totalEarnings
@@ -1107,6 +1109,13 @@ export const handleAppointment = async (req, res) => {
       appointment.cancellationReason = cancellationReason || 'Doctor unavailable';
       appointment.cancelledAt = new Date();
 
+    } else if (status === 'cancelled') {
+      // Direct cancellation (e.g., patient didn't show up)
+      appointment.status = 'cancelled';
+      appointment.cancelledBy = 'doctor';
+      appointment.cancellationReason = cancellationReason || 'Patient did not show up';
+      appointment.cancelledAt = new Date();
+
     } else if (status === 'confirmed') {
       appointment.status = 'confirmed';
       appointment.confirmedAt = new Date();
@@ -1118,7 +1127,7 @@ export const handleAppointment = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: `Appointment ${status === 'rejected' ? 'rejected' : status}`,
+      message: `Appointment ${status === 'rejected' ? 'rejected' : status === 'cancelled' ? 'cancelled' : status}`,
       data: appointment
     });
 

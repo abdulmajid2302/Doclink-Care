@@ -1,15 +1,20 @@
 
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import { Search, Filter, Calendar, Clock, CheckCircle, XCircle } from 'lucide-react';
 import api from '../../utils/api';
 
 const DoctorAppointments = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [appointments, setAppointments] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [filter, setFilter] = useState('all');
+
+    // Get filter from URL query parameter or default to 'all'
+    const queryParams = new URLSearchParams(location.search);
+    const initialFilter = queryParams.get('filter') || 'all';
+    const [filter, setFilter] = useState(initialFilter);
     const [doctor, setDoctor] = useState(null);
 
     useEffect(() => {

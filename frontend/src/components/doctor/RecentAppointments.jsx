@@ -1,7 +1,12 @@
 
-import { Clock, CheckCircle, XCircle, MoreVertical } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Check, X, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import api from '../../utils/api';
+import toast from 'react-hot-toast';
 
-const RecentAppointments = ({ appointments }) => {
+const RecentAppointments = ({ appointments, onRefresh }) => {
+    const [loading, setLoading] = useState({});
+
     if (!appointments || appointments.length === 0) {
         return (
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center text-gray-500">
@@ -10,10 +15,88 @@ const RecentAppointments = ({ appointments }) => {
         );
     }
 
+    const handleAction = async (appointmentId, action, reason = '') => {
+        setLoading(prev => ({ ...prev, [appointmentId]: true }));
+
+        try {
+            const result = await api(`/api/doctor/appointments/${appointmentId}/status`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    status: action,
+                    cancellationReason: reason
+                })
+            });
+
+            if (result.success) {
+                toast.success(
+                    action === 'confirmed' ? 'Appointment confirmed!' :
+                        action === 'completed' ? 'Appointment marked as completed!' :
+                            action === 'rejected' ? 'Appointment rejected' :
+                                'Appointment cancelled'
+                );
+
+                // Refresh the appointments list
+                if (onRefresh) onRefresh();
+            }
+        } catch (error) {
+            toast.error('Failed to update appointment');
+            console.error('Action error:', error);
+        } finally {
+            setLoading(prev => ({ ...prev, [appointmentId]: false }));
+        }
+    };
+
+    const handleCancel = (appointmentId) => {
+        toast((t) => (
+            <div className="flex flex-col gap-3 p-1">
+                <p className="font-semibold text-gray-800">
+                    Cancel this appointment?
+                </p>
+                <p className="text-sm text-gray-600">
+                    Patient didn't show up on the scheduled day?
+                </p>
+                <div className="flex gap-2 justify-end">
+                    <button
+                        onClick={() => toast.dismiss(t.id)}
+                        className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                        No, Keep It
+                    </button>
+                    <button
+                        onClick={() => {
+                            toast.dismiss(t.id);
+                            handleAction(appointmentId, 'cancelled', 'Patient did not show up');
+                        }}
+                        className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors"
+                    >
+                        Yes, Cancel
+                    </button>
+                </div>
+            </div>
+        ), {
+            duration: 5000,
+            position: 'top-center',
+        });
+    };
+
+    const isAppointmentDay = (appointmentDate) => {
+        const today = new Date();
+        const aptDate = new Date(appointmentDate);
+        return today.toDateString() === aptDate.toDateString();
+    };
+
+    const isAfterAppointmentDay = (appointmentDate) => {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const aptDate = new Date(appointmentDate);
+        aptDate.setHours(0, 0, 0, 0);
+        return today > aptDate;
+    };
+
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                <h2 className="text-xl font-black text-[#0f172a] tracking-tight">Recent <span className="text-[#38b6ff]">Appointments</span></h2>
+                <h2 className="text-xl font-bold text-gray-900">Recent <span className="text-[#38b6ff]">Appointments</span></h2>
                 <button className="text-sm text-[#38b6ff] font-medium hover:text-blue-600">
                     View All
                 </button>
@@ -21,52 +104,112 @@ const RecentAppointments = ({ appointments }) => {
             <div className="overflow-x-auto">
                 <table className="w-full">
                     <thead>
-                        <tr className="bg-[#0f172a]">
-                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Patient</th>
-                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Date & Time</th>
-                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Status</th>
-                            <th className="px-6 py-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Fee</th>
-                            <th className="px-6 py-4 text-right text-[10px] font-black text-white uppercase tracking-widest">Action</th>
+                        <tr className="bg-gray-50">
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Patient</th>
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Date & Time</th>
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Fee</th>
+                            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                        {appointments.map((apt, index) => (
-                            <tr key={index} className="hover:bg-gray-50 transition-colors">
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="flex items-center">
-                                        <div className="w-8 h-8 rounded-full bg-[#38b6ff]/10 text-[#38b6ff] flex items-center justify-center font-black text-xs mr-3">
-                                            {apt.patientName?.charAt(0) || 'P'}
+                        {appointments.map((apt) => {
+                            const isToday = isAppointmentDay(apt.appointmentDate);
+                            const isPastDay = isAfterAppointmentDay(apt.appointmentDate);
+                            const isLoading = loading[apt._id];
+
+                            return (
+                                <tr key={apt._id} className="hover:bg-gray-50 transition-colors">
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center">
+                                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs mr-3">
+                                                {apt.patientName?.charAt(0) || 'P'}
+                                            </div>
+                                            <span className="text-sm font-semibold text-gray-900">{apt.patientName}</span>
                                         </div>
-                                        <span className="text-sm font-bold text-gray-900">{apt.patientName}</span>
-                                    </div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm font-bold text-gray-900">
-                                        {new Date(apt.appointmentDate).toLocaleDateString()}
-                                    </div>
-                                    <div className="text-xs text-gray-400 font-medium">{apt.appointmentTime}</div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${apt.status === 'confirmed' ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20' :
-                                        apt.status === 'pending' ? 'bg-[#38b6ff]/10 text-[#38b6ff] border border-[#38b6ff]/20' :
-                                            apt.status === 'completed' ? 'bg-[#38b6ff]/10 text-[#38b6ff] border border-[#38b6ff]/20' :
-                                                'bg-red-50 text-red-600 border border-red-100'
-                                        }`}>
-                                        {apt.status === 'confirmed' && <CheckCircle className="w-3 h-3 mr-1" />}
-                                        {apt.status === 'pending' && <Clock className="w-3 h-3 mr-1" />}
-                                        <span className="capitalize">{apt.status}</span>
-                                    </span>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    PKR {apt.consultationFee}
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                    <button className="text-gray-400 hover:text-gray-600">
-                                        <MoreVertical className="w-4 h-4" />
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="text-sm font-medium text-gray-900">
+                                            {new Date(apt.appointmentDate).toLocaleDateString()}
+                                        </div>
+                                        <div className="text-xs text-gray-500">{apt.appointmentTime}</div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${apt.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                                                apt.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                                    apt.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                                                        'bg-red-100 text-red-800'
+                                            }`}>
+                                            {apt.status === 'confirmed' && <CheckCircle className="w-3 h-3 mr-1" />}
+                                            {apt.status === 'pending' && <Clock className="w-3 h-3 mr-1" />}
+                                            <span className="capitalize">{apt.status}</span>
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-700">
+                                        PKR {apt.consultationFee?.toLocaleString()}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                                        <div className="flex justify-end gap-2">
+                                            {/* Pending: Show Accept/Reject */}
+                                            {apt.status === 'pending' && (
+                                                <>
+                                                    <button
+                                                        onClick={() => handleAction(apt._id, 'confirmed')}
+                                                        disabled={isLoading}
+                                                        className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"
+                                                        title="Accept"
+                                                    >
+                                                        <Check className="w-4 h-4" strokeWidth={2.5} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleAction(apt._id, 'rejected', 'Rejected by doctor')}
+                                                        disabled={isLoading}
+                                                        className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                                                        title="Reject"
+                                                    >
+                                                        <X className="w-4 h-4" strokeWidth={2.5} />
+                                                    </button>
+                                                </>
+                                            )}
+
+                                            {/* Confirmed: Show Mark Complete (only on appointment day) OR Cancel (only after appointment day) */}
+                                            {apt.status === 'confirmed' && (
+                                                <>
+                                                    {isToday && (
+                                                        <button
+                                                            onClick={() => handleAction(apt._id, 'completed')}
+                                                            disabled={isLoading}
+                                                            className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50"
+                                                            title="Mark as completed"
+                                                        >
+                                                            Complete
+                                                        </button>
+                                                    )}
+                                                    {isPastDay && (
+                                                        <button
+                                                            onClick={() => handleCancel(apt._id)}
+                                                            disabled={isLoading}
+                                                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                                                            title="Cancel (patient didn't show)"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" strokeWidth={2.5} />
+                                                        </button>
+                                                    )}
+                                                    {!isToday && !isPastDay && (
+                                                        <span className="text-xs text-gray-400 italic">Upcoming</span>
+                                                    )}
+                                                </>
+                                            )}
+
+                                            {/* Completed or Cancelled: No actions */}
+                                            {(apt.status === 'completed' || apt.status === 'cancelled') && (
+                                                <span className="text-xs text-gray-400">—</span>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>

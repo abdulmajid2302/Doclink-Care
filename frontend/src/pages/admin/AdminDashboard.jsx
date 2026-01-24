@@ -346,7 +346,7 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300">
       <AdminNavbar
         adminName={adminInfo.name}
         onLogout={handleLogout}
@@ -358,7 +358,7 @@ const AdminDashboard = () => {
         {message.text && (
           <div className={`mb-4 p-4 rounded-xl flex items-center space-x-2 font-bold text-sm ${message.type === 'success'
             ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20'
-            : 'bg-red-50 text-red-600 border border-red-100'
+            : 'bg-red-50 text-red-600 border border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
             }`}>
             {message.type === 'success' ? (
               <CheckCircle className="h-5 w-5" />
@@ -371,13 +371,13 @@ const AdminDashboard = () => {
 
         {/* Dashboard Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-black text-[#0f172a] tracking-tight">Admin <span className="text-[#38b6ff]">Dashboard</span></h1>
+          <h1 className="text-4xl font-black text-[#0f172a] dark:text-white tracking-tight transition-colors">Admin <span className="text-[#38b6ff]">Dashboard</span></h1>
           <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-2 px-1">System Control & Management Center</p>
         </div>
 
         {/* Doctor Requests Section */}
-        <div className="bg-white p-8 rounded-3xl shadow-xl shadow-slate-200/50 border border-gray-100 overflow-hidden">
-          <h2 className="text-xl font-black text-[#0f172a] mb-6 flex items-center gap-3">
+        <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 overflow-hidden transition-colors">
+          <h2 className="text-xl font-black text-[#0f172a] dark:text-white mb-6 flex items-center gap-3">
             <div className="p-2 bg-[#7ed957]/10 rounded-xl">
               <CheckCircle2 className="h-5 w-5 text-[#7ed957]" />
             </div>
@@ -385,14 +385,14 @@ const AdminDashboard = () => {
           </h2>
 
           {loading ? (
-            <p className="text-center py-8">Loading requests...</p>
+            <p className="text-center py-8 text-gray-600 dark:text-gray-400">Loading requests...</p>
           ) : doctorRequests.length === 0 ? (
-            <p className="text-center py-8 text-gray-500">No pending doctor verification requests</p>
+            <p className="text-center py-8 text-gray-500 dark:text-gray-400">No pending doctor verification requests</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="bg-[#0f172a]">
+                  <tr className="bg-[#0f172a] dark:bg-slate-800">
                     <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tl-2xl">Name</th>
                     <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Email</th>
                     <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">PMDC #</th>
@@ -400,17 +400,17 @@ const AdminDashboard = () => {
                     <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tr-2xl text-center">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
                   {doctorRequests.map((doc) => (
-                    <tr key={doc._id} className="hover:bg-gray-50">
-                      <td className="border p-3">{doc.name}</td>
-                      <td className="border p-3">{doc.email}</td>
-                      <td className="border p-3">{doc.pmdcNumber || '—'}</td>
-                      <td className="border p-3">
+                    <tr key={doc._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="border border-gray-200 dark:border-slate-700 p-3 text-gray-900 dark:text-gray-300">{doc.name}</td>
+                      <td className="border border-gray-200 dark:border-slate-700 p-3 text-gray-900 dark:text-gray-300">{doc.email}</td>
+                      <td className="border border-gray-200 dark:border-slate-700 p-3 text-gray-900 dark:text-gray-300">{doc.pmdcNumber || '—'}</td>
+                      <td className="border border-gray-200 dark:border-slate-700 p-3">
                         {doc.verificationDocument && doc.verificationDocument.type === 'license' ? (
                           <div className="flex gap-2 items-center">
                             <button
-                              className="text-[#38b6ff] hover:text-blue-800 underline text-sm flex items-center gap-1"
+                              className="text-[#38b6ff] hover:text-blue-800 dark:hover:text-blue-400 underline text-sm flex items-center gap-1"
                               onClick={() => handleViewLicense(doc)}
                             >
                               <Eye className="h-4 w-4" />
@@ -418,7 +418,7 @@ const AdminDashboard = () => {
                             </button>
                             <span className="text-gray-400">|</span>
                             <button
-                              className="text-[#38b6ff] hover:text-blue-600 underline text-sm flex items-center gap-1"
+                              className="text-[#38b6ff] hover:text-blue-600 dark:hover:text-blue-400 underline text-sm flex items-center gap-1"
                               onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
                               disabled={downloadingId === doc._id}
                             >
@@ -429,14 +429,14 @@ const AdminDashboard = () => {
                         ) : doc.pmdcNumber ? (
                           <div className="text-sm">
                             <span className="text-[#7ed957] font-black uppercase tracking-wider">PMDC Verified</span>
-                            <div className="text-gray-500 text-xs">No license file uploaded</div>
+                            <div className="text-gray-500 dark:text-gray-400 text-xs">No license file uploaded</div>
                           </div>
                         ) : (
                           <span className="text-gray-400 text-sm">No verification document</span>
                         )}
                       </td>
-                      <td className="border p-3">
-                        <div className="flex gap-2">
+                      <td className="border border-gray-200 dark:border-slate-700 p-3">
+                        <div className="flex gap-2 justify-center">
                           <button
                             className="bg-[#38b6ff] hover:bg-[#38b6ff]/90 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
                             onClick={() => handleViewDetails(doc._id)}
@@ -450,7 +450,7 @@ const AdminDashboard = () => {
                             Verify
                           </button>
                           <button
-                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded"
+                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
                             onClick={() => handleReject(doc._id)}
                           >
                             Reject
@@ -467,14 +467,14 @@ const AdminDashboard = () => {
 
         {/* Doctor Details Modal */}
         {showDetailsModal && selectedDoctor && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="fixed inset-0 bg-slate-900/30 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+            <div className="bg-white dark:bg-slate-900 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200 text-gray-900 dark:text-white transition-colors">
               <div className="p-6">
                 <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-2xl font-bold">Doctor Details</h2>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Doctor Details</h2>
                   <button
                     onClick={() => setShowDetailsModal(false)}
-                    className="text-gray-500 hover:text-gray-700 text-2xl"
+                    className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-2xl"
                   >
                     ×
                   </button>
@@ -482,39 +482,39 @@ const AdminDashboard = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <h3 className="font-semibold text-gray-700 mb-2">Personal Information</h3>
-                    <div className="space-y-2 text-sm">
-                      <p><span className="font-medium">Name:</span> {selectedDoctor.name}</p>
-                      <p><span className="font-medium">Email:</span> {selectedDoctor.email}</p>
-                      <p><span className="font-medium">Phone:</span> {selectedDoctor.phone || '—'}</p>
+                    <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Personal Information</h3>
+                    <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                      <p><span className="font-medium text-gray-900 dark:text-white">Name:</span> {selectedDoctor.name}</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">Email:</span> {selectedDoctor.email}</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">Phone:</span> {selectedDoctor.phone || '—'}</p>
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="font-semibold text-gray-700 mb-2">Professional Details</h3>
-                    <div className="space-y-2 text-sm">
-                      <p><span className="font-medium">Specialization:</span> {selectedDoctor.specialization}</p>
-                      <p><span className="font-medium">Experience:</span> {selectedDoctor.experience} years</p>
-                      <p><span className="font-medium">PMDC Number:</span> {selectedDoctor.pmdcNumber || '—'}</p>
+                    <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Professional Details</h3>
+                    <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                      <p><span className="font-medium text-gray-900 dark:text-white">Specialization:</span> {selectedDoctor.specialization}</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">Experience:</span> {selectedDoctor.experience} years</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">PMDC Number:</span> {selectedDoctor.pmdcNumber || '—'}</p>
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="font-semibold text-gray-700 mb-2">Clinic Information</h3>
-                    <div className="space-y-2 text-sm">
-                      <p><span className="font-medium">Clinic Name:</span> {selectedDoctor.clinicName || '—'}</p>
-                      <p><span className="font-medium">City:</span> {selectedDoctor.city}</p>
-                      <p><span className="font-medium">Address:</span> {selectedDoctor.address || '—'}</p>
-                      <p><span className="font-medium">Consultation Fee:</span> PKR {selectedDoctor.consultationFee}</p>
+                    <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Clinic Information</h3>
+                    <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                      <p><span className="font-medium text-gray-900 dark:text-white">Clinic Name:</span> {selectedDoctor.clinicName || '—'}</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">City:</span> {selectedDoctor.city}</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">Address:</span> {selectedDoctor.address || '—'}</p>
+                      <p><span className="font-medium text-gray-900 dark:text-white">Consultation Fee:</span> PKR {selectedDoctor.consultationFee}</p>
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="font-semibold text-gray-700 mb-2">Verification</h3>
-                    <div className="space-y-2 text-sm">
-                      <p><span className="font-bold text-gray-900 uppercase tracking-tight text-xs">Status:</span>
+                    <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Verification</h3>
+                    <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                      <p><span className="font-bold text-gray-900 dark:text-white uppercase tracking-tight text-xs">Status:</span>
                         <span className={`ml-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${selectedDoctor.verificationStatus === 'approved' ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20' :
-                          selectedDoctor.verificationStatus === 'rejected' ? 'bg-red-50 text-red-600 border border-red-100' :
+                          selectedDoctor.verificationStatus === 'rejected' ? 'bg-red-50 text-red-600 border border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30' :
                             'bg-[#38b6ff]/10 text-[#38b6ff] border border-[#38b6ff]/20'
                           }`}>
                           {selectedDoctor.verificationStatus}
@@ -522,7 +522,7 @@ const AdminDashboard = () => {
                       </p>
                       {selectedDoctor.verificationDocument && (
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">License:</span>
+                          <span className="font-medium text-gray-900 dark:text-white">License:</span>
                           <button
                             onClick={() => handleViewLicense(selectedDoctor)}
                             className="text-[#38b6ff] hover:underline flex items-center gap-1 font-bold"
@@ -533,7 +533,7 @@ const AdminDashboard = () => {
                           <span className="text-gray-400">|</span>
                           <button
                             onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
-                            className="text-[#38b6ff] hover:text-blue-600 underline flex items-center gap-1"
+                            className="text-[#38b6ff] hover:text-blue-600 dark:hover:text-blue-400 underline flex items-center gap-1"
                           >
                             <FileDown className="h-4 w-4" />
                             Download
@@ -542,8 +542,8 @@ const AdminDashboard = () => {
                       )}
                       {selectedDoctor.bio && (
                         <div>
-                          <span className="font-medium">Bio:</span>
-                          <p className="mt-1 text-gray-600">{selectedDoctor.bio}</p>
+                          <span className="font-medium text-gray-900 dark:text-white">Bio:</span>
+                          <p className="mt-1 text-gray-600 dark:text-gray-400">{selectedDoctor.bio}</p>
                         </div>
                       )}
                     </div>
@@ -553,7 +553,7 @@ const AdminDashboard = () => {
                 <div className="mt-6 flex justify-end gap-2">
                   <button
                     onClick={() => setShowDetailsModal(false)}
-                    className="px-6 py-2.5 border-2 border-gray-100 rounded-xl font-bold text-gray-500 hover:bg-gray-50 transition-all"
+                    className="px-6 py-2.5 border-2 border-gray-100 dark:border-slate-700 rounded-xl font-bold text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all dark:text-gray-400"
                   >
                     Close
                   </button>
@@ -562,7 +562,7 @@ const AdminDashboard = () => {
                       handleVerify(selectedDoctor._id);
                       setShowDetailsModal(false);
                     }}
-                    className="px-8 py-2.5 bg-[#7ed957] text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-green-100 active:scale-95 transition-all"
+                    className="px-8 py-2.5 bg-[#7ed957] text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-green-100 dark:shadow-none active:scale-95 transition-all"
                   >
                     Approve
                   </button>
@@ -571,7 +571,7 @@ const AdminDashboard = () => {
                       handleReject(selectedDoctor._id);
                       setShowDetailsModal(false);
                     }}
-                    className="px-8 py-2.5 bg-red-500 text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-red-100 active:scale-95 transition-all"
+                    className="px-8 py-2.5 bg-red-500 text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-red-100 dark:shadow-none active:scale-95 transition-all"
                   >
                     Reject
                   </button>
@@ -583,10 +583,10 @@ const AdminDashboard = () => {
 
         {/* License Viewer Modal */}
         {showLicenseViewer && licenseViewerUrl && (
-          <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg max-w-6xl w-full max-h-[95vh] flex flex-col">
-              <div className="flex justify-between items-center p-4 border-b">
-                <h2 className="text-xl font-bold">View License Document</h2>
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-slate-900 rounded-lg max-w-6xl w-full max-h-[95vh] flex flex-col shadow-2xl transition-colors">
+              <div className="flex justify-between items-center p-4 border-b border-gray-200 dark:border-slate-700">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">View License Document</h2>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={async () => {
@@ -626,17 +626,17 @@ const AdminDashboard = () => {
                       setLicenseFileName(null);
                       setViewingDoctorId(null);
                     }}
-                    className="text-gray-500 hover:text-gray-700 text-2xl font-bold"
+                    className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 text-2xl font-bold"
                   >
                     ×
                   </button>
                 </div>
               </div>
-              <div className="flex-1 overflow-auto p-4">
+              <div className="flex-1 overflow-auto p-4 bg-gray-100 dark:bg-slate-950">
                 {licenseFileName.toLowerCase().endsWith('.pdf') ? (
                   <iframe
                     src={licenseViewerUrl}
-                    className="w-full h-full min-h-[600px] border-0"
+                    className="w-full h-full min-h-[600px] border-0 rounded-lg bg-white"
                     title="License PDF Viewer"
                   />
                 ) : (
@@ -644,7 +644,7 @@ const AdminDashboard = () => {
                     <img
                       src={licenseViewerUrl}
                       alt={licenseFileName}
-                      className="max-w-full max-h-[80vh] object-contain"
+                      className="max-w-full max-h-[80vh] object-contain rounded-lg bg-white"
                       onError={(e) => {
                         e.target.style.display = 'none';
                         const errorDiv = document.createElement('div');
