@@ -134,7 +134,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     });
 
     return (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
             <div className="bg-white/95 backdrop-blur-xl rounded-xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-hidden animate-in fade-in zoom-in slide-in-from-bottom-8 duration-500 border border-white/20 flex flex-col">
                 {/* Compact Header */}
                 <div className="relative bg-gradient-to-br from-indigo-600 via-blue-600 to-violet-700 p-4 flex-shrink-0">

@@ -20,7 +20,13 @@ import {
   CheckCircle,
   Users,
   DollarSign,
-  Activity
+
+  Activity,
+  Camera,
+  Trash2,
+  X,
+  Check,
+  Loader2
 } from "lucide-react";
 import PatientNavbar from "../../components/patient/PatientNavbar";
 import FeedbackModal from "../../components/patient/FeedbackModal";
@@ -28,6 +34,7 @@ import BookingModal from "../../components/patient/BookingModal";
 import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AppointmentProgressBar from "../../components/patient/AppointmentProgressBar";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
+import Breadcrumbs from "../../components/Breadcrumbs";
 import toast from 'react-hot-toast';
 
 const PatientDashboard = () => {
@@ -59,10 +66,23 @@ const PatientDashboard = () => {
                 gender: p.gender || "male",
                 bloodGroup: p.bloodGroup || "O+",
                 age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
-                profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient"),
+                profilePic: p.profileImage
+                  ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+                  : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient"),
                 upcomingAppointments: 0,
                 lastVisit: null
               });
+
+              // Sync localStorage with fresh data
+              const refreshedData = {
+                ...parsed,
+                name: p.name,
+                profilePic: p.profileImage
+                  ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+                  : parsed.profilePic
+              };
+              localStorage.setItem('patientData', JSON.stringify(refreshedData));
+              setPatientData(refreshedData);
             }
           }
         } catch (error) {
@@ -166,6 +186,11 @@ const PatientDashboard = () => {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDoctor, setProfileDoctor] = useState(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // State variables
   const [searchTerm, setSearchTerm] = useState("");
@@ -257,9 +282,10 @@ const PatientDashboard = () => {
 
         const now = new Date();
         const reviewedAppointments = JSON.parse(localStorage.getItem('reviewedAppointments') || '[]');
+        const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
 
         const eligibleAppointment = appointments.find(apt => {
-          if (apt.status === 'completed' && !reviewedAppointments.includes(apt._id)) {
+          if (apt.status === 'completed' && !reviewedAppointments.includes(apt._id) && !ignoredAppointments.includes(apt._id)) {
             return true;
           }
           return false;
@@ -278,6 +304,25 @@ const PatientDashboard = () => {
     const interval = setInterval(checkFeedback, 60000); // Check every minute
     return () => clearInterval(interval);
   }, [isLoggedIn]);
+
+  const handleFeedbackDismiss = () => {
+    if (!feedbackAppointment) {
+      setShowFeedbackModal(false);
+      return;
+    }
+
+    // Check if user wants to permanently ignore feedabck for this appointment
+    if (window.confirm("Do you want to skip giving feedback for this appointment? \n\nClick OK to Skip (We won't ask again for this visit).\nClick Cancel to just close for now.")) {
+      const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
+      ignoredAppointments.push(feedbackAppointment._id);
+      localStorage.setItem('ignoredAppointments', JSON.stringify(ignoredAppointments));
+      setShowFeedbackModal(false);
+      setFeedbackAppointment(null);
+    } else {
+      // Just close modal, might pop up again later/refresh
+      setShowFeedbackModal(false);
+    }
+  };
 
   const handleFeedbackSubmit = async (data) => {
     try {
@@ -564,9 +609,36 @@ const PatientDashboard = () => {
     setShowProfileModal(true);
   };
 
+  // Handle Remove Image
+  const handleRemoveImage = async () => {
+    if (!window.confirm('Are you sure you want to remove your profile photo?')) return;
+
+    try {
+      const response = await api('/api/patient/profile/delete-image', {
+        method: 'DELETE'
+      });
+
+      if (response.success) {
+        toast.success('Profile picture removed!');
+
+        setPatient(prev => ({
+          ...prev,
+          profilePic: null
+        }));
+
+        // Update local storage
+        const updatedData = { ...patientData, profilePic: null };
+        localStorage.setItem('patientData', JSON.stringify(updatedData));
+      }
+    } catch (error) {
+      toast.error(error.message || 'Failed to remove image');
+    }
+  };
+
   // Handle Profile Update
   const handleUpdateProfile = async (e) => {
     if (e) e.preventDefault();
+    setSaving(true);
     try {
       const response = await api('/api/patient/profile', {
         method: 'PUT',
@@ -593,22 +665,136 @@ const PatientDashboard = () => {
           gender: p.gender || "male",
           bloodGroup: p.bloodGroup || "O+",
           age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : prev.age,
-          profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient")
+          profilePic: p.profileImage
+            ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+            : prev.profilePic // Keep existing if not changed, or fallback
         }));
 
         // Update local storage to keep navbar in sync
         const updatedData = {
           ...patientData,
           name: p.name,
-          phone: p.phone
+          phone: p.phone,
+          profilePic: p.profileImage
+            ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+            : patientData.profilePic
         };
         localStorage.setItem('patientData', JSON.stringify(updatedData));
         setPatientData(updatedData);
       }
     } catch (error) {
       toast.error(error.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
+
+  };
+
+  // Image Upload Ref
+  const fileInputRef = React.useRef(null);
+
+  // Handle Image Upload
+  // Handle Image Selection (for Preview)
+  const handleImageSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Only image files are allowed');
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File size must be less than 5MB');
+      return;
+    }
+
+    // Create preview URL
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setSelectedFile(file);
+      setPreviewUrl(event.target.result);
+      setShowPreviewModal(true);
+    };
+    reader.onerror = () => toast.error('Failed to read file');
+    reader.readAsDataURL(file);
+
+    // Reset input so same file can be selected again if needed
+    e.target.value = '';
+  };
+
+  const handleCancelPreview = () => {
+    setShowPreviewModal(false);
+    setSelectedFile(null);
+    setPreviewUrl(null);
+  };
+
+  const handleConfirmUpload = async () => {
+    if (!selectedFile) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('profileImage', selectedFile);
+
+    const toastId = toast.loading('Uploading profile picture...');
+
+    try {
+      const response = await api('/api/patient/profile/upload-image', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (response.success) {
+        toast.success('Profile picture updated!', { id: toastId });
+
+        // Update local state
+        const imageUrl = response.data.profileImage.startsWith('http')
+          ? response.data.profileImage
+          : `http://localhost:5000${response.data.profileImage}`;
+
+        setPatient(prev => ({
+          ...prev,
+          profilePic: imageUrl
+        }));
+
+        // Update local storage
+        const updatedData = { ...patientData, profilePic: imageUrl };
+        localStorage.setItem('patientData', JSON.stringify(updatedData));
+        setPatientData(updatedData);
+
+        // Close modal
+        setShowPreviewModal(false);
+        setSelectedFile(null);
+        setPreviewUrl(null);
+      }
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error(error.message || 'Failed to upload image', { id: toastId });
+    } finally {
+      setUploading(false);
     }
   };
+
+  // Calculate Profile Completion
+  const calculateProfileCompletion = () => {
+    let completed = 0;
+    const totalFields = 7; // Name, Phone, City, Age, Gender, BloodGroup, ProfilePic
+
+    if (patient.name && patient.name !== 'Guest') completed++;
+    if (patient.phone) completed++;
+    if (patient.location) completed++;
+    if (patient.age) completed++;
+    if (patient.gender) completed++;
+    if (patient.bloodGroup) completed++;
+    // Check if profile pic is NOT the default dicebear one
+    if (patient.profilePic && !patient.profilePic.includes('dicebear')) completed++;
+
+    return Math.round((completed / totalFields) * 100);
+  };
+
+  const profileCompletion = calculateProfileCompletion();
 
   // Handle logout
   const handleLogout = () => {
@@ -703,6 +889,7 @@ const PatientDashboard = () => {
       <PatientNavbar
         isLoggedIn={isLoggedIn}
         patientName={patientData?.name}
+        profileImage={patient.profilePic}
         onLogout={handleLogout}
         onViewChange={(view) => setCurrentView(view)}
       />
@@ -1081,6 +1268,10 @@ const PatientDashboard = () => {
         {/* Appointments View */}
         {currentView === "appointments" && (
           <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+            <Breadcrumbs
+              items={[{ label: 'My Appointments' }]}
+              onNavigate={setCurrentView}
+            />
             <h2 className="text-2xl font-bold text-gray-800 mb-6">My Appointments</h2>
 
             {myAppointmentsLoading ? (
@@ -1140,23 +1331,68 @@ const PatientDashboard = () => {
         {/* Premium Profile View */}
         {currentView === "profile" && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <Breadcrumbs
+              items={[{ label: 'My Profile' }]}
+              onNavigate={setCurrentView}
+            />
+
             {/* Header Card */}
             <div className="relative bg-white rounded-3xl shadow-xl shadow-blue-100/50 overflow-hidden border border-white">
               <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-700"></div>
               <div className="relative pt-12 pb-8 px-8">
                 <div className="flex flex-col md:flex-row md:items-end gap-6">
-                  <div className="relative">
-                    <div className="h-32 w-32 rounded-3xl bg-white p-1 shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500">
-                      <img
-                        src={patient.profilePic}
-                        alt="Profile"
-                        className="h-full w-full rounded-[1.4rem] object-cover bg-slate-100"
-                      />
+                  {/* Profile Image Section */}
+                  <div className="flex flex-col items-center gap-4">
+                    <div className="relative h-32 w-32 rounded-3xl bg-white p-1 shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500 overflow-hidden">
+                      {(patient.profilePic && !patient.profilePic.includes('dicebear')) ? (
+                        <img
+                          src={patient.profilePic}
+                          alt="Profile"
+                          className="h-full w-full rounded-[1.4rem] object-cover bg-slate-100"
+                        />
+                      ) : (
+                        <div className="h-full w-full rounded-[1.4rem] bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center">
+                          <span className="text-4xl font-black text-slate-400 uppercase">
+                            {patient.name ? patient.name.charAt(0) : 'U'}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="absolute -bottom-2 -right-2 bg-emerald-500 text-white p-2 rounded-xl shadow-lg border-2 border-white z-10">
+                        <CheckCircle className="w-5 h-5" />
+                      </div>
                     </div>
-                    <div className="absolute -bottom-2 -right-2 bg-emerald-500 text-white p-2 rounded-xl shadow-lg border-2 border-white">
-                      <CheckCircle className="w-5 h-5" />
+
+                    {/* Action Buttons - Professional Look */}
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors font-bold text-xs uppercase tracking-wide"
+                        title="Upload Photo"
+                      >
+                        <Camera className="w-4 h-4" />
+                        Upload
+                      </button>
+                      {(patient.profilePic && !patient.profilePic.includes('dicebear')) && (
+                        <button
+                          onClick={handleRemoveImage}
+                          className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors font-bold text-xs uppercase tracking-wide"
+                          title="Remove Photo"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Remove
+                        </button>
+                      )}
                     </div>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      className="hidden"
+                      accept="image/*"
+                      onChange={handleImageSelect}
+                    />
                   </div>
+
                   <div className="flex-1 mb-2">
                     <div className="flex flex-wrap items-center gap-3 mb-2">
                       <h2 className="text-3xl font-black text-slate-800 tracking-tight">{patient.name}</h2>
@@ -1168,11 +1404,27 @@ const PatientDashboard = () => {
                       <Phone className="w-4 h-4" /> {patient.phone || '+92 300 0000000'}
                     </p>
                   </div>
-                  <button className="mb-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg active:scale-95">
-                    Update Account
-                  </button>
                 </div>
               </div>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="mt-8 max-w-xl">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Profile Completion</span>
+                <span className="text-sm font-bold text-slate-700">{profileCompletion}%</span>
+              </div>
+              <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-1000 ease-out ${profileCompletion === 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
+                  style={{ width: `${profileCompletion}%` }}
+                ></div>
+              </div>
+              <p className="mt-2 text-[10px] text-slate-400 font-medium">
+                {profileCompletion === 100
+                  ? "Great job! Your profile is fully complete."
+                  : "Complete your profile to get better recommendations."}
+              </p>
             </div>
 
             {/* Content Grid */}
@@ -1289,9 +1541,11 @@ const PatientDashboard = () => {
                     <div className="flex justify-end pt-4">
                       <button
                         onClick={handleUpdateProfile}
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-4 px-10 rounded-2xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                        disabled={saving}
+                        className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black py-4 px-10 rounded-2xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2"
                       >
-                        Save Preferences
+                        {saving && <Loader2 className="w-5 h-5 animate-spin" />}
+                        {saving ? 'Saving...' : 'Save Preferences'}
                       </button>
                     </div>
                   </div>
@@ -1362,18 +1616,93 @@ const PatientDashboard = () => {
               </div>
             </div>
           </div>
-        )}
-      </main>
+        )
+        }
+      </main >
 
       {/* Updated Footer - DOCLINK TEXT REMOVED */}
 
-      <FeedbackModal
+      < FeedbackModal
         isOpen={showFeedbackModal}
-        onClose={() => setShowFeedbackModal(false)}
+        onClose={handleFeedbackDismiss}
         onSubmit={handleFeedbackSubmit}
         doctorName={feedbackAppointment?.doctorName || 'Doctor'}
       />
-    </div>
+
+      {/* Image Preview Modal (Professional) */}
+      {
+        showPreviewModal && (
+          <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-[9999] p-4 transition-all duration-300">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-200">
+              {/* Modal Header */}
+              <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-white">Preview Profile Photo</h3>
+                <button
+                  onClick={handleCancelPreview}
+                  disabled={uploading}
+                  className="text-white/80 hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-6">
+                {/* Image Preview */}
+                <div className="flex flex-col items-center gap-4">
+                  <div className="relative">
+                    <img
+                      src={previewUrl}
+                      alt="Preview"
+                      className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100"
+                    />
+                    <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
+                      <Check className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm font-bold text-gray-900">
+                      {selectedFile?.name}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {(selectedFile?.size / 1024).toFixed(2)} KB
+                    </p>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3">
+                  <button
+                    onClick={handleCancelPreview}
+                    disabled={uploading}
+                    className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleConfirmUpload}
+                    disabled={uploading}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-bold hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {uploading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4" />
+                        Confirm & Upload
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      }
+    </div >
   );
 };
 

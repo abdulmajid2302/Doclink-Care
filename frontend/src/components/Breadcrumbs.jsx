@@ -1,0 +1,41 @@
+import React from 'react';
+import { ChevronRight, Home } from 'lucide-react';
+
+const Breadcrumbs = ({ items, onNavigate }) => {
+    return (
+        <nav className="flex mb-6 animate-in fade-in slide-in-from-left-4 duration-500" aria-label="Breadcrumb">
+            <ol className="inline-flex items-center space-x-1 md:space-x-3 bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100">
+                <li className="inline-flex items-center">
+                    <button
+                        onClick={() => onNavigate('doctors')}
+                        className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-blue-600 transition-colors"
+                    >
+                        <Home className="w-4 h-4 mr-2" />
+                        Dashboard
+                    </button>
+                </li>
+                {items.map((item, index) => (
+                    <li key={index}>
+                        <div className="flex items-center">
+                            <ChevronRight className="w-4 h-4 text-gray-300 mx-1" />
+                            {index === items.length - 1 ? (
+                                <span className="ml-1 text-sm font-bold text-[#38b6ff] md:ml-2">
+                                    {item.label}
+                                </span>
+                            ) : (
+                                <button
+                                    onClick={() => item.action && item.action()}
+                                    className="ml-1 text-sm font-medium text-gray-500 hover:text-blue-600 md:ml-2 transition-colors"
+                                >
+                                    {item.label}
+                                </button>
+                            )}
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        </nav>
+    );
+};
+
+export default Breadcrumbs;
