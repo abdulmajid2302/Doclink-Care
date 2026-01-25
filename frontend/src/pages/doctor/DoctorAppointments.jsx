@@ -2,14 +2,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
-import { Search, Filter, Calendar, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { Search, Filter, Calendar, Clock, CheckCircle, XCircle, FileText } from 'lucide-react';
+import PrescriptionModal from '../../components/doctor/PrescriptionModal';
+import { downloadPrescription } from '../../utils/prescriptionPDF';
 import api from '../../utils/api';
+import toast from 'react-hot-toast';
 
 const DoctorAppointments = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [appointments, setAppointments] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
+    const [selectedAppointment, setSelectedAppointment] = useState(null);
 
     // Get filter from URL query parameter or default to 'all'
     const queryParams = new URLSearchParams(location.search);
@@ -42,23 +47,43 @@ const DoctorAppointments = () => {
         fetchAppointments();
     }, [filter, navigate]);
 
-    const handleStatusUpdate = async (id, status) => {
+    const handleStatusUpdate = async (id, status, prescription = null) => {
+        if (status === 'completed' && !prescription) {
+            const apt = appointments.find(a => a._id === id);
+            setSelectedAppointment(apt);
+            setShowPrescriptionModal(true);
+            return;
+        }
+
         try {
             const result = await api(`/api/doctor/appointments/${id}/status`, {
                 method: 'PUT',
-                body: JSON.stringify({ status })
+                body: JSON.stringify({ status, prescription })
             });
 
             if (result.success) {
                 // Refresh list
                 const updatedList = appointments.map(apt =>
-                    apt._id === id ? { ...apt, status: status === 'rejected' ? 'cancelled' : status } : apt
+                    apt._id === id ? { ...apt, status: status === 'rejected' ? 'cancelled' : status, prescription: prescription || apt.prescription } : apt
                 );
                 setAppointments(updatedList);
+
+                if (status === 'completed' && prescription) {
+                    toast.success('Prescription sent and appointment completed!');
+                    downloadPrescription(doctor, selectedAppointment, prescription);
+                } else {
+                    toast.success(`Appointment ${status}`);
+                }
             }
         } catch (error) {
             console.error('Failed to update status:', error);
+            toast.error('Failed to update appointment');
         }
+    };
+
+    const handlePrescriptionSubmit = async (prescriptionData) => {
+        await handleStatusUpdate(selectedAppointment._id, 'completed', prescriptionData);
+        setShowPrescriptionModal(false);
     };
 
     if (loading) return <div>Loading...</div>;
@@ -131,10 +156,15 @@ const DoctorAppointments = () => {
                                     <div className="text-xs text-gray-500">{apt.appointmentTime || 'Time unset'}</div>
                                 </td>
                                 <td className="px-6 py-4">
-                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize
-                    ${apt.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                                            apt.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                'bg-gray-100 text-gray-800'}`}>
+                                    <span className={`inline-flex items-center px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest
+                                        ${apt.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
+                                            apt.status === 'pending' ? 'bg-amber-50 text-amber-600 border border-amber-100' :
+                                                apt.status === 'completed' ? 'bg-blue-50 text-blue-600 border border-blue-100' :
+                                                    'bg-slate-50 text-slate-500 border border-slate-100'}`}>
+                                        <div className={`w-1.5 h-1.5 rounded-full mr-2 ${apt.status === 'confirmed' ? 'bg-emerald-500' :
+                                            apt.status === 'pending' ? 'bg-amber-500' :
+                                                apt.status === 'completed' ? 'bg-blue-500' :
+                                                    'bg-slate-400'}`}></div>
                                         {apt.status}
                                     </span>
                                 </td>
@@ -168,12 +198,38 @@ const DoctorAppointments = () => {
                                             Mark Complete
                                         </button>
                                     )}
+                                    {apt.status === 'completed' && apt.prescription && (
+                                        <button
+                                            onClick={() => {
+                                                setSelectedAppointment(apt);
+                                                downloadPrescription(doctor, apt, apt.prescription);
+                                            }}
+                                            className="ml-auto p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition"
+                                            title="Download Prescription"
+                                        >
+                                            <FileText className="w-5 h-5" />
+                                        </button>
+                                    )}
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
             </div>
+
+            {showPrescriptionModal && selectedAppointment && (
+                <PrescriptionModal
+                    isOpen={showPrescriptionModal}
+                    onClose={() => {
+                        setShowPrescriptionModal(false);
+                        // If they close, we still mark as complete but without prescription
+                        handleStatusUpdate(selectedAppointment._id, 'completed', { skipped: true });
+                    }}
+                    onConfirm={handlePrescriptionSubmit}
+                    appointment={selectedAppointment}
+                    doctor={doctor}
+                />
+            )}
         </DoctorDashboardLayout>
     );
 };

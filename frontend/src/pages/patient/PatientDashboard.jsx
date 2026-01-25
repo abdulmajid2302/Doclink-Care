@@ -26,7 +26,8 @@ import {
   Trash2,
   X,
   Check,
-  Loader2
+  Loader2,
+  FileText
 } from "lucide-react";
 import PatientNavbar from "../../components/patient/PatientNavbar";
 import FeedbackModal from "../../components/patient/FeedbackModal";
@@ -35,6 +36,7 @@ import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AppointmentProgressBar from "../../components/patient/AppointmentProgressBar";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import Breadcrumbs from "../../components/Breadcrumbs";
+import { downloadPrescription } from "../../utils/prescriptionPDF";
 import toast from 'react-hot-toast';
 
 const PatientDashboard = () => {
@@ -1308,6 +1310,31 @@ const PatientDashboard = () => {
                     {/* Show Progress Bar for Confirmed Appointments */}
                     {app.status === 'confirmed' && app.appointmentDate && (
                       <AppointmentProgressBar appointment={app} />
+                    )}
+
+                    {/* Digital Prescription Download */}
+                    {app.status === 'completed' && app.prescription && (
+                      <div className="mt-4 pt-4 border-t border-gray-50 flex justify-between items-center">
+                        <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3" />
+                          Digital Report Available
+                        </p>
+                        <button
+                          onClick={() => {
+                            const doctorInfo = {
+                              name: app.doctorName,
+                              specialization: app.specialization,
+                              email: 'Verified DocLink Provider',
+                              phone: 'N/A'
+                            };
+                            downloadPrescription(doctorInfo, { name: patient.name }, app.prescription);
+                          }}
+                          className="flex items-center gap-2 px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-100 transition-all border border-emerald-100"
+                        >
+                          <FileText className="w-4 h-4" />
+                          Download PR
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))}

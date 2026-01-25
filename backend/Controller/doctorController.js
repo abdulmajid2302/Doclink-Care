@@ -967,6 +967,57 @@ export const getDashboardStats = async (req, res) => {
       .limit(5)
       .select('patientName appointmentDate appointmentTime status consultationFee');
 
+    // Calculate monthly analytics (last 6 months)
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
+    sixMonthsAgo.setDate(1);
+
+    const monthlyStats = await Appointment.aggregate([
+      {
+        $match: {
+          doctorId: doctorId,
+          status: 'completed',
+          createdAt: { $gte: sixMonthsAgo }
+        }
+      },
+      {
+        $group: {
+          _id: {
+            month: { $month: "$createdAt" },
+            year: { $year: "$createdAt" }
+          },
+          visits: { $sum: 1 },
+          revenue: { $sum: "$consultationFee" }
+        }
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } }
+    ]);
+
+    // Format monthly stats for frontend (fill in missing months)
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const formattedMonthlyData = [];
+    for (let i = 0; i < 6; i++) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i);
+      const m = d.getMonth() + 1;
+      const y = d.getFullYear();
+
+      const stat = monthlyStats.find(s => s._id.month === m && s._id.year === y);
+      formattedMonthlyData.unshift({
+        month: months[m - 1],
+        visits: stat ? stat.visits : 0,
+        revenue: stat ? stat.revenue : 0
+      });
+    }
+
+    // Identify popular slots
+    const slotStats = await Appointment.aggregate([
+      { $match: { doctorId: doctorId } },
+      { $group: { _id: "$appointmentTime", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 }
+    ]);
+
     res.status(200).json({
       success: true,
       data: {
@@ -976,7 +1027,9 @@ export const getDashboardStats = async (req, res) => {
           confirmedAppointments,
           completedAppointments,
           totalPatients,
-          totalEarnings
+          totalEarnings,
+          monthlyAnalytics: formattedMonthlyData,
+          popularSlots: slotStats.map(s => ({ slot: s._id || 'TBD', count: s.count }))
         },
         recentAppointments
       }
@@ -1121,6 +1174,15 @@ export const handleAppointment = async (req, res) => {
       appointment.confirmedAt = new Date();
     } else if (status === 'completed') {
       appointment.status = 'completed';
+      if (req.body.prescription && !req.body.prescription.skipped) {
+        appointment.prescription = {
+          symptoms: req.body.prescription.symptoms,
+          diagnosis: req.body.prescription.diagnosis,
+          medicines: req.body.prescription.medicines,
+          additionalNotes: req.body.prescription.additionalNotes,
+          prescribedAt: new Date()
+        };
+      }
     }
 
     await appointment.save();
