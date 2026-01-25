@@ -17,6 +17,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.jpg';
 import DoctorAvatar from './DoctorAvatar';
+import Breadcrumbs from '../Breadcrumbs';
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
     <button
@@ -336,6 +337,13 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 {/* Main Content */}
                 <main className="flex-1 min-w-0 overflow-auto">
                     <div className="p-4 lg:p-8">
+                        {activePage !== 'dashboard' && (
+                            <Breadcrumbs
+                                items={[{ label: activePage.charAt(0).toUpperCase() + activePage.slice(1) }]}
+                                onNavigate={onNavigate}
+                                homeAction="dashboard"
+                            />
+                        )}
                         {children}
                     </div>
                 </main>

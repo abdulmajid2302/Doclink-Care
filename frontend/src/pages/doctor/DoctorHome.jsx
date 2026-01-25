@@ -1,9 +1,11 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { TrendingUp } from 'lucide-react';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import DashboardStats from '../../components/doctor/DashboardStats';
 import RecentAppointments from '../../components/doctor/RecentAppointments';
+import DoctorAnalytics from '../../components/doctor/DoctorAnalytics';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 
@@ -71,13 +73,13 @@ const DoctorHome = () => {
   const handleLogout = () => {
     toast((t) => (
       <div className="flex flex-col gap-3 p-1">
-        <p className="font-semibold text-gray-800">
-          Do you really want to logout, <span className="text-blue-600">Dr. {doctor?.name || 'Doctor'}</span>?
+        <p className="font-semibold text-gray-800 text-sm">
+          Do you really want to logout, <span className="text-blue-600 font-black">Dr. {doctor?.name || 'Doctor'}</span>?
         </p>
         <div className="flex gap-2 justify-end">
           <button
             onClick={() => toast.dismiss(t.id)}
-            className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors capitalize"
+            className="px-3 py-1.5 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors"
           >
             Cancel
           </button>
@@ -86,7 +88,7 @@ const DoctorHome = () => {
               toast.dismiss(t.id);
               performLogout();
             }}
-            className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200 capitalize"
+            className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
           >
             Logout
           </button>
@@ -96,12 +98,12 @@ const DoctorHome = () => {
       duration: 5000,
       position: 'top-center',
       style: {
-        borderRadius: '1.2rem',
+        borderRadius: '1.5rem',
         background: '#fff',
         color: '#333',
-        boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+        boxShadow: '0 20px 50px rgba(0,0,0,0.1)',
         border: '1px solid #f1f5f9',
-        padding: '12px'
+        padding: '16px'
       }
     });
   };
@@ -134,7 +136,10 @@ const DoctorHome = () => {
 
   if (!doctor || loading) {
     return <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="flex flex-col items-center gap-4">
+        <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-blue-100 border-t-blue-600"></div>
+        <p className="text-gray-400 font-black uppercase tracking-[0.2em] text-[10px]">Loading Dashboard</p>
+      </div>
     </div>;
   }
 
@@ -145,12 +150,31 @@ const DoctorHome = () => {
       onNavigate={handleNavigate}
       onLogout={handleLogout}
     >
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 18 ? 'Afternoon' : 'Evening'}, Dr. {doctor.name}</h1>
-        <p className="text-gray-500 mt-1">Here's what's happening with your practice today.</p>
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10">
+        <div>
+          <h1 className="text-4xl font-black text-gray-900 tracking-tight">
+            Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 18 ? 'Afternoon' : 'Evening'}, <span className="text-[#38b6ff]">Dr. {doctor.name.split(' ')[0]}</span>
+          </h1>
+          <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#7ed957] animate-pulse"></span>
+            Practice Status: Active & Operational
+          </p>
+        </div>
+        <button
+          onClick={() => navigate('/doctor/appointments')}
+          className="px-6 py-3.5 bg-gray-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-gray-800 transition-all shadow-xl shadow-black/5 active:scale-95"
+        >
+          View Schedule
+        </button>
       </div>
 
       <DashboardStats stats={dashboardData.stats} />
+
+      {dashboardData.stats && (
+        <div className="mb-10 lg:mb-16">
+          <DoctorAnalytics analytics={dashboardData.stats} />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">

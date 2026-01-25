@@ -98,6 +98,18 @@ const appointmentSchema = new mongoose.Schema({
   },
   cancelledAt: {
     type: Date
+  },
+  prescription: {
+    symptoms: String,
+    diagnosis: String,
+    medicines: [{
+      name: String,
+      dosage: String,
+      duration: String,
+      timing: String
+    }],
+    additionalNotes: String,
+    prescribedAt: Date
   }
 }, {
   timestamps: true

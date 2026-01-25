@@ -1,17 +1,17 @@
 import React from 'react';
 import { ChevronRight, Home } from 'lucide-react';
 
-const Breadcrumbs = ({ items, onNavigate }) => {
+const Breadcrumbs = ({ items, onNavigate, homeLabel = "Dashboard", homeAction = "doctors" }) => {
     return (
         <nav className="flex mb-6 animate-in fade-in slide-in-from-left-4 duration-500" aria-label="Breadcrumb">
             <ol className="inline-flex items-center space-x-1 md:space-x-3 bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100">
                 <li className="inline-flex items-center">
                     <button
-                        onClick={() => onNavigate('doctors')}
+                        onClick={() => onNavigate(homeAction)}
                         className="inline-flex items-center text-sm font-medium text-gray-500 hover:text-blue-600 transition-colors"
                     >
                         <Home className="w-4 h-4 mr-2" />
-                        Dashboard
+                        {homeLabel}
                     </button>
                 </li>
                 {items.map((item, index) => (
