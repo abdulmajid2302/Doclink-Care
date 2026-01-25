@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, LayoutDashboard, Database } from 'lucide-react';
+import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, LayoutDashboard, Database, Sun, Moon } from 'lucide-react';
+import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/api";
 import logo from "../../assets/logo.jpg";
 
@@ -11,18 +12,7 @@ const AdminLogin = () => {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [errors, setErrors] = useState({ email: '', password: '' });
   const navigate = useNavigate();
-
-  useEffect(() => {
-    // Check for theme preference
-    const savedTheme = localStorage.getItem('theme');
-    const isDark = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, []);
+  const { isDark, toggleTheme } = useTheme();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -72,6 +62,16 @@ const AdminLogin = () => {
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#7ed957] via-[#38b6ff] to-[#0f172a]"></div>
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#7ed957]/5 dark:bg-[#7ed957]/10 rounded-full blur-3xl"></div>
       <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 rounded-full blur-3xl"></div>
+
+      <div className="absolute top-8 right-8 flex gap-4">
+        <button
+          onClick={toggleTheme}
+          className="p-3 bg-white dark:bg-slate-800 text-gray-400 hover:text-[#38b6ff] rounded-2xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-700 transition-all active:scale-95"
+          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        >
+          {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+        </button>
+      </div>
 
       <button
         onClick={() => navigate('/')}

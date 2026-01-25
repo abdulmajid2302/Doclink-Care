@@ -1,40 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, LogOut, LayoutDashboard, Stethoscope, Users, Menu, X, Bell, Settings, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../../contexts/ThemeContext';
 import logo from '../../assets/logo.jpg';
 
 const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  // Theme state
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    // Check local storage or system preference on initial load
-    if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('theme');
-      if (savedTheme) {
-        return savedTheme === 'dark';
-      }
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
-    }
-    return false;
-  });
-
-  // Apply theme effect
-  useEffect(() => {
-    const root = document.documentElement;
-    if (isDarkMode) {
-      root.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [isDarkMode]);
-
-  const toggleTheme = () => {
-    setIsDarkMode(!isDarkMode);
-  };
+  const { isDark, toggleTheme } = useTheme();
 
   return (
     <nav className="bg-white dark:bg-slate-900 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-[60] transition-colors duration-300">
@@ -98,9 +71,9 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
             <button
               onClick={toggleTheme}
               className="p-2.5 rounded-xl transition-all text-gray-400 hover:bg-gray-100 hover:text-[#38b6ff] dark:hover:bg-slate-800 dark:hover:text-[#38b6ff] relative overflow-hidden group"
-              title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
-              {isDarkMode ? (
+              {isDark ? (
                 <Sun className="h-5 w-5 transition-transform duration-500 hover:rotate-90" />
               ) : (
                 <Moon className="h-5 w-5 transition-transform duration-500 hover:-rotate-12" />
@@ -130,7 +103,7 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
               onClick={toggleTheme}
               className="p-2 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all"
             >
-              {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
             <button
               onClick={() => setIsMobileMenuOpen(true)}
