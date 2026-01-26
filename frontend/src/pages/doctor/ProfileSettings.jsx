@@ -19,6 +19,7 @@ const ProfileSettings = () => {
     const [showPreviewModal, setShowPreviewModal] = useState(false);
     const [selectedFile, setSelectedFile] = useState(null);
     const [previewUrl, setPreviewUrl] = useState(null);
+    const [fieldErrors, setFieldErrors] = useState({});
     const [formData, setFormData] = useState({
         name: '',
         phone: '',
@@ -60,6 +61,14 @@ const ProfileSettings = () => {
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
+        // Clear error when user changes value
+        if (fieldErrors[name]) {
+            setFieldErrors(prev => {
+                const updated = { ...prev };
+                delete updated[name];
+                return updated;
+            });
+        }
     };
 
     const handleTimingsChange = (newTimings) => {
@@ -69,6 +78,16 @@ const ProfileSettings = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
+        setFieldErrors({});
+
+        // Frontend Validation
+        if (parseInt(formData.visitDuration) < 10) {
+            setFieldErrors(prev => ({ ...prev, visitDuration: 'Session duration must be at least 10 minutes.' }));
+            setSaving(false);
+            toast.error('Please fix the errors in the form.');
+            return;
+        }
+
         try {
             const result = await api('/api/doctor/profile', {
                 method: 'PUT',
@@ -84,7 +103,12 @@ const ProfileSettings = () => {
                 toast.error(result.message || 'Failed to update profile');
             }
         } catch (error) {
-            toast.error('Network error. Please try again.');
+            console.error('Update error:', error);
+            // Check for specific validation error from backend
+            if (error.data && error.data.fieldErrors) {
+                setFieldErrors(error.data.fieldErrors);
+            }
+            toast.error(error.message || 'Network error. Please try again.');
         } finally {
             setSaving(false);
         }
@@ -451,11 +475,17 @@ const ProfileSettings = () => {
                                             name="visitDuration"
                                             value={formData.visitDuration}
                                             onChange={handleInputChange}
-                                            className="w-full pl-4 pr-12 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-100 font-bold text-gray-900"
+                                            className={`w-full pl-4 pr-12 py-2.5 bg-gray-50 border-2 rounded-xl focus:ring-2 transition-all font-bold text-gray-900 ${fieldErrors.visitDuration ? 'border-red-500 focus:ring-red-100' : 'border-transparent focus:ring-blue-100'
+                                                }`}
                                         />
                                         <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-gray-400">MINS</span>
                                     </div>
-                                    <p className="text-[10px] text-gray-400 font-medium">Time allotted for each patient appointment.</p>
+                                    {fieldErrors.visitDuration && (
+                                        <p className="text-[10px] text-red-500 font-bold mt-1 animate-pulse">
+                                            {typeof fieldErrors.visitDuration === 'string' ? fieldErrors.visitDuration : 'Invalid duration.'}
+                                        </p>
+                                    )}
+                                    <p className="text-[10px] text-gray-400 font-medium">Time allotted for each patient appointment. (Minimum 10 mins)</p>
                                 </div>
                             </div>
                         </div>

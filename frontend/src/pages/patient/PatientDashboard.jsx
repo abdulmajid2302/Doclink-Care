@@ -36,8 +36,11 @@ import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AppointmentProgressBar from "../../components/patient/AppointmentProgressBar";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import Breadcrumbs from "../../components/Breadcrumbs";
+import PatientAnalytics from "../../components/patient/PatientAnalytics";
+import PatientBannerSlider from "../../components/patient/PatientBannerSlider";
 import { downloadPrescription } from "../../utils/prescriptionPDF";
 import toast from 'react-hot-toast';
+import logo from "../../assets/logo.jpg";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
@@ -916,358 +919,259 @@ const PatientDashboard = () => {
         }}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome Section - CARDS REMOVED HERE */}
-        <div className="mb-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between">
-            <div>
-              {/* WELCOME MESSAGE CHANGED HERE */}
-              <h1 className="text-4xl font-black text-[#0f172a] tracking-tight">
-                Welcome to <span className="text-[#38b6ff]">DocLink</span>!
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        {/* 1. PROFESSIONAL ANALYTIC HEADER */}
+        <div className="mb-14 animate-in fade-in slide-in-from-top-6 duration-1000">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-10">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 px-1">
+                <div className="px-3 py-1 bg-[#38b6ff]/10 text-[#38b6ff] text-[10px] font-black uppercase tracking-[0.2em] rounded-full border border-[#38b6ff]/20">
+                  Personal Health OS
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-3 py-1 rounded-full border border-gray-100">
+                  <div className="w-2 h-2 rounded-full bg-[#7ed957] animate-pulse"></div>
+                  Secure Session • {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              </div>
+              <h1 className="text-5xl md:text-7xl font-black text-gray-900 tracking-tighter leading-none">
+                Hello, <span className="text-[#38b6ff]">{patientData?.name.split(' ')[0] || 'Patient'}!</span>
               </h1>
-              <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2">Connecting you with verified medical excellence</p>
             </div>
 
-            {/* CARDS REMOVED - Yeh wala section hata diya gaya hai */}
+            {/* Patient Vital Ticker */}
+            <div className="flex flex-wrap items-center gap-2 bg-white/40 backdrop-blur-md p-2 rounded-[3rem] border border-gray-100/50 shadow-2xl shadow-slate-200/40">
+              <div className="flex items-center gap-8 bg-white px-8 py-5 rounded-[2.5rem] shadow-sm border border-gray-50 group hover:shadow-xl transition-all duration-500">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-[#7ed957] group-hover:scale-110 transition-transform">
+                  <Shield className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 leading-none">Account Status</p>
+                  <p className="text-2xl font-black text-gray-900 tracking-tighter leading-none">Verified</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-8 bg-white px-8 py-5 rounded-[2.5rem] shadow-sm border border-gray-50 group hover:shadow-xl transition-all duration-500">
+                <div className="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 group-hover:scale-110 transition-transform">
+                  <Heart className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 leading-none">Health Sync</p>
+                  <p className="text-2xl font-black text-gray-900 tracking-tighter leading-none">Active</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Next Appointment Card */}
-        {isLoggedIn && myAppointments.length > 0 && currentView === 'doctors' && (
-          (() => {
-            const nextApt = myAppointments
-              .filter(a => a.status === 'confirmed' && new Date(a.appointmentDate || a.createdAt) > new Date())
-              .sort((a, b) => new Date(a.appointmentDate || a.createdAt) - new Date(b.appointmentDate || b.createdAt))[0];
+        {/* 2. PREMIUM HERO SLIDER */}
+        <div className="mb-14 scale-[1.01]">
+          <PatientBannerSlider />
+        </div>
 
-            if (!nextApt) return null;
-
-            return (
-              <div className="mb-8 bg-white rounded-2xl shadow-lg p-6 border border-[#38b6ff]/20 relative overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500 cursor-pointer hover:shadow-xl transition-all" onClick={() => setCurrentView('appointments')}>
-                <div className="absolute top-0 left-0 w-1.5 h-full bg-[#38b6ff]"></div>
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-black text-gray-800 flex items-center gap-2 uppercase tracking-tight">
-                    <Clock className="w-5 h-5 text-[#38b6ff]" />
-                    Upcoming Appointment
-                  </h3>
-                  <span className="bg-[#38b6ff]/10 text-[#38b6ff] text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-wider border border-[#38b6ff]/20">
-                    Confirmed
-                  </span>
-                </div>
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                  <div>
-                    <p className="font-black text-xl text-gray-900">{nextApt.doctorName}</p>
-                    <p className="text-[#38b6ff] font-bold">{nextApt.specialization}</p>
-                  </div>
-                  <div className="text-left md:text-right bg-[#38b6ff]/5 px-4 py-2 rounded-xl border border-[#38b6ff]/10">
-                    <p className="font-bold text-gray-800">
-                      {new Date(nextApt.appointmentDate || nextApt.createdAt).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                    </p>
-                    <p className="text-[#38b6ff] font-black text-lg">{nextApt.preferredTime || nextApt.appointmentTime}</p>
-                  </div>
-                </div>
-                <AppointmentProgressBar appointment={nextApt} />
-              </div>
-            );
-          })()
-        )}
-
-        {/* Main Content */}
+        {/* 3. PROFESSIONAL VERTICAL CONTROL SYSTEM */}
         {currentView === "doctors" && (
-          <div>
-            {/* Search and Filter Section */}
-            <div className="bg-white rounded-2xl shadow-lg p-6 mb-8 border border-gray-100">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="lg:w-2/3">
-                  <h2 className="text-xl font-bold text-gray-800 mb-4">Find Your Doctor</h2>
+          <div className="space-y-16 animate-in fade-in slide-in-from-bottom-6 duration-1000">
 
-                  {/* Search Bar */}
-                  <div className="relative mb-4">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <Search className="h-5 w-5 text-gray-400" />
+            {/* Row A: CARE QUICK-ACTIONS (High-Level Widgets) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8">
+              {/* Digital Member Card */}
+              <div className="bg-slate-900 rounded-[3rem] p-8 relative overflow-hidden shadow-2xl shadow-slate-900/20 group cursor-pointer hover:scale-[1.02] transition-all">
+                <div className="absolute top-[-20%] right-[-20%] w-48 h-48 bg-blue-600/20 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-1000"></div>
+                <div className="relative z-10">
+                  <div className="flex justify-between items-start mb-12">
+                    <div className="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
+                      <Shield className="w-6 h-6 text-white" />
                     </div>
+                    <span className="text-white/40 font-black text-[10px] uppercase tracking-[0.3em]">Verified Member</span>
+                  </div>
+                  <div className="space-y-1 mb-8">
+                    <p className="text-white/40 text-[9px] font-black uppercase tracking-widest">Account Holder</p>
+                    <p className="text-xl font-black text-white tracking-wide truncate">{patientData?.name || 'User'}</p>
+                  </div>
+                  <div className="flex justify-between items-end">
+                    <p className="text-white font-mono text-xs tracking-[0.3em] opacity-80">•••• {patientData?._id.slice(-4).toUpperCase() || '4521'}</p>
+                    <img src={logo} alt="" className="h-6 opacity-20 grayscale brightness-200" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Medical Vault Access */}
+              <div className="bg-white p-8 rounded-[3rem] border-2 border-gray-50 shadow-xl shadow-slate-200/40 group cursor-pointer hover:border-[#38b6ff]/20 transition-all overflow-hidden relative">
+                <div className="absolute right-0 bottom-0 w-32 h-32 bg-blue-50/50 rounded-full -mr-10 -mb-10 blur-2xl group-hover:scale-150 transition-transform duration-1000"></div>
+                <div className="relative z-10">
+                  <div className="w-14 h-14 bg-blue-50 rounded-2xl flex items-center justify-center text-[#38b6ff] mb-8 group-hover:scale-110 transition-transform">
+                    <FileText className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-2xl font-black text-gray-900 mb-2 italic">Medical Vault</h3>
+                  <p className="text-xs font-bold text-gray-400">Access and manage all verified clinical reports and prescriptions.</p>
+                </div>
+              </div>
+
+              {/* Care Shield */}
+              <div className="bg-white p-8 rounded-[3rem] border-2 border-gray-50 shadow-xl shadow-slate-200/40 group cursor-pointer hover:border-[#7ed957]/20 transition-all overflow-hidden relative">
+                <div className="absolute right-0 bottom-0 w-32 h-32 bg-[#7ed957]/5 rounded-full -mr-10 -mb-10 blur-2xl group-hover:scale-150 transition-transform duration-1000"></div>
+                <div className="relative z-10">
+                  <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center text-[#7ed957] mb-8 group-hover:scale-110 transition-transform">
+                    <CheckCircle className="w-7 h-7" />
+                  </div>
+                  <h3 className="text-2xl font-black text-gray-900 mb-2 italic">Care Shield</h3>
+                  <p className="text-xs font-bold text-gray-400">Manage insurance coverage and unlock premium care benefits.</p>
+                </div>
+              </div>
+
+              {/* Network Pulse */}
+              <div className="bg-white rounded-[3rem] p-8 border-2 border-gray-50 shadow-xl shadow-slate-200/40 relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50/50 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                <h3 className="font-black text-gray-900 mb-8 flex items-center uppercase tracking-[0.2em] text-[10px] relative z-10 italic">
+                  Network Status
+                </h3>
+                <div className="space-y-6 relative z-10">
+                  <div className="flex justify-between items-center group-hover:translate-x-1 transition-transform">
+                    <div className="p-3 bg-blue-50 rounded-xl">
+                      <Users className="h-5 w-5 text-[#38b6ff]" />
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest">Global Experts</p>
+                      <p className="text-xl font-black text-gray-900">{doctors.length}</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-between items-center group-hover:translate-x-1 transition-transform">
+                    <div className="p-3 bg-emerald-50 rounded-xl">
+                      <Navigation className="h-5 w-5 text-[#7ed957]" />
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest">Active Nearby</p>
+                      <p className="text-xl font-black text-[#7ed957]">{doctors.filter(d => d.availableToday).length}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Row B: INTELLIGENCE HUB (Wide Analytics Core) */}
+            <div className="space-y-10">
+              <div className="flex items-center gap-6 px-4">
+                <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.4em] italic whitespace-nowrap">Personal Health Intelligence</h2>
+                <div className="flex-1 h-[1px] bg-gray-100"></div>
+              </div>
+
+              <div className="bg-white rounded-[5rem] p-6 md:p-14 shadow-2xl shadow-blue-500/10 border-[8px] border-white relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-br from-blue-50/30 to-transparent pointer-events-none"></div>
+                <div className="relative z-10 transition-transform duration-700 space-y-12">
+                  <div className="text-center space-y-4">
+                    <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-blue-50 rounded-full border border-blue-100">
+                      <Activity className="w-4 h-4 text-blue-500 animate-pulse" />
+                      <span className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em] leading-none">Real-time Biosync Core</span>
+                    </div>
+                    <h2 className="text-4xl md:text-5xl font-black text-gray-900 tracking-tighter uppercase italic">Health Intelligence Hub</h2>
+                    <div className="w-24 h-2 bg-gradient-to-r from-[#38b6ff] via-indigo-500 to-[#7ed957] mx-auto rounded-full"></div>
+                  </div>
+                  <div className="min-h-[600px]">
+                    <PatientAnalytics />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Row C: SPECIALIST DISCOVERY (Wide Finder & Grid) */}
+            <div className="space-y-12 pb-24">
+              <div className="flex items-center gap-6 px-4">
+                <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.4em] italic whitespace-nowrap">Care Network Discovery</h2>
+                <div className="flex-1 h-[1px] bg-gray-100"></div>
+              </div>
+
+              <div className="bg-white rounded-[4rem] shadow-2xl shadow-slate-200/30 p-8 md:p-12 border border-gray-100">
+                <div className="flex flex-col lg:flex-row items-center gap-8 mb-12">
+                  <div className="flex-1 w-full relative group">
+                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-gray-300 group-focus-within:text-[#38b6ff] transition-colors" />
                     <input
                       type="text"
-                      className="w-full pl-12 pr-4 py-4 border-2 border-gray-100 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] bg-gray-50/50 transition-all font-medium"
-                      placeholder="Search by doctor name, specialty, or condition..."
+                      placeholder="Search specialties, symptoms, or doctor names..."
+                      className="w-full pl-16 pr-8 py-6 bg-gray-50/50 border-none rounded-[2rem] focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:bg-white text-lg font-bold transition-all shadow-inner"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
-
-                  {/* Filters */}
-                  <div className="flex flex-wrap gap-4">
-                    {/* Specialty Filter */}
-                    <div className="flex-1 min-w-[200px]">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Specialty
-                      </label>
-                      <select
-                        className="w-full border-2 border-gray-100 rounded-xl px-4 py-3 focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] bg-gray-50/50 transition-all font-bold text-gray-700"
-                        value={selectedSpecialty}
-                        onChange={(e) => setSelectedSpecialty(e.target.value)}
-                      >
-                        {specialties.map((specialty, index) => (
-                          <option key={index} value={specialty === "All Specialties" ? "all" : specialty.toLowerCase()}>
-                            {specialty}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Nearby Filter */}
-                    <div className="flex items-center">
-                      <button
-                        onClick={toggleNearbyFilter}
-                        className={`flex items-center px-6 py-3 rounded-xl font-black uppercase tracking-wider text-xs transition-all ${showNearbyOnly ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-100' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
-                      >
-                        <Navigation className="h-4 w-4 mr-2" />
-                        {showNearbyOnly ? "Nearby Status: ON" : "Nearby Status: OFF"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* My Appointments and My Profile Buttons - NAVY COLOR KAR DIYA */}
-                  <div className="flex flex-wrap gap-3 mt-6">
-                    <button
-                      onClick={() => setCurrentView("appointments")}
-                      className="flex-1 min-w-[160px] flex items-center justify-center px-6 py-4.5 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all bg-[#0f172a] text-white hover:bg-[#1e293b] shadow-xl shadow-slate-900/10 active:scale-95"
+                  <div className="w-full lg:w-1/4">
+                    <select
+                      className="w-full px-8 py-6 bg-gray-50/50 border-none rounded-[2rem] font-black text-[12px] uppercase tracking-widest text-gray-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 cursor-pointer shadow-inner"
+                      value={selectedSpecialty}
+                      onChange={(e) => setSelectedSpecialty(e.target.value)}
                     >
-                      <Calendar className="h-4 w-4 mr-2" />
-                      Appointments
-                    </button>
-                    <button
-                      onClick={() => setCurrentView("profile")}
-                      className="flex-1 min-w-[160px] flex items-center justify-center px-6 py-4.5 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all bg-[#0f172a] text-white hover:bg-[#1e293b] shadow-xl shadow-slate-900/10 active:scale-95"
-                    >
-                      <User className="h-4 w-4 mr-2" />
-                      My Profile
-                    </button>
+                      {specialties.map((s, i) => <option key={i} value={s === "All Specialties" ? "all" : s.toLowerCase()}>{s}</option>)}
+                    </select>
                   </div>
                 </div>
 
-                {/* Professional Quick Stats Panel */}
-                <div className="lg:w-1/3 lg:pl-6">
-                  <div className="bg-white rounded-2xl p-6 border-2 border-gray-50 shadow-sm">
-                    <h3 className="font-black text-gray-900 mb-6 flex items-center uppercase tracking-widest text-xs">
-                      <Activity className="h-4 w-4 mr-2 text-[#38b6ff]" />
-                      Practice Overview
-                    </h3>
-                    <div className="space-y-6">
-                      <div className="flex justify-between items-center group">
-                        <div className="p-3 bg-[#38b6ff]/10 rounded-xl group-hover:scale-110 transition-transform">
-                          <Users className="h-5 w-5 text-[#38b6ff]" />
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Total Specialists</p>
-                          <p className="text-xl font-black text-gray-900">{doctors.length}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-between items-center group">
-                        <div className="p-3 bg-[#7ed957]/10 rounded-xl group-hover:scale-110 transition-transform">
-                          <Navigation className="h-5 w-5 text-[#7ed957]" />
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Nearby Available</p>
-                          <p className="text-xl font-black text-[#7ed957]">{nearbyDoctorsCount}</p>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-between items-center group">
-                        <div className="p-3 bg-[#38b6ff]/10 rounded-xl group-hover:scale-110 transition-transform">
-                          <Calendar className="h-5 w-5 text-[#38b6ff]" />
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[10px] text-gray-400 uppercase font-black tracking-widest">Available Today</p>
-                          <p className="text-xl font-black text-gray-900">{doctors.filter(d => d.availableToday).length}</p>
-                        </div>
-                      </div>
+                {/* Specialist Grid Stream */}
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8">
+                  {loading ? (
+                    <div className="col-span-full py-24 text-center">
+                      <Loader2 className="w-12 h-12 text-[#38b6ff] animate-spin mx-auto mb-4" />
+                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Syncing with medical provider network...</p>
                     </div>
-                  </div>
+                  ) : (
+                    filteredDoctors.map((doc, idx) => (
+                      <div
+                        key={doc.id}
+                        onClick={() => handleViewProfile(doc)}
+                        className="bg-white p-6 rounded-[2.5rem] border border-gray-50 shadow-sm hover:shadow-2xl hover:translate-y-[-8px] transition-all duration-500 group cursor-pointer relative overflow-hidden"
+                      >
+                        <div className="relative z-10 space-y-6">
+                          <div className="flex items-center gap-5">
+                            <div className="relative">
+                              <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 shadow-sm">
+                                <DoctorAvatar doctor={doc} size="md" className="w-full h-full object-cover" />
+                              </div>
+                              {doc.availableToday && (
+                                <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#7ed957] border-4 border-white rounded-full shadow-lg"></div>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[9px] font-black text-[#38b6ff] uppercase tracking-[0.2em] mb-1">{doc.specialty}</p>
+                              <h4 className="font-black text-gray-900 text-lg leading-tight group-hover:text-[#38b6ff] transition-colors">{doc.name}</h4>
+                              <div className="flex items-center gap-2 mt-2">
+                                <div className="flex items-center gap-1 text-[11px] font-black text-yellow-500 bg-yellow-50 px-2 py-0.5 rounded-lg">
+                                  <Star className="w-3 h-3 fill-current" />
+                                  <span>{doc.rating || '4.9'}</span>
+                                </div>
+                                <span className="text-[10px] font-black text-gray-300 uppercase leading-none">{doc.fees}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex gap-2">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleBookAppointment(doc.id); }}
+                              className="flex-1 py-3.5 bg-[#38b6ff] text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:scale-105 active:scale-95 transition-all"
+                            >
+                              Book Consultation
+                            </button>
+                          </div>
+                        </div>
+                        <div className="absolute right-[-20px] bottom-[-20px] opacity-[0.03] group-hover:opacity-[0.07] transition-all duration-1000 group-hover:scale-150 rotate-[-15deg]">
+                          <Shield className="w-48 h-48 text-[#38b6ff]" />
+                        </div>
+                      </div>
+                    ))
+                  )}
+
+                  {!loading && filteredDoctors.length === 0 && (
+                    <div className="col-span-full py-24 text-center space-y-6">
+                      <Search className="w-16 h-16 text-gray-100 mx-auto" />
+                      <h3 className="text-xl font-black text-gray-900 italic">No matching specialists found in your region.</h3>
+                      <button onClick={() => { setSearchTerm(''); setSelectedSpecialty('all'); }} className="px-8 py-3 bg-gray-100 text-gray-500 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-200 transition-all">Clear Filters</button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Doctors List */}
-            <div>
-              {loading ? (
-                <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                  <p className="text-gray-600">Loading verified doctors...</p>
-                </div>
-              ) : error ? (
-                <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
-                  <h3 className="text-xl font-bold text-gray-800 mb-2">Error loading doctors</h3>
-                  <p className="text-gray-600 mb-6">{error}</p>
-                  <button
-                    onClick={() => window.location.reload()}
-                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2 px-6 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg"
-                  >
-                    Retry
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div className="flex justify-between items-center mb-6">
-                    <div>
-                      <h2 className="text-2xl font-bold text-gray-800">
-                        {showNearbyOnly ? "Verified Specialists Near You" : "All Verified Specialists"}
-                      </h2>
-                      <p className="text-gray-600 mt-1">
-                        Showing {filteredDoctors.length} of {doctors.length} verified medical professionals
-                      </p>
-                    </div>
-                    <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
-                      Sorted by: <span className="font-medium text-gray-800">Proximity</span>
-                    </div>
-                  </div>
-
-                  {filteredDoctors.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {filteredDoctors.map(doctor => (
-                        <div
-                          key={doctor.id}
-                          onDoubleClick={() => handleViewProfile(doctor)}
-                          className="bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 group cursor-pointer"
-                        >
-                          {/* Doctor Header */}
-                          <div className="p-6 border-b border-gray-50 relative overflow-hidden">
-                            {/* Decorative Background for Card Header */}
-                            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-600"></div>
-
-                            <div className="flex items-start gap-4">
-                              <div
-                                className="relative flex-shrink-0 cursor-pointer"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleViewProfile(doctor);
-                                }}
-                              >
-                                <div className="p-1 bg-white rounded-[1.2rem] border border-gray-100 shadow-sm">
-                                  <DoctorAvatar doctor={doctor} size="lg" className="h-20 w-20 rounded-2xl object-cover" />
-                                </div>
-                                {doctor.isNearby && (
-                                  <div className="absolute -top-2 -right-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white p-1.5 rounded-xl shadow-lg border-2 border-white z-10" title="Nearby">
-                                    <Navigation className="h-3 w-3" />
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="flex-1 min-w-0">
-                                <div className="flex justify-between items-start mb-1">
-                                  <div>
-                                    <h3
-                                      className="text-lg font-bold text-gray-900 truncate group-hover:text-blue-600 transition-colors"
-                                      onClick={() => handleViewProfile(doctor)}
-                                    >
-                                      {doctor.name}
-                                    </h3>
-                                    <p className="text-blue-600 text-xs font-bold uppercase tracking-wider mb-2">{doctor.specialty}</p>
-                                  </div>
-                                  <div className="flex flex-col items-end gap-1">
-                                    <div className="bg-yellow-50 text-yellow-700 px-2 py-1 rounded-lg flex items-center gap-1 border border-yellow-100">
-                                      <Star className="h-3.5 w-3.5 fill-yellow-500 text-yellow-500" />
-                                      <span className="font-bold text-xs">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'}</span>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-4 text-xs font-medium text-gray-500">
-                                  <div className="flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-md">
-                                    <Award className="h-3.5 w-3.5 text-blue-500" />
-                                    <span>{doctor.experience}</span>
-                                  </div>
-                                  <div className="flex items-center gap-1 bg-gray-50 px-2 py-1 rounded-md">
-                                    <MapPin className="h-3.5 w-3.5 text-red-500" />
-                                    <span>{doctor.distance}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Doctor Details */}
-                          <div className="p-5 bg-gradient-to-b from-white to-gray-50/50">
-                            <div className="space-y-4">
-                              {/* Availability Badge */}
-                              <div className="flex justify-between items-center text-sm p-3 bg-white rounded-xl border border-gray-100 shadow-sm">
-                                <div className="flex items-center gap-2">
-                                  <div className={`p-1.5 rounded-full ${doctor.availableToday ? 'bg-green-100 text-green-600' : 'bg-blue-100 text-blue-600'}`}>
-                                    <Clock className="h-4 w-4" />
-                                  </div>
-                                  <div>
-                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Next Slot</p>
-                                    <p className={`font-bold ${doctor.availableToday ? 'text-green-700' : 'text-gray-700'}`}>
-                                      {doctor.availableToday ? 'Available Today' : doctor.nextSlot}
-                                    </p>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Info Grid */}
-                              <div className="grid grid-cols-2 gap-3 text-sm">
-                                <div>
-                                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Fee</p>
-                                  <p className="font-bold text-gray-800">{doctor.fees}</p>
-                                </div>
-                                <div className="text-right">
-                                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1">Languages</p>
-                                  <p className="font-medium text-gray-600 truncate">{doctor.languages.slice(0, 2).join(", ")}{doctor.languages.length > 2 && "+"}</p>
-                                </div>
-                              </div>
-
-                              {/* Action Buttons */}
-                              <div className="grid grid-cols-5 gap-2 pt-2">
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleViewProfile(doctor);
-                                  }}
-                                  className="col-span-1 flex items-center justify-center p-3 bg-white border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all hover:text-blue-600 active:scale-95 shadow-sm"
-                                  title="View Full Profile"
-                                >
-                                  <User className="h-5 w-5" />
-                                </button>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleBookAppointment(doctor.id);
-                                  }}
-                                  className="col-span-4 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl transition-all duration-300 flex items-center justify-center shadow-lg shadow-gray-200 active:scale-95 group/btn"
-                                >
-                                  <Calendar className="h-4 w-4 mr-2 group-hover/btn:animate-pulse" />
-                                  <span className="uppercase tracking-widest text-xs">Book Appointment</span>
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
-                      <Search className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                      <h3 className="text-xl font-bold text-gray-800 mb-2">No specialists found</h3>
-                      <p className="text-gray-600 mb-6">Try adjusting your search filters or location preferences</p>
-                      <button
-                        onClick={() => {
-                          setSearchTerm("");
-                          setSelectedSpecialty("all");
-                          setShowNearbyOnly(true);
-                        }}
-                        className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2 px-6 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg"
-                      >
-                        Reset All Filters
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
           </div>
         )}
 
-        {/* Appointments View */}
+        {/* Appointments View (Full Page Layer) */}
+
+        {/* Appointments View (Full Page Layer) */}
         {currentView === "appointments" && (
           <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
             <Breadcrumbs
@@ -1643,93 +1547,53 @@ const PatientDashboard = () => {
               </div>
             </div>
           </div>
-        )
-        }
-      </main >
+        )}
+      </main>
 
-      {/* Updated Footer - DOCLINK TEXT REMOVED */}
-
-      < FeedbackModal
+      {/* Modals */}
+      <FeedbackModal
         isOpen={showFeedbackModal}
         onClose={handleFeedbackDismiss}
         onSubmit={handleFeedbackSubmit}
         doctorName={feedbackAppointment?.doctorName || 'Doctor'}
       />
 
-      {/* Image Preview Modal (Professional) */}
-      {
-        showPreviewModal && (
-          <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-[9999] p-4 transition-all duration-300">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-200">
-              {/* Modal Header */}
-              <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 flex items-center justify-between">
-                <h3 className="text-lg font-bold text-white">Preview Profile Photo</h3>
-                <button
-                  onClick={handleCancelPreview}
-                  disabled={uploading}
-                  className="text-white/80 hover:text-white transition-colors disabled:opacity-50"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+      {showPreviewModal && (
+        <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center z-[9999] p-4 transition-all duration-300">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-200">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-white">Preview Profile Photo</h3>
+              <button
+                onClick={handleCancelPreview}
+                disabled={uploading}
+                className="text-white/80 hover:text-white transition-colors disabled:opacity-50"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-6">
+              <div className="flex flex-col items-center gap-4">
+                <div className="relative">
+                  <img src={previewUrl} alt="Preview" className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100" />
+                  <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
+                    <Check className="w-5 h-5" />
+                  </div>
+                </div>
               </div>
-
-              {/* Modal Body */}
-              <div className="p-6 space-y-6">
-                {/* Image Preview */}
-                <div className="flex flex-col items-center gap-4">
-                  <div className="relative">
-                    <img
-                      src={previewUrl}
-                      alt="Preview"
-                      className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100"
-                    />
-                    <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
-                      <Check className="w-5 h-5" />
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-sm font-bold text-gray-900">
-                      {selectedFile?.name}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {(selectedFile?.size / 1024).toFixed(2)} KB
-                    </p>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex gap-3">
-                  <button
-                    onClick={handleCancelPreview}
-                    disabled={uploading}
-                    className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleConfirmUpload}
-                    disabled={uploading}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-bold hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {uploading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Check className="w-4 h-4" />
-                        Confirm & Upload
-                      </>
-                    )}
-                  </button>
-                </div>
+              <div className="flex gap-3">
+                <button onClick={handleCancelPreview} disabled={uploading} className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200">Cancel</button>
+                <button onClick={handleConfirmUpload} disabled={uploading} className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700">
+                  {uploading ? 'Uploading...' : 'Confirm'}
+                </button>
               </div>
             </div>
           </div>
-        )
-      }
-    </div >
+        </div>
+      )}
+    </div>
   );
 };
 
