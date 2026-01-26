@@ -743,10 +743,34 @@ export const updateProfile = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Update profile error:', error);
-    res.status(500).json({
+    console.error('Update profile error:', {
+      message: error.message,
+      name: error.name,
+      code: error.code
+    });
+
+    let statusCode = 500;
+    let message = 'Failed to update profile';
+    let fieldErrors = {};
+
+    if (error.name === 'ValidationError') {
+      statusCode = 400;
+      message = 'Validation failed';
+      Object.keys(error.errors).forEach(field => {
+        fieldErrors[field] = error.errors[field].message;
+      });
+      // Also provide a combined message
+      const validationMessages = Object.values(error.errors).map(err => err.message);
+      message = validationMessages.join(', ');
+    } else if (error.code === 11000) {
+      statusCode = 409;
+      message = 'Duplicate entry found (e.g., email or phone).';
+    }
+
+    res.status(statusCode).json({
       success: false,
-      message: 'Failed to update profile',
+      message,
+      fieldErrors: Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined,
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }

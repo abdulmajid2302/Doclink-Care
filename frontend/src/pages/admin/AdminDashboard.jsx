@@ -370,26 +370,33 @@ const AdminDashboard = () => {
         )}
 
         {/* Dashboard Header */}
-        <div className="mb-8">
+        <div className="mb-8 animate-slide-in-bottom">
           <h1 className="text-4xl font-black text-[#0f172a] dark:text-white tracking-tight transition-colors">Admin <span className="text-[#38b6ff]">Dashboard</span></h1>
           <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-2 px-1">System Control & Management Center</p>
         </div>
 
+
         {/* Doctor Requests Section */}
-        <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 overflow-hidden transition-colors">
+        <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 overflow-hidden transition-all duration-500 animate-slide-in-bottom [animation-delay:200ms]">
           <h2 className="text-xl font-black text-[#0f172a] dark:text-white mb-6 flex items-center gap-3">
             <div className="p-2 bg-[#7ed957]/10 rounded-xl">
-              <CheckCircle2 className="h-5 w-5 text-[#7ed957]" />
+              <CheckCircle2 className="h-5 w-5 text-[#7ed957] animate-bounce-subtle" />
             </div>
             Doctor Verification Requests
           </h2>
 
           {loading ? (
-            <p className="text-center py-8 text-gray-600 dark:text-gray-400">Loading requests...</p>
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="w-12 h-12 border-4 border-[#38b6ff]/20 border-t-[#38b6ff] rounded-full animate-spin mb-4"></div>
+              <p className="text-gray-600 dark:text-gray-400 font-bold">Loading requests...</p>
+            </div>
           ) : doctorRequests.length === 0 ? (
-            <p className="text-center py-8 text-gray-500 dark:text-gray-400">No pending doctor verification requests</p>
+            <div className="text-center py-12 animate-fade-in">
+              <Users className="h-16 w-16 text-gray-200 dark:text-slate-800 mx-auto mb-4" />
+              <p className="text-gray-500 dark:text-gray-400 font-medium">No pending doctor verification requests</p>
+            </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-2xl">
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-[#0f172a] dark:bg-slate-800">
@@ -401,56 +408,63 @@ const AdminDashboard = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
-                  {doctorRequests.map((doc) => (
-                    <tr key={doc._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                      <td className="border border-gray-200 dark:border-slate-700 p-3 text-gray-900 dark:text-gray-300">{doc.name}</td>
-                      <td className="border border-gray-200 dark:border-slate-700 p-3 text-gray-900 dark:text-gray-300">{doc.email}</td>
-                      <td className="border border-gray-200 dark:border-slate-700 p-3 text-gray-900 dark:text-gray-300">{doc.pmdcNumber || '—'}</td>
-                      <td className="border border-gray-200 dark:border-slate-700 p-3">
+                  {doctorRequests.map((doc, index) => (
+                    <tr
+                      key={doc._id}
+                      className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all duration-300 animate-slide-in-right"
+                      style={{ animationDelay: `${(index + 1) * 100}ms` }}
+                    >
+                      <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-bold">{doc.name}</td>
+                      <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300">{doc.email}</td>
+                      <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-mono text-sm uppercase tracking-tighter">{doc.pmdcNumber || '—'}</td>
+                      <td className="border border-gray-200 dark:border-slate-700 p-4">
                         {doc.verificationDocument && doc.verificationDocument.type === 'license' ? (
                           <div className="flex gap-2 items-center">
                             <button
-                              className="text-[#38b6ff] hover:text-blue-800 dark:hover:text-blue-400 underline text-sm flex items-center gap-1"
+                              className="text-[#38b6ff] hover:text-[#38b6ff] dark:hover:text-[#38b6ff] font-bold text-xs flex items-center gap-1 group transition-all"
                               onClick={() => handleViewLicense(doc)}
                             >
-                              <Eye className="h-4 w-4" />
+                              <div className="p-1.5 rounded-lg bg-[#38b6ff]/10 group-hover:bg-[#38b6ff]/20 transition-colors">
+                                <Eye className="h-3.5 w-3.5" />
+                              </div>
                               View
                             </button>
-                            <span className="text-gray-400">|</span>
+                            <span className="text-gray-200 dark:text-slate-800">|</span>
                             <button
-                              className="text-[#38b6ff] hover:text-blue-600 dark:hover:text-blue-400 underline text-sm flex items-center gap-1"
+                              className="text-[#38b6ff] hover:text-[#38b6ff] font-bold text-xs flex items-center gap-1 group transition-all"
                               onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
                               disabled={downloadingId === doc._id}
                             >
-                              <FileDown className="h-4 w-4" />
-                              {downloadingId === doc._id ? "Downloading..." : "Download"}
+                              <div className="p-1.5 rounded-lg bg-[#38b6ff]/10 group-hover:bg-[#38b6ff]/20 transition-colors">
+                                <FileDown className="h-3.5 w-3.5" />
+                              </div>
+                              {downloadingId === doc._id ? "..." : "Get"}
                             </button>
                           </div>
                         ) : doc.pmdcNumber ? (
                           <div className="text-sm">
-                            <span className="text-[#7ed957] font-black uppercase tracking-wider">PMDC Verified</span>
-                            <div className="text-gray-500 dark:text-gray-400 text-xs">No license file uploaded</div>
+                            <span className="text-[#7ed957] font-black uppercase tracking-wider text-[10px] bg-[#7ed957]/10 px-2 py-1 rounded-full">PMDC Verified</span>
                           </div>
                         ) : (
-                          <span className="text-gray-400 text-sm">No verification document</span>
+                          <span className="text-gray-400 text-[10px] font-bold uppercase">No Document</span>
                         )}
                       </td>
-                      <td className="border border-gray-200 dark:border-slate-700 p-3">
+                      <td className="border border-gray-200 dark:border-slate-700 p-4">
                         <div className="flex gap-2 justify-center">
                           <button
-                            className="bg-[#38b6ff] hover:bg-[#38b6ff]/90 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
+                            className="bg-[#38b6ff] hover:bg-[#38b6ff]/90 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-500/10 transition-all hover:-translate-y-0.5 active:scale-95"
                             onClick={() => handleViewDetails(doc._id)}
                           >
                             Details
                           </button>
                           <button
-                            className="bg-[#7ed957] hover:bg-[#7ed957]/90 text-white px-4 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
+                            className="bg-[#7ed957] hover:bg-[#7ed957]/90 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-green-500/10 transition-all hover:-translate-y-0.5 active:scale-95"
                             onClick={() => handleVerify(doc._id)}
                           >
                             Verify
                           </button>
                           <button
-                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded-xl text-xs font-bold shadow-sm transition-all active:scale-95"
+                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-500/10 transition-all hover:-translate-y-0.5 active:scale-95"
                             onClick={() => handleReject(doc._id)}
                           >
                             Reject

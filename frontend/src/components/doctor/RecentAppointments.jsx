@@ -129,16 +129,20 @@ const RecentAppointments = ({ appointments, onRefresh }) => {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm font-medium text-gray-900">
-                                            {new Date(apt.appointmentDate).toLocaleDateString()}
+                                        <div className="text-sm font-black text-gray-900 tracking-tight">
+                                            {apt.appointmentDate && !isNaN(new Date(apt.appointmentDate).getTime())
+                                                ? new Date(apt.appointmentDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                                                : 'Pending Date'}
                                         </div>
-                                        <div className="text-xs text-gray-500">{apt.appointmentTime}</div>
+                                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+                                            {apt.appointmentTime || apt.preferredTime || 'TBD'}
+                                        </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${apt.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                                                apt.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                                                    apt.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-                                                        'bg-red-100 text-red-800'
+                                            apt.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                                apt.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                                                    'bg-red-100 text-red-800'
                                             }`}>
                                             {apt.status === 'confirmed' && <CheckCircle className="w-3 h-3 mr-1" />}
                                             {apt.status === 'pending' && <Clock className="w-3 h-3 mr-1" />}

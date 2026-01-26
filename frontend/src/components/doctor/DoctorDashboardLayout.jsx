@@ -262,19 +262,20 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 {/* Mobile Sidebar Overlay */}
                 {isSidebarOpen && (
                     <div
-                        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 lg:hidden mt-[73px]"
+                        className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-40 lg:hidden mt-[73px] animate-fade-in transition-all duration-500"
                         onClick={() => setIsSidebarOpen(false)}
                     />
                 )}
 
                 {/* Sidebar */}
                 <aside
-                    className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+                    className={`fixed lg:static inset-y-0 left-0 z-50 w-72 bg-white border-r border-gray-100 transform transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
                         }`}
                 >
-                    <div className="h-full flex flex-col p-6">
+                    <div className="h-full flex flex-col p-6 animate-fade-in [animation-delay:300ms]">
                         {/* Navigation */}
                         <nav className="flex-1 space-y-2">
+                            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-3">Main Menu</p>
                             <SidebarItem
                                 icon={Activity}
                                 label="Dashboard"
@@ -308,11 +309,11 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         </nav>
 
                         {/* User Profile */}
-                        <div className="mt-auto border-t border-gray-50 pt-6">
-                            <div className="flex items-center space-x-3 mb-6 p-3 rounded-3xl bg-gray-50 border border-gray-100 group hover:bg-gray-100 transition-all cursor-pointer" onClick={() => onNavigate('profile')}>
+                        <div className="mt-auto border-t border-gray-50 pt-6 animate-slide-in-bottom [animation-delay:400ms]">
+                            <div className="flex items-center space-x-3 mb-6 p-3 rounded-2xl bg-gray-50 border border-gray-100 group hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-500 cursor-pointer" onClick={() => onNavigate('profile')}>
                                 <div className="relative">
                                     <DoctorAvatar doctor={doctor} size="md" />
-                                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#7ed957] border-2 border-white rounded-full shadow-sm" />
+                                    <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#7ed957] border-2 border-white rounded-full shadow-sm animate-pulse" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-black text-[#0f172a] truncate group-hover:text-[#38b6ff] transition-colors">
@@ -325,7 +326,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             </div>
                             <button
                                 onClick={onLogout}
-                                className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors text-xs font-black uppercase tracking-widest"
+                                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-red-50 text-red-600 rounded-2xl hover:bg-red-500 hover:text-white hover:shadow-lg hover:shadow-red-500/20 transition-all duration-500 text-xs font-black uppercase tracking-widest active:scale-95"
                             >
                                 <LogOut className="w-4 h-4" />
                                 <span>Logout</span>
@@ -335,16 +336,20 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 </aside>
 
                 {/* Main Content */}
-                <main className="flex-1 min-w-0 overflow-auto">
-                    <div className="p-4 lg:p-8">
+                <main className="flex-1 min-w-0 overflow-auto bg-[#f8fafc]">
+                    <div className="p-4 lg:p-10 animate-fade-in [animation-delay:200ms]">
                         {activePage !== 'dashboard' && (
-                            <Breadcrumbs
-                                items={[{ label: activePage.charAt(0).toUpperCase() + activePage.slice(1) }]}
-                                onNavigate={onNavigate}
-                                homeAction="dashboard"
-                            />
+                            <div className="animate-slide-in-right">
+                                <Breadcrumbs
+                                    items={[{ label: activePage.charAt(0).toUpperCase() + activePage.slice(1) }]}
+                                    onNavigate={onNavigate}
+                                    homeAction="dashboard"
+                                />
+                            </div>
                         )}
-                        {children}
+                        <div className="animate-slide-in-bottom [animation-delay:300ms]">
+                            {children}
+                        </div>
                     </div>
                 </main>
             </div>
