@@ -34,7 +34,6 @@ const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
         <span className="font-bold tracking-tight">{label}</span>
     </button>
 );
-
 const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLogout }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -43,7 +42,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const [hasUnread, setHasUnread] = useState(false);
     const dropdownRef = useRef(null);
     const notificationRef = useRef(null);
-
     // Fetch notifications
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -68,7 +66,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
         const interval = setInterval(fetchNotifications, 30000);
         return () => clearInterval(interval);
     }, []);
-
     // Close dropdowns when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {

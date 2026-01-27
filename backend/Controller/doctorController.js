@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import fs from 'fs';
@@ -1625,6 +1626,104 @@ export const deleteReview = async (req, res) => {
   } catch (error) {
     console.error('Delete review error:', error);
     res.status(500).json({ success: false, message: 'Failed to delete review' });
+  }
+};
+
+// Get patients who have completed appointments with this doctor
+export const getMyPatients = async (req, res) => {
+  try {
+    const doctorIdStr = req.session.userId;
+    if (!doctorIdStr) {
+      console.log('GetMyPatients [DEBUG]: No session userId found');
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    // Explicitly convert to ObjectId to ensure the query works regardless of Mongoose auto-casting
+    const doctorId = new mongoose.Types.ObjectId(doctorIdStr);
+
+    // Import Appointment model lazily
+    const Appointment = (await import('../Models/Appointment.js')).default;
+    const User = (await import('../Models/user.js')).default;
+
+    console.log(`GetMyPatients [DEBUG]: Fetching completed appointments for doctor: ${doctorIdStr}`);
+
+    // Find all completed appointments for this doctor
+    const completedAppointments = await Appointment.find({
+      doctorId: doctorId,
+      status: 'completed'
+    }).sort({ appointmentDate: -1, createdAt: -1 });
+
+    console.log(`GetMyPatients [DEBUG]: Found ${completedAppointments.length} completed appointments`);
+
+    if (completedAppointments.length === 0) {
+      return res.status(200).json({
+        success: true,
+        data: []
+      });
+    }
+
+    // Group by patientId to get unique patients
+    const patientMap = new Map();
+
+    for (const apt of completedAppointments) {
+      if (!apt.patientId) {
+        console.warn('GetMyPatients [DEBUG]: Appointment found without patientId:', apt._id);
+        continue;
+      }
+
+      const pId = apt.patientId.toString();
+      if (!patientMap.has(pId)) {
+        patientMap.set(pId, {
+          patientId: apt.patientId,
+          patientName: apt.patientName,
+          patientEmail: apt.patientEmail,
+          patientPhone: apt.patientPhone,
+          lastVisit: apt.appointmentDate || apt.createdAt,
+          totalVisits: 0,
+          appointments: []
+        });
+      }
+
+      const pData = patientMap.get(pId);
+      pData.totalVisits += 1;
+      pData.appointments.push(apt);
+    }
+
+    // Fetch full patient profiles
+    const patientIds = Array.from(patientMap.keys());
+    console.log(`GetMyPatients [DEBUG]: Fetching profiles for ${patientIds.length} unique patients`);
+
+    const userProfiles = await User.find({ _id: { $in: patientIds } })
+      .select('profileImage profilePicture gender dateOfBirth bloodGroup');
+
+    const profileMap = new Map(userProfiles.map(p => [p._id.toString(), p]));
+
+    // Combine data
+    const result = Array.from(patientMap.values()).map(p => {
+      const profile = profileMap.get(p.patientId.toString());
+      return {
+        ...p,
+        profileImage: profile?.profileImage || profile?.profilePicture?.path || null,
+        gender: profile?.gender,
+        dateOfBirth: profile?.dateOfBirth,
+        bloodGroup: profile?.bloodGroup
+      };
+    });
+
+    console.log(`GetMyPatients [DEBUG]: Returning ${result.length} unique patient records`);
+
+    res.status(200).json({
+      success: true,
+      data: result
+    });
+
+  } catch (error) {
+    console.error('Get my patients error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch patients',
+      error: error.message
+    });
   }
 };
 
