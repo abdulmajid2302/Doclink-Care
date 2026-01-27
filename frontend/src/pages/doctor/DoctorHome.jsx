@@ -7,6 +7,7 @@ import DashboardStats from '../../components/doctor/DashboardStats';
 import RecentAppointments from '../../components/doctor/RecentAppointments';
 import DoctorAnalytics from '../../components/doctor/DoctorAnalytics';
 import BannerSlider from '../../components/doctor/BannerSlider';
+import PrescriptionView from '../../components/doctor/PrescriptionView';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 
@@ -19,6 +20,7 @@ const DoctorHome = () => {
     recentAppointments: []
   });
   const [activePage, setActivePage] = useState('dashboard');
+  const [viewingPrescription, setViewingPrescription] = useState(null);
 
   const fetchDashboardData = async () => {
     try {
@@ -240,7 +242,11 @@ const DoctorHome = () => {
             </div>
 
             <div className="bg-white rounded-[3.5rem] shadow-2xl shadow-slate-200/40 border border-gray-100 overflow-hidden min-h-[400px]">
-              <RecentAppointments appointments={dashboardData.recentAppointments} onRefresh={fetchDashboardData} />
+              <RecentAppointments
+                appointments={dashboardData.recentAppointments}
+                onRefresh={fetchDashboardData}
+                onViewPrescription={setViewingPrescription}
+              />
             </div>
           </div>
 
@@ -269,7 +275,20 @@ const DoctorHome = () => {
           </div>
         </div>
       </div>
-    </DoctorDashboardLayout>
+
+
+      {/* Report Viewer Modal */}
+      {
+        viewingPrescription && (
+          <PrescriptionView
+            isOpen={!!viewingPrescription}
+            onClose={() => setViewingPrescription(null)}
+            appointment={viewingPrescription}
+            doctor={doctor}
+          />
+        )
+      }
+    </DoctorDashboardLayout >
   );
 };
 
