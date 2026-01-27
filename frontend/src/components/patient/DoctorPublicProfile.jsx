@@ -36,16 +36,16 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-300">
 
                 {/* Header Section */}
-                <div className="relative h-40 bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#38b6ff] flex-shrink-0">
+                <div className="relative h-40 bg-gradient-to-br from-blue-500 to-indigo-600 flex-shrink-0">
                     <button
                         onClick={onClose}
-                        className="absolute top-4 right-4 bg-black/20 hover:bg-black/40 text-white rounded-full p-2 transition-colors z-10 backdrop-blur-sm"
+                        className="absolute top-4 right-4 bg-white/20 hover:bg-white/40 text-white rounded-full p-2 transition-colors z-10 backdrop-blur-sm"
                     >
                         <X className="w-5 h-5" />
                     </button>
 
                     {/* Decorative pattern */}
-                    <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                    <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
                 </div>
 
                 {/* Profile Summary - Overlapping Header */}
@@ -66,8 +66,8 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                         <div className="flex-1 pt-2 md:pt-0 pb-2">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div>
-                                    <h2 className="text-2xl md:text-3xl font-black text-[#38b6ff] tracking-tight mb-1">{doctor.name}</h2>
-                                    <p className="text-[#38b6ff] font-bold text-lg flex items-center gap-2">
+                                    <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-1">{doctor.name}</h2>
+                                    <p className="text-blue-500 font-bold text-lg flex items-center gap-2">
                                         <Stethoscope className="w-4 h-4" />
                                         {doctor.specialty || doctor.specialization}
                                     </p>
@@ -94,24 +94,24 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                     <div className="flex gap-6 border-b border-gray-100 mb-0">
                         <button
                             onClick={() => setActiveTab('overview')}
-                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'overview' ? 'text-[#38b6ff]' : 'text-gray-500 hover:text-gray-800'}`}
+                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'overview' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
                         >
                             Overview
-                            {activeTab === 'overview' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#38b6ff] rounded-t-full"></span>}
+                            {activeTab === 'overview' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>}
                         </button>
                         <button
                             onClick={() => setActiveTab('location')}
-                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'location' ? 'text-[#38b6ff]' : 'text-gray-500 hover:text-gray-800'}`}
+                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'location' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
                         >
                             Location & Schedule
-                            {activeTab === 'location' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#38b6ff] rounded-t-full"></span>}
+                            {activeTab === 'location' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>}
                         </button>
                         <button
                             onClick={() => setActiveTab('reviews')}
-                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'reviews' ? 'text-[#38b6ff]' : 'text-gray-500 hover:text-gray-800'}`}
+                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'reviews' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
                         >
                             Reviews
-                            {activeTab === 'reviews' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#38b6ff] rounded-t-full"></span>}
+                            {activeTab === 'reviews' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>}
                         </button>
                     </div>
                 </div>

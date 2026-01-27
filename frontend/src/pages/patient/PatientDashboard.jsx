@@ -30,7 +30,8 @@ import {
   FileText,
   MousePointer2,
   ArrowRight,
-  Droplet
+  Droplet,
+  Briefcase
 } from "lucide-react";
 import PatientNavbar from "../../components/patient/PatientNavbar";
 import FeedbackModal from "../../components/patient/FeedbackModal";
@@ -372,65 +373,58 @@ const PatientDashboard = () => {
         onViewChange={(v) => setCurrentView(v)}
       />
 
-      {/* HEADER SECTION - GLOBAL */}
-      <div className="bg-white border-b border-slate-100 drop-shadow-sm">
-        <div className="max-w-7xl mx-auto px-6 py-12 md:py-20">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-12">
-            <div className="space-y-6 animate-in fade-in slide-in-from-left-8 duration-1000">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 rounded-full text-[10px] font-black uppercase tracking-widest text-blue-600 border border-blue-100">
-                <Activity className="w-3 h-3 animate-pulse" />
-                Health Intelligence Active
-              </div>
-              <h1 className="text-5xl md:text-8xl font-black text-slate-900 tracking-tighter leading-none">
-                Hello, <span className="text-[#38b6ff]">{patientData?.name?.split(' ')[0] || 'Member'}!</span>
-              </h1>
-              <p className="text-slate-500 font-bold max-w-xl text-lg leading-relaxed">
-                Welcome back to your high-performance health dashboard. Manage your records and find top-rated medical experts in seconds.
-              </p>
+      {/* HEADER SECTION - COMPACT & FUNCTIONAL */}
+      <div className="bg-white border-b border-slate-100 sticky top-16 z-30 transition-all duration-300">
+        <div className="max-w-7xl mx-auto px-6 py-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
 
-              {/* USER NAVIGATION CONTROL */}
-              <div className="flex flex-wrap gap-4 pt-6">
-                <button
-                  onClick={() => setCurrentView('doctors')}
-                  className={`flex items-center gap-3 px-8 py-5 rounded-2xl font-black text-[12px] uppercase tracking-widest transition-all duration-500 ${currentView === 'doctors' ? 'bg-[#38b6ff] text-white shadow-2xl shadow-blue-500/30 -translate-y-1' : 'bg-white text-slate-400 border border-slate-100 hover:bg-slate-50'}`}
-                >
-                  <Search className="w-5 h-5" />
-                  Find Specialists
-                </button>
-                <button
-                  onClick={() => setCurrentView('appointments')}
-                  className={`flex items-center gap-3 px-8 py-5 rounded-2xl font-black text-[12px] uppercase tracking-widest transition-all duration-500 ${currentView === 'appointments' ? 'bg-[#38b6ff] text-white shadow-2xl shadow-blue-500/30 -translate-y-1' : 'bg-white text-slate-400 border border-slate-100 hover:bg-slate-50'}`}
-                >
-                  <Calendar className="w-5 h-5" />
-                  My Sessions
-                </button>
-                <button
-                  onClick={() => setCurrentView('profile')}
-                  className={`flex items-center gap-3 px-8 py-5 rounded-2xl font-black text-[12px] uppercase tracking-widest transition-all duration-500 ${currentView === 'profile' ? 'bg-[#38b6ff] text-white shadow-2xl shadow-blue-500/30 -translate-y-1' : 'bg-white text-slate-400 border border-slate-100 hover:bg-slate-50'}`}
-                >
-                  <User className="w-5 h-5" />
-                  My Profile
-                </button>
+            {/* Greeting Group */}
+            <div className="flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-700">
+              <div className="hidden md:flex h-14 w-14 rounded-2xl bg-blue-50 items-center justify-center text-blue-500 shadow-sm border border-blue-100">
+                <Activity className="w-7 h-7" />
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+                  Welcome, <span className="text-[#38b6ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
+                </h1>
+                <p className="text-slate-500 font-bold text-sm">Your Personal Health Control Center</p>
               </div>
             </div>
 
-            {/* Quick Metrics */}
-            <div className="hidden lg:grid grid-cols-1 md:grid-cols-2 gap-8 animate-in fade-in slide-in-from-right-8 duration-1000">
-              <div className="bg-white p-10 rounded-[3rem] shadow-2xl shadow-slate-200/50 border border-slate-50 group hover:translate-y-[-10px] transition-all duration-700">
-                <div className="w-16 h-16 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 mb-6 group-hover:scale-110 transition-all">
-                  <Calendar className="w-8 h-8" />
-                </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Total Visits</p>
-                <p className="text-4xl font-black text-slate-900 tracking-tighter">{myAppointments.length}</p>
-              </div>
-              <div className="bg-white p-10 rounded-[3rem] shadow-2xl shadow-slate-200/50 border border-slate-50 group hover:translate-y-[-10px] transition-all duration-700">
-                <div className="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-500 mb-6 group-hover:scale-110 transition-all">
-                  <Award className="w-8 h-8" />
-                </div>
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Data Sync</p>
-                <p className="text-4xl font-black text-slate-900 tracking-tighter">{profileCompletion()}%</p>
-              </div>
+            {/* Navigation Tabs - Clean & Pill Shaped */}
+            <div className="flex p-1.5 bg-slate-100/80 backdrop-blur-sm rounded-2xl overflow-x-auto no-scrollbar border border-slate-200">
+              <button
+                onClick={() => setCurrentView('doctors')}
+                className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'doctors'
+                  ? 'bg-white text-[#38b6ff] shadow-sm ring-1 ring-black/5'
+                  : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+                  }`}
+              >
+                <Search className="w-4 h-4" />
+                Find Doctors
+              </button>
+              <button
+                onClick={() => setCurrentView('appointments')}
+                className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'appointments'
+                  ? 'bg-white text-[#38b6ff] shadow-sm ring-1 ring-black/5'
+                  : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+                  }`}
+              >
+                <Calendar className="w-4 h-4" />
+                My Sessions
+              </button>
+              <button
+                onClick={() => setCurrentView('profile')}
+                className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'profile'
+                  ? 'bg-white text-[#38b6ff] shadow-sm ring-1 ring-black/5'
+                  : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+                  }`}
+              >
+                <User className="w-4 h-4" />
+                Profile
+              </button>
             </div>
+
           </div>
         </div>
       </div>
@@ -440,31 +434,73 @@ const PatientDashboard = () => {
         {currentView === 'doctors' && (
           <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
             {/* Simple Search Header */}
-            <div className="text-center space-y-4 mb-8">
+            <div className="text-center space-y-4 mb-4">
               <h2 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">Find Your <span className="text-[#38b6ff]">Doctor</span></h2>
               <p className="text-xl text-slate-500 font-medium">Search by name or specialist type below.</p>
             </div>
 
+
+
+
             <div className="bg-white rounded-[3rem] p-8 shadow-xl shadow-slate-200/50 border border-slate-100">
-              <div className="flex flex-col md:flex-row gap-6">
-                <div className="flex-1 relative">
-                  <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search doctor..."
-                    className="w-full pl-16 pr-6 py-5 bg-slate-50 rounded-[2rem] text-lg font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-100 transition-all"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
+              <div className="flex flex-col gap-6">
+                <div className="flex flex-col md:flex-row gap-6">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search doctor..."
+                      className="w-full pl-16 pr-6 py-5 bg-slate-50 rounded-[2rem] text-lg font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-100 transition-all"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                  <div className="md:w-1/3">
+                    <select
+                      className="w-full px-8 py-5 bg-slate-50 rounded-[2rem] text-lg font-bold text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-100 cursor-pointer appearance-none"
+                      value={selectedSpecialty}
+                      onChange={(e) => setSelectedSpecialty(e.target.value)}
+                    >
+                      {currentSpecialties.map(s => <option key={s} value={s === 'All Specialties' ? 'all' : s.toLowerCase()}>{s}</option>)}
+                    </select>
+                  </div>
                 </div>
-                <div className="md:w-1/3">
-                  <select
-                    className="w-full px-8 py-5 bg-slate-50 rounded-[2rem] text-lg font-bold text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-100 cursor-pointer appearance-none"
-                    value={selectedSpecialty}
-                    onChange={(e) => setSelectedSpecialty(e.target.value)}
+
+                {/* Nearby Toggle */}
+                <div className="flex justify-center">
+                  <button
+                    onClick={() => {
+                      if (showNearbyOnly) {
+                        setShowNearbyOnly(false);
+                        toast.success("Showing all locations");
+                      } else {
+                        if (!navigator.geolocation) {
+                          toast.error("Geolocation is not supported by your browser");
+                          return;
+                        }
+                        const loadingToast = toast.loading("Locating nearby experts...");
+                        navigator.geolocation.getCurrentPosition(
+                          (position) => {
+                            setUserCoords({
+                              lat: position.coords.latitude,
+                              lng: position.coords.longitude
+                            });
+                            setShowNearbyOnly(true);
+                            toast.success("Found experts within 800m", { id: loadingToast });
+                          },
+                          (error) => {
+                            console.error(error);
+                            toast.error("Location access denied or unavailable", { id: loadingToast });
+                          }
+                        );
+                      }
+                    }}
+                    className={`flex items-center gap-3 px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-xs transition-all shadow-lg active:scale-95 ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                      }`}
                   >
-                    {currentSpecialties.map(s => <option key={s} value={s === 'All Specialties' ? 'all' : s.toLowerCase()}>{s}</option>)}
-                  </select>
+                    <MapPin className="w-4 h-4" />
+                    {showNearbyOnly ? "Nearby Mode Active (800m)" : "Find Nearby Experts (800m)"}
+                  </button>
                 </div>
               </div>
             </div>
@@ -489,40 +525,67 @@ const PatientDashboard = () => {
               ) : filtered.map(doc => (
                 <div
                   key={doc.id}
-                  className="bg-white p-8 rounded-[2.5rem] shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-50 group cursor-pointer"
+                  className="bg-white p-6 rounded-[2.5rem] shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 group cursor-pointer relative overflow-hidden"
                   onClick={() => handleViewProfile(doc)}
                 >
-                  <div className="flex items-center gap-5 mb-6">
-                    <div className="w-20 h-20 rounded-2xl overflow-hidden bg-slate-100">
+                  {/* Top Badge Row */}
+                  <div className="flex justify-between items-start mb-6 relative z-10">
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-100 shadow-sm border border-slate-50">
                       <DoctorAvatar doctor={doc} size="md" className="w-full h-full object-cover" />
                     </div>
-                    <div>
-                      <h3 className="text-xl font-black text-slate-900 leading-tight group-hover:text-blue-500 transition-colors uppercase">{doc.name}</h3>
-                      <p className="text-[#38b6ff] font-bold text-sm mt-1 uppercase tracking-wider">{doc.specialty}</p>
+                    <div className="flex flex-col items-end gap-2">
+                      <span className="flex items-center gap-1 bg-yellow-50 text-yellow-700 px-2.5 py-1 rounded-full border border-yellow-100 shadow-sm">
+                        <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" />
+                        <span className="text-[10px] font-black">{doc.rating > 0 ? doc.rating : 'New'}</span>
+                      </span>
+                      <span className="flex items-center gap-1 bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-100 shadow-sm">
+                        <Clock className="w-3 h-3" />
+                        <span className="text-[10px] font-black">Available Today</span>
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-center bg-slate-50 rounded-2xl p-4 mb-6">
-                    <div>
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Experience</p>
-                      <p className="text-sm font-bold text-slate-700">{doc.experience}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fee</p>
-                      <p className="text-lg font-black text-slate-900">{doc.fees}</p>
+                  {/* Main Info */}
+                  <div className="mb-6 relative z-10">
+                    <h3 className="text-lg font-black text-slate-900 leading-tight group-hover:text-blue-600 transition-colors uppercase truncate pr-2">{doc.name}</h3>
+                    <p className="text-blue-500 font-bold text-xs mt-1 uppercase tracking-wider mb-3">{doc.specialty}</p>
+
+                    <div className="flex items-center gap-2 text-slate-500 mb-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      <p className="text-xs font-medium truncate">{doc.location || 'Central Clinic'}</p>
                     </div>
                   </div>
 
-                  <button className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-[#38b6ff] transition-all shadow-lg active:scale-95">
+                  {/* Stats Grid */}
+                  <div className="grid grid-cols-2 gap-3 mb-6 relative z-10">
+                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                      <div className="flex items-center gap-2 mb-1 text-slate-400">
+                        <Briefcase className="w-3 h-3" />
+                        <span className="text-[9px] font-black uppercase tracking-wider">Exp</span>
+                      </div>
+                      <p className="text-sm font-black text-slate-800">{doc.experience || '1+'} Yrs</p>
+                    </div>
+                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                      <div className="flex items-center gap-2 mb-1 text-slate-400">
+                        <DollarSign className="w-3 h-3" />
+                        <span className="text-[9px] font-black uppercase tracking-wider">Fee</span>
+                      </div>
+                      <p className="text-sm font-black text-slate-800">{doc.fees}</p>
+                    </div>
+                  </div>
+
+                  {/* Action Button */}
+                  <button className="w-full py-3.5 bg-slate-900 text-white rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-blue-600 transition-all shadow-lg shadow-slate-900/10 active:scale-95 flex items-center justify-center gap-2 relative z-10">
+                    <Calendar className="w-3.5 h-3.5" />
                     Book Appointment
                   </button>
+
+                  {/* Background decoration */}
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-50 to-transparent rounded-bl-[4rem] opacity-50 -z-0 group-hover:opacity-100 transition-opacity"></div>
                 </div>
               ))}
             </div>
 
-            <div className="mt-12">
-              <PatientBannerSlider />
-            </div>
           </div>
         )}
 
@@ -545,8 +608,8 @@ const PatientDashboard = () => {
                   <div key={app._id} className="bg-white p-8 rounded-[2.5rem] shadow-xl border border-slate-50 relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-4 bg-slate-50 rounded-bl-[2rem]">
                       <span className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest ${app.status === 'confirmed' ? 'bg-emerald-100 text-emerald-600' :
-                          app.status === 'completed' ? 'bg-blue-100 text-blue-600' :
-                            app.status === 'cancelled' ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'
+                        app.status === 'completed' ? 'bg-blue-100 text-blue-600' :
+                          app.status === 'cancelled' ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'
                         }`}>
                         {app.status}
                       </span>
