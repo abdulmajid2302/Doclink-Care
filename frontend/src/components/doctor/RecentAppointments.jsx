@@ -1,10 +1,10 @@
 
-import { Clock, CheckCircle, XCircle, Check, X, Trash2 } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Check, X, Trash2, FileText } from 'lucide-react';
 import { useState } from 'react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
-const RecentAppointments = ({ appointments, onRefresh }) => {
+const RecentAppointments = ({ appointments, onRefresh, onViewPrescription }) => {
     const [loading, setLoading] = useState({});
 
     if (!appointments || appointments.length === 0) {
@@ -205,8 +205,16 @@ const RecentAppointments = ({ appointments, onRefresh }) => {
                                                 </>
                                             )}
 
-                                            {/* Completed or Cancelled: No actions */}
-                                            {(apt.status === 'completed' || apt.status === 'cancelled') && (
+                                            {apt.status === 'completed' && (
+                                                <button
+                                                    onClick={() => onViewPrescription && onViewPrescription(apt)}
+                                                    className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                                    title="View Medical Report"
+                                                >
+                                                    <FileText className="w-4 h-4" strokeWidth={2.5} />
+                                                </button>
+                                            )}
+                                            {(apt.status === 'cancelled') && (
                                                 <span className="text-xs text-gray-400">—</span>
                                             )}
                                         </div>

@@ -34,7 +34,6 @@ const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
         <span className="font-bold tracking-tight">{label}</span>
     </button>
 );
-
 const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLogout }) => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -43,7 +42,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const [hasUnread, setHasUnread] = useState(false);
     const dropdownRef = useRef(null);
     const notificationRef = useRef(null);
-
     // Fetch notifications
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -68,7 +66,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
         const interval = setInterval(fetchNotifications, 30000);
         return () => clearInterval(interval);
     }, []);
-
     // Close dropdowns when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -337,7 +334,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
 
                 {/* Main Content */}
                 <main className="flex-1 min-w-0 overflow-auto bg-[#f8fafc]">
-                    <div className="p-4 lg:p-10 animate-fade-in [animation-delay:200ms]">
+                    <div className="p-4 lg:p-10">
                         {activePage !== 'dashboard' && (
                             <div className="animate-slide-in-right">
                                 <Breadcrumbs
@@ -347,7 +344,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 />
                             </div>
                         )}
-                        <div className="animate-slide-in-bottom [animation-delay:300ms]">
+                        <div className="relative">
                             {children}
                         </div>
                     </div>

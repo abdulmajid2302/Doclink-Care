@@ -2,19 +2,105 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
-import { Search, User } from 'lucide-react';
+import PrescriptionView from '../../components/doctor/PrescriptionView';
+import {
+    Search,
+    User,
+    Calendar,
+    Phone,
+    Mail,
+    ChevronRight,
+    History,
+    FileText,
+    Download,
+    Filter,
+    ArrowLeft,
+    ClipboardList,
+    Droplet,
+    Clock,
+    Printer
+} from 'lucide-react';
+import axios from 'axios';
 
 const DoctorPatients = () => {
     const navigate = useNavigate();
-    const [patients, setPatients] = useState([]); // In real app, secure unique list from API
+    const [patients, setPatients] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedPatient, setSelectedPatient] = useState(null);
     const [doctor, setDoctor] = useState(null);
+    const [viewingPrescription, setViewingPrescription] = useState(null);
+
+    // API URL - Adjust based on your environment
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
     useEffect(() => {
         const doctorData = localStorage.getItem('doctorData');
         if (doctorData) {
             setDoctor(JSON.parse(doctorData));
         }
+
+        fetchPatients();
     }, []);
+
+    const fetchPatients = async () => {
+        try {
+            setLoading(true);
+            const response = await axios.get(`${API_URL}/doctor/patients`, {
+                withCredentials: true
+            });
+            if (response.data.success) {
+                setPatients(response.data.data);
+            }
+        } catch (err) {
+            console.error('Error fetching patients:', err);
+            setError('Failed to load patients. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const filteredPatients = patients.filter(p =>
+        p.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.patientEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.patientPhone.includes(searchTerm)
+    );
+
+    const handlePatientClick = (patient) => {
+        setSelectedPatient(patient);
+    };
+
+    const handleBack = () => {
+        setSelectedPatient(null);
+    };
+
+    const getInitials = (name) => {
+        return name
+            .split(' ')
+            .map(n => n[0])
+            .join('')
+            .toUpperCase()
+            .substring(0, 2);
+    };
+
+    const calculateAge = (dob) => {
+        if (!dob) return 'N/A';
+        const birthDate = new Date(dob);
+        const difference = Date.now() - birthDate.getTime();
+        const ageDate = new Date(difference);
+        return Math.abs(ageDate.getUTCFullYear() - 1970);
+    };
+
+    if (loading && !selectedPatient) {
+        return (
+            <DoctorDashboardLayout activePage="patients" doctor={doctor}>
+                <div className="flex items-center justify-center h-96">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+                </div>
+            </DoctorDashboardLayout>
+        );
+    }
 
     return (
         <DoctorDashboardLayout
@@ -31,15 +117,281 @@ const DoctorPatients = () => {
                 navigate('/role-selection');
             }}
         >
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-gray-900">My Patients</h1>
-                <p className="text-gray-500">View your patient history</p>
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                {!selectedPatient ? (
+                    <>
+                        {/* Header Section */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 mt-4">
+                            <div>
+                                <h1 className="text-3xl font-black text-[#0f172a] tracking-tight">MY PATIENTS</h1>
+                                <p className="text-slate-500 font-bold uppercase tracking-[0.2em] text-[10px] mt-1">
+                                    Patient Registry & History
+                                </p>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-4">
+                                <div className="relative group">
+                                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                        <Search className="h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+                                    </div>
+                                    <input
+                                        type="text"
+                                        placeholder="Search by name, email or phone..."
+                                        className="block w-full sm:w-80 pl-12 pr-4 py-4 bg-white border-2 border-slate-100 rounded-[1.5rem] focus:ring-0 focus:border-blue-500/20 focus:bg-white text-sm font-bold text-slate-700 transition-all shadow-sm"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                </div>
+                                <button className="flex items-center justify-center gap-2 px-6 py-4 bg-slate-50 border-2 border-slate-100 text-slate-600 rounded-[1.5rem] text-sm font-black uppercase tracking-widest hover:bg-slate-100 transition-all">
+                                    <Filter className="h-4 w-4" />
+                                    Filter
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Patients Grid/List */}
+                        {filteredPatients.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {filteredPatients.map((patient) => (
+                                    <div
+                                        key={patient.patientId}
+                                        onClick={() => handlePatientClick(patient)}
+                                        className="group bg-white rounded-[2.5rem] p-8 border-2 border-slate-50 hover:border-blue-100 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-500 cursor-pointer relative overflow-hidden"
+                                    >
+                                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-50 to-transparent -mr-16 -mt-16 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+
+                                        <div className="relative z-10">
+                                            <div className="flex items-center gap-5 mb-6">
+                                                {patient.profileImage ? (
+                                                    <img
+                                                        src={`${API_URL.replace('/api', '')}${patient.profileImage}`}
+                                                        alt={patient.patientName}
+                                                        className="w-16 h-16 rounded-2xl object-cover ring-4 ring-slate-50 group-hover:ring-blue-100 transition-all"
+                                                    />
+                                                ) : (
+                                                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-black text-xl shadow-lg ring-4 ring-slate-50 group-hover:ring-blue-100 transition-all">
+                                                        {getInitials(patient.patientName)}
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <h3 className="text-lg font-black text-[#0f172a] leading-tight group-hover:text-blue-600 transition-colors uppercase">
+                                                        {patient.patientName}
+                                                    </h3>
+                                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                                                        ID: #{patient.patientId.slice(-6)}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-3 mb-6">
+                                                <div className="flex items-center gap-3 text-slate-500">
+                                                    <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center">
+                                                        <Mail className="w-4 h-4 text-slate-400" />
+                                                    </div>
+                                                    <span className="text-xs font-bold truncate">{patient.patientEmail}</span>
+                                                </div>
+                                                <div className="flex items-center gap-3 text-slate-500">
+                                                    <div className="w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center">
+                                                        <Phone className="w-4 h-4 text-slate-400" />
+                                                    </div>
+                                                    <span className="text-xs font-bold">{patient.patientPhone}</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="p-2 bg-blue-50 rounded-lg">
+                                                        <History className="w-3 h-3 text-blue-500" />
+                                                    </div>
+                                                    <div className="text-left">
+                                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-tight">Total Visits</p>
+                                                        <p className="text-xs font-black text-slate-900">{patient.totalVisits}</p>
+                                                    </div>
+                                                </div>
+                                                <button className="p-3 bg-slate-900 text-white rounded-xl hover:bg-blue-600 active:scale-95 transition-all shadow-lg shadow-slate-900/10">
+                                                    <ChevronRight className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="bg-white rounded-[3rem] border-4 border-dashed border-slate-100 p-20 text-center">
+                                <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-8">
+                                    <ClipboardList className="h-10 w-10 text-slate-300" />
+                                </div>
+                                <h3 className="text-xl font-black text-slate-900 uppercase">No Patients Found</h3>
+                                <p className="text-slate-500 font-bold mt-2 max-w-sm mx-auto">
+                                    We couldn't find any completed patient records matched with your profile.
+                                </p>
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        {/* Detail View */}
+                        <div className="mb-10">
+                            <button
+                                onClick={handleBack}
+                                className="flex items-center gap-2 text-slate-500 hover:text-blue-600 font-black uppercase tracking-widest text-[10px] transition-colors mb-6"
+                            >
+                                <ArrowLeft className="w-4 h-4 text-blue-500" />
+                                Back to Registry
+                            </button>
+
+                            <div className="bg-white rounded-[3rem] p-10 border-2 border-slate-100 shadow-xl shadow-slate-200/50">
+                                <div className="flex flex-col lg:flex-row gap-12">
+                                    {/* Left: Patient Profile */}
+                                    <div className="lg:w-1/3 text-center lg:text-left lg:border-r border-slate-100 lg:pr-12">
+                                        <div className="flex flex-col items-center lg:items-start">
+                                            {selectedPatient.profileImage ? (
+                                                <img
+                                                    src={`${API_URL.replace('/api', '')}${selectedPatient.profileImage}`}
+                                                    alt={selectedPatient.patientName}
+                                                    className="w-32 h-32 rounded-[2.5rem] object-cover ring-8 ring-slate-50 mb-8 mx-auto lg:mx-0 shadow-2xl"
+                                                />
+                                            ) : (
+                                                <div className="w-32 h-32 rounded-[2.5rem] bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white font-black text-4xl shadow-2xl ring-8 ring-slate-50 mb-8 mx-auto lg:mx-0">
+                                                    {getInitials(selectedPatient.patientName)}
+                                                </div>
+                                            )}
+                                            <h2 className="text-3xl font-black text-[#0f172a] uppercase leading-tight mb-2">
+                                                {selectedPatient.patientName}
+                                            </h2>
+                                            <p className="text-blue-500 font-black uppercase tracking-widest text-[10px] mb-8">
+                                                Verified Patient Profile
+                                            </p>
+
+                                            <div className="grid grid-cols-2 gap-4 w-full">
+                                                <div className="p-5 bg-slate-50 rounded-3xl border border-slate-100 text-center">
+                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Blood Group</p>
+                                                    <p className="flex items-center justify-center gap-2 font-black text-slate-900 border-2 border-transparent">
+                                                        <Droplet className="w-4 h-4 text-red-500" />
+                                                        {selectedPatient.bloodGroup || 'N/A'}
+                                                    </p>
+                                                </div>
+                                                <div className="p-5 bg-slate-50 rounded-3xl border border-slate-100 text-center">
+                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Gender / Age</p>
+                                                    <p className="font-black text-slate-900">
+                                                        {selectedPatient.gender?.toUpperCase() || 'N/A'} {selectedPatient.dateOfBirth ? `/ ${calculateAge(selectedPatient.dateOfBirth)}Y` : ''}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-8 space-y-4 w-full">
+                                                <div className="flex items-center gap-4 p-4 hover:bg-slate-50 rounded-2xl transition-colors">
+                                                    <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500">
+                                                        <Phone className="w-5 h-5" />
+                                                    </div>
+                                                    <div className="text-left">
+                                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-tight">Phone Number</p>
+                                                        <p className="text-sm font-bold text-slate-800">{selectedPatient.patientPhone}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-4 p-4 hover:bg-slate-50 rounded-2xl transition-colors">
+                                                    <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500">
+                                                        <Mail className="w-5 h-5" />
+                                                    </div>
+                                                    <div className="text-left">
+                                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-tight">Email Address</p>
+                                                        <p className="text-sm font-bold text-slate-800 truncate max-w-[150px]">{selectedPatient.patientEmail}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Right: Medical History */}
+                                    <div className="lg:w-2/3">
+                                        <div className="flex items-center justify-between mb-10 pb-6 border-b border-slate-100">
+                                            <h3 className="text-xl font-black text-[#0f172a] uppercase tracking-tighter flex items-center gap-3">
+                                                <History className="w-6 h-6 text-blue-500" />
+                                                Medical Sessions History
+                                            </h3>
+                                            <span className="px-5 py-2 bg-slate-900 text-white rounded-full text-[10px] font-black tracking-widest uppercase">
+                                                {selectedPatient.appointments.length} Total Records
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-6">
+                                            {selectedPatient.appointments.map((apt, idx) => (
+                                                <div
+                                                    key={apt._id}
+                                                    className="group flex flex-col md:flex-row items-center gap-6 p-8 bg-slate-50 rounded-[2.5rem] border-2 border-transparent hover:border-blue-500/10 hover:bg-white hover:shadow-2xl hover:shadow-blue-500/5 transition-all duration-500"
+                                                >
+                                                    <div className="flex items-center gap-6 flex-1">
+                                                        <div className="w-16 h-16 rounded-[1.5rem] bg-white border border-slate-100 flex flex-col items-center justify-center text-[#0f172a] group-hover:bg-blue-500 group-hover:text-white transition-all">
+                                                            <Calendar className="w-5 h-5 mb-1" />
+                                                            <span className="text-[10px] font-black uppercase">
+                                                                {new Date(apt.appointmentDate).getDate()} {new Date(apt.appointmentDate).toLocaleString('default', { month: 'short' })}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <div className="flex items-center gap-3 mb-2">
+                                                                <div className="px-3 py-1 bg-green-500/10 text-green-600 rounded-lg text-[10px] font-black uppercase tracking-widest">
+                                                                    Completed
+                                                                </div>
+                                                                <div className="flex items-center gap-2 text-slate-400">
+                                                                    <Clock className="w-3 h-3" />
+                                                                    <span className="text-[10px] font-black uppercase tracking-widest">{apt.appointmentTime}</span>
+                                                                </div>
+                                                            </div>
+                                                            <h4 className="text-base font-black text-[#0f172a] uppercase leading-tight mb-1">
+                                                                Clinical Consultation
+                                                            </h4>
+                                                            <p className="text-[11px] font-bold text-slate-400 italic">
+                                                                {apt.prescription?.diagnosis || 'Routine checkup and general consultation.'}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex gap-3">
+                                                        <button
+                                                            onClick={() => setViewingPrescription(apt)}
+                                                            className="flex items-center gap-2 px-6 py-4 bg-white text-[#0f172a] rounded-2xl text-[10px] font-black uppercase tracking-widest group-hover:bg-blue-500 group-hover:text-white transition-all shadow-sm group-hover:shadow-blue-500/20"
+                                                        >
+                                                            <FileText className="w-4 h-4" />
+                                                            View Detailed PDF
+                                                        </button>
+                                                        <button
+                                                            onClick={() => {
+                                                                setViewingPrescription(apt);
+                                                                setTimeout(() => window.print(), 500);
+                                                            }}
+                                                            className="p-4 bg-white text-slate-400 hover:text-blue-500 rounded-2xl border border-slate-100 hover:border-blue-100 transition-all shadow-sm"
+                                                            title="Direct Print"
+                                                        >
+                                                            <Printer className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </>
+                )}
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center text-gray-500">
-                <User className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-                <p>Patient list integration coming soon with backend API update.</p>
-            </div>
+            {/* Prescription Viewer Modal */}
+            {viewingPrescription && (
+                <PrescriptionView
+                    isOpen={!!viewingPrescription}
+                    onClose={() => setViewingPrescription(null)}
+                    appointment={{
+                        ...viewingPrescription,
+                        patientData: {
+                            gender: selectedPatient?.gender,
+                            dateOfBirth: selectedPatient?.dateOfBirth,
+                            bloodGroup: selectedPatient?.bloodGroup
+                        }
+                    }}
+                    doctor={doctor}
+                />
+            )}
         </DoctorDashboardLayout>
     );
 };

@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import { Search, Filter, Calendar, Clock, CheckCircle, XCircle, FileText } from 'lucide-react';
 import PrescriptionModal from '../../components/doctor/PrescriptionModal';
+import PrescriptionView from '../../components/doctor/PrescriptionView';
 import { downloadPrescription } from '../../utils/prescriptionPDF';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -15,6 +16,7 @@ const DoctorAppointments = () => {
     const [loading, setLoading] = useState(true);
     const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
     const [selectedAppointment, setSelectedAppointment] = useState(null);
+    const [viewingPrescription, setViewingPrescription] = useState(null);
 
     // Get filter from URL query parameter or default to 'all'
     const queryParams = new URLSearchParams(location.search);
@@ -199,16 +201,22 @@ const DoctorAppointments = () => {
                                         </button>
                                     )}
                                     {apt.status === 'completed' && apt.prescription && (
-                                        <button
-                                            onClick={() => {
-                                                setSelectedAppointment(apt);
-                                                downloadPrescription(doctor, apt, apt.prescription);
-                                            }}
-                                            className="ml-auto p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition"
-                                            title="Download Prescription"
-                                        >
-                                            <FileText className="w-5 h-5" />
-                                        </button>
+                                        <div className="flex justify-end gap-2">
+                                            <button
+                                                onClick={() => setViewingPrescription(apt)}
+                                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-all"
+                                                title="View Medical Report"
+                                            >
+                                                <FileText className="w-5 h-5" />
+                                            </button>
+                                            <button
+                                                onClick={() => downloadPrescription(doctor, apt, apt.prescription)}
+                                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-xl transition-all"
+                                                title="Download PDF"
+                                            >
+                                                <div className="w-5 h-5 border-2 border-current rounded-md flex items-center justify-center text-[10px] font-black">P</div>
+                                            </button>
+                                        </div>
                                     )}
                                 </td>
                             </tr>
@@ -227,6 +235,15 @@ const DoctorAppointments = () => {
                     }}
                     onConfirm={handlePrescriptionSubmit}
                     appointment={selectedAppointment}
+                    doctor={doctor}
+                />
+            )}
+
+            {viewingPrescription && (
+                <PrescriptionView
+                    isOpen={!!viewingPrescription}
+                    onClose={() => setViewingPrescription(null)}
+                    appointment={viewingPrescription}
                     doctor={doctor}
                 />
             )}
