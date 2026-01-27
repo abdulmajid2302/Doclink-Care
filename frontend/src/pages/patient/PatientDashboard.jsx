@@ -41,6 +41,7 @@ import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import Breadcrumbs from "../../components/Breadcrumbs";
 import PatientAnalytics from "../../components/patient/PatientAnalytics";
 import PatientBannerSlider from "../../components/patient/PatientBannerSlider";
+import PrescriptionView from "../../components/doctor/PrescriptionView";
 import { downloadPrescription } from "../../utils/prescriptionPDF";
 import toast from 'react-hot-toast';
 import logo from "../../assets/logo.jpg";
@@ -89,6 +90,7 @@ const PatientDashboard = () => {
   const [saving, setSaving] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackAppointment, setFeedbackAppointment] = useState(null);
+  const [viewingPrescription, setViewingPrescription] = useState(null);
 
   // --- RECOVERY LOGIC ---
   useEffect(() => {
@@ -467,14 +469,26 @@ const PatientDashboard = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-10">
                 {loading ? (
                   <div className="col-span-full py-20 text-center">
-                    <Loader2 className="w-12 h-12 text-blue-500 animate-spin mx-auto mb-4" />
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest tracking-widest">Scanning Care Network...</p>
+                    <Loader2 className="w-12 h-12 text-[#38b6ff] animate-spin mx-auto mb-4" />
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">Synchronizing Care Network...</p>
+                  </div>
+                ) : filtered.length === 0 ? (
+                  <div className="col-span-full py-24 bg-white rounded-[4rem] text-center border-4 border-dashed border-slate-50">
+                    <Search className="w-20 h-20 text-slate-100 mx-auto mb-6" />
+                    <h3 className="text-2xl font-black text-slate-900 uppercase italic mb-2">No Specialists Found</h3>
+                    <p className="text-slate-400 font-bold max-w-sm mx-auto mb-8">We couldn't find any medical experts matching "{searchTerm}". Try a different specialty or term.</p>
+                    <button
+                      onClick={() => { setSearchTerm(''); setSelectedSpecialty('all'); }}
+                      className="px-10 py-5 bg-slate-900 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-blue-600 transition-all shadow-xl shadow-slate-900/10"
+                    >
+                      Reset Search Filters
+                    </button>
                   </div>
                 ) : filtered.map(doc => (
                   <div
                     key={doc.id}
                     onClick={() => handleViewProfile(doc)}
-                    className="group bg-white p-8 rounded-[3rem] border border-slate-50 hover:border-blue-500/20 shadow-sm hover:shadow-2xl hover:translate-y-[-10px] transition-all duration-700 cursor-pointer relative overflow-hidden"
+                    className="group bg-white p-8 rounded-[3rem] border-2 border-slate-50 hover:border-[#38b6ff]/30 shadow-sm hover:shadow-2xl hover:translate-y-[-10px] transition-all duration-700 cursor-pointer relative overflow-hidden"
                   >
                     <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50/50 rounded-full blur-3xl -mr-16 -mt-16 group-hover:scale-150 transition-all duration-1000"></div>
                     <div className="relative z-10 space-y-8">
@@ -595,13 +609,22 @@ const PatientDashboard = () => {
                           <p className="text-2xl font-black text-slate-900 uppercase tracking-tight">PKR {app.consultationFee}</p>
                         </div>
                         {app.status === 'completed' && app.prescription && (
-                          <button
-                            onClick={() => downloadPrescription({ name: app.doctorName, specialization: app.specialization }, { name: patient.name }, app.prescription)}
-                            className="flex items-center gap-3 px-8 py-5 bg-slate-900 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-blue-600 transition-all shadow-xl shadow-slate-900/10"
-                          >
-                            <FileText className="w-5 h-5" />
-                            View PR
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => setViewingPrescription(app)}
+                              className="flex-1 flex items-center justify-center gap-3 px-6 py-4 bg-[#38b6ff] text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-blue-600 transition-all shadow-xl shadow-blue-500/20"
+                            >
+                              <FileText className="w-4 h-4" />
+                              View Report
+                            </button>
+                            <button
+                              onClick={() => downloadPrescription({ name: app.doctorName, specialization: app.specialization }, { name: patient.name }, app.prescription)}
+                              className="px-5 py-4 bg-slate-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/10"
+                              title="Download PDF"
+                            >
+                              <Droplet className="w-4 h-4 rotate-180" />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -785,6 +808,19 @@ const PatientDashboard = () => {
           </div>
         )}
       </main>
+
+      {/* VIEW 4: PRESCRIPTION VIEWER */}
+      {viewingPrescription && (
+        <PrescriptionView
+          isOpen={!!viewingPrescription}
+          onClose={() => setViewingPrescription(null)}
+          doctor={{
+            name: viewingPrescription.doctorName,
+            specialization: viewingPrescription.specialization
+          }}
+          appointment={viewingPrescription}
+        />
+      )}
 
       {/* MODALS */}
       {showPreviewModal && (

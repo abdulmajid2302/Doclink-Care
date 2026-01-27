@@ -334,7 +334,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
 
                 {/* Main Content */}
                 <main className="flex-1 min-w-0 overflow-auto bg-[#f8fafc]">
-                    <div className="p-4 lg:p-10 animate-fade-in [animation-delay:200ms]">
+                    <div className="p-4 lg:p-10">
                         {activePage !== 'dashboard' && (
                             <div className="animate-slide-in-right">
                                 <Breadcrumbs
@@ -344,7 +344,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 />
                             </div>
                         )}
-                        <div className="animate-slide-in-bottom [animation-delay:300ms]">
+                        <div className="relative">
                             {children}
                         </div>
                     </div>
