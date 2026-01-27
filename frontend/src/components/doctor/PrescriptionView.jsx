@@ -18,22 +18,22 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
         <div className="fixed inset-0 bg-[#0f172a]/80 backdrop-blur-xl flex items-center justify-center z-[99999] p-4 print:p-0 print:bg-white print:static print:inset-auto">
             <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col print:shadow-none print:max-h-full print:rounded-none print:overflow-visible">
                 {/* Header */}
-                <div className="bg-[#0f172a] px-10 py-6 flex items-center justify-between text-white print:hidden">
+                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-10 py-6 flex items-center justify-between text-white print:hidden">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-[#38b6ff]/20 rounded-xl">
-                            <FileText className="w-6 h-6 text-[#38b6ff]" />
+                        <div className="p-2 bg-white/20 rounded-xl">
+                            <FileText className="w-6 h-6 text-white" />
                         </div>
                         <h2 className="text-xl font-black uppercase tracking-tight">Prescription Details</h2>
                     </div>
                     <div className="flex items-center gap-4">
                         <button
                             onClick={handlePrint}
-                            className="flex items-center gap-2 px-5 py-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all font-bold text-sm"
+                            className="flex items-center gap-2 px-5 py-2 bg-white/20 hover:bg-white/30 rounded-xl transition-all font-bold text-sm"
                         >
                             <Printer className="w-4 h-4" />
                             Print / Save PDF
                         </button>
-                        <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-xl transition-all">
+                        <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-all">
                             <X className="w-6 h-6" />
                         </button>
                     </div>
@@ -123,12 +123,12 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
                             </h3>
                             <div className="overflow-hidden rounded-[2rem] border-2 border-slate-100 shadow-sm">
                                 <table className="w-full text-left">
-                                    <thead className="bg-[#0f172a] text-white">
+                                    <thead className="bg-slate-50 text-slate-900 border-b-2 border-slate-100">
                                         <tr>
-                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest">Medicine</th>
-                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest">Dosage</th>
-                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest">Timing</th>
-                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest">Duration</th>
+                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-500">Medicine</th>
+                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-500">Dosage</th>
+                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-500">Timing</th>
+                                            <th className="px-6 py-5 text-[10px] font-black uppercase tracking-widest text-slate-500">Duration</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
@@ -138,7 +138,7 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
                                                     <td className="px-6 py-4 font-black text-slate-900">{med.name}</td>
                                                     <td className="px-6 py-4 font-black text-slate-800">{med.dosage}</td>
                                                     <td className="px-6 py-4">
-                                                        <span className="px-3 py-1 bg-[#38b6ff]/10 text-[#38b6ff] rounded-lg text-xs font-black uppercase">
+                                                        <span className="px-3 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-black uppercase">
                                                             {med.timing}
                                                         </span>
                                                     </td>
