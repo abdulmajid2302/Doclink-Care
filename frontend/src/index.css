@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
+@variant dark (&:where(.dark, .dark *));
+
 /* Theme Variables */
 :root {
-  /* Light Theme Colors */
   --bg-primary: #ffffff;
   --bg-secondary: #f9fafb;
   --bg-tertiary: #f3f4f6;
@@ -19,8 +20,19 @@
   --accent-light: #e3f2fd;
 }
 
-:root.dark {
-  /* Dark Theme Colors - Softer Slate */
+/* Explicit Light Mode Override */
+.light,
+html:not(.dark) {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f9fafb;
+  --bg-tertiary: #f3f4f6;
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --text-tertiary: #9ca3af;
+}
+
+/* Explicit Dark Mode Override */
+.dark {
   --bg-primary: #0f172a;
   --bg-secondary: #1e293b;
   --bg-tertiary: #334155;

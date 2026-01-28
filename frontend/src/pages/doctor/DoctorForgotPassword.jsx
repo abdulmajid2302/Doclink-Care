@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { Phone, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ThemeToggle from '../../components/common/ThemeToggle';
 
 const DoctorForgotPassword = () => {
     const navigate = useNavigate();
@@ -117,25 +118,28 @@ const DoctorForgotPassword = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-12">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-4 py-12 transition-colors duration-300 relative">
+            <div className="absolute top-6 right-6 z-50">
+                <ThemeToggle />
+            </div>
             <div className="max-w-md w-full">
                 {/* Back Button */}
                 <button
                     onClick={() => navigate('/doctor/login')}
-                    className="flex items-center text-slate-500 hover:text-blue-600 font-bold text-sm mb-8 transition-colors group"
+                    className="flex items-center text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-[#38b6ff] font-bold text-sm mb-8 transition-colors group"
                 >
                     <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
                     Back to Login
                 </button>
 
-                <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-slate-200/50 p-10 relative overflow-hidden">
+                <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl shadow-slate-200/50 dark:shadow-slate-950/50 p-10 relative overflow-hidden border border-transparent dark:border-slate-800 transition-colors duration-300">
                     {/* Header Icon */}
-                    <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-8">
-                        <ShieldCheck className="w-8 h-8 text-blue-600" />
+                    <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center mb-8">
+                        <ShieldCheck className="w-8 h-8 text-blue-600 dark:text-blue-400" />
                     </div>
 
-                    <h1 className="text-3xl font-black text-slate-900 mb-2">Account Recovery</h1>
-                    <p className="text-slate-500 font-medium mb-10">
+                    <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 mb-2">Account Recovery</h1>
+                    <p className="text-slate-500 dark:text-slate-400 font-medium mb-10">
                         {step === 1 ? 'Find your practice profile to reset password.' :
                             step === 2 ? 'We sent a verification code to your phone.' :
                                 'Create a strong new password for your account.'}
@@ -148,32 +152,32 @@ const DoctorForgotPassword = () => {
                                 <div className="space-y-2">
                                     <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Registered Phone</label>
                                     <div className="relative">
-                                        <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                                        <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
                                             type="text"
                                             value={phone}
                                             onChange={(e) => setPhone(e.target.value)}
                                             placeholder="e.g. 03001234567"
-                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-100 focus:bg-white rounded-2xl outline-none transition-all font-bold text-slate-700 placeholder:text-slate-300"
+                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="relative py-4">
-                                    <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-100"></div></div>
-                                    <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-2 text-slate-400 font-black tracking-widest">OR</span></div>
+                                    <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-100 dark:border-slate-800"></div></div>
+                                    <div className="relative flex justify-center text-xs uppercase"><span className="bg-white dark:bg-slate-900 px-2 text-slate-400 dark:text-slate-500 font-black tracking-widest">OR</span></div>
                                 </div>
 
                                 <div className="space-y-2">
                                     <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">PMDC Number</label>
                                     <div className="relative">
-                                        <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                                        <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
                                             type="text"
                                             value={pmdcNumber}
                                             onChange={(e) => setPmdcNumber(e.target.value)}
                                             placeholder="6-10 Digit PMDC-ID"
-                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-100 focus:bg-white rounded-2xl outline-none transition-all font-bold text-slate-700 placeholder:text-slate-300 uppercase"
+                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600 uppercase"
                                         />
                                     </div>
                                 </div>
@@ -182,7 +186,7 @@ const DoctorForgotPassword = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-slate-200 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-50"
+                                className="w-full py-4 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-slate-200 dark:shadow-slate-950/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-50"
                             >
                                 {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Search Account'}
                             </button>
@@ -192,18 +196,18 @@ const DoctorForgotPassword = () => {
                     {/* Step 2: OTP Verification */}
                     {step === 2 && (
                         <form onSubmit={handleVerifyOTP} className="space-y-6">
-                            <div className="p-6 bg-blue-50/50 rounded-3xl border border-blue-100/50 mb-6">
+                            <div className="p-6 bg-blue-50/50 dark:bg-blue-900/20 rounded-3xl border border-blue-100/50 dark:border-blue-800/50 mb-6">
                                 <div className="flex items-center gap-4 mb-4">
-                                    <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm">
-                                        <CheckCircle className="w-5 h-5 text-blue-600" />
+                                    <div className="w-10 h-10 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm">
+                                        <CheckCircle className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-black text-slate-900">Dr. {doctorInfo?.name}</p>
-                                        <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wider">Account Found</p>
+                                        <p className="text-sm font-black text-slate-900 dark:text-white">Dr. {doctorInfo?.name}</p>
+                                        <p className="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider">Account Found</p>
                                     </div>
                                 </div>
-                                <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                                    Verification code sent to <span className="text-slate-900 font-bold">{phone || doctorInfo?.phone}</span>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                                    Verification code sent to <span className="text-slate-900 dark:text-white font-bold">{phone || doctorInfo?.phone}</span>
                                 </p>
                             </div>
 
@@ -215,7 +219,7 @@ const DoctorForgotPassword = () => {
                                     value={otp}
                                     onChange={(e) => setOtp(e.target.value)}
                                     placeholder="••••••"
-                                    className="w-full px-6 py-5 bg-slate-50 border-2 border-transparent focus:border-blue-100 focus:bg-white rounded-2xl outline-none transition-all font-black text-2xl text-center text-slate-700 placeholder:text-slate-200 tracking-[0.5em]"
+                                    className="w-full px-6 py-5 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-black text-2xl text-center text-slate-700 dark:text-slate-100 placeholder:text-slate-200 dark:placeholder:text-slate-700 tracking-[0.5em]"
                                 />
                             </div>
 
@@ -244,26 +248,26 @@ const DoctorForgotPassword = () => {
                                 <div className="space-y-2">
                                     <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">New Password</label>
                                     <div className="relative">
-                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
                                             type="password"
                                             value={newPassword}
                                             onChange={(e) => setNewPassword(e.target.value)}
                                             placeholder="••••••••"
-                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-100 focus:bg-white rounded-2xl outline-none transition-all font-bold text-slate-700 placeholder:text-slate-300"
+                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600"
                                         />
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Confirm New Password</label>
+                                    <label className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Confirm New Password</label>
                                     <div className="relative">
-                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
                                             type="password"
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
                                             placeholder="••••••••"
-                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-100 focus:bg-white rounded-2xl outline-none transition-all font-bold text-slate-700 placeholder:text-slate-300"
+                                            className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600"
                                         />
                                     </div>
                                 </div>

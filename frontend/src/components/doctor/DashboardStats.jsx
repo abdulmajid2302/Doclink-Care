@@ -8,11 +8,11 @@ const StatCard = ({ icon: Icon, label, value, trend, trendUp, color, onClick, cl
     return (
         <CardWrapper
             onClick={onClick}
-            className={`group bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-gray-200 transition-all duration-300 hover:-translate-y-1 w-full text-left relative overflow-hidden ${clickable ? 'cursor-pointer active:scale-[0.98]' : ''
+            className={`group bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-slate-800 hover:shadow-xl hover:border-gray-200 dark:hover:border-slate-700 transition-all duration-300 hover:-translate-y-1 w-full text-left relative overflow-hidden ${clickable ? 'cursor-pointer active:scale-[0.98]' : ''
                 }`}
         >
             {/* Decorative gradient background on hover */}
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent to-green-50/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent to-green-50/50 dark:from-blue-900/10 dark:to-green-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
             <div className="relative z-10">
                 <div className="flex items-start justify-between mb-4">
@@ -25,18 +25,18 @@ const StatCard = ({ icon: Icon, label, value, trend, trendUp, color, onClick, cl
                     </div>
 
                     {clickable && (
-                        <div className="p-2 rounded-lg bg-gray-50 group-hover:bg-blue-50 transition-colors duration-300">
-                            <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all duration-300" strokeWidth={2.5} />
+                        <div className="p-2 rounded-lg bg-gray-50 dark:bg-slate-800 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/20 transition-colors duration-300">
+                            <ArrowRight className="w-4 h-4 text-gray-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-[#38b6ff] group-hover:translate-x-0.5 transition-all duration-300" strokeWidth={2.5} />
                         </div>
                     )}
                 </div>
 
                 <div className="space-y-2">
-                    <h3 className="text-3xl font-bold text-gray-900 tracking-tight">{value}</h3>
-                    <p className="text-sm font-semibold text-gray-500 group-hover:text-gray-700 transition-colors">{label}</p>
+                    <h3 className="text-3xl font-bold text-gray-900 dark:text-slate-100 tracking-tight">{value}</h3>
+                    <p className="text-sm font-semibold text-gray-500 dark:text-slate-400 group-hover:text-gray-700 dark:group-hover:text-slate-200 transition-colors">{label}</p>
 
                     {subtitle && (
-                        <p className="text-xs text-gray-400 mt-1">{subtitle}</p>
+                        <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{subtitle}</p>
                     )}
 
                     {trend && (

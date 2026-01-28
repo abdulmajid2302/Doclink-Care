@@ -45,7 +45,7 @@ import PatientBannerSlider from "../../components/patient/PatientBannerSlider";
 import PrescriptionView from "../../components/doctor/PrescriptionView";
 import { downloadPrescription } from "../../utils/prescriptionPDF";
 import toast from 'react-hot-toast';
-import logo from "../../assets/logo.jpg";
+import ThemeDebug from "../../components/common/ThemeDebug";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
@@ -364,7 +364,7 @@ const PatientDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans selection:bg-blue-100">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300">
       <PatientNavbar
         isLoggedIn={isLoggedIn}
         patientName={patientData?.name}
@@ -374,30 +374,30 @@ const PatientDashboard = () => {
       />
 
       {/* HEADER SECTION - COMPACT & FUNCTIONAL */}
-      <div className="bg-white border-b border-slate-100 sticky top-16 z-30 transition-all duration-300">
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 sticky top-16 z-30 transition-all duration-300">
         <div className="max-w-7xl mx-auto px-6 py-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
 
             {/* Greeting Group */}
             <div className="flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-700">
-              <div className="hidden md:flex h-14 w-14 rounded-2xl bg-blue-50 items-center justify-center text-blue-500 shadow-sm border border-blue-100">
+              <div className="hidden md:flex h-14 w-14 rounded-2xl bg-blue-50 dark:bg-blue-950 items-center justify-center text-blue-500 dark:text-blue-400 shadow-sm border border-blue-100 dark:border-blue-900">
                 <Activity className="w-7 h-7" />
               </div>
               <div>
-                <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
-                  Welcome, <span className="text-[#38b6ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
+                <h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                  Welcome, <span className="text-[#38b6ff] dark:text-[#5cc4ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
                 </h1>
-                <p className="text-slate-500 font-bold text-sm">Your Personal Health Control Center</p>
+                <p className="text-slate-500 dark:text-slate-400 font-bold text-sm">Your Personal Health Control Center</p>
               </div>
             </div>
 
             {/* Navigation Tabs - Clean & Pill Shaped */}
-            <div className="flex p-1.5 bg-slate-100/80 backdrop-blur-sm rounded-2xl overflow-x-auto no-scrollbar border border-slate-200">
+            <div className="flex p-1.5 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl overflow-x-auto no-scrollbar border border-slate-200 dark:border-slate-700">
               <button
                 onClick={() => setCurrentView('doctors')}
                 className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'doctors'
-                  ? 'bg-white text-[#38b6ff] shadow-sm ring-1 ring-black/5'
-                  : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+                  ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700/50'
                   }`}
               >
                 <Search className="w-4 h-4" />
@@ -435,29 +435,29 @@ const PatientDashboard = () => {
           <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
             {/* Simple Search Header */}
             <div className="text-center space-y-4 mb-4">
-              <h2 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">Find Your <span className="text-[#38b6ff]">Doctor</span></h2>
-              <p className="text-xl text-slate-500 font-medium">Search by name or specialist type below.</p>
+              <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">Find Your <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Doctor</span></h2>
+              <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">Search by name or specialist type below.</p>
             </div>
 
 
 
 
-            <div className="bg-white rounded-[3rem] p-8 shadow-xl shadow-slate-200/50 border border-slate-100">
+            <div className="bg-white dark:bg-slate-900 rounded-[3rem] p-8 shadow-xl shadow-slate-200/50 dark:shadow-slate-950/50 border border-slate-100 dark:border-slate-800">
               <div className="flex flex-col gap-6">
                 <div className="flex flex-col md:flex-row gap-6">
                   <div className="flex-1 relative">
-                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
+                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400 dark:text-slate-500" />
                     <input
                       type="text"
                       placeholder="Search doctor..."
-                      className="w-full pl-16 pr-6 py-5 bg-slate-50 rounded-[2rem] text-lg font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-100 transition-all"
+                      className="w-full pl-16 pr-6 py-5 bg-slate-50 dark:bg-slate-800 rounded-[2rem] text-lg font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 transition-all"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                     />
                   </div>
                   <div className="md:w-1/3">
                     <select
-                      className="w-full px-8 py-5 bg-slate-50 rounded-[2rem] text-lg font-bold text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-100 cursor-pointer appearance-none"
+                      className="w-full px-8 py-5 bg-slate-50 dark:bg-slate-800 rounded-[2rem] text-lg font-bold text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 cursor-pointer appearance-none"
                       value={selectedSpecialty}
                       onChange={(e) => setSelectedSpecialty(e.target.value)}
                     >
@@ -525,7 +525,7 @@ const PatientDashboard = () => {
               ) : filtered.map(doc => (
                 <div
                   key={doc.id}
-                  className="bg-white p-6 rounded-[2.5rem] shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 group cursor-pointer relative overflow-hidden"
+                  className="bg-white dark:bg-slate-900 p-6 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-slate-950/20 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 border border-slate-100 dark:border-slate-800 group cursor-pointer relative overflow-hidden"
                   onClick={() => handleViewProfile(doc)}
                 >
                   {/* Top Badge Row */}
@@ -547,7 +547,7 @@ const PatientDashboard = () => {
 
                   {/* Main Info */}
                   <div className="mb-6 relative z-10">
-                    <h3 className="text-lg font-black text-slate-900 leading-tight group-hover:text-blue-600 transition-colors uppercase truncate pr-2">{doc.name}</h3>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 leading-tight group-hover:text-blue-600 transition-colors uppercase truncate pr-2">{doc.name}</h3>
                     <p className="text-blue-500 font-bold text-xs mt-1 uppercase tracking-wider mb-3">{doc.specialty}</p>
 
                     <div className="flex items-center gap-2 text-slate-500 mb-1">
@@ -558,19 +558,19 @@ const PatientDashboard = () => {
 
                   {/* Stats Grid */}
                   <div className="grid grid-cols-2 gap-3 mb-6 relative z-10">
-                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                    <div className="bg-slate-50 dark:bg-slate-800 p-3 rounded-2xl border border-slate-100 dark:border-slate-700">
                       <div className="flex items-center gap-2 mb-1 text-slate-400">
                         <Briefcase className="w-3 h-3" />
                         <span className="text-[9px] font-black uppercase tracking-wider">Exp</span>
                       </div>
-                      <p className="text-sm font-black text-slate-800">{doc.experience || '1+'} Yrs</p>
+                      <p className="text-sm font-black text-slate-800 dark:text-slate-200">{doc.experience || '1+'} Yrs</p>
                     </div>
-                    <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                    <div className="bg-slate-50 dark:bg-slate-800 p-3 rounded-2xl border border-slate-100 dark:border-slate-700">
                       <div className="flex items-center gap-2 mb-1 text-slate-400">
                         <DollarSign className="w-3 h-3" />
                         <span className="text-[9px] font-black uppercase tracking-wider">Fee</span>
                       </div>
-                      <p className="text-sm font-black text-slate-800">{doc.fees}</p>
+                      <p className="text-sm font-black text-slate-800 dark:text-slate-200">{doc.fees}</p>
                     </div>
                   </div>
 
@@ -605,8 +605,8 @@ const PatientDashboard = () => {
             ) : myAppointments.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {myAppointments.map(app => (
-                  <div key={app._id} className="bg-white p-8 rounded-[2.5rem] shadow-xl border border-slate-50 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-4 bg-slate-50 rounded-bl-[2rem]">
+                  <div key={app._id} className="bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] shadow-xl border border-slate-50 dark:border-slate-800 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4 bg-slate-50 dark:bg-slate-800 rounded-bl-[2rem]">
                       <span className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest ${app.status === 'confirmed' ? 'bg-emerald-100 text-emerald-600' :
                         app.status === 'completed' ? 'bg-blue-100 text-blue-600' :
                           app.status === 'cancelled' ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'
@@ -615,28 +615,28 @@ const PatientDashboard = () => {
                       </span>
                     </div>
 
-                    <h3 className="text-2xl font-black text-slate-900 mb-1">{app.doctorName}</h3>
+                    <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mb-1">{app.doctorName}</h3>
                     <p className="text-slate-400 font-bold text-sm uppercase tracking-wide mb-6">{app.specialization}</p>
 
                     <div className="space-y-4 mb-8">
                       <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500">
+                        <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-500">
                           <Calendar className="w-6 h-6" />
                         </div>
                         <div>
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Date</p>
-                          <p className="text-lg font-bold text-slate-800">
+                          <p className="text-lg font-bold text-slate-800 dark:text-slate-200">
                             {app.appointmentDate ? new Date(app.appointmentDate).getDate() + ' ' + new Date(app.appointmentDate).toLocaleString('default', { month: 'long' }) : 'Pending'}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-500">
+                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-500">
                           <Clock className="w-6 h-6" />
                         </div>
                         <div>
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Time</p>
-                          <p className="text-lg font-bold text-slate-800">{app.appointmentTime || app.preferredTime || 'Pending'}</p>
+                          <p className="text-lg font-bold text-slate-800 dark:text-slate-200">{app.appointmentTime || app.preferredTime || 'Pending'}</p>
                         </div>
                       </div>
                     </div>
@@ -650,7 +650,7 @@ const PatientDashboard = () => {
                         View Medical Report
                       </button>
                     ) : (
-                      <div className="w-full py-4 bg-slate-50 text-slate-400 text-center rounded-2xl font-bold text-xs uppercase tracking-widest">
+                      <div className="w-full py-4 bg-slate-50 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-center rounded-2xl font-bold text-xs uppercase tracking-widest">
                         {app.status === 'cancelled' ? 'Cancelled' : 'Report Pending'}
                       </div>
                     )}
@@ -674,7 +674,7 @@ const PatientDashboard = () => {
         {/* VIEW 3: PROFILE */}
         {currentView === 'profile' && (
           <div className="animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <div className="bg-white rounded-[3rem] p-8 md:p-12 shadow-xl border border-slate-50 max-w-4xl mx-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-[3rem] p-8 md:p-12 shadow-xl border border-slate-50 dark:border-slate-800 max-w-4xl mx-auto">
               <div className="text-center mb-10">
                 <div className="relative inline-block mb-6">
                   <img
@@ -690,23 +690,23 @@ const PatientDashboard = () => {
                   </button>
                   <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageSelect} />
                 </div>
-                <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">{patient.name}</h2>
+                <h2 className="text-3xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">{patient.name}</h2>
                 <p className="text-slate-400 font-bold">{patientData?.email}</p>
               </div>
 
               <div className="space-y-6">
                 <div>
-                  <label className="block text-sm font-black text-slate-700 uppercase tracking-wide mb-2 ml-2">Full Name</label>
+                  <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Full Name</label>
                   <input
                     type="text"
                     value={patient.name}
                     onChange={(e) => setPatient({ ...patient, name: e.target.value })}
-                    className="w-full px-6 py-4 bg-slate-50 rounded-2xl font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 mb-2"
                   />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-black text-slate-700 uppercase tracking-wide mb-2 ml-2">Phone Number</label>
+                    <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Phone Number</label>
                     <input
                       type="text"
                       value={patient.phone}
@@ -715,7 +715,7 @@ const PatientDashboard = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-black text-slate-700 uppercase tracking-wide mb-2 ml-2">City / Location</label>
+                    <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">City / Location</label>
                     <input
                       type="text"
                       value={patient.location}
@@ -727,11 +727,11 @@ const PatientDashboard = () => {
 
                 <div className="grid grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-black text-slate-700 uppercase tracking-wide mb-2 ml-2">Gender</label>
+                    <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Gender</label>
                     <select
                       value={patient.gender}
                       onChange={(e) => setPatient({ ...patient, gender: e.target.value })}
-                      className="w-full px-6 py-4 bg-slate-50 rounded-2xl font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                      className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                     >
                       <option value="male">Male</option>
                       <option value="female">Female</option>
@@ -739,11 +739,11 @@ const PatientDashboard = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-black text-slate-700 uppercase tracking-wide mb-2 ml-2">Blood Type</label>
+                    <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Blood Type</label>
                     <select
                       value={patient.bloodGroup}
                       onChange={(e) => setPatient({ ...patient, bloodGroup: e.target.value })}
-                      className="w-full px-6 py-4 bg-slate-50 rounded-2xl font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                      className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                     >
                       {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
                     </select>
@@ -842,6 +842,7 @@ const PatientDashboard = () => {
           if (profileDoctor) handleBookAppointment(profileDoctor.id);
         }}
       />
+      <ThemeDebug />
     </div>
   );
 };

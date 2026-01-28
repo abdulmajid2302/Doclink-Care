@@ -44,18 +44,18 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
   };
 
   return (
-    <div className="bg-white rounded-xl p-6 shadow border mb-6">
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow border border-transparent dark:border-slate-800 mb-6 transition-colors duration-300">
       <div className="flex items-center mb-6">
         <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
           <Building className="w-4 h-4 text-white" />
         </div>
-        <h2 className="text-xl font-semibold text-gray-800">Clinic Information</h2>
+        <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">Clinic Information</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Clinic Name */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Clinic/Hospital Name
           </label>
           <div className="relative">
@@ -65,7 +65,7 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
             <input
               type="text"
               name="clinicName"
-              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-[#0f172a] font-medium placeholder:text-gray-400"
+              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500"
               placeholder="City Hospital"
             />
           </div>
@@ -73,7 +73,7 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
 
         {/* Consultation Fee */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Consultation Fee (PKR) <span className="text-red-500">*</span>
           </label>
           <div className="relative">
@@ -85,9 +85,9 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
               name="consultationFee"
               required
               className={`pl-10 w-full px-4 py-3 rounded-lg border ${validationErrors?.consultationFee
-                  ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50'
-                  : 'border-gray-300 focus:ring-[#38b6ff]'
-                } focus:ring-2 focus:border-transparent text-[#0f172a] font-medium placeholder:text-gray-400`}
+                ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+                : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+                } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
               placeholder="2000"
               min="0"
             />
@@ -102,7 +102,7 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
 
         {/* City */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             City <span className="text-red-500">*</span>
             <span className="ml-2 text-xs font-normal text-gray-500">
               (Auto-filled when location is selected)
@@ -123,9 +123,9 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
               }
             }}
             className={`w-full px-4 py-3 rounded-lg border ${validationErrors?.city
-                ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50'
-                : 'border-gray-300 focus:ring-[#38b6ff]'
-              } focus:ring-2 focus:border-transparent text-[#0f172a] font-medium placeholder:text-gray-400`}
+              ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+              : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+              } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
             placeholder="Karachi"
           />
           {validationErrors?.city && (
@@ -140,7 +140,7 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
 
         {/* Address Section */}
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Clinic Location <span className="text-red-500">*</span>
             <span className="ml-2 text-xs font-normal text-gray-500">
               (Search or click on the map to set location)

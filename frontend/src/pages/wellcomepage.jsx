@@ -38,7 +38,7 @@ const WelcomePage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 md:p-6">
+    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
 
       {/* Logo Video Container with smooth upward transition */}
       <div

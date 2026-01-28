@@ -138,10 +138,10 @@ const DoctorHome = () => {
   };
 
   if (!doctor || loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    return <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
       <div className="flex flex-col items-center gap-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-blue-100 border-t-blue-600"></div>
-        <p className="text-gray-400 font-black uppercase tracking-[0.2em] text-[10px]">Loading Dashboard</p>
+        <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-blue-100 dark:border-slate-800 border-t-blue-600"></div>
+        <p className="text-gray-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] text-[10px]">Loading Dashboard</p>
       </div>
     </div>;
   }
@@ -158,26 +158,26 @@ const DoctorHome = () => {
         {/* 1. HEADER SECTION */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tight transition-colors duration-300">
               Welcome Back, <span className="text-[#38b6ff]">Dr. {doctor.name.split(' ')[0]}</span>
             </h1>
-            <p className="text-slate-500 font-medium text-lg">Here's your daily practice overview.</p>
+            <p className="text-slate-500 dark:text-slate-400 font-medium text-lg min-h-[1.75rem]">Here's your daily practice overview.</p>
           </div>
 
-          <div className="flex items-center gap-4 bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-            <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-[#38b6ff]">
+          <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors duration-300">
+            <div className="w-12 h-12 bg-blue-50 dark:bg-blue-900/20 rounded-xl flex items-center justify-center text-[#38b6ff]">
               <Calendar className="w-6 h-6" />
             </div>
             <div className="pr-4">
-              <p className="text-xs font-black text-slate-400 uppercase tracking-wide">Today's Date</p>
-              <p className="text-sm font-bold text-slate-900">{new Date().toLocaleDateString('en-US', { weekday: 'long', padding: 'long', day: 'numeric' })}</p>
+              <p className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-wide">Today's Date</p>
+              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
             </div>
           </div>
         </div>
 
         {/* 2. STATS OVERVIEW */}
         <div className="space-y-6">
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Quick Stats</h2>
+          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Quick Stats</h2>
           <DashboardStats stats={dashboardData.stats} />
         </div>
 
@@ -189,13 +189,13 @@ const DoctorHome = () => {
 
             {/* Analytics Section */}
             {dashboardData.stats && (
-              <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 border border-slate-100">
+              <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 dark:shadow-slate-950/50 border border-slate-100 dark:border-slate-800 transition-colors duration-300">
                 <div className="flex items-center justify-between mb-8">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
+                    <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center text-indigo-500 dark:text-indigo-400">
                       <Activity className="w-5 h-5" />
                     </div>
-                    <h3 className="text-xl font-black text-slate-900">Analytics</h3>
+                    <h3 className="text-xl font-black text-slate-900 dark:text-slate-100">Analytics</h3>
                   </div>
                 </div>
                 <div className="min-h-[400px]">
@@ -205,9 +205,9 @@ const DoctorHome = () => {
             )}
 
             {/* Appointments List */}
-            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 border border-slate-100">
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 dark:shadow-slate-950/50 border border-slate-100 dark:border-slate-800 transition-colors duration-300">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-black text-slate-900">Recent Appointments</h3>
+                <h3 className="text-xl font-black text-slate-900 dark:text-slate-100">Recent Appointments</h3>
                 <button
                   onClick={() => navigate('/doctor/appointments')}
                   className="text-sm font-bold text-[#38b6ff] hover:text-blue-600 transition-colors"

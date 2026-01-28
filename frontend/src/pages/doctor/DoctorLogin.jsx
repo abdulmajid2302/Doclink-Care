@@ -157,16 +157,16 @@ const DoctorLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
       {/* Decorative Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-slate-900/5 rounded-full blur-[100px] opacity-50 animate-pulse"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-50 rounded-full blur-[100px] opacity-50 animate-pulse" style={{ animationDelay: '2s' }}></div>
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-slate-900/5 dark:bg-slate-800/10 rounded-full blur-[100px] opacity-50 animate-pulse"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-50 dark:bg-blue-900/10 rounded-full blur-[100px] opacity-50 animate-pulse" style={{ animationDelay: '2s' }}></div>
 
       <div className="max-w-[450px] w-full z-10">
-        <div className="bg-white/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20">
+        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
           {/* Header */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-[2rem] bg-white shadow-xl mb-6 overflow-hidden p-1 border border-gray-50">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-[2rem] bg-white dark:bg-slate-800 shadow-xl mb-6 overflow-hidden p-1 border border-gray-50 dark:border-slate-700">
               <img src={logo} alt="DocLink" className="w-full h-full object-cover rounded-[1.8rem]" />
             </div>
             <h1 className="text-3xl font-black tracking-tight text-[#7ed957] mb-1">
@@ -176,7 +176,7 @@ const DoctorLogin = () => {
           </div>
 
           {successMessage && (
-            <div className="mb-6 bg-emerald-50 border border-emerald-100 text-emerald-700 px-4 py-3 rounded-2xl text-sm font-medium animate-in fade-in slide-in-from-top-2">
+            <div className="mb-6 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 px-4 py-3 rounded-2xl text-sm font-medium animate-in fade-in slide-in-from-top-2">
               {successMessage}
             </div>
           )}
@@ -184,10 +184,10 @@ const DoctorLogin = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Email Field */}
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 ml-1">Professional Email</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 ml-1">Professional Email</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                  <Mail className="h-5 w-5 text-gray-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
                 </div>
                 <input
                   type="email"
@@ -195,9 +195,9 @@ const DoctorLogin = () => {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="doctor@example.com"
-                  className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errors.email
+                  className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-700 dark:text-slate-200 ${errors.email
                     ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
-                    : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
+                    : 'border-gray-100 dark:border-slate-700 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500'
                     }`}
                 />
               </div>
@@ -211,8 +211,8 @@ const DoctorLogin = () => {
             {/* Password Field */}
             <div className="space-y-2">
               <div className="flex justify-between items-center ml-1">
-                <label className="text-sm font-semibold text-gray-700">Password</label>
-                <Link to="/doctor/forgot-password" size="sm" className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors">Forgot Password?</Link>
+                <label className="text-sm font-semibold text-gray-700 dark:text-slate-300">Password</label>
+                <Link to="/doctor/forgot-password" size="sm" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Forgot Password?</Link>
               </div>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -224,9 +224,9 @@ const DoctorLogin = () => {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className={`w-full pl-12 pr-12 py-4 bg-gray-50/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 text-gray-700 ${errors.password
+                  className={`w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-700 dark:text-slate-200 ${errors.password
                     ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
-                    : 'border-gray-100 focus:ring-blue-500/10 focus:border-blue-500'
+                    : 'border-gray-100 dark:border-slate-700 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500'
                     }`}
                 />
                 <button
@@ -265,19 +265,19 @@ const DoctorLogin = () => {
 
           {/* Footer */}
           <div className="mt-10 text-center">
-            <p className="text-gray-500 font-medium">
+            <p className="text-gray-500 dark:text-slate-400 font-medium">
               Want to join our network?{' '}
-              <Link to="/doctor/signup" className="text-blue-600 font-bold hover:text-blue-700 transition-colors">Register Here</Link>
+              <Link to="/doctor/signup" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Register Here</Link>
             </p>
           </div>
         </div>
 
         {/* Floating Trust Badges */}
-        <div className="mt-8 flex justify-center items-center gap-6 text-gray-400 opacity-60">
+        <div className="mt-8 flex justify-center items-center gap-6 text-gray-400 dark:text-slate-500 opacity-60">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             <ShieldCheck className="h-4 w-4" /> PMDC Verified
           </div>
-          <div className="w-1.5 h-1.5 rounded-full bg-gray-300"></div>
+          <div className="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-slate-700"></div>
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             <Activity className="h-4 w-4" /> Professional Data Protection
           </div>
