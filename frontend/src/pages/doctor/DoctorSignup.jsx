@@ -1278,7 +1278,7 @@ const DoctorSignup = () => {
                   onClick={() => goToStep(currentStep + 1)}
                   className="relative group overflow-hidden bg-[#0f172a] text-white px-10 py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-xl shadow-blue-500/5 hover:shadow-2xl hover:shadow-blue-500/10"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] via-[#7ed957] to-[#38b6ff] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] to-[#2a9bdb] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
                   <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
                     Next Phase
                     <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -1290,7 +1290,7 @@ const DoctorSignup = () => {
                   disabled={loading}
                   className="relative group overflow-hidden bg-[#0f172a] text-white px-10 py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-2xl shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#7ed957] via-[#38b6ff] to-[#7ed957] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] to-[#2a9bdb] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
                   <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
                     {loading ? (
                       <>
