@@ -88,7 +88,14 @@ const DoctorAppointments = () => {
         setShowPrescriptionModal(false);
     };
 
-    if (loading) return <div>Loading...</div>;
+    if (loading) return (
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
+            <div className="flex flex-col items-center gap-4">
+                <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-blue-100 dark:border-slate-800 border-t-blue-600"></div>
+                <p className="text-gray-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] text-[10px]">Loading Appointments</p>
+            </div>
+        </div>
+    );
 
     return (
         <DoctorDashboardLayout
@@ -107,17 +114,17 @@ const DoctorAppointments = () => {
         >
             <div className="mb-6 flex justify-between items-center">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Appointments</h1>
-                    <p className="text-gray-500">Manage your patient appointments</p>
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100 transition-colors duration-300">Appointments</h1>
+                    <p className="text-gray-500 dark:text-slate-400">Manage your patient appointments</p>
                 </div>
                 <div className="flex gap-2">
                     {['all', 'pending', 'confirmed', 'completed', 'cancelled'].map(status => (
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium capitalize ${filter === status
-                                ? 'bg-[#38b6ff] text-white'
-                                : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                            className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${filter === status
+                                ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-500/20'
+                                : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-400 border border-gray-200 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors'
                                 }`}
                         >
                             {status}
@@ -126,43 +133,43 @@ const DoctorAppointments = () => {
                 </div>
             </div>
 
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden transition-colors duration-300">
                 <table className="w-full">
-                    <thead className="bg-gray-50 border-b border-gray-100">
+                    <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800">
                         <tr>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Patient</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Date & Time</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Reason/Notes</th>
-                            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Patient</th>
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Date & Time</th>
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Status</th>
+                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Reason/Notes</th>
+                            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Actions</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
                         {appointments.map((apt) => (
-                            <tr key={apt._id} className="hover:bg-gray-50">
+                            <tr key={apt._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors duration-200">
                                 <td className="px-6 py-4">
                                     <div className="flex items-center">
-                                        <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mr-3">
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold mr-3">
                                             {apt.patientName.charAt(0)}
                                         </div>
                                         <div>
-                                            <div className="text-sm font-medium text-gray-900">{apt.patientName}</div>
-                                            <div className="text-xs text-gray-500">{apt.patientPhone}</div>
+                                            <div className="text-sm font-medium text-gray-900 dark:text-slate-200">{apt.patientName}</div>
+                                            <div className="text-xs text-gray-500 dark:text-slate-400">{apt.patientPhone}</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
-                                    <div className="text-sm text-gray-900">
+                                    <div className="text-sm text-gray-900 dark:text-slate-200">
                                         {new Date(apt.appointmentDate || apt.createdAt).toLocaleDateString()}
                                     </div>
-                                    <div className="text-xs text-gray-500">{apt.appointmentTime || 'Time unset'}</div>
+                                    <div className="text-xs text-gray-500 dark:text-slate-400">{apt.appointmentTime || 'Time unset'}</div>
                                 </td>
                                 <td className="px-6 py-4">
                                     <span className={`inline-flex items-center px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest
-                                        ${apt.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' :
-                                            apt.status === 'pending' ? 'bg-amber-50 text-amber-600 border border-amber-100' :
-                                                apt.status === 'completed' ? 'bg-blue-50 text-blue-600 border border-blue-100' :
-                                                    'bg-slate-50 text-slate-500 border border-slate-100'}`}>
+                                        ${apt.status === 'confirmed' ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30' :
+                                            apt.status === 'pending' ? 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30' :
+                                                apt.status === 'completed' ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30' :
+                                                    'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-100 dark:border-slate-700'}`}>
                                         <div className={`w-1.5 h-1.5 rounded-full mr-2 ${apt.status === 'confirmed' ? 'bg-emerald-500' :
                                             apt.status === 'pending' ? 'bg-amber-500' :
                                                 apt.status === 'completed' ? 'bg-blue-500' :
@@ -170,7 +177,7 @@ const DoctorAppointments = () => {
                                         {apt.status}
                                     </span>
                                 </td>
-                                <td className="px-6 py-4 text-sm text-gray-500 truncate max-w-xs">
+                                <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400 truncate max-w-xs">
                                     {apt.notes || '-'}
                                 </td>
                                 <td className="px-6 py-4 text-right">
@@ -178,14 +185,14 @@ const DoctorAppointments = () => {
                                         <div className="flex justify-end gap-2">
                                             <button
                                                 onClick={() => handleStatusUpdate(apt._id, 'confirmed')}
-                                                className="p-1 text-green-600 hover:bg-green-50 rounded"
+                                                className="p-1 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors"
                                                 title="Accept"
                                             >
                                                 <CheckCircle className="w-5 h-5" />
                                             </button>
                                             <button
                                                 onClick={() => handleStatusUpdate(apt._id, 'rejected')}
-                                                className="p-1 text-red-600 hover:bg-red-50 rounded"
+                                                className="p-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
                                                 title="Reject"
                                             >
                                                 <XCircle className="w-5 h-5" />
@@ -204,14 +211,14 @@ const DoctorAppointments = () => {
                                         <div className="flex justify-end gap-2">
                                             <button
                                                 onClick={() => setViewingPrescription(apt)}
-                                                className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-all"
+                                                className="p-2 text-blue-600 dark:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-all"
                                                 title="View Medical Report"
                                             >
                                                 <FileText className="w-5 h-5" />
                                             </button>
                                             <button
                                                 onClick={() => downloadPrescription(doctor, apt, apt.prescription)}
-                                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-xl transition-all"
+                                                className="p-2 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all"
                                                 title="Download PDF"
                                             >
                                                 <div className="w-5 h-5 border-2 border-current rounded-md flex items-center justify-center text-[10px] font-black">P</div>

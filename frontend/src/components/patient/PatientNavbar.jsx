@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity } from 'lucide-react';
+import ThemeToggle from '../common/ThemeToggle';
 import { useState, useRef, useEffect } from 'react';
 import logo from '../../assets/logo.jpg';
 
@@ -22,7 +23,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
   }, []);
 
   return (
-    <nav className="bg-white shadow-md border-b border-gray-200 sticky top-0 z-50">
+    <nav className="bg-white dark:bg-slate-900 shadow-md border-b border-gray-200 dark:border-slate-700 sticky top-0 z-50 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo and Brand */}
@@ -45,11 +46,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
           <div className="flex items-center space-x-4">
             {isLoggedIn ? (
               <>
+                {/* Theme Toggle */}
+                <ThemeToggle className="hidden md:flex" />
+
                 {/* Desktop Profile Dropdown */}
                 <div className="hidden md:block relative" ref={dropdownRef}>
                   <button
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    className="flex items-center space-x-3 p-1.5 hover:bg-gray-50 rounded-xl transition-all border border-transparent hover:border-gray-100"
+                    className="flex items-center space-x-3 p-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl transition-all border border-transparent hover:border-gray-100 dark:hover:border-slate-700"
                   >
                     <div className="w-9 h-9 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow-sm overflow-hidden">
                       {(profileImage && !profileImage.includes('dicebear')) ? (
@@ -63,21 +67,21 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                       )}
                     </div>
                     <div className="text-left">
-                      <p className="text-sm font-bold text-gray-800 leading-none">{patientName || 'Patient'}</p>
+                      <p className="text-sm font-bold text-gray-800 dark:text-slate-200 leading-none">{patientName || 'Patient'}</p>
                       <p className="text-[10px] text-[#7ed957] font-black mt-1 uppercase tracking-wider">Verified Account</p>
                     </div>
                     <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {isProfileOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-gray-100 py-2 animate-in fade-in zoom-in duration-200 z-[100]">
-                      <div className="px-4 py-3 border-b border-gray-50 mb-1">
+                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-700 py-2 animate-in fade-in zoom-in duration-200 z-[100]">
+                      <div className="px-4 py-3 border-b border-gray-50 dark:border-slate-700 mb-1">
                         <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Navigation</p>
                       </div>
 
                       <button
                         onClick={() => { onViewChange('doctors'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
+                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <Search className="w-4 h-4" />
                         <span>Find Doctors</span>
@@ -85,7 +89,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
 
                       <button
                         onClick={() => { onViewChange('appointments'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
+                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <Calendar className="w-4 h-4" />
                         <span>My Appointments</span>
@@ -93,7 +97,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
 
                       <button
                         onClick={() => { onViewChange('profile'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
+                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <User className="w-4 h-4" />
                         <span>My Profile</span>
@@ -150,9 +154,9 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
           />
 
           {/* Drawer */}
-          <div className={`fixed inset-y-0 left-0 w-72 bg-white z-[60] transform transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+          <div className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
             <div className="flex flex-col h-full">
-              <div className="p-6 border-b border-gray-50 flex items-center justify-between">
+              <div className="p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between">
                 <div className="flex items-center">
                   <img src={logo} alt="Logo" className="w-8 h-8 rounded-lg mr-2" />
                   <span className="font-black text-[#7ed957] tracking-tight">Doc<span className="text-[#38b6ff]">Link</span></span>
@@ -165,7 +169,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                 </button>
               </div>
 
-              <div className="px-5 py-8 border-b border-gray-100 bg-white">
+              <div className="px-5 py-8 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
                 <div className="flex items-center space-x-3">
                   <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden">
                     {(profileImage && !profileImage.includes('dicebear')) ? (
@@ -179,7 +183,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                     )}
                   </div>
                   <div>
-                    <p className="font-black text-[#0f172a] text-lg tracking-tight">{patientName || 'Patient'}</p>
+                    <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight">{patientName || 'Patient'}</p>
                     <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest mt-1 uppercase">Verified Client</p>
                   </div>
                 </div>
@@ -189,14 +193,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Main Menu</p>
                 <button
                   onClick={() => { onViewChange('doctors'); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
+                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
                 >
                   <Search className="w-5 h-5" />
                   <span>Find Doctors</span>
                 </button>
                 <button
                   onClick={() => { onViewChange('appointments'); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
+                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
                 >
                   <Calendar className="w-5 h-5" />
                   <span>My Appointments</span>
@@ -208,12 +212,20 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                   <User className="w-5 h-5" />
                   <span>My Profile</span>
                 </button>
+
+                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+
+                {/* Theme Toggle in Mobile */}
+                <div className="px-4 py-3">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Appearance</p>
+                  <ThemeToggle className="w-full" />
+                </div>
               </div>
 
-              <div className="p-4 border-t border-gray-50">
+              <div className="p-4 border-t border-gray-50 dark:border-slate-800">
                 <button
                   onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center justify-center space-x-2 py-4 bg-red-50 text-red-600 rounded-2xl font-bold transition-all active:scale-95"
+                  className="w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95"
                 >
                   <LogOut className="w-5 h-5" />
                   <span>Logout</span>

@@ -6,6 +6,7 @@ import ClinicSelection from '../../components/doctor/ClinicSelection';
 import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
 import TimingsSection from '../../components/doctor/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft } from 'lucide-react';
+import ThemeToggle from '../../components/common/ThemeToggle';
 
 const DoctorSignup = () => {
   const navigate = useNavigate();
@@ -927,12 +928,16 @@ const DoctorSignup = () => {
   const currentStepErrors = getCurrentStepErrors();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 py-12 px-4 transition-colors duration-300 relative">
+      <div className="absolute top-6 right-6 z-50">
+        <ThemeToggle />
+      </div>
+
+      <div className="max-w-[1000px] mx-auto animate-in fade-in slide-in-from-top-4 duration-500">
         {/* Header */}
         <div className="text-center mb-10">
           <h1 className="text-4xl font-black tracking-tight text-[#7ed957] mb-2">
-            Doc<span className="text-[#38b6ff]">Link</span> <span className="text-[#0f172a]">Registration</span>
+            Doc<span className="text-[#38b6ff]">Link</span> <span className="text-[#0f172a] dark:text-slate-100">Registration</span>
           </h1>
           <p className="text-[#38b6ff] font-black uppercase tracking-[0.2em] text-[10px] drop-shadow-sm">Join our verified medical network</p>
         </div>
@@ -959,7 +964,7 @@ const DoctorSignup = () => {
                     w-12 h-12 rounded-2xl flex items-center justify-center mb-3 transition-all duration-500
                     ${isCompleted ? 'bg-[#7ed957] text-white shadow-lg shadow-green-500/20' :
                       isActive ? 'bg-[#38b6ff] text-white shadow-xl shadow-blue-500/20 scale-110' :
-                        'bg-white border-2 border-gray-100 text-gray-400'}
+                        'bg-white dark:bg-slate-800 border-2 border-gray-100 dark:border-slate-700 text-gray-400 dark:text-slate-500'}
                   `}>
                     {isCompleted ? (
                       <CheckCircle className="w-6 h-6" />
@@ -968,9 +973,9 @@ const DoctorSignup = () => {
                     )}
                   </div>
                   <span className={`text-[10px] font-black uppercase tracking-widest transition-colors duration-500
-                    ${isActive ? 'text-[#0f172a]' :
+                    ${isActive ? 'text-[#0f172a] dark:text-slate-200' :
                       isCompleted ? 'text-[#7ed957]' :
-                        'text-gray-400'}
+                        'text-gray-400 dark:text-slate-500'}
                   `}>
                     {step.title}
                   </span>
@@ -979,7 +984,7 @@ const DoctorSignup = () => {
             })}
           </div>
           <div className="relative mt-4">
-            <div className="absolute top-0 left-0 h-1 bg-gray-100 w-full rounded-full -z-10"></div>
+            <div className="absolute top-0 left-0 h-1 bg-gray-100 dark:bg-slate-800 w-full rounded-full -z-10"></div>
             <div
               className={`absolute top-0 left-0 h-1 transition-all duration-700 rounded-full -z-10 ${currentStep === 5 ? 'bg-[#7ed957]' : 'bg-[#38b6ff]'}`}
               style={{ width: `${((currentStep - 1) / 4) * 100}%` }}
@@ -1074,22 +1079,22 @@ const DoctorSignup = () => {
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
           {/* Step 1: Personal Information - Always render but hide when not active */}
           <div className={currentStep === 1 ? '' : 'hidden'}>
-            <div className="bg-white rounded-xl shadow-md p-6">
-              <div className="mb-6 pb-4 border-b border-gray-200">
-                <h2 className="text-2xl font-semibold text-gray-800">Personal Information</h2>
-                <p className="text-gray-600 mt-1">Please provide your basic contact details.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md p-6 border border-transparent dark:border-slate-800">
+              <div className="mb-6 pb-4 border-b border-gray-200 dark:border-slate-800">
+                <h2 className="text-2xl font-semibold text-gray-800 dark:text-slate-100">Personal Information</h2>
+                <p className="text-gray-600 dark:text-slate-400 mt-1">Please provide your basic contact details.</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Full Name *
                   </label>
                   <input
                     type="text"
                     name="name"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                     placeholder="Dr. John Smith"
                     onChange={() => setValidationErrors(prev => ({ ...prev, name: undefined }))}
                   />
@@ -1098,14 +1103,14 @@ const DoctorSignup = () => {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Email Address *
                   </label>
                   <input
                     type="email"
                     name="email"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                     placeholder="doctor@example.com"
                     onChange={() => setValidationErrors(prev => ({ ...prev, email: undefined }))}
                   />
@@ -1114,24 +1119,24 @@ const DoctorSignup = () => {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Phone Number *
                   </label>
                   <input
                     type="tel"
                     name="phone"
                     required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                     placeholder="+92 300 1234567"
                     onChange={() => setValidationErrors(prev => ({ ...prev, phone: undefined }))}
                   />
                   {validationErrors.phone && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.phone}</p>
                   )}
-                  <p className="mt-1 text-xs text-gray-500">Include country code (e.g., +92 for Pakistan)</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Include country code (e.g., +92 for Pakistan)</p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Password *
                   </label>
                   <input
@@ -1139,14 +1144,14 @@ const DoctorSignup = () => {
                     name="password"
                     required
                     minLength="8"
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:border-[#38b6ff] focus:ring-[#38b6ff]'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] font-medium placeholder:text-gray-400`}
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                     placeholder="Minimum 8 characters"
                     onChange={() => setValidationErrors(prev => ({ ...prev, password: undefined }))}
                   />
                   {validationErrors.password && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.password}</p>
                   )}
-                  <p className="mt-1 text-xs text-gray-500">Must contain uppercase, lowercase, and numbers</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Must contain uppercase, lowercase, and numbers</p>
                 </div>
               </div>
             </div>
@@ -1206,15 +1211,15 @@ const DoctorSignup = () => {
             )}
 
             {/* Terms and Conditions */}
-            <div className="bg-white rounded-xl shadow-md p-6">
-              <div className="mb-6 pb-4 border-b border-gray-200">
-                <h2 className="text-2xl font-semibold text-gray-800">Terms & Conditions</h2>
-                <p className="text-gray-600 mt-1">Please review and accept our terms.</p>
+            <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md p-6 border border-transparent dark:border-slate-800 transition-colors duration-300">
+              <div className="mb-6 pb-4 border-b border-gray-200 dark:border-slate-800">
+                <h2 className="text-2xl font-semibold text-gray-800 dark:text-slate-100">Terms & Conditions</h2>
+                <p className="text-gray-600 dark:text-slate-400 mt-1">Please review and accept our terms.</p>
               </div>
 
-              <div className="bg-gray-50 p-6 rounded-lg mb-6">
-                <h3 className="font-semibold text-gray-800 mb-3">Medical Connect Platform Agreement</h3>
-                <div className="space-y-3 text-sm text-gray-600 max-h-60 overflow-y-auto pr-2">
+              <div className="bg-gray-50 dark:bg-slate-800 p-6 rounded-lg mb-6">
+                <h3 className="font-semibold text-gray-800 dark:text-slate-200 mb-3">Medical Connect Platform Agreement</h3>
+                <div className="space-y-3 text-sm text-gray-600 dark:text-slate-400 max-h-60 overflow-y-auto pr-2">
                   <p>1. I certify that all information provided is accurate and truthful to the best of my knowledge.</p>
                   <p>2. I am a licensed medical professional authorized to practice in my jurisdiction.</p>
                   <p>3. I agree to maintain patient confidentiality and adhere to medical ethics.</p>
@@ -1235,7 +1240,7 @@ const DoctorSignup = () => {
                   className={`mt-1 h-4 w-4 text-[#7ed957] rounded focus:ring-[#38b6ff] ${validationErrors.terms ? 'border-red-300' : 'border-gray-300'}`}
                   onChange={() => setValidationErrors(prev => ({ ...prev, terms: undefined }))}
                 />
-                <label htmlFor="terms" className="ml-3 text-sm text-gray-700">
+                <label htmlFor="terms" className="ml-3 text-sm text-gray-700 dark:text-slate-300">
                   I have read and agree to the Terms of Service and Privacy Policy. I certify that I am a licensed medical professional and all information provided is accurate.
                 </label>
               </div>
@@ -1252,7 +1257,7 @@ const DoctorSignup = () => {
                 <button
                   type="button"
                   onClick={() => goToStep(currentStep - 1)}
-                  className="group flex items-center px-6 py-3.5 border border-gray-200 text-[#0f172a]/60 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-gray-50 hover:text-[#0f172a] hover:border-gray-300 transition-all duration-300 active:scale-95"
+                  className="group flex items-center px-6 py-3.5 border border-gray-200 dark:border-slate-800 text-[#0f172a]/60 dark:text-slate-400 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-[#0f172a] dark:hover:text-slate-200 hover:border-gray-300 transition-all duration-300 active:scale-95"
                 >
                   <ChevronLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
                   Previous
@@ -1264,7 +1269,7 @@ const DoctorSignup = () => {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="px-6 py-3.5 text-[#0f172a]/40 font-bold text-xs uppercase tracking-widest hover:text-red-500 transition-colors"
+                className="px-6 py-3.5 text-[#0f172a]/40 dark:text-slate-500 font-bold text-xs uppercase tracking-widest hover:text-red-500 transition-colors"
               >
                 Cancel
               </button>
@@ -1306,17 +1311,17 @@ const DoctorSignup = () => {
 
         {/* Progress Indicator */}
         <div className="mt-8 text-center">
-          <div className="inline-flex items-center gap-4 bg-gray-50 px-6 py-2 rounded-full border border-gray-100">
+          <div className="inline-flex items-center gap-4 bg-gray-50 dark:bg-slate-900 px-6 py-2 rounded-full border border-gray-100 dark:border-slate-800">
             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Initialization Progress</span>
             <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5].map(step => (
                 <div
                   key={step}
-                  className={`w-2 h-2 rounded-full transition-all duration-500 ${step <= currentStep ? (step === currentStep ? 'w-6 bg-[#38b6ff]' : 'bg-[#7ed957]') : 'bg-gray-200'}`}
+                  className={`w-2 h-2 rounded-full transition-all duration-500 ${step <= currentStep ? (step === currentStep ? 'w-6 bg-[#38b6ff]' : 'bg-[#7ed957]') : 'bg-gray-200 dark:bg-slate-800'}`}
                 />
               ))}
             </div>
-            <span className="text-[10px] font-black text-[#0f172a]">{currentStep} / 5</span>
+            <span className="text-[10px] font-black text-[#0f172a] dark:text-slate-300">{currentStep} / 5</span>
           </div>
         </div>
 

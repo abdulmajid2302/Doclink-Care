@@ -120,27 +120,27 @@ const PatientSignup = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center p-4 py-12 relative overflow-hidden">
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-[100px] opacity-50"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-green-100 rounded-full blur-[100px] opacity-50"></div>
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex items-center justify-center p-4 py-12 relative overflow-hidden transition-colors duration-300">
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 dark:bg-blue-900/20 rounded-full blur-[100px] opacity-50"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-green-100 dark:bg-green-900/20 rounded-full blur-[100px] opacity-50"></div>
 
       <div className="max-w-[550px] w-full z-10">
-        <div className="bg-white/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20">
+        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white dark:bg-slate-800 shadow-lg mb-6 overflow-hidden">
               <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
             </div>
-            <h1 className="text-3xl font-black text-[#0f172a] mb-2 tracking-tight">
+            <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 mb-2 tracking-tight">
               Join <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
             </h1>
-            <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Create your healthcare profile</p>
+            <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">Create your healthcare profile</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Name */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Full Name</label>
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Full Name</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <User className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -150,7 +150,7 @@ const PatientSignup = () => {
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                     placeholder="John Doe"
                     required
                   />
@@ -159,7 +159,7 @@ const PatientSignup = () => {
 
               {/* Email */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Email</label>
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Email</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Mail className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -169,7 +169,7 @@ const PatientSignup = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                     placeholder="email@example.com"
                     required
                   />
@@ -180,7 +180,7 @@ const PatientSignup = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Phone */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Phone</label>
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Phone</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -190,7 +190,7 @@ const PatientSignup = () => {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] font-medium"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] dark:text-slate-200 font-medium"
                     placeholder="03XXXXXXXXX"
                     pattern="0\d{10}"
                     title="Please enter a valid 11-digit phone number"
@@ -201,7 +201,7 @@ const PatientSignup = () => {
 
               {/* Date of Birth */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Birthday</label>
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Birthday</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Calendar className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -212,7 +212,7 @@ const PatientSignup = () => {
                     value={formData.dateOfBirth}
                     onChange={handleChange}
                     max={new Date().toISOString().split('T')[0]}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium"
                     required
                   />
                 </div>
@@ -221,7 +221,7 @@ const PatientSignup = () => {
 
             {/* Gender Selection */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Gender</label>
+              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Gender</label>
               <div className="grid grid-cols-3 gap-3">
                 {['Male', 'Female', 'Other'].map((item) => (
                   <button
@@ -230,7 +230,7 @@ const PatientSignup = () => {
                     onClick={() => setFormData({ ...formData, gender: item.toLowerCase() })}
                     className={`py-3 rounded-2xl border font-black text-xs uppercase tracking-widest transition-all ${formData.gender === item.toLowerCase()
                       ? 'bg-[#38b6ff] border-[#38b6ff] text-white shadow-xl shadow-blue-500/20'
-                      : 'bg-white border-gray-100 text-gray-500 hover:border-[#38b6ff]/20 hover:bg-gray-50'
+                      : 'bg-white dark:bg-slate-800 border-gray-100 dark:border-slate-700 text-gray-500 dark:text-slate-400 hover:border-[#38b6ff]/20 hover:bg-gray-50 dark:hover:bg-slate-700'
                       }`}
                   >
                     {item}
@@ -241,7 +241,7 @@ const PatientSignup = () => {
 
             {/* Password */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Password</label>
+              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Password</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <Lock className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -252,7 +252,7 @@ const PatientSignup = () => {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Create a strong password"
-                  className="w-full pl-10 pr-12 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
+                  className="w-full pl-10 pr-12 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                   required
                 />
                 <button
@@ -284,7 +284,7 @@ const PatientSignup = () => {
                             : passwordStrength >= 3
                               ? 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.4)]'
                               : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'
-                          : 'bg-gray-100'
+                          : 'bg-gray-100 dark:bg-slate-800'
                           }`}
                       ></div>
                     ))}
@@ -295,7 +295,7 @@ const PatientSignup = () => {
 
             {/* Confirm Password */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700 ml-1 uppercase tracking-wider">Confirm Password</label>
+              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Confirm Password</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <ShieldCheck className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -306,7 +306,7 @@ const PatientSignup = () => {
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   placeholder="Repeat your password"
-                  className="w-full pl-10 pr-4 py-3 bg-gray-50/50 border border-gray-100 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-[#0f172a] font-medium placeholder:text-gray-400"
+                  className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                   required
                 />
                 {formData.confirmPassword && formData.password === formData.confirmPassword && (
@@ -334,9 +334,9 @@ const PatientSignup = () => {
           </form>
 
           <div className="mt-8 text-center">
-            <p className="text-gray-500 font-medium">
+            <p className="text-gray-500 dark:text-slate-400 font-medium">
               Already have an account?{' '}
-              <Link to="/patient/login" className="text-blue-600 font-bold hover:text-blue-700 transition-colors">Sign In</Link>
+              <Link to="/patient/login" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Sign In</Link>
             </p>
           </div>
         </div>

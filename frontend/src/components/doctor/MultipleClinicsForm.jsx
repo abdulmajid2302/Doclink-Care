@@ -61,7 +61,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
 
   const updateClinic = (id, field, value) => {
     console.log(`🔄 updateClinic: clinic ${id}, field ${field}, value:`, value);
-    
+
     let processedValue = value;
     // Ensure city is trimmed when updated
     if (field === 'city' && value) {
@@ -75,11 +75,11 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
     if (field === 'address' && value) {
       processedValue = String(value).trim();
     }
-    
+
     const updated = clinics.map(clinic => {
       if (clinic.id === id) {
         const updatedClinic = { ...clinic, [field]: processedValue };
-        
+
         // CRITICAL: Directly update ALL related DOM input fields IMMEDIATELY
         // 1. Main input field
         const inputElement = document.querySelector(`input[name="clinic_${id}_${field}"]`);
@@ -89,7 +89,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
           inputElement.dispatchEvent(new Event('change', { bubbles: true }));
           console.log(`✅ Updated main input: clinic_${id}_${field} = "${processedValue}"`);
         }
-        
+
         // 2. Backup text input (if exists) - for FormData capture
         const textInputElement = document.querySelector(`input[name="clinic_${id}_${field}_text"]`);
         if (textInputElement) {
@@ -97,17 +97,17 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
           textInputElement.dispatchEvent(new Event('input', { bubbles: true }));
           console.log(`✅ Updated backup text input: clinic_${id}_${field}_text = "${processedValue}"`);
         }
-        
+
         return updatedClinic;
       }
       return clinic;
     });
-    
+
     setClinics(updated);
     if (onClinicsChange) {
       onClinicsChange(updated);
     }
-    
+
     // Update hidden input immediately
     const hiddenInput = document.querySelector('input[name="clinicsData"]');
     if (hiddenInput) {
@@ -143,28 +143,28 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   const checkTimingConflicts = (clinicsToCheck) => {
     const conflicts = [];
     const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-    
+
     clinicsToCheck.forEach((clinic, index) => {
       if (!clinic.timings) return;
-      
+
       clinicsToCheck.forEach((otherClinic, otherIndex) => {
         if (index !== otherIndex && otherClinic.timings) {
           days.forEach(day => {
             const thisTiming = clinic.timings[day];
             const otherTiming = otherClinic.timings[day];
-            
+
             if (thisTiming?.isAvailable && otherTiming?.isAvailable) {
               const thisStart = thisTiming.start ? thisTiming.start.split(':').map(Number) : null;
               const thisEnd = thisTiming.end ? thisTiming.end.split(':').map(Number) : null;
               const otherStart = otherTiming.start ? otherTiming.start.split(':').map(Number) : null;
               const otherEnd = otherTiming.end ? otherTiming.end.split(':').map(Number) : null;
-              
+
               if (thisStart && thisEnd && otherStart && otherEnd) {
                 const thisStartMinutes = thisStart[0] * 60 + thisStart[1];
                 const thisEndMinutes = thisEnd[0] * 60 + thisEnd[1];
                 const otherStartMinutes = otherStart[0] * 60 + otherStart[1];
                 const otherEndMinutes = otherEnd[0] * 60 + otherEnd[1];
-                
+
                 // Check for overlap
                 if (!(thisEndMinutes <= otherStartMinutes || thisStartMinutes >= otherEndMinutes)) {
                   const conflictKey = `${index}_${otherIndex}_${day}`;
@@ -184,7 +184,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
         }
       });
     });
-    
+
     setTimingConflicts(conflicts);
   };
 
@@ -192,7 +192,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   useEffect(() => {
     checkTimingConflicts(clinics);
   }, [clinics.length]);
-  
+
   // Update hidden input whenever clinics change
   useEffect(() => {
     const hiddenInput = document.querySelector('input[name="clinicsData"]');
@@ -209,7 +209,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
       hiddenInput.value = clinicsData;
     }
   }, [clinics]);
-  
+
   // CRITICAL: Notify parent component immediately when component mounts or clinics change
   useEffect(() => {
     if (onClinicsChange && clinics.length > 0) {
@@ -220,13 +220,13 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
 
   const handleAddressSelect = (id, data) => {
     console.log(`📍 Address selected for clinic ${id}:`, data);
-    
+
     const newCity = data.city ? String(data.city).trim() : '';
     const newAddress = data.address ? String(data.address).trim() : '';
     const newCoords = data.coordinates || null;
-    
+
     console.log(`Extracted values: city="${newCity}", address="${newAddress}"`);
-    
+
     const updated = clinics.map(clinic => {
       if (clinic.id === id) {
         const updatedClinic = {
@@ -235,12 +235,12 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
           city: newCity || clinic.city || '', // Use new city or keep existing
           coordinates: newCoords
         };
-        
+
         console.log(`✅ Updated clinic ${id} state:`, updatedClinic);
-        
+
         // CRITICAL: Update ALL DOM inputs IMMEDIATELY and SYNCHRONOUSLY
         // This ensures FormData can read the values even if React state is async
-        
+
         // 1. Update city input (visible)
         const cityInput = document.querySelector(`input[name="clinic_${id}_city"]`);
         if (cityInput) {
@@ -249,14 +249,14 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
           cityInput.dispatchEvent(new Event('change', { bubbles: true }));
           console.log(`✅ Updated city input DOM: "${cityInput.value}"`);
         }
-        
+
         // 2. Update city text input (hidden backup)
         const cityTextInput = document.querySelector(`input[name="clinic_${id}_city_text"]`);
         if (cityTextInput) {
           cityTextInput.value = updatedClinic.city;
           cityTextInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        
+
         // 3. Update hidden address input
         const addressHiddenInput = document.querySelector(`input[name="clinic_${id}_address"][type="hidden"]`);
         if (addressHiddenInput) {
@@ -264,26 +264,26 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
           addressHiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
           console.log(`✅ Updated address hidden input DOM: "${addressHiddenInput.value}"`);
         }
-        
+
         // 4. Update address text input (hidden backup)
         const addressTextInput = document.querySelector(`input[name="clinic_${id}_address_text"]`);
         if (addressTextInput) {
           addressTextInput.value = updatedClinic.address;
           addressTextInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        
+
         // 5. Update coordinates input
         const coordsInput = document.querySelector(`input[name="clinic_${id}_coordinates"]`);
         if (coordsInput) {
           coordsInput.value = JSON.stringify(updatedClinic.coordinates || [0, 0]);
           coordsInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        
+
         return updatedClinic;
       }
       return clinic;
     });
-    
+
     // Update state AFTER DOM updates
     setClinics(updated);
     if (onClinicsChange) {
@@ -296,13 +296,13 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   return (
     <div className="space-y-6" data-multiple-clinics-form="true">
       {clinics.map((clinic, index) => (
-        <div key={clinic.id} className="bg-white rounded-xl p-6 shadow border border-gray-200">
+        <div key={clinic.id} className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow border border-gray-200 dark:border-slate-800 transition-colors duration-300">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center">
               <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
                 <Building className="w-4 h-4 text-white" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-800">
+              <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-100">
                 Clinic {index + 1}
               </h3>
             </div>
@@ -333,11 +333,10 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   name={`clinic_${clinic.id}_name`}
                   value={clinic.clinicName}
                   onChange={(e) => updateClinic(clinic.id, 'clinicName', e.target.value)}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    validationErrors?.[`clinic_${index}_name`] 
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' 
-                      : 'border-gray-300 focus:ring-[#38b6ff]'
-                  } focus:ring-2 focus:border-transparent`}
+                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_name`]
+                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+                      : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+                    } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
                   placeholder="City Hospital"
                   required
                 />
@@ -366,14 +365,14 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   onChange={(e) => {
                     const value = e.target.value;
                     updateClinic(clinic.id, 'consultationFee', value);
-                    
+
                     // CRITICAL: Also update the hidden fee_text input immediately
                     const feeTextInput = document.querySelector(`input[name="clinic_${clinic.id}_fee_text"]`);
                     if (feeTextInput) {
                       feeTextInput.value = value;
                       feeTextInput.dispatchEvent(new Event('input', { bubbles: true }));
                     }
-                    
+
                     // Also update hidden clinicsData input
                     setTimeout(() => {
                       const hiddenInput = document.querySelector('input[name="clinicsData"]');
@@ -391,11 +390,10 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                       }
                     }, 0);
                   }}
-                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                    validationErrors?.[`clinic_${index}_fee`] 
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' 
-                      : 'border-gray-300 focus:ring-[#38b6ff]'
-                  } focus:ring-2 focus:border-transparent`}
+                  className={`pl-10 w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_fee`]
+                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+                      : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+                    } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
                   placeholder="2000"
                   min="0"
                   required
@@ -411,9 +409,9 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
 
             {/* City */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 City <span className="text-red-500">*</span>
-                <span className="ml-2 text-xs font-normal text-gray-500">
+                <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">
                   (Auto-filled when location is selected)
                 </span>
               </label>
@@ -424,14 +422,14 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                 onChange={(e) => {
                   const value = e.target.value;
                   updateClinic(clinic.id, 'city', value);
-                  
+
                   // CRITICAL: Also update the hidden city_text input immediately
                   const cityTextInput = document.querySelector(`input[name="clinic_${clinic.id}_city_text"]`);
                   if (cityTextInput) {
                     cityTextInput.value = value;
                     cityTextInput.dispatchEvent(new Event('input', { bubbles: true }));
                   }
-                  
+
                   // Also update hidden clinicsData input
                   setTimeout(() => {
                     const hiddenInput = document.querySelector('input[name="clinicsData"]');
@@ -449,11 +447,10 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                     }
                   }, 0);
                 }}
-                className={`w-full px-4 py-3 rounded-lg border ${
-                  validationErrors?.[`clinic_${index}_city`] 
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50' 
-                    : 'border-gray-300 focus:ring-[#38b6ff]'
-                } focus:ring-2 focus:border-transparent`}
+                className={`w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_city`]
+                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+                    : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+                  } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
                 placeholder="Karachi"
                 required
               />
@@ -559,7 +556,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
 
           {/* Timings for this clinic */}
           <div className="mt-6 border-t pt-6">
-            <h4 className="text-sm font-medium text-gray-700 mb-4 flex items-center">
+            <h4 className="text-sm font-medium text-gray-700 dark:text-slate-300 mb-4 flex items-center">
               <Clock className="w-4 h-4 mr-2" />
               Weekly Schedule for Clinic {index + 1}
             </h4>
@@ -584,7 +581,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                 </div>
               </div>
             )}
-            <div className="bg-gray-50 rounded-lg p-4">
+            <div className="bg-gray-50 dark:bg-slate-800/50 rounded-lg p-4">
               <TimingsSection
                 key={`timings-${clinic.id}`}
                 clinicId={clinic.id}
