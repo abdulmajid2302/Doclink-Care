@@ -6,7 +6,7 @@ import ClinicSelection from '../../components/doctor/ClinicSelection';
 import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
 import TimingsSection from '../../components/doctor/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft } from 'lucide-react';
-import ThemeToggle from '../../components/common/ThemeToggle';
+
 
 const DoctorSignup = () => {
   const navigate = useNavigate();
@@ -929,9 +929,7 @@ const DoctorSignup = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 py-12 px-4 transition-colors duration-300 relative">
-      <div className="absolute top-6 right-6 z-50">
-        <ThemeToggle />
-      </div>
+
 
       <div className="max-w-[1000px] mx-auto animate-in fade-in slide-in-from-top-4 duration-500">
         {/* Header */}

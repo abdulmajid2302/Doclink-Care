@@ -38,7 +38,7 @@ const WelcomePage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
+    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
 
       {/* Logo Video Container with smooth upward transition */}
       <div
@@ -81,7 +81,7 @@ const WelcomePage = () => {
           <div className="text-center space-y-5 md:space-y-6 lg:space-y-7">
             {/* Title */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
-              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-black text-[#0f172a] mb-2 md:mb-3 tracking-tight">
+              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-black text-[#0f172a] dark:text-slate-100 mb-2 md:mb-3 tracking-tight">
                 Welcome to{" "}
                 <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
               </h1>
@@ -89,7 +89,7 @@ const WelcomePage = () => {
 
             {/* Subtitle */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
-              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 leading-relaxed px-2 md:px-4 font-medium">
+              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 dark:text-slate-400 leading-relaxed px-2 md:px-4 font-medium">
                 Book appointments easily and <br className="hidden xs:block" />
                 connect with doctors instantly.
               </p>
