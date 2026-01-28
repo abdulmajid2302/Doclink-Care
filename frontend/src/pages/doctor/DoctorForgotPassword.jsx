@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { Phone, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User } from 'lucide-react';
 import toast from 'react-hot-toast';
-import ThemeToggle from '../../components/common/ThemeToggle';
+
 
 const DoctorForgotPassword = () => {
     const navigate = useNavigate();
@@ -119,9 +119,7 @@ const DoctorForgotPassword = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-4 py-12 transition-colors duration-300 relative">
-            <div className="absolute top-6 right-6 z-50">
-                <ThemeToggle />
-            </div>
+
             <div className="max-w-md w-full">
                 {/* Back Button */}
                 <button

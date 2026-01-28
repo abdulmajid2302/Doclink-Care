@@ -19,7 +19,6 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.jpg';
 import DoctorAvatar from './DoctorAvatar';
 import Breadcrumbs from '../Breadcrumbs';
-import ThemeToggle from '../common/ThemeToggle';
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
     <button
@@ -213,7 +212,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             </div>
 
                             {/* Theme Toggle */}
-                            <ThemeToggle />
+                            {/* Theme Toggle removed from here as per request */}
 
                             <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-1"></div>
 

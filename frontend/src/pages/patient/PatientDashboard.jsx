@@ -31,8 +31,11 @@ import {
   MousePointer2,
   ArrowRight,
   Droplet,
-  Briefcase
+  Briefcase,
+  Sun,
+  Moon
 } from "lucide-react";
+import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
 import FeedbackModal from "../../components/patient/FeedbackModal";
 import BookingModal from "../../components/patient/BookingModal";
@@ -45,10 +48,11 @@ import PatientBannerSlider from "../../components/patient/PatientBannerSlider";
 import PrescriptionView from "../../components/doctor/PrescriptionView";
 import { downloadPrescription } from "../../utils/prescriptionPDF";
 import toast from 'react-hot-toast';
-import ThemeDebug from "../../components/common/ThemeDebug";
+
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
+  const { theme, toggleTheme, isDark } = useTheme();
   const fileInputRef = useRef(null);
 
   // States
@@ -757,6 +761,34 @@ const PatientDashboard = () => {
                 >
                   {saving ? 'Saving...' : 'Save Profile Changes'}
                 </button>
+
+                {/* Appearance Settings Section */}
+                <div className="mt-12 pt-8 border-t border-slate-100 dark:border-slate-800">
+                  <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight mb-6">Appearance</h3>
+                  <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700">
+                    <div className="flex items-center gap-4">
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${isDark ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-100 text-yellow-600'}`}>
+                        {isDark ? <Moon className="w-6 h-6" /> : <Sun className="w-6 h-6" />}
+                      </div>
+                      <div>
+                        <p className="font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Theme Mode</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest">
+                          Currently using {isDark ? 'Dark' : 'Light'} Mode
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={toggleTheme}
+                      className={`relative inline-flex h-9 w-16 items-center rounded-full transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 ${isDark ? 'bg-blue-600' : 'bg-slate-200'
+                        }`}
+                    >
+                      <span
+                        className={`inline-block h-7 w-7 transform rounded-full bg-white shadow-lg transition-transform duration-300 ${isDark ? 'translate-x-8' : 'translate-x-1'
+                          }`}
+                      />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -842,7 +874,7 @@ const PatientDashboard = () => {
           if (profileDoctor) handleBookAppointment(profileDoctor.id);
         }}
       />
-      <ThemeDebug />
+
     </div>
   );
 };

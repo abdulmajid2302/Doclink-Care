@@ -2,7 +2,7 @@ import React from "react";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Stethoscope, User, ChevronLeft } from "lucide-react";
-import ThemeToggle from "../components/common/ThemeToggle";
+
 
 const RoleSelectionPage = () => {
   const navigate = useNavigate();
@@ -24,10 +24,7 @@ const RoleSelectionPage = () => {
           <ChevronLeft size={26} />
         </button>
       </div>
-      {/* Floating Theme Toggle */}
-      <div className="absolute top-6 right-6 z-50">
-        <ThemeToggle />
-      </div>
+
       {/* Center Content */}
       <div className="min-h-screen flex items-center justify-center">
         <div className="w-full max-w-3xl text-center">
