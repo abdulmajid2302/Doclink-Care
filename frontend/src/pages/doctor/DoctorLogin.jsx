@@ -250,7 +250,7 @@ const DoctorLogin = () => {
               disabled={loading}
               className="w-full relative group overflow-hidden bg-[#0f172a] hover:shadow-2xl hover:shadow-blue-500/10 text-white font-black py-4 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-3 uppercase tracking-[0.2em] text-xs border border-white/10"
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] via-[#7ed957] to-[#38b6ff] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
+              <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] to-[#2a9bdb] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
               <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
