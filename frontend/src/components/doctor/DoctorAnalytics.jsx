@@ -42,7 +42,7 @@ const DoctorAnalytics = ({ analytics }) => {
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 gap-8">
                 {/* Practice Growth Chart */}
                 <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-blue-500/5 border border-gray-100 group">
                     <div className="flex items-center justify-between mb-8">
@@ -94,42 +94,6 @@ const DoctorAnalytics = ({ analytics }) => {
                                     animationDuration={2000}
                                 />
                             </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                {/* Popular Slots Bar Chart */}
-                <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-blue-500/5 border border-gray-100 group">
-                    <div className="flex items-center justify-between mb-8">
-                        <div>
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 bg-orange-50 text-[#f59e0b] rounded-xl group-hover:scale-110 transition-transform duration-500">
-                                    <Clock className="w-5 h-5" />
-                                </div>
-                                <h3 className="text-xl font-black text-gray-900 tracking-tight">Peak Hours</h3>
-                            </div>
-                            <p className="text-[10px] text-gray-400 font-black uppercase tracking-[0.2em] mt-2">Maximum Appointment Density</p>
-                        </div>
-                    </div>
-                    <div className="h-80 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={popularSlots} layout="vertical" margin={{ left: -10, right: 30 }}>
-                                <XAxis type="number" hide />
-                                <YAxis
-                                    dataKey="slot"
-                                    type="category"
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fill: '#475569', fontSize: 12, fontWeight: 900 }}
-                                    width={110}
-                                />
-                                <Tooltip cursor={{ fill: '#f8fafc', radius: 12 }} content={<CustomTooltip />} />
-                                <Bar dataKey="count" radius={[0, 12, 12, 0]} barSize={32}>
-                                    {popularSlots.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
                         </ResponsiveContainer>
                     </div>
                 </div>

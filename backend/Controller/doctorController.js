@@ -1632,10 +1632,16 @@ export const deleteReview = async (req, res) => {
 // Get patients who have completed appointments with this doctor
 export const getMyPatients = async (req, res) => {
   try {
+    // DEBUG LOGGING TO FILE
+    try {
+      const logMsg = `[${new Date().toISOString()}] getMyPatients called. Session UserID: ${req.session?.userId}\n`;
+      fs.appendFileSync(path.join(__dirname, '..', 'backend_debug.log'), logMsg);
+    } catch (e) { console.error('Log error', e); }
+
     const doctorIdStr = req.session.userId;
     if (!doctorIdStr) {
       console.log('GetMyPatients [DEBUG]: No session userId found');
-      return res.status(401).json({ success: false, message: 'Unauthorized' });
+      return res.status(401).json({ success: false, message: 'Unauthorized - No Session' });
     }
 
     // Explicitly convert to ObjectId to ensure the query works regardless of Mongoose auto-casting
@@ -1647,10 +1653,10 @@ export const getMyPatients = async (req, res) => {
 
     console.log(`GetMyPatients [DEBUG]: Fetching completed appointments for doctor: ${doctorIdStr}`);
 
-    // Find all completed appointments for this doctor
+    // Find all confirmed and completed appointments for this doctor
     const completedAppointments = await Appointment.find({
       doctorId: doctorId,
-      status: 'completed'
+      status: { $in: ['confirmed', 'completed'] }
     }).sort({ appointmentDate: -1, createdAt: -1 });
 
     console.log(`GetMyPatients [DEBUG]: Found ${completedAppointments.length} completed appointments`);
@@ -1691,22 +1697,36 @@ export const getMyPatients = async (req, res) => {
 
     // Fetch full patient profiles
     const patientIds = Array.from(patientMap.keys());
+    const patientObjectIds = patientIds.map(id => new mongoose.Types.ObjectId(id));
+
     console.log(`GetMyPatients [DEBUG]: Fetching profiles for ${patientIds.length} unique patients`);
 
-    const userProfiles = await User.find({ _id: { $in: patientIds } })
-      .select('profileImage profilePicture gender dateOfBirth bloodGroup');
+    // Fetch user profiles with explicit ObjectId
+    const userProfiles = await User.find({ _id: { $in: patientObjectIds } })
+      .select('name email phone profileImage profilePicture gender dateOfBirth bloodGroup')
+      .lean();
 
+    console.log(`GetMyPatients [DEBUG]: Found ${userProfiles.length} patient profiles`);
+
+    // Create map for easy lookup
     const profileMap = new Map(userProfiles.map(p => [p._id.toString(), p]));
 
     // Combine data
     const result = Array.from(patientMap.values()).map(p => {
       const profile = profileMap.get(p.patientId.toString());
+
       return {
         ...p,
-        profileImage: profile?.profileImage || profile?.profilePicture?.path || null,
-        gender: profile?.gender,
-        dateOfBirth: profile?.dateOfBirth,
-        bloodGroup: profile?.bloodGroup
+        // Prefer profile data over appointment snapshot if available
+        patientName: profile?.name || p.patientName,
+        patientEmail: profile?.email || p.patientEmail,
+        patientPhone: profile?.phone || p.patientPhone,
+
+        // Profile specific fields
+        profileImage: profile?.profileImage || (profile?.profilePicture && profile.profilePicture.path) || null,
+        gender: profile?.gender || null, // Let frontend handle 'N/A'
+        dateOfBirth: profile?.dateOfBirth || null,
+        bloodGroup: profile?.bloodGroup || null
       };
     });
 

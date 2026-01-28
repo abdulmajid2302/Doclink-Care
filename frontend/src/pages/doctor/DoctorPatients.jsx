@@ -20,7 +20,7 @@ import {
     Clock,
     Printer
 } from 'lucide-react';
-import axios from 'axios';
+import api from '../../utils/api';
 
 const DoctorPatients = () => {
     const navigate = useNavigate();
@@ -32,8 +32,7 @@ const DoctorPatients = () => {
     const [doctor, setDoctor] = useState(null);
     const [viewingPrescription, setViewingPrescription] = useState(null);
 
-    // API URL - Adjust based on your environment
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    // API URL handling is now done by the api utility
 
     useEffect(() => {
         const doctorData = localStorage.getItem('doctorData');
@@ -47,25 +46,31 @@ const DoctorPatients = () => {
     const fetchPatients = async () => {
         try {
             setLoading(true);
-            const response = await axios.get(`${API_URL}/doctor/patients`, {
-                withCredentials: true
-            });
-            if (response.data.success) {
-                setPatients(response.data.data);
+            const response = await api('/api/doctor/patients');
+            if (response.success) {
+                setPatients(response.data);
             }
         } catch (err) {
             console.error('Error fetching patients:', err);
-            setError('Failed to load patients. Please try again.');
+            const msg = err.message || 'Failed to load patients.';
+            setError(msg);
         } finally {
             setLoading(false);
         }
     };
 
-    const filteredPatients = patients.filter(p =>
-        p.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.patientEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.patientPhone.includes(searchTerm)
-    );
+    console.log('Patients Data:', patients);
+
+    const filteredPatients = patients.filter(p => {
+        const name = p.patientName || '';
+        const email = p.patientEmail || '';
+        const phone = p.patientPhone || '';
+        const search = searchTerm.toLowerCase();
+
+        return name.toLowerCase().includes(search) ||
+            email.toLowerCase().includes(search) ||
+            phone.includes(search);
+    });
 
     const handlePatientClick = (patient) => {
         setSelectedPatient(patient);
@@ -149,6 +154,13 @@ const DoctorPatients = () => {
                             </div>
                         </div>
 
+                        {/* Error Message */} // Added for debugging
+                        {error && (
+                            <div className="bg-red-50 text-red-600 p-4 rounded-xl mb-6 border border-red-100 font-bold text-center">
+                                {error}
+                            </div>
+                        )}
+
                         {/* Patients Grid/List */}
                         {filteredPatients.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -164,7 +176,7 @@ const DoctorPatients = () => {
                                             <div className="flex items-center gap-5 mb-6">
                                                 {patient.profileImage ? (
                                                     <img
-                                                        src={`${API_URL.replace('/api', '')}${patient.profileImage}`}
+                                                        src={patient.profileImage.startsWith('http') ? patient.profileImage : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${patient.profileImage}`}
                                                         alt={patient.patientName}
                                                         className="w-16 h-16 rounded-2xl object-cover ring-4 ring-slate-50 group-hover:ring-blue-100 transition-all"
                                                     />
@@ -247,7 +259,7 @@ const DoctorPatients = () => {
                                         <div className="flex flex-col items-center lg:items-start">
                                             {selectedPatient.profileImage ? (
                                                 <img
-                                                    src={`${API_URL.replace('/api', '')}${selectedPatient.profileImage}`}
+                                                    src={selectedPatient.profileImage.startsWith('http') ? selectedPatient.profileImage : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${selectedPatient.profileImage}`}
                                                     alt={selectedPatient.patientName}
                                                     className="w-32 h-32 rounded-[2.5rem] object-cover ring-8 ring-slate-50 mb-8 mx-auto lg:mx-0 shadow-2xl"
                                                 />

@@ -6,7 +6,7 @@ import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout
 import DashboardStats from '../../components/doctor/DashboardStats';
 import RecentAppointments from '../../components/doctor/RecentAppointments';
 import DoctorAnalytics from '../../components/doctor/DoctorAnalytics';
-import BannerSlider from '../../components/doctor/BannerSlider';
+
 import PrescriptionView from '../../components/doctor/PrescriptionView';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
@@ -153,142 +153,117 @@ const DoctorHome = () => {
       onNavigate={handleNavigate}
       onLogout={handleLogout}
     >
-      {/* 1. ARCHITECTURAL HEADER */}
-      <div className="mb-12 animate-in fade-in slide-in-from-top-6 duration-1000">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pb-8 border-b border-gray-100">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 px-1">
-              <div className="px-3 py-1 bg-[#38b6ff]/10 text-[#38b6ff] text-[10px] font-black uppercase tracking-[0.2em] rounded-full border border-[#38b6ff]/20">
-                Practice Management System
-              </div>
-              <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-3 py-1 rounded-full border border-gray-100">
-                <div className="w-2 h-2 rounded-full bg-[#7ed957] animate-pulse"></div>
-                System Live • {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </div>
-            </div>
-            <h1 className="text-5xl md:text-7xl font-black text-gray-900 tracking-tighter leading-none">
-              Control <span className="text-[#38b6ff]">Center.</span>
+      <div className="space-y-10 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+
+        {/* 1. HEADER SECTION */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight">
+              Welcome Back, <span className="text-[#38b6ff]">Dr. {doctor.name.split(' ')[0]}</span>
             </h1>
+            <p className="text-slate-500 font-medium text-lg">Here's your daily practice overview.</p>
           </div>
 
-          <div className="flex items-center gap-6 bg-white p-4 rounded-3xl shadow-xl shadow-slate-200/40 border border-gray-50 group hover:shadow-2xl transition-all duration-500">
-            <div className="text-right">
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Doctor ID: {doctor._id.slice(-6).toUpperCase()}</p>
-              <p className="text-xl font-black text-gray-900 leading-none">Dr. {doctor.name.split(' ')[0]}</p>
+          <div className="flex items-center gap-4 bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+            <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-[#38b6ff]">
+              <Calendar className="w-6 h-6" />
             </div>
-            <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-[#38b6ff] group-hover:scale-110 transition-transform">
-              <Shield className="w-6 h-6" />
+            <div className="pr-4">
+              <p className="text-xs font-black text-slate-400 uppercase tracking-wide">Today's Date</p>
+              <p className="text-sm font-bold text-slate-900">{new Date().toLocaleDateString('en-US', { weekday: 'long', padding: 'long', day: 'numeric' })}</p>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="space-y-16 pb-24">
-        {/* 2. PRIMARY ACTION SYSTEM (Stats Cards as Buttons) */}
-        <div className="animate-in fade-in slide-in-from-bottom-6 duration-1000">
-          <div className="flex items-center justify-between mb-8 px-2">
-            <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.4em] italic leading-none">Management Insight</h2>
-            <div className="flex-1 h-[1px] bg-gray-100 mx-8"></div>
-          </div>
+        {/* 2. STATS OVERVIEW */}
+        <div className="space-y-6">
+          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Quick Stats</h2>
           <DashboardStats stats={dashboardData.stats} />
         </div>
 
-        {/* 3. CLINICAL INTELLIGENCE CORE (Analytics Graph) */}
-        {dashboardData.stats && (
-          <div className="animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-200">
-            <div className="bg-white rounded-[4rem] p-6 md:p-14 shadow-2xl shadow-blue-500/5 border-[8px] border-white relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-br from-[#3b82f6]/5 via-transparent to-[#10b981]/5 pointer-events-none opacity-40 group-hover:opacity-100 transition-opacity duration-1000"></div>
+        {/* 3. ANALYTICS & ACTIVITY */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
 
-              <div className="relative z-10 space-y-12">
-                <div className="text-center space-y-4">
-                  <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-blue-50 rounded-full border border-blue-100">
-                    <Activity className="w-4 h-4 text-blue-500 animate-pulse" />
-                    <span className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em] leading-none">Real-time Performance Analysis</span>
+          {/* Main Content Area (8/12) */}
+          <div className="xl:col-span-8 space-y-8">
+
+            {/* Analytics Section */}
+            {dashboardData.stats && (
+              <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 border border-slate-100">
+                <div className="flex items-center justify-between mb-8">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
+                      <Activity className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-xl font-black text-slate-900">Analytics</h3>
                   </div>
-                  <h2 className="text-4xl md:text-5xl font-black text-gray-900 tracking-tighter uppercase italic">Practice Intelligence Core</h2>
-                  <div className="w-24 h-2 bg-gradient-to-r from-[#38b6ff] via-indigo-500 to-[#7ed957] mx-auto rounded-full"></div>
                 </div>
-
-                <div className="min-h-[600px] transform group-hover:scale-[1.01] transition-transform duration-700">
+                <div className="min-h-[400px]">
                   <DoctorAnalytics analytics={dashboardData.stats} />
                 </div>
               </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* 4. OPERATIONAL FLOW (Listings and Live Feed) */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-12 items-start">
-
-          {/* Section Header for Bottom Area */}
-          <div className="xl:col-span-12 flex items-center gap-6">
-            <h2 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.4em] italic whitespace-nowrap">Operational Queue</h2>
-            <div className="flex-1 h-[1px] bg-gray-100"></div>
-          </div>
-
-          {/* Live Appointment Stream (8/12) */}
-          <div className="xl:col-span-8 space-y-8 animate-in fade-in slide-in-from-bottom-10 duration-1000 delay-500">
-            <div className="flex items-center justify-between bg-white p-6 rounded-[2.5rem] border border-gray-50 shadow-sm">
-              <h3 className="text-2xl font-black text-gray-900 tracking-tight flex items-center gap-3">
-                <div className="w-1.5 h-7 bg-[#38b6ff] rounded-full"></div>
-                Live Appointment Stream
-              </h3>
-              <button
-                onClick={() => navigate('/doctor/appointments')}
-                className="px-8 py-3 bg-[#0f172a] text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#38b6ff] transition-all duration-500 shadow-xl shadow-slate-900/10 active:scale-95"
-              >
-                Full Schedule View
-              </button>
-            </div>
-
-            <div className="bg-white rounded-[3.5rem] shadow-2xl shadow-slate-200/40 border border-gray-100 overflow-hidden min-h-[400px]">
+            {/* Appointments List */}
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 border border-slate-100">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-black text-slate-900">Recent Appointments</h3>
+                <button
+                  onClick={() => navigate('/doctor/appointments')}
+                  className="text-sm font-bold text-[#38b6ff] hover:text-blue-600 transition-colors"
+                >
+                  View All
+                </button>
+              </div>
               <RecentAppointments
                 appointments={dashboardData.recentAppointments}
                 onRefresh={fetchDashboardData}
                 onViewPrescription={setViewingPrescription}
               />
             </div>
+
           </div>
 
-          {/* Personal Insights & Banner (4/12) */}
-          <div className="xl:col-span-4 space-y-10 animate-in fade-in slide-in-from-bottom-10 duration-1000 delay-700">
-            <BannerSlider />
+          {/* Sidebar Area (4/12) */}
+          <div className="xl:col-span-4 space-y-8">
 
-            <div className="bg-[#0f172a] rounded-[3.5rem] p-12 text-white shadow-2xl relative overflow-hidden group">
-              <div className="absolute top-[-20%] right-[-20%] w-72 h-72 bg-[#38b6ff]/20 rounded-full blur-[80px] group-hover:bg-[#38b6ff]/30 transition-all duration-1000"></div>
-              <div className="relative z-10 space-y-10">
-                <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-3xl flex items-center justify-center border border-white/20">
-                  <Shield className="w-8 h-8 text-[#38b6ff]" />
+
+            {/* Quick Actions Card */}
+            <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-[#38b6ff]/20 rounded-full blur-[60px] translate-x-1/3 -translate-y-1/3 group-hover:bg-[#38b6ff]/30 transition-all duration-700"></div>
+
+              <div className="relative z-10 space-y-6">
+                <div className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-white/10">
+                  <Shield className="w-7 h-7 text-[#38b6ff]" />
                 </div>
-                <div className="space-y-4">
-                  <h3 className="text-3xl font-black tracking-tight uppercase leading-none italic">System<br />Management</h3>
-                  <p className="text-gray-400 text-sm font-bold leading-relaxed">Secure practice control interface. Manage your shifts, patient filters, and clinic preferences.</p>
+                <div>
+                  <h3 className="text-2xl font-black mb-2">My Profile</h3>
+                  <p className="text-slate-400 text-sm leading-relaxed">Ensure your profile details are up to date to help patients find you.</p>
                 </div>
                 <button
-                  onClick={() => navigate('/doctor/settings')}
-                  className="w-full py-5 bg-white text-[#0f172a] hover:bg-[#38b6ff] hover:text-white rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-500 shadow-2xl shadow-black/40"
+                  onClick={() => navigate('/doctor/profile')}
+                  className="w-full py-4 bg-white text-slate-900 rounded-xl font-bold text-sm hover:bg-[#38b6ff] hover:text-white transition-all shadow-lg active:scale-95"
                 >
-                  Configure OS
+                  Manage Profile
                 </button>
               </div>
             </div>
           </div>
+
         </div>
+
       </div>
 
-
       {/* Report Viewer Modal */}
-      {
-        viewingPrescription && (
-          <PrescriptionView
-            isOpen={!!viewingPrescription}
-            onClose={() => setViewingPrescription(null)}
-            appointment={viewingPrescription}
-            doctor={doctor}
-          />
-        )
-      }
-    </DoctorDashboardLayout >
+      {viewingPrescription && (
+        <PrescriptionView
+          isOpen={!!viewingPrescription}
+          onClose={() => setViewingPrescription(null)}
+          appointment={viewingPrescription}
+          doctor={doctor}
+        />
+      )}
+    </DoctorDashboardLayout>
   );
 };
 
