@@ -333,12 +333,9 @@ const DoctorPatients = () => {
                                                     className="group flex flex-col md:flex-row items-center gap-6 p-8 bg-slate-50 rounded-[2.5rem] border-2 border-transparent hover:border-blue-500/10 hover:bg-white hover:shadow-2xl hover:shadow-blue-500/5 transition-all duration-500"
                                                 >
                                                     <div className="flex items-center gap-6 flex-1">
-                                                        <div className="w-16 h-16 rounded-[1.5rem] bg-white border border-slate-100 flex flex-col items-center justify-center text-[#0f172a] group-hover:bg-blue-500 group-hover:text-white transition-all">
-                                                            <Calendar className="w-5 h-5 mb-1" />
-                                                            <span className="text-[10px] font-black uppercase">
-                                                                {new Date(apt.appointmentDate).getDate()} {new Date(apt.appointmentDate).toLocaleString('default', { month: 'short' })}
-                                                            </span>
-                                                        </div>
+                                                        <span className="text-[10px] font-black uppercase">
+                                                            {apt.appointmentDate ? `${new Date(apt.appointmentDate).getDate()} ${new Date(apt.appointmentDate).toLocaleString('default', { month: 'short' })}` : 'N/A'}
+                                                        </span>
                                                         <div className="flex-1">
                                                             <div className="flex items-center gap-3 mb-2">
                                                                 <div className="px-3 py-1 bg-green-500/10 text-green-600 rounded-lg text-[10px] font-black uppercase tracking-widest">
