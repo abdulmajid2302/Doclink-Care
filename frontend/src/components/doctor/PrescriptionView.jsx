@@ -44,8 +44,8 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
                     {/* Clinic/Doctor Letterhead */}
                     <div className="flex justify-between items-start border-b-4 border-[#38b6ff] pb-8 mb-10">
                         <div>
-                            <h1 className="text-4xl font-black text-[#0f172a] dark:text-slate-100 uppercase tracking-tighter">DR. {doctor?.name}</h1>
-                            <p className="text-[#38b6ff] font-black uppercase tracking-widest text-sm mt-1">{doctor?.specialization}</p>
+                            <h1 className="text-4xl font-black text-[#0f172a] dark:text-slate-100 uppercase tracking-tighter">DR. {doctor?.name || appointment.doctorName}</h1>
+                            <p className="text-[#38b6ff] font-black uppercase tracking-widest text-sm mt-1">{doctor?.specialization || appointment.specialization}</p>
                             <div className="mt-4 space-y-1 text-slate-800 dark:text-slate-200 font-bold text-sm">
                                 <p className="flex items-center gap-2 transition-colors"><Phone className="w-4 h-4 text-[#38b6ff]" /> {doctor?.phone}</p>
                                 <p className="flex items-center gap-2 transition-colors"><Mail className="w-4 h-4 text-[#38b6ff]" /> {doctor?.email}</p>
@@ -177,8 +177,8 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
                         </div>
                         <div className="text-center">
                             <div className="w-40 h-1.5 bg-[#0f172a] dark:bg-slate-700 mb-4 mx-auto rounded-full"></div>
-                            <p className="text-sm font-black text-[#0f172a] dark:text-slate-200 uppercase">Dr. {doctor?.name}</p>
-                            <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest">{doctor?.specialization}</p>
+                            <p className="text-sm font-black text-[#0f172a] dark:text-slate-200 uppercase">Dr. {doctor?.name || appointment.doctorName}</p>
+                            <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest">{doctor?.specialization || appointment.specialization}</p>
                         </div>
                     </div>
                 </div>

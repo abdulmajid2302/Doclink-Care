@@ -67,6 +67,12 @@ export const getAIRecommendation = async (req, res) => {
             "message": "A summary message for the patient"
           }
           
+          LANGUAGE & TONE INSTRUCTION: 
+          1. Respond in the EXACT SAME LANGUAGE as the patient's description. 
+          2. If the patient wrote in Roman Urdu (Urdu words using English letters), your "message" and "reason" fields MUST be in Roman Urdu.
+          3. Keep the explanations VERY SIMPLE, clear, and easy for a common person to understand.
+          4. Be professional but very friendly and supportive.
+          
           IMPORTANT: Return ONLY the JSON object. Do not include markdown formatting or any other text.
         `;
 

@@ -92,10 +92,10 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
                 {/* Premium Header with animated gradient */}
                 <div className="p-8 pb-6 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#38b6ff] via-indigo-500 to-purple-500"></div>
+                    <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a]"></div>
                     <div className="flex justify-between items-start relative z-10">
                         <div className="flex items-center gap-5">
-                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#38b6ff] to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-blue-500/20 rotate-3">
+                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#38b6ff] to-[#0f172a] text-white flex items-center justify-center shadow-lg shadow-blue-500/20 rotate-3">
                                 <Sparkles className="w-7 h-7 animate-pulse" />
                             </div>
                             <div>
@@ -146,8 +146,8 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     <button
                                         onClick={toggleRecording}
                                         className={`px-8 py-4 rounded-2xl transition-all flex items-center gap-3 font-black uppercase tracking-widest text-xs ${isRecording
-                                                ? 'bg-red-500 text-white shadow-xl shadow-red-500/30 animate-pulse'
-                                                : 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-xl border border-slate-100 dark:border-slate-600 hover:scale-105 active:scale-95'
+                                            ? 'bg-red-500 text-white shadow-xl shadow-red-500/30 animate-pulse'
+                                            : 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-xl border border-slate-100 dark:border-slate-600 hover:scale-105 active:scale-95'
                                             }`}
                                     >
                                         <Mic className={`w-5 h-5 ${isRecording ? 'animate-bounce' : ''}`} />
@@ -159,7 +159,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                             <button
                                 onClick={handleFindDoctor}
                                 disabled={isLoading || !description.trim()}
-                                className="w-full py-6 bg-slate-900 dark:bg-[#38b6ff] text-white rounded-[2rem] font-black uppercase tracking-[0.2em] text-sm shadow-2xl hover:bg-blue-600 dark:hover:bg-blue-400 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-30 disabled:scale-100 flex items-center justify-center gap-4 group"
+                                className="w-full py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black uppercase tracking-[0.2em] text-sm shadow-2xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-30 disabled:scale-100 flex items-center justify-center gap-4 group"
                             >
                                 {isLoading ? (
                                     <>
@@ -235,7 +235,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
                                                     <button
                                                         onClick={() => onBookDoctor(doc)}
-                                                        className="w-full py-4 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-[1.25rem] font-black uppercase tracking-[0.2em] text-[10px] transition-all hover:bg-[#38b6ff] dark:hover:bg-[#38b6ff] hover:text-white dark:hover:text-white shadow-lg active:scale-95 flex items-center justify-center gap-3"
+                                                        className="w-full py-4 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[1.25rem] font-black uppercase tracking-[0.2em] text-[10px] transition-all hover:scale-[1.05] shadow-lg shadow-blue-500/10 active:scale-95 flex items-center justify-center gap-3"
                                                     >
                                                         <Calendar className="w-4 h-4" />
                                                         Book Session

@@ -7,8 +7,10 @@ import {
 } from 'lucide-react';
 import api from '../../utils/api';
 import DoctorAvatar from '../doctor/DoctorAvatar';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
+    const { isDark } = useTheme();
     const [reviews, setReviews] = useState([]);
     const [activeTab, setActiveTab] = useState('overview'); // overview, location, reviews
 
@@ -32,11 +34,11 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
     if (!isOpen || !doctor) return null;
 
     return (
-        <div className="fixed inset-0 bg-gray-900/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-300">
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)] w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-300 border border-white/20 dark:border-slate-800">
 
                 {/* Header Section */}
-                <div className="relative h-40 bg-gradient-to-br from-blue-500 to-indigo-600 flex-shrink-0">
+                <div className="relative h-44 bg-gradient-to-br from-[#38b6ff] to-[#0f172a] flex-shrink-0">
                     <button
                         onClick={onClose}
                         className="absolute top-4 right-4 bg-white/20 hover:bg-white/40 text-white rounded-full p-2 transition-colors z-10 backdrop-blur-sm"
@@ -50,130 +52,128 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
 
                 {/* Profile Summary - Overlapping Header */}
                 <div className="px-8 flex-shrink-0 relative">
-                    <div className="flex flex-col md:flex-row items-start md:items-center -mt-16 mb-6 gap-6">
-                        <div className="relative rounded-2xl p-1.5 bg-white shadow-lg">
+                    <div className="flex flex-col md:flex-row items-start md:items-center -mt-20 mb-8 gap-8">
+                        <div className="relative rounded-[2rem] p-2 bg-white dark:bg-slate-800 shadow-2xl">
                             <DoctorAvatar
                                 doctor={doctor}
                                 size="xl"
-                                className="w-32 h-32 rounded-xl object-cover"
+                                className="w-36 h-36 rounded-[1.75rem] object-cover"
                             />
                             {/* Verification Badge */}
-                            <div className="absolute -bottom-2 -right-2 bg-[#38b6ff] text-white p-1.5 rounded-full border-4 border-white shadow-sm" title="Verified Professional">
+                            <div className="absolute -bottom-2 -right-2 bg-[#38b6ff] text-white p-2 rounded-2xl border-4 border-white dark:border-slate-800 shadow-lg" title="Verified Professional">
                                 <CheckCircle className="w-5 h-5" />
                             </div>
                         </div>
 
-                        <div className="flex-1 pt-2 md:pt-0 pb-2">
+                        <div className="flex-1 pt-2 md:pt-4">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div>
-                                    <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-1">{doctor.name}</h2>
-                                    <p className="text-blue-500 font-bold text-lg flex items-center gap-2">
-                                        <Stethoscope className="w-4 h-4" />
+                                    <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter leading-none mb-2">{doctor.name}</h2>
+                                    <p className="text-[#38b6ff] font-black text-lg flex items-center gap-3 uppercase tracking-tight">
+                                        <Stethoscope className="w-5 h-5" />
                                         {doctor.specialty || doctor.specialization}
                                     </p>
-                                    <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-                                        <span className="flex items-center gap-1">
+                                    <div className="flex items-center gap-5 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                                        <span className="flex items-center gap-2">
                                             <MapPin className="w-4 h-4" />
                                             {doctor.location || doctor.city}
                                         </span>
-                                        <span className="hidden w-1 h-1 bg-gray-300 rounded-full md:block"></span>
-                                        <span className="flex items-center gap-1 text-yellow-600 font-medium">
-                                            <Star className="w-4 h-4 fill-yellow-400 text-yellow-500" />
+                                        <div className="w-1.5 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+                                        <span className="flex items-center gap-2 text-yellow-500">
+                                            <Star className="w-4 h-4 fill-current" />
                                             {doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'} ({reviews.length} reviews)
                                         </span>
                                     </div>
-                                </div>
-                                <div className="flex gap-3">
-                                    {/* Quick Action Buttons if needed, e.g. Share */}
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Navigation Tabs */}
-                    <div className="flex gap-6 border-b border-gray-100 mb-0">
+                    <div className="flex gap-8 border-b border-slate-100 dark:border-slate-800 mb-0">
                         <button
                             onClick={() => setActiveTab('overview')}
-                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'overview' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
+                            className={`pb-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all relative ${activeTab === 'overview' ? 'text-[#38b6ff]' : 'text-slate-400 dark:text-slate-600 hover:text-slate-600'}`}
                         >
                             Overview
-                            {activeTab === 'overview' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>}
+                            {activeTab === 'overview' && <span className="absolute bottom-0 left-0 w-full h-1 bg-[#38b6ff] rounded-t-full shadow-[0_0_15px_rgba(56,182,255,0.4)]"></span>}
                         </button>
                         <button
                             onClick={() => setActiveTab('location')}
-                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'location' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
+                            className={`pb-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all relative ${activeTab === 'location' ? 'text-[#38b6ff]' : 'text-slate-400 dark:text-slate-600 hover:text-slate-600'}`}
                         >
                             Location & Schedule
-                            {activeTab === 'location' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>}
+                            {activeTab === 'location' && <span className="absolute bottom-0 left-0 w-full h-1 bg-[#38b6ff] rounded-t-full shadow-[0_0_15px_rgba(56,182,255,0.4)]"></span>}
                         </button>
                         <button
                             onClick={() => setActiveTab('reviews')}
-                            className={`pb-3 text-sm font-black uppercase tracking-wider transition-colors relative ${activeTab === 'reviews' ? 'text-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
+                            className={`pb-4 text-[10px] font-black uppercase tracking-[0.2em] transition-all relative ${activeTab === 'reviews' ? 'text-[#38b6ff]' : 'text-slate-400 dark:text-slate-600 hover:text-slate-600'}`}
                         >
                             Reviews
-                            {activeTab === 'reviews' && <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 rounded-t-full"></span>}
+                            {activeTab === 'reviews' && <span className="absolute bottom-0 left-0 w-full h-1 bg-[#38b6ff] rounded-t-full shadow-[0_0_15px_rgba(56,182,255,0.4)]"></span>}
                         </button>
                     </div>
                 </div>
 
                 {/* Main Content Area - Scrollable */}
-                <div className="flex-1 overflow-y-auto px-8 py-6 bg-gray-50/50">
+                <div className="flex-1 overflow-y-auto px-8 py-8 bg-slate-50/50 dark:bg-slate-900/50 no-scrollbar">
 
                     {activeTab === 'overview' && (
                         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
                             {/* Key Stats Grid */}
-                            <div className="grid grid-cols-3 gap-4">
-                                <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center group hover:border-[#38b6ff]/50 hover:shadow-md transition-all">
-                                    <div className="w-10 h-10 bg-[#38b6ff]/10 text-[#38b6ff] rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                                        <Briefcase className="w-5 h-5" />
+                            <div className="grid grid-cols-3 gap-6">
+                                <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center text-center group hover:border-[#38b6ff]/50 hover:shadow-xl transition-all">
+                                    <div className="w-12 h-12 bg-[#38b6ff]/10 text-[#38b6ff] rounded-[1.25rem] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                        <Briefcase className="w-6 h-6" />
                                     </div>
-                                    <p className="text-xs text-gray-500 font-black uppercase tracking-wide">Experience</p>
-                                    <p className="text-lg font-bold text-gray-900">{doctor.experience || "N/A"}</p>
+                                    <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest leading-none mb-2">Exp</p>
+                                    <p className="text-xl font-black text-slate-900 dark:text-slate-100">{doctor.experience || "N/A"}</p>
                                 </div>
-                                <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center group hover:border-[#7ed957]/50 hover:shadow-md transition-all">
-                                    <div className="w-10 h-10 bg-[#7ed957]/10 text-[#7ed957] rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                                        <CheckCircle className="w-5 h-5" />
+                                <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center text-center group hover:border-[#7ed957]/50 hover:shadow-xl transition-all">
+                                    <div className="w-12 h-12 bg-[#7ed957]/10 text-[#7ed957] rounded-[1.25rem] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                        <CheckCircle className="w-6 h-6" />
                                     </div>
-                                    <p className="text-xs text-gray-500 font-black uppercase tracking-wide">Success Rate</p>
-                                    <p className="text-lg font-bold text-gray-900">1,200+</p>
+                                    <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest leading-none mb-2">Success</p>
+                                    <p className="text-xl font-black text-slate-900 dark:text-slate-100">1,200+</p>
                                 </div>
-                                <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center group hover:border-[#7ed957]/50 hover:shadow-md transition-all">
-                                    <div className="w-10 h-10 bg-[#7ed957]/10 text-[#7ed957] rounded-full flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                                        <Award className="w-5 h-5" />
+                                <div className="bg-white dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center text-center group hover:border-[#7ed957]/50 hover:shadow-xl transition-all">
+                                    <div className="w-12 h-12 bg-[#7ed957]/10 text-[#7ed957] rounded-[1.25rem] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                        <Award className="w-6 h-6" />
                                     </div>
-                                    <p className="text-xs text-gray-500 font-black uppercase tracking-wide">Rating</p>
-                                    <p className="text-lg font-bold text-gray-900">{doctor.rating > 0 ? doctor.rating : "Top Rated"}</p>
+                                    <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest leading-none mb-2">Rating</p>
+                                    <p className="text-xl font-black text-slate-900 dark:text-slate-100">{doctor.rating > 0 ? doctor.rating : "5.0"}</p>
                                 </div>
                             </div>
 
                             {/* About Section */}
-                            <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                                <h3 className="text-lg font-black text-[#0f172a] mb-3 flex items-center gap-2">
+                            <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm">
+                                <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-3">
+                                    <Activity className="w-5 h-5 text-[#38b6ff]" />
                                     About {doctor.name.split(' ')[0]}
                                 </h3>
-                                <p className="text-gray-600 leading-relaxed">
+                                <p className="text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
                                     {doctor.bio || `${doctor.name} is a board-certified ${doctor.specialty} with over ${doctor.experience} of experience. Dr. ${doctor.name.split(' ').pop()} is dedicated to providing comprehensive, patient-centered care and specializes in treating a wide range of conditions with the latest medical advancements.`}
                                 </p>
                             </div>
 
                             {/* Education & Credentials - Optional, but professional */}
-                            <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                                <h3 className="text-lg font-black text-gray-900 mb-4 flex items-center gap-2">
-                                    <GraduationCap className="w-5 h-5 text-[#38b6ff]" />
-                                    Education & Credentials
+                            <div className="bg-white dark:bg-slate-800 p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm">
+                                <h3 className="text-lg font-black text-slate-900 dark:text-slate-100 mb-6 flex items-center gap-3">
+                                    <GraduationCap className="w-6 h-6 text-[#38b6ff]" />
+                                    Credentials & Proof
                                 </h3>
-                                <ul className="space-y-3">
-                                    <li className="flex items-start gap-3">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-[#38b6ff] mt-2"></div>
-                                        <span className="text-gray-700">Medical Degree from King Edward Medical University</span>
+                                <ul className="space-y-4">
+                                    <li className="flex items-start gap-4">
+                                        <div className="w-2 h-2 rounded-full bg-[#38b6ff] mt-2 flex-shrink-0 animate-pulse"></div>
+                                        <span className="text-slate-600 dark:text-slate-400 font-bold">Medical Degree from King Edward Medical University</span>
                                     </li>
-                                    <li className="flex items-start gap-3">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-[#38b6ff] mt-2"></div>
-                                        <span className="text-gray-700">Specialization in {doctor.specialty}</span>
+                                    <li className="flex items-start gap-4">
+                                        <div className="w-2 h-2 rounded-full bg-[#38b6ff] mt-2 flex-shrink-0 animate-pulse"></div>
+                                        <span className="text-slate-600 dark:text-slate-400 font-bold">Specialization In {doctor.specialty}</span>
                                     </li>
-                                    <li className="flex items-start gap-3">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 mt-2"></div>
-                                        <span className="text-gray-700">Certified by Pakistan Medical Commission (PMC)</span>
+                                    <li className="flex items-start gap-4">
+                                        <div className="w-2 h-2 rounded-full bg-[#7ed957] mt-2 flex-shrink-0 animate-pulse"></div>
+                                        <span className="text-slate-600 dark:text-slate-400 font-bold">Verified Professional PMC Registration</span>
                                     </li>
                                 </ul>
                             </div>
@@ -310,12 +310,14 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                 </div>
 
                 {/* Footer / Booking Action */}
-                <div className="p-5 border-t border-gray-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-4 z-20">
+                <div className="p-8 border-t border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-6 z-20">
                     <div className="text-center sm:text-left">
-                        <p className="text-xs text-gray-500 uppercase tracking-widest font-semibold mb-1">Consultation Fee</p>
-                        <div className="flex items-baseline gap-1 justify-center sm:justify-start">
-                            <span className="text-2xl font-black text-[#38b6ff]">{doctor.fees.replace(/\D/g, '') || doctor.consultationFee || 0}</span>
-                            <span className="text-sm font-black text-gray-900 tracking-tighter">PKR</span>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] mb-1">Consultation Fee</p>
+                        <div className="flex items-baseline gap-2 justify-center sm:justify-start">
+                            <span className="text-4xl font-black text-[#38b6ff] tracking-tighter">
+                                {doctor.fees ? doctor.fees.replace(/\D/g, '') : (doctor.consultationFee || 0)}
+                            </span>
+                            <span className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">PKR</span>
                         </div>
                     </div>
 
@@ -324,10 +326,10 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                             if (onBook) onBook();
                             else onClose();
                         }}
-                        className="w-full sm:w-auto px-10 py-4 bg-[#0f172a] text-white rounded-2xl font-black uppercase tracking-widest text-[11px] shadow-2xl shadow-slate-900/40 hover:bg-[#1e293b] transition-all active:scale-95 flex items-center justify-center gap-3"
+                        className="w-full sm:w-auto px-12 py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[1.5rem] font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-500/20 hover:scale-[1.05] active:scale-[0.95] transition-all flex items-center justify-center gap-4"
                     >
-                        <Calendar className="w-4 h-4 text-[#38b6ff]" />
-                        Book Appointment
+                        <Calendar className="w-5 h-5" />
+                        Book Initial Session
                     </button>
                 </div>
             </div>
