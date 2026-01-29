@@ -19,6 +19,7 @@ import {
   uploadProfileImage,
   deleteProfileImage
 } from '../Controller/patientController.js';
+import { getAIRecommendation } from '../Controller/aiController.js';
 import uploadProfile from '../config/multerProfile.js';
 
 const router = express.Router();
@@ -52,6 +53,7 @@ router.post('/appointments/book', requirePatientAuth, bookAppointment);
 router.get('/appointments', requirePatientAuth, getPatientAppointments);
 router.post('/appointments/review', requirePatientAuth, submitReview);
 router.get('/doctors/:doctorId/slots', requirePatientAuth, getDoctorSlots);
+router.post('/ai-recommend', requirePatientAuth, getAIRecommendation);
 
 
 export default router;

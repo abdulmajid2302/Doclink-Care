@@ -3,7 +3,7 @@ import {
     X, Star, MapPin, Award, Clock,
     Shield, CheckCircle, Globe, Phone,
     Mail, Briefcase, Activity, Landmark, MessageSquare,
-    Calendar, GraduationCap, Stethoscope
+    Calendar, GraduationCap, Stethoscope, Navigation
 } from 'lucide-react';
 import api from '../../utils/api';
 import DoctorAvatar from '../doctor/DoctorAvatar';
@@ -196,8 +196,21 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                                         <p className="text-gray-600 mt-1">{doctor.address || doctor.location}</p>
                                         <p className="text-gray-500 text-sm mt-1">{doctor.city}</p>
 
-                                        <button className="mt-3 text-sm font-black text-[#7ed957] hover:underline flex items-center gap-1">
-                                            Get Directions <Globe className="w-3 h-3" />
+                                        <button
+                                            onClick={() => {
+                                                const lat = doctor.coordinates?.coordinates?.[1] || doctor.coordinates?.[1];
+                                                const lng = doctor.coordinates?.coordinates?.[0] || doctor.coordinates?.[0];
+                                                if (lat && lng && lat !== 0 && lng !== 0) {
+                                                    window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+                                                } else {
+                                                    const query = encodeURIComponent(`${doctor.clinicName}, ${doctor.address}, ${doctor.city}`);
+                                                    window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+                                                }
+                                            }}
+                                            className="mt-4 px-6 py-3 bg-white dark:bg-slate-800 text-[#7ed957] border-2 border-[#7ed957] rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-[#7ed957] hover:text-white transition-all flex items-center gap-2 group shadow-sm shadow-green-200"
+                                        >
+                                            <Navigation className="w-4 h-4 group-hover:rotate-45 transition-transform" />
+                                            Get Directions
                                         </button>
                                     </div>
                                 </div>
