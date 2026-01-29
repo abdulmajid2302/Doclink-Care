@@ -72,6 +72,8 @@ const PatientDashboard = () => {
     lastVisit: null
   });
 
+  const [patientEdit, setPatientEdit] = useState({ ...patient });
+
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -119,7 +121,7 @@ const PatientDashboard = () => {
                 ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
                 : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient");
 
-              setPatient({
+              const profileUpdate = {
                 name: p.name || parsed.name,
                 phone: p.phone || "",
                 location: p.city || "",
@@ -127,7 +129,10 @@ const PatientDashboard = () => {
                 bloodGroup: p.bloodGroup || "O+",
                 age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
                 profilePic: formattedPic,
-              });
+              };
+
+              setPatient(profileUpdate);
+              setPatientEdit(profileUpdate);
 
               localStorage.setItem('patientData', JSON.stringify({
                 ...parsed,
@@ -232,14 +237,15 @@ const PatientDashboard = () => {
       const res = await api('/api/patient/profile', {
         method: 'PUT',
         body: JSON.stringify({
-          name: patient.name,
-          phone: patient.phone,
-          city: patient.location,
-          gender: patient.gender,
-          bloodGroup: patient.bloodGroup
+          name: patientEdit.name,
+          phone: patientEdit.phone,
+          city: patientEdit.location,
+          gender: patientEdit.gender,
+          bloodGroup: patientEdit.bloodGroup
         })
       });
       if (res.success) {
+        setPatient({ ...patientEdit });
         toast.success("Identity Verified & Profile Updated");
         setSaving(false);
       }
@@ -323,15 +329,18 @@ const PatientDashboard = () => {
     }
   };
 
-  const handleBookAppointment = async (doctorId) => {
+  const handleBookAppointment = async (doctorOrId) => {
     if (!isLoggedIn) {
       toast.error('Please login to book an appointment');
       navigate('/patient/login');
       return;
     }
 
-    const doctor = doctors.find(d => d.id === doctorId);
-    if (!doctor) return;
+    const doctor = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => d.id === doctorOrId);
+    if (!doctor) {
+      console.error("Doctor not found for booking:", doctorOrId);
+      return;
+    }
 
     try {
       const checkData = await api('/api/patient/appointments/check');
@@ -413,8 +422,8 @@ const PatientDashboard = () => {
               <button
                 onClick={() => setCurrentView('appointments')}
                 className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'appointments'
-                  ? 'bg-white text-[#38b6ff] shadow-sm ring-1 ring-black/5'
-                  : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+                  ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700/50'
                   }`}
               >
                 <Calendar className="w-4 h-4" />
@@ -423,8 +432,8 @@ const PatientDashboard = () => {
               <button
                 onClick={() => setCurrentView('profile')}
                 className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'profile'
-                  ? 'bg-white text-[#38b6ff] shadow-sm ring-1 ring-black/5'
-                  : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
+                  ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-white/50 dark:hover:bg-slate-700/50'
                   }`}
               >
                 <User className="w-4 h-4" />
@@ -447,12 +456,20 @@ const PatientDashboard = () => {
 
               <button
                 onClick={() => setShowAIModal(true)}
-                className="mt-6 px-10 py-5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-[2rem] font-black uppercase tracking-widest text-sm shadow-xl shadow-blue-200 dark:shadow-blue-900/20 hover:scale-[1.05] active:scale-[0.95] transition-all flex items-center justify-center gap-4 mx-auto group"
+                className="mt-8 px-12 py-6 bg-gradient-to-br from-[#38b6ff] via-[#38b6ff] to-[#0f172a] text-white rounded-[2.5rem] font-black uppercase tracking-[0.2em] text-[11px] shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] hover:shadow-[0_30px_60px_-12px_rgba(56,182,255,0.5)] transform hover:-translate-y-1.5 active:translate-y-0 transition-all duration-500 flex items-center justify-center gap-6 mx-auto group relative overflow-hidden"
               >
-                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center group-hover:rotate-12 transition-transform">
-                  <Sparkles className="w-6 h-6" />
+                {/* Glossy Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+                <div className="relative z-10 flex items-center gap-5">
+                  <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-[15deg] transition-all duration-500 border border-white/20 shadow-inner">
+                    <Sparkles className="w-6 h-6 text-white animate-pulse" />
+                  </div>
+                  <div className="text-left">
+                    <span className="block leading-none mb-1">Describe Symptoms</span>
+                    <span className="block text-[8px] text-white/60 tracking-[0.3em] font-bold">AI SMART DIAGNOSTIC ASSIST</span>
+                  </div>
                 </div>
-                <span>Describe Symptoms (AI Finder)</span>
               </button>
             </div>
 
@@ -512,7 +529,7 @@ const PatientDashboard = () => {
                         );
                       }
                     }}
-                    className={`flex items-center gap-3 px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-xs transition-all shadow-lg active:scale-95 ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    className={`flex items-center gap-3 px-8 py-3 rounded-2xl font-black uppercase tracking-widest text-xs transition-all shadow-lg active:scale-95 ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                       }`}
                   >
                     <MapPin className="w-4 h-4" />
@@ -636,8 +653,8 @@ const PatientDashboard = () => {
 
                       {/* Action CTA */}
                       <button
-                        className="w-full py-4.5 bg-slate-900 dark:bg-[#38b6ff] dark:hover:bg-blue-400 text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-slate-900/20 hover:shadow-blue-500/20 transform hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
-                        onClick={(e) => { e.stopPropagation(); setSelectedExpert(doc); setIsBookingOpen(true); }}
+                        className="w-full py-4.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-500/20 transform hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
+                        onClick={(e) => { e.stopPropagation(); handleBookAppointment(doc); }}
                       >
                         <Calendar className="w-4 h-4" />
                         Book Initial Session
@@ -765,8 +782,8 @@ const PatientDashboard = () => {
                     <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Full Name</label>
                     <input
                       type="text"
-                      value={patient.name}
-                      onChange={(e) => setPatient({ ...patient, name: e.target.value })}
+                      value={patientEdit.name}
+                      onChange={(e) => setPatientEdit({ ...patientEdit, name: e.target.value })}
                       className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 mb-2"
                     />
                   </div>
@@ -775,8 +792,8 @@ const PatientDashboard = () => {
                       <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Phone Number</label>
                       <input
                         type="text"
-                        value={patient.phone}
-                        onChange={(e) => setPatient({ ...patient, phone: e.target.value })}
+                        value={patientEdit.phone}
+                        onChange={(e) => setPatientEdit({ ...patientEdit, phone: e.target.value })}
                         className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                       />
                     </div>
@@ -784,8 +801,8 @@ const PatientDashboard = () => {
                       <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">City / Location</label>
                       <input
                         type="text"
-                        value={patient.location}
-                        onChange={(e) => setPatient({ ...patient, location: e.target.value })}
+                        value={patientEdit.location}
+                        onChange={(e) => setPatientEdit({ ...patientEdit, location: e.target.value })}
                         className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                       />
                     </div>
@@ -795,8 +812,8 @@ const PatientDashboard = () => {
                     <div>
                       <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Gender</label>
                       <select
-                        value={patient.gender}
-                        onChange={(e) => setPatient({ ...patient, gender: e.target.value })}
+                        value={patientEdit.gender}
+                        onChange={(e) => setPatientEdit({ ...patientEdit, gender: e.target.value })}
                         className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                       >
                         <option value="male">Male</option>
@@ -807,8 +824,8 @@ const PatientDashboard = () => {
                     <div>
                       <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Blood Type</label>
                       <select
-                        value={patient.bloodGroup}
-                        onChange={(e) => setPatient({ ...patient, bloodGroup: e.target.value })}
+                        value={patientEdit.bloodGroup}
+                        onChange={(e) => setPatientEdit({ ...patientEdit, bloodGroup: e.target.value })}
                         className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                       >
                         {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
@@ -819,7 +836,7 @@ const PatientDashboard = () => {
                   <button
                     onClick={handleUpdateProfile}
                     disabled={saving}
-                    className="w-full py-5 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-[#38b6ff] transition-all shadow-xl mt-8"
+                    className="w-full py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20 mt-8"
                   >
                     {saving ? 'Saving...' : 'Save Profile Changes'}
                   </button>
@@ -862,9 +879,10 @@ const PatientDashboard = () => {
       {
         viewingPrescription && (
           <PrescriptionView
-            prescription={viewingPrescription}
+            isOpen={!!viewingPrescription}
             onClose={() => setViewingPrescription(null)}
-            onDownload={() => downloadPrescription(viewingPrescription)}
+            appointment={viewingPrescription}
+            doctor={viewingPrescription.doctorId}
           />
         )
       }
@@ -875,7 +893,7 @@ const PatientDashboard = () => {
         onClose={() => setShowAIModal(false)}
         onBookDoctor={(doc) => {
           setShowAIModal(false);
-          handleBookAppointment(doc.id || doc._id);
+          handleBookAppointment(doc);
         }}
       />
 
@@ -894,7 +912,7 @@ const PatientDashboard = () => {
               <div className="flex gap-4">
                 <button
                   onClick={() => setShowPreviewModal(false)}
-                  className="flex-1 py-6 bg-slate-50 text-slate-400 rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-slate-100 transition-all"
+                  className="flex-1 py-6 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700"
                 >
                   Abort
                 </button>
@@ -914,7 +932,7 @@ const PatientDashboard = () => {
                     } catch (err) { toast.error(err.message); }
                     setUploading(false);
                   }}
-                  className="flex-[2] py-6 bg-slate-900 text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-emerald-500 transition-all shadow-xl shadow-slate-900/20"
+                  className="flex-[2] py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20"
                 >
                   {uploading ? 'Linking...' : 'Confirm Sync'}
                 </button>
@@ -943,11 +961,13 @@ const PatientDashboard = () => {
         onClose={() => setShowProfileModal(false)}
         doctor={profileDoctor}
         onBook={() => {
-          setShowProfileModal(false);
-          if (profileDoctor) handleBookAppointment(profileDoctor.id);
+          if (profileDoctor) {
+            setShowProfileModal(false);
+            handleBookAppointment(profileDoctor.id || profileDoctor._id);
+          }
         }}
       />
-    </div >
+    </div>
   );
 };
 
