@@ -10,7 +10,7 @@ const Breadcrumbs = ({ items = [], onNavigate, homeLabel = "Dashboard", homeActi
                         onClick={() => onNavigate(homeAction)}
                         className="inline-flex items-center text-sm font-medium text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-[#38b6ff] transition-colors"
                     >
-                        <Home className="w-4 h-4 mr-2" />
+                        <Home className="w-4 h-4 mr-2 translate-y-[2px]" />
                         {homeLabel}
                     </button>
                 </li>

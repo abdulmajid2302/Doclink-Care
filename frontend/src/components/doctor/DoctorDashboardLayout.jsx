@@ -198,7 +198,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             >
                                 <Menu className="w-6 h-6" />
                             </button>
-                            <Breadcrumbs />
                         </div>
 
                         <div className="flex items-center space-x-6">
@@ -328,19 +327,21 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 </header>
 
                 {/* Content Area */}
-                <main className="flex-1 min-w-0 overflow-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300">
-                    <div className="p-4 lg:p-10">
-                        {activePage !== 'dashboard' && (
-                            <div className="animate-slide-in-right">
-                                <Breadcrumbs
-                                    items={[{ label: activePage.charAt(0).toUpperCase() + activePage.slice(1) }]}
-                                    onNavigate={onNavigate}
-                                    homeAction="dashboard"
-                                />
+                <main className="flex-1 min-w-0 overflow-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+                    <div className="p-4 lg:p-10 flex-grow flex flex-col">
+                        <div className="flex-grow">
+                            {activePage !== 'dashboard' && (
+                                <div className="animate-slide-in-right">
+                                    <Breadcrumbs
+                                        items={[{ label: activePage.charAt(0).toUpperCase() + activePage.slice(1) }]}
+                                        onNavigate={onNavigate}
+                                        homeAction="dashboard"
+                                    />
+                                </div>
+                            )}
+                            <div className="relative mt-6">
+                                {children}
                             </div>
-                        )}
-                        <div className="relative mt-6">
-                            {children}
                         </div>
                         <Footer role="doctor" />
                     </div>

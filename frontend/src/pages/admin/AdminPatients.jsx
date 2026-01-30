@@ -188,226 +188,228 @@ const AdminPatients = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300">
-      <AdminNavbar
-        adminName={adminInfo.name}
-        onLogout={handleLogout}
-        currentPage="patients"
-      />
+    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+      <div className="flex-1 flex flex-col">
+        <AdminNavbar
+          adminName={adminInfo.name}
+          onLogout={handleLogout}
+          currentPage="patients"
+        />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Message Display */}
-        {message.text && (
-          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
-            ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
-            : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
-            }`}>
-            {message.type === 'success' ? (
-              <CheckCircle className="h-5 w-5" />
-            ) : (
-              <XCircle className="h-5 w-5" />
-            )}
-            <span>{message.text}</span>
-          </div>
-        )}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Message Display */}
+          {message.text && (
+            <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
+              ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-900/30'
+              : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
+              }`}>
+              {message.type === 'success' ? (
+                <CheckCircle className="h-5 w-5" />
+              ) : (
+                <XCircle className="h-5 w-5" />
+              )}
+              <span>{message.text}</span>
+            </div>
+          )}
 
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-black text-[#0f172a] dark:text-white tracking-tight transition-colors">Patient Registry</h1>
-          <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-1">Management Portal for Registered Patients</p>
-        </div>
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-4xl font-black text-[#0f172a] dark:text-white tracking-tight transition-colors">Patient Registry</h1>
+            <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-1">Management Portal for Registered Patients</p>
+          </div>
 
-        {/* Search */}
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow mb-6 transition-colors">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
-            <input
-              type="text"
-              placeholder="Search by name, email, or phone..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-[#0f172a] dark:text-white font-medium placeholder:text-gray-400 dark:bg-slate-800 transition-colors"
-            />
-          </div>
-        </div>
-
-        {/* Patients List */}
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <p className="mt-2 text-gray-600 dark:text-gray-400">Loading patients...</p>
-          </div>
-        ) : filteredPatients.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-lg shadow p-12 text-center transition-colors">
-            <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">No patients found</p>
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-slate-900 rounded-lg shadow overflow-hidden transition-colors">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800">
-                <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800 transition-colors">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
-                      Patient Identity
-                    </th>
-                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
-                      Email Address
-                    </th>
-                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
-                      Phone Contact
-                    </th>
-                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
-                      Gender
-                    </th>
-                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
-                      Date of Birth
-                    </th>
-                    <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white dark:bg-slate-900 divide-y divide-gray-200 dark:divide-slate-800">
-                  {filteredPatients.map((patient) => (
-                    <tr key={patient._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 h-10 w-10">
-                            <img
-                              className="h-10 w-10 rounded-full object-cover border border-gray-200 dark:border-slate-700"
-                              src={patient.profileImage
-                                ? (patient.profileImage.startsWith('http') ? patient.profileImage : `http://localhost:5000${patient.profileImage}`)
-                                : `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`}
-                              alt=""
-                              onError={(e) => {
-                                e.target.onerror = null;
-                                e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`;
-                              }}
-                            />
-                          </div>
-                          <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900 dark:text-white">{patient.name}</div>
-                            {patient.profileImage && <div className="text-[10px] text-green-600 dark:text-green-400 font-bold">Has photo</div>}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {patient.email}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {patient.phone || 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {patient.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <div className="flex flex-row items-center gap-3">
-                          <button
-                            onClick={() => {
-                              setSelectedPatient(patient);
-                              setShowDetailsModal(true);
-                            }}
-                            className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100 dark:shadow-none"
-                          >
-                            <Eye className="h-3 w-3 mr-1.5" />
-                            Review
-                          </button>
-                          <button
-                            onClick={() => handleDelete(patient._id, patient.name)}
-                            className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 inline-flex items-center px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-[10px] font-bold uppercase tracking-widest"
-                          >
-                            <Trash2 className="h-4 w-4 mr-1" />
-                            Remove
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Search */}
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-lg shadow mb-6 transition-colors">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+              <input
+                type="text"
+                placeholder="Search by name, email, or phone..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-[#0f172a] dark:text-white font-medium placeholder:text-gray-400 dark:bg-slate-800 transition-colors"
+              />
             </div>
           </div>
-        )}
 
-        {/* Details Modal */}
-        {showDetailsModal && selectedPatient && (
-          <div className="fixed inset-0 bg-slate-900/30 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
-            <div className="bg-white dark:bg-slate-900 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200 transition-colors">
-              <div className="p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Patient Details</h2>
-                  <button
-                    onClick={() => setShowDetailsModal(false)}
-                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                  >
-                    <XCircle className="h-6 w-6" />
-                  </button>
-                </div>
+          {/* Patients List */}
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <p className="mt-2 text-gray-600 dark:text-gray-400">Loading patients...</p>
+            </div>
+          ) : filteredPatients.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-lg shadow p-12 text-center transition-colors">
+              <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600 dark:text-gray-400">No patients found</p>
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-slate-900 rounded-lg shadow overflow-hidden transition-colors">
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800">
+                  <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800 transition-colors">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Patient Identity
+                      </th>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Email Address
+                      </th>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Phone Contact
+                      </th>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Gender
+                      </th>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Date of Birth
+                      </th>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white dark:bg-slate-900 divide-y divide-gray-200 dark:divide-slate-800">
+                    {filteredPatients.map((patient) => (
+                      <tr key={patient._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div className="flex-shrink-0 h-10 w-10">
+                              <img
+                                className="h-10 w-10 rounded-full object-cover border border-gray-200 dark:border-slate-700"
+                                src={patient.profileImage
+                                  ? (patient.profileImage.startsWith('http') ? patient.profileImage : `http://localhost:5000${patient.profileImage}`)
+                                  : `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`}
+                                alt=""
+                                onError={(e) => {
+                                  e.target.onerror = null;
+                                  e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`;
+                                }}
+                              />
+                            </div>
+                            <div className="ml-4">
+                              <div className="text-sm font-medium text-gray-900 dark:text-white">{patient.name}</div>
+                              {patient.profileImage && <div className="text-[10px] text-green-600 dark:text-green-400 font-bold">Has photo</div>}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          {patient.email}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          {patient.phone || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          {patient.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          {patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex flex-row items-center gap-3">
+                            <button
+                              onClick={() => {
+                                setSelectedPatient(patient);
+                                setShowDetailsModal(true);
+                              }}
+                              className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100 dark:shadow-none"
+                            >
+                              <Eye className="h-3 w-3 mr-1.5" />
+                              Review
+                            </button>
+                            <button
+                              onClick={() => handleDelete(patient._id, patient.name)}
+                              className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 inline-flex items-center px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-[10px] font-bold uppercase tracking-widest"
+                            >
+                              <Trash2 className="h-4 w-4 mr-1" />
+                              Remove
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-                <div className="flex flex-col items-center mb-6">
-                  <div className="h-24 w-24 rounded-full border-4 border-blue-50 dark:border-blue-900/20 overflow-hidden shadow-sm mb-3">
-                    <img
-                      className="h-full w-full object-cover"
-                      src={selectedPatient.profileImage
-                        ? (selectedPatient.profileImage.startsWith('http') ? selectedPatient.profileImage : `http://localhost:5000${selectedPatient.profileImage}`)
-                        : `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`}
-                      alt={selectedPatient.name}
-                      onError={(e) => {
-                        e.target.onerror = null;
-                        e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`;
-                      }}
-                    />
+          {/* Details Modal */}
+          {showDetailsModal && selectedPatient && (
+            <div className="fixed inset-0 bg-slate-900/30 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+              <div className="bg-white dark:bg-slate-900 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200 transition-colors">
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Patient Details</h2>
+                    <button
+                      onClick={() => setShowDetailsModal(false)}
+                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    >
+                      <XCircle className="h-6 w-6" />
+                    </button>
                   </div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">{selectedPatient.name}</h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{selectedPatient.email}</p>
-                </div>
 
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Name</label>
-                    <p className="text-gray-900 dark:text-white">{selectedPatient.name}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
-                    <p className="text-gray-900 dark:text-white">{selectedPatient.email}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Phone</label>
-                    <p className="text-gray-900 dark:text-white">{selectedPatient.phone || 'N/A'}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</label>
-                    <p className="text-gray-900 dark:text-white">
-                      {selectedPatient.gender ? selectedPatient.gender.charAt(0).toUpperCase() + selectedPatient.gender.slice(1) : 'N/A'}
-                    </p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Date of Birth</label>
-                    <p className="text-gray-900 dark:text-white">
-                      {selectedPatient.dateOfBirth ? new Date(selectedPatient.dateOfBirth).toLocaleDateString() : 'N/A'}
-                    </p>
-                  </div>
-                  {selectedPatient.bloodGroup && (
-                    <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Blood Group</label>
-                      <p className="text-gray-900 dark:text-white">{selectedPatient.bloodGroup}</p>
+                  <div className="flex flex-col items-center mb-6">
+                    <div className="h-24 w-24 rounded-full border-4 border-blue-50 dark:border-blue-900/20 overflow-hidden shadow-sm mb-3">
+                      <img
+                        className="h-full w-full object-cover"
+                        src={selectedPatient.profileImage
+                          ? (selectedPatient.profileImage.startsWith('http') ? selectedPatient.profileImage : `http://localhost:5000${selectedPatient.profileImage}`)
+                          : `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`}
+                        alt={selectedPatient.name}
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`;
+                        }}
+                      />
                     </div>
-                  )}
-                  <div>
-                    <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Registered On</label>
-                    <p className="text-gray-900 dark:text-white">
-                      {selectedPatient.createdAt ? new Date(selectedPatient.createdAt).toLocaleString() : 'N/A'}
-                    </p>
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">{selectedPatient.name}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">{selectedPatient.email}</p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Name</label>
+                      <p className="text-gray-900 dark:text-white">{selectedPatient.name}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
+                      <p className="text-gray-900 dark:text-white">{selectedPatient.email}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Phone</label>
+                      <p className="text-gray-900 dark:text-white">{selectedPatient.phone || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</label>
+                      <p className="text-gray-900 dark:text-white">
+                        {selectedPatient.gender ? selectedPatient.gender.charAt(0).toUpperCase() + selectedPatient.gender.slice(1) : 'N/A'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Date of Birth</label>
+                      <p className="text-gray-900 dark:text-white">
+                        {selectedPatient.dateOfBirth ? new Date(selectedPatient.dateOfBirth).toLocaleDateString() : 'N/A'}
+                      </p>
+                    </div>
+                    {selectedPatient.bloodGroup && (
+                      <div>
+                        <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Blood Group</label>
+                        <p className="text-gray-900 dark:text-white">{selectedPatient.bloodGroup}</p>
+                      </div>
+                    )}
+                    <div>
+                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Registered On</label>
+                      <p className="text-gray-900 dark:text-white">
+                        {selectedPatient.createdAt ? new Date(selectedPatient.createdAt).toLocaleString() : 'N/A'}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <Footer role="admin" />
     </div>
