@@ -50,7 +50,7 @@ import PatientBannerSlider from "../../components/patient/PatientBannerSlider";
 import PrescriptionView from "../../components/doctor/PrescriptionView";
 import { downloadPrescription } from "../../utils/prescriptionPDF";
 import toast from 'react-hot-toast';
-
+import Footer from "../../components/common/Footer";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
@@ -967,6 +967,7 @@ const PatientDashboard = () => {
           }
         }}
       />
+      <Footer role="patient" />
     </div>
   );
 };

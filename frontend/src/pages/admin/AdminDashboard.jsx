@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2 } from "lucide-react";
 import toast from 'react-hot-toast';
+import Footer from "../../components/common/Footer";
 
 const AdminDashboard = () => {
   const [doctorRequests, setDoctorRequests] = useState([]);
@@ -679,6 +680,7 @@ const AdminDashboard = () => {
           </div>
         )}
       </div>
+      <Footer role="admin" />
     </div>
   );
 };

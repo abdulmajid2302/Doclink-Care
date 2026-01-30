@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.jpg';
 import DoctorAvatar from './DoctorAvatar';
 import Breadcrumbs from '../Breadcrumbs';
+import Footer from '../common/Footer';
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
     <button
@@ -341,6 +342,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         <div className="relative mt-6">
                             {children}
                         </div>
+                        <Footer role="doctor" />
                     </div>
                 </main>
             </div>
