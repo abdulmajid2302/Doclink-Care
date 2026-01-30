@@ -4,6 +4,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown } from "lucide-react";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
+import Footer from "../../components/common/Footer";
 
 const AdminDoctors = () => {
   const [doctors, setDoctors] = useState([]);
@@ -653,6 +654,7 @@ const AdminDoctors = () => {
           </div>
         )}
       </div>
+      <Footer role="admin" />
     </div>
   );
 };
