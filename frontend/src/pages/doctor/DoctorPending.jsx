@@ -104,7 +104,7 @@ const DoctorPending = () => {
             Check Status / Login
           </button>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/role-selection')}
             className="px-6 py-2 text-gray-600 dark:text-slate-500 hover:text-gray-800 dark:hover:text-slate-300 underline"
           >
             Back to Home

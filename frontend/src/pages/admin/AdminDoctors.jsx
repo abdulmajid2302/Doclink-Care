@@ -531,7 +531,7 @@ const AdminDoctors = () => {
                         <p className="text-gray-900 dark:text-white">{selectedDoctor.bio}</p>
                       </div>
                     )}
-                    {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.type === 'license' ? (
+                    {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.path && selectedDoctor.verificationDocument.type === 'license' ? (
                       <div>
                         <label className="text-sm font-medium text-gray-500 dark:text-gray-400">License Document</label>
                         <div className="flex items-center gap-2 mt-2">
