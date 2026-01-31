@@ -74,7 +74,7 @@ const AdminLogin = () => {
       </div>
 
       <button
-        onClick={() => navigate('/')}
+        onClick={() => navigate('/role-selection')}
         className="absolute top-8 left-8 flex items-center space-x-2 text-gray-400 hover:text-[#0f172a] dark:hover:text-white transition-colors group"
       >
         <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />

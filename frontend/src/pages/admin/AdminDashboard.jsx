@@ -420,7 +420,7 @@ const AdminDashboard = () => {
                         <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300">{doc.email}</td>
                         <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-mono text-sm uppercase tracking-tighter">{doc.pmdcNumber || '—'}</td>
                         <td className="border border-gray-200 dark:border-slate-700 p-4">
-                          {doc.verificationDocument && doc.verificationDocument.type === 'license' ? (
+                          {doc.verificationDocument && doc.verificationDocument.path && doc.verificationDocument.type === 'license' ? (
                             <div className="flex gap-2 items-center">
                               <button
                                 className="text-[#38b6ff] hover:text-[#38b6ff] dark:hover:text-[#38b6ff] font-bold text-xs flex items-center gap-1 group transition-all"
@@ -536,7 +536,7 @@ const AdminDashboard = () => {
                             {selectedDoctor.verificationStatus}
                           </span>
                         </p>
-                        {selectedDoctor.verificationDocument && (
+                        {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.path && (
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-gray-900 dark:text-white">License:</span>
                             <button

@@ -113,10 +113,75 @@ const DoctorSignup = () => {
         break;
 
       case 4: // Clinic Information
-        // SKIP FRONTEND VALIDATION - Let backend handle it
-        // Frontend validation was causing issues with controlled inputs and FormData
-        // The backend will validate and return proper field-specific errors if needed
-        // This ensures the form always submits when user has filled the fields
+        const currentClinicType = formData.get('clinicType') || clinicType;
+
+        if (currentClinicType === 'single') {
+          const clinicName = formData.get('clinicName');
+          const consultationFee = formData.get('consultationFee');
+          const city = formData.get('city');
+          const address = formData.get('address');
+
+          if (!clinicName || clinicName.trim().length < 2) {
+            errors.clinicName = 'Clinic/Hospital name is required';
+          }
+          if (!consultationFee || parseFloat(consultationFee) <= 0) {
+            errors.consultationFee = 'Please enter a valid consultation fee';
+          }
+          if (!city || city.trim().length < 2) {
+            errors.city = 'City is required';
+          }
+          if (!address || address.trim().length < 5) {
+            errors.address = 'Please select a valid location on the map';
+          }
+        } else {
+          // Multiple clinics validation
+          if (!multipleClinics || multipleClinics.length === 0) {
+            errors.clinics = 'Please add at least one clinic';
+          } else {
+            multipleClinics.forEach((clinic, index) => {
+              if (!clinic.clinicName || clinic.clinicName.trim().length < 2) {
+                errors[`clinic_${index}_name`] = 'Clinic name is required';
+              }
+              if (!clinic.consultationFee || parseFloat(clinic.consultationFee) <= 0) {
+                errors[`clinic_${index}_fee`] = 'Enter valid fee';
+              }
+              if (!clinic.city || clinic.city.trim().length < 2) {
+                errors[`clinic_${index}_city`] = 'City is required';
+              }
+              if (!clinic.address || clinic.address.trim().length < 5) {
+                errors[`clinic_${index}_address`] = 'Select location on map';
+              }
+            });
+
+            // Check for timing conflicts if multiple clinics
+            const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+            multipleClinics.forEach((clinic, i) => {
+              multipleClinics.forEach((otherClinic, j) => {
+                if (i < j) { // Only check each pair once
+                  days.forEach(day => {
+                    const t1 = clinic.timings?.[day];
+                    const t2 = otherClinic.timings?.[day];
+                    if (t1?.isAvailable && t2?.isAvailable) {
+                      const s1 = (t1.start || "00:00").split(':').map(Number);
+                      const e1 = (t1.end || "00:00").split(':').map(Number);
+                      const s2 = (t2.start || "00:00").split(':').map(Number);
+                      const e2 = (t2.end || "00:00").split(':').map(Number);
+
+                      const start1 = s1[0] * 60 + s1[1];
+                      const end1 = e1[0] * 60 + e1[1];
+                      const start2 = s2[0] * 60 + s2[1];
+                      const end2 = e2[0] * 60 + e2[1];
+
+                      if (!(end1 <= start2 || start1 >= end2)) {
+                        errors[`timing_conflict_${i}_${j}`] = `Schedule overlap on ${day} between clinic ${i + 1} and ${j + 1}`;
+                      }
+                    }
+                  });
+                }
+              });
+            });
+          }
+        }
         break;
 
       case 5: // Timings & Terms (only for single clinic)
@@ -175,21 +240,20 @@ const DoctorSignup = () => {
       // Ensure user is on final step before allowing submission
       const finalStep = 5;
       if (currentStep !== finalStep) {
-        // Navigate to final step if not already there
-        setCurrentStep(finalStep);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        throw new Error('Please complete all steps before submitting. You are being taken to the final step.');
+        // If user triggers submit (e.g. pressing Enter) on intermediate step, just move to next
+        goToStep(currentStep + 1);
+        setLoading(false);
+        return;
       }
 
-      // SKIP FRONTEND VALIDATION FOR CLINIC FIELDS
-      // Only validate critical fields (personal, professional, terms)
-      // Let backend handle clinic validation - it's more reliable
+      // Perform validation for ALL steps on final submission
       const allErrors = {};
       let hasErrors = false;
 
-      // Only validate steps 1, 2, and 5 (skip clinic validation)
+      // Validate all steps from 1 to 5
       const stepErrors1 = validateStep(1);
       const stepErrors2 = validateStep(2);
+      const stepErrors4 = validateStep(4);
       const stepErrors5 = validateStep(5);
 
       if (Object.keys(stepErrors1).length > 0) {
@@ -198,6 +262,10 @@ const DoctorSignup = () => {
       }
       if (Object.keys(stepErrors2).length > 0) {
         Object.assign(allErrors, stepErrors2);
+        hasErrors = true;
+      }
+      if (Object.keys(stepErrors4).length > 0) {
+        Object.assign(allErrors, stepErrors4);
         hasErrors = true;
       }
       if (Object.keys(stepErrors5).length > 0) {
@@ -210,11 +278,13 @@ const DoctorSignup = () => {
 
         // Find the earliest step with errors
         let earliestErrorStep = 1;
-        if (allErrors.name || allErrors.email || allErrors.phone || allErrors.password) {
+        if (Object.keys(stepErrors1).length > 0) {
           earliestErrorStep = 1;
-        } else if (allErrors.specialization || allErrors.experience || allErrors.verification) {
+        } else if (Object.keys(stepErrors2).length > 0) {
           earliestErrorStep = 2;
-        } else if (allErrors.terms) {
+        } else if (Object.keys(stepErrors4).length > 0) {
+          earliestErrorStep = 4;
+        } else if (Object.keys(stepErrors5).length > 0) {
           earliestErrorStep = 5;
         }
 
@@ -871,8 +941,13 @@ const DoctorSignup = () => {
         filteredErrors[field] = message;
       } else if (currentStep === 3 && ['clinicType'].includes(field)) {
         filteredErrors[field] = message;
-      } else if (currentStep === 4 && ['consultationFee', 'city', 'address', 'clinics'].includes(field) || field.startsWith('clinic_')) {
-        // Only show error if field is actually empty
+      } else if (currentStep === 4 && (['consultationFee', 'city', 'address', 'clinics'].includes(field) || field.startsWith('clinic_') || field.startsWith('timing_conflict'))) {
+        // Only show error if field is actually empty or it's a timing conflict
+        if (field.startsWith('timing_conflict')) {
+          filteredErrors[field] = message;
+          return;
+        }
+
         const parts = field.split('_');
         if (field.startsWith('clinic_') && parts.length >= 3) {
           const clinicIndex = parseInt(parts[1]);
@@ -1266,7 +1341,7 @@ const DoctorSignup = () => {
             <div className="flex items-center space-x-4">
               <button
                 type="button"
-                onClick={() => navigate('/')}
+                onClick={() => navigate('/role-selection')}
                 className="px-6 py-3.5 text-[#0f172a]/40 dark:text-slate-500 font-bold text-xs uppercase tracking-widest hover:text-red-500 transition-colors"
               >
                 Cancel

@@ -290,17 +290,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
             My Location
           </button>
 
-          <button
-            type="button"
-            onClick={() => setMapStyle(mapStyle === 'streets-v11' ? 'satellite-streets-v11' : 'streets-v11')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-widest transition-all border ${mapStyle === 'satellite-streets-v11'
-              ? 'bg-emerald-500 text-white border-emerald-400'
-              : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-100 dark:border-slate-700'
-              }`}
-          >
-            <Layers className="h-4 w-4" />
-            {mapStyle === 'streets-v11' ? 'Satellite View' : 'Streets View'}
-          </button>
+
 
           {isMapLoading && (
             <div className="flex items-center gap-2 text-xs font-bold text-blue-500 animate-pulse bg-blue-50 dark:bg-blue-950/20 px-3 py-2 rounded-lg">
@@ -318,18 +308,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
           className="h-[400px] w-full rounded-[2.5rem] border-4 border-white dark:border-slate-800 overflow-hidden shadow-2xl transition-all duration-500 group-hover:border-[#38b6ff]/20"
         />
 
-        {/* Floating Instruction */}
-        {showTooltip && !clickedCoordinates && (
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-6 py-4 rounded-3xl shadow-2xl border border-blue-100 dark:border-blue-800 pointer-events-none animate-bounce">
-            <div className="flex items-center gap-3">
-              <MapPin className="h-6 w-6 text-[#38b6ff]" />
-              <div className="text-left">
-                <p className="font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter leading-tight">Precision Mode</p>
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Click map for exact spot</p>
-              </div>
-            </div>
-          </div>
-        )}
+
 
         {/* Legend */}
         <div className="absolute bottom-6 left-6 flex flex-col gap-2">
