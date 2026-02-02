@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 const Footer = ({ role }) => {
     const currentYear = new Date().getFullYear();
+    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
 
     const getQuickLinks = () => {
         switch (role) {
@@ -122,7 +123,7 @@ const Footer = ({ role }) => {
                         <ul className="space-y-4">
                             <li className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400">
                                 <Mail size={18} className="text-[#38b6ff] shrink-0" />
-                                <a href="mailto:support@doclink.com" className="text-sm font-medium hover:text-[#38b6ff] transition-colors">support@doclink.com</a>
+                                <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium hover:text-[#38b6ff] transition-colors">{supportEmail}</a>
                             </li>
                             <li className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400">
                                 <Phone size={18} className="text-[#7ed957] shrink-0" />

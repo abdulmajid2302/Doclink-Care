@@ -9,6 +9,7 @@ const HelpCenter = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [patientData, setPatientData] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
+    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
 
     useEffect(() => {
         const stored = localStorage.getItem('patientData');
@@ -144,7 +145,7 @@ const HelpCenter = () => {
                                 <a href="tel:+1234567890" className="flex items-center justify-center gap-3 px-8 py-4 bg-white text-[#38b6ff] rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 transition-all">
                                     <Phone size={16} /> Call Support
                                 </a>
-                                <a href="mailto:support@doclink.com" className="flex items-center justify-center gap-3 px-8 py-4 bg-blue-400 text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 transition-all">
+                                <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 px-8 py-4 bg-blue-400 text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:scale-105 transition-all">
                                     <Mail size={16} /> Send Email
                                 </a>
                             </div>
