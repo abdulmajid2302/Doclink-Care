@@ -5,7 +5,7 @@ import ThemeToggle from '../common/ThemeToggle';
 import { useState, useRef, useEffect } from 'react';
 import logo from '../../assets/logo.jpg';
 
-const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onViewChange }) => {
+const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -80,7 +80,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                       </div>
 
                       <button
-                        onClick={() => { onViewChange('doctors'); setIsProfileOpen(false); }}
+                        onClick={() => { navigate('/patient'); setIsProfileOpen(false); }}
                         className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <Search className="w-4 h-4" />
@@ -88,7 +88,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                       </button>
 
                       <button
-                        onClick={() => { onViewChange('appointments'); setIsProfileOpen(false); }}
+                        onClick={() => { navigate('/patient/appointments'); setIsProfileOpen(false); }}
                         className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <Calendar className="w-4 h-4" />
@@ -96,7 +96,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
                       </button>
 
                       <button
-                        onClick={() => { onViewChange('profile'); setIsProfileOpen(false); }}
+                        onClick={() => { navigate('/patient/profile'); setIsProfileOpen(false); }}
                         className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <User className="w-4 h-4" />
@@ -192,21 +192,21 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout, onView
               <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Main Menu</p>
                 <button
-                  onClick={() => { onViewChange('doctors'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient'); setIsMobileMenuOpen(false); }}
                   className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
                 >
                   <Search className="w-5 h-5" />
                   <span>Find Doctors</span>
                 </button>
                 <button
-                  onClick={() => { onViewChange('appointments'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient/appointments'); setIsMobileMenuOpen(false); }}
                   className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
                 >
                   <Calendar className="w-5 h-5" />
                   <span>My Appointments</span>
                 </button>
                 <button
-                  onClick={() => { onViewChange('profile'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient/profile'); setIsMobileMenuOpen(false); }}
                   className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
                 >
                   <User className="w-5 h-5" />

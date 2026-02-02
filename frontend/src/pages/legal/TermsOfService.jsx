@@ -74,8 +74,20 @@ const TermsOfService = () => {
                 patientName={patientData?.name}
                 profileImage={patientData?.profilePic}
                 onLogout={handleLogout}
-                onViewChange={() => navigate('/patient')}
             />
+
+            {/* Premium Floating Back Button */}
+            <div className="fixed top-24 left-4 md:left-8 z-[100]">
+                <button
+                    onClick={() => navigate(-1)}
+                    className="group flex items-center gap-3 px-5 py-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl hover:bg-[#7ed957] hover:text-white dark:hover:bg-[#7ed957] transition-all duration-300 active:scale-95"
+                >
+                    <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl group-hover:bg-white/20 transition-colors">
+                        <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
+                    </div>
+                    <span className="font-black uppercase tracking-widest text-[10px]">Go Back</span>
+                </button>
+            </div>
 
             {/* Premium Hero Section - Legal Green Theme */}
             <div className="relative pt-20 pb-16 md:pt-32 md:pb-24 overflow-hidden">

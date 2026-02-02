@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { HelpCircle, Search, MessageSquare, Phone, Mail, ChevronRight, BookOpen, User, Calendar, Shield, ArrowRight, Activity, Sparkles } from 'lucide-react';
+import { HelpCircle, Search, MessageSquare, Phone, Mail, ChevronRight, BookOpen, User, Calendar, Shield, ArrowRight, Activity, Sparkles, ArrowLeft } from 'lucide-react';
 import PatientNavbar from '../../components/patient/PatientNavbar';
 import Footer from '../../components/common/Footer';
 import { useNavigate } from 'react-router-dom';
@@ -54,8 +54,20 @@ const HelpCenter = () => {
                 patientName={patientData?.name}
                 profileImage={patientData?.profilePic}
                 onLogout={handleLogout}
-                onViewChange={() => navigate('/patient')}
             />
+
+            {/* Premium Floating Back Button */}
+            <div className="fixed top-24 left-4 md:left-8 z-[100]">
+                <button
+                    onClick={() => navigate(-1)}
+                    className="group flex items-center gap-3 px-5 py-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl hover:bg-[#38b6ff] hover:text-white dark:hover:bg-[#38b6ff] transition-all duration-300 active:scale-95"
+                >
+                    <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl group-hover:bg-white/20 transition-colors">
+                        <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
+                    </div>
+                    <span className="font-black uppercase tracking-widest text-[10px]">Go Back</span>
+                </button>
+            </div>
 
             {/* Premium Support Hero */}
             <div className="relative pt-24 pb-20 md:pt-32 md:pb-32 overflow-hidden bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800">
