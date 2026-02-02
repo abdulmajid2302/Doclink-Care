@@ -19,6 +19,7 @@ const DoctorSignup = () => {
   const [completedSteps, setCompletedSteps] = useState(new Set([1]));
   const [clinicType, setClinicType] = useState('single'); // 'single' or 'multiple'
   const [multipleClinics, setMultipleClinics] = useState([]);
+  const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
 
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
@@ -1405,8 +1406,8 @@ const DoctorSignup = () => {
           </p>
           <p className="text-xs text-gray-400 mt-2">
             Need help? Contact support at{' '}
-            <a href="mailto:support@medicalnetwork.com" className="text-[#38b6ff] hover:text-[#2a9bdb]">
-              support@medicalnetwork.com
+            <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className="text-[#38b6ff] hover:text-[#2a9bdb]">
+              {supportEmail}
             </a>
           </p>
         </div>

@@ -9,6 +9,7 @@ const PrivacyPolicy = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [patientData, setPatientData] = useState(null);
     const [activeSection, setActiveSection] = useState('summary');
+    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
 
     const lastUpdated = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -233,7 +234,9 @@ const PrivacyPolicy = () => {
                                     </p>
                                 </div>
                                 <a
-                                    href="mailto:privacy@doclink.com"
+                                    href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
                                     className="px-10 py-5 bg-white text-[#38b6ff] rounded-[2rem] font-black uppercase tracking-widest text-xs shadow-2xl hover:scale-105 transition-all duration-300 flex items-center gap-3 ring-4 ring-white/20 active:scale-95"
                                 >
                                     Email DPO Specialist

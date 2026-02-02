@@ -1,9 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import Doctor from "../Models/Doctor.js";
 
-/**
- * Get AI recommendation for doctors based on patient's symptoms
- */
 export const getAIRecommendation = async (req, res) => {
     try {
         const { description } = req.body;
