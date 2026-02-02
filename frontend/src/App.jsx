@@ -23,6 +23,9 @@ import PatientLogin from './pages/patient/PatientLogin';
 import ForgotPassword from './pages/patient/ForgotPassword';
 import AdminDoctors from './pages/admin/AdminDoctors';
 import AdminPatients from './pages/admin/AdminPatients';
+import PrivacyPolicy from './pages/legal/PrivacyPolicy';
+import TermsOfService from './pages/legal/TermsOfService';
+import HelpCenter from './pages/legal/HelpCenter';
 
 import { Toaster } from 'react-hot-toast';
 
@@ -56,6 +59,11 @@ function App() {
         <Route path="/admin/signup" element={<AdminSignup />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
+
+        {/* Legal Routes */}
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+        <Route path="/terms-of-service" element={<TermsOfService />} />
+        <Route path="/help-center" element={<HelpCenter />} />
       </Routes>
     </Router>
   );

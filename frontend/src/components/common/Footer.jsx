@@ -1,5 +1,4 @@
-import React from 'react';
-import { Mail, Phone, MapPin, Facebook, Twitter, Instagram, Linkedin, Heart } from 'lucide-react';
+import { Mail, Phone, Facebook, Twitter, Instagram, Linkedin, Heart, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Footer = ({ role }) => {
@@ -88,29 +87,46 @@ const Footer = ({ role }) => {
                         </ul>
                     </div>
 
-                    {/* Reach Us */}
+                    {/* Legal & Support */}
                     <div>
                         <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-6">
-                            Reach Us
+                            Legal & Support
                         </h3>
                         <ul className="space-y-4">
-                            <li className="flex items-start space-x-3 group">
-                                <MapPin size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
-                                <span className="text-slate-500 dark:text-slate-400 text-sm">
-                                    123 Healthcare Way, Medical Center, City 90210
-                                </span>
+                            <li>
+                                <Link to="/privacy-policy" className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors">
+                                    <ShieldCheck size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                    <span className="text-sm font-medium">Privacy Policy</span>
+                                </Link>
                             </li>
-                            <li className="flex items-center space-x-3 group">
-                                <Phone size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
-                                <span className="text-slate-500 dark:text-slate-400 text-sm">
-                                    +1 (555) 000-0000
-                                </span>
+                            <li>
+                                <Link to="/terms-of-service" className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors">
+                                    <FileText size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                    <span className="text-sm font-medium">Terms of Service</span>
+                                </Link>
                             </li>
-                            <li className="flex items-center space-x-3 group">
-                                <Mail size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
-                                <span className="text-slate-500 dark:text-slate-400 text-sm">
-                                    support@doclink.com
-                                </span>
+                            <li>
+                                <Link to="/help-center" className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors">
+                                    <HelpCircle size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                    <span className="text-sm font-medium">Help Center</span>
+                                </Link>
+                            </li>
+                        </ul>
+                    </div>
+
+                    {/* Contact Info */}
+                    <div>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-6">
+                            Contact Us
+                        </h3>
+                        <ul className="space-y-4">
+                            <li className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400">
+                                <Mail size={18} className="text-[#38b6ff] shrink-0" />
+                                <a href="mailto:support@doclink.com" className="text-sm font-medium hover:text-[#38b6ff] transition-colors">support@doclink.com</a>
+                            </li>
+                            <li className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400">
+                                <Phone size={18} className="text-[#7ed957] shrink-0" />
+                                <a href="tel:+1234567890" className="text-sm font-medium hover:text-[#7ed957] transition-colors">+1 (234) 567-890</a>
                             </li>
                         </ul>
                     </div>
