@@ -52,8 +52,22 @@ const loginLimiter = rateLimit({
 });
 
 // CORS
+const allowedOrigins = [
+  process.env.VITE_API_URL,
+  "http://localhost:5173",
+  "https://doc-link-gamma.vercel.app"
+].filter(Boolean);
+
 const corsOptions = {
-  origin: process.env.VITE_API_URL || "http://localhost:5173",
+  origin: function (origin, callback) {
+    // allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"]
@@ -71,15 +85,17 @@ const store = new MongoDBStore({
   collection: 'sessions'
 });
 
+const isProduction = process.env.NODE_ENV === 'production';
+
 const sessionConfig = {
   secret: process.env.SESSION_SECRET || "your-secret-key",
   resave: true,
   saveUninitialized: false,
   store: store,
   cookie: {
-    secure: process.env.NODE_ENV === 'production',
+    secure: isProduction,
     httpOnly: true,
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    sameSite: isProduction ? 'none' : 'lax', // Required for cross-site cookies in production
     maxAge: 24 * 60 * 60 * 1000
   },
   name: 'doclink.sid'
