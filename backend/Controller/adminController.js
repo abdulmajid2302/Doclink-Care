@@ -31,10 +31,10 @@ export const adminSignup = async (req, res) => {
       isVerified: true,
     });
 
-    res.status(201).json({ 
-      message: "Admin account created successfully", 
+    res.status(201).json({
+      message: "Admin account created successfully",
       adminId: admin._id,
-      role: admin.role 
+      role: admin.role
     });
   } catch (err) {
     console.error("Signup error:", err);
@@ -53,17 +53,17 @@ export const adminLogin = async (req, res) => {
 
     const user = await User.findOne({ email: cleanedEmail });
     console.log('🔐 Admin login - user found:', !!user, user ? { id: user._id, role: user.role, email: user.email } : null);
-    
+
     // 2. Check if user exists
     if (!user) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: "Invalid or wrong email", field: "email" });
     }
 
     // 3. VERIFY USER IS ADMIN
     if (user.role !== "admin") {
       console.log('🔐 Admin login - user is not admin, role:', user.role);
-      return res.status(403).json({ 
-        message: "Access denied. Admin privileges required." 
+      return res.status(403).json({
+        message: "Access denied. Admin privileges required."
       });
     }
 
@@ -72,19 +72,22 @@ export const adminLogin = async (req, res) => {
     console.log('🔐 Admin login - password valid:', isPasswordValid);
 
     if (!isPasswordValid) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({ message: "Incorrect password", field: "password" });
     }
 
     // 5. Create session
-    req.session.userId = user._id;
+    req.session.userId = user._id.toString();
     req.session.userRole = user.role;
 
-    res.json({ 
-      message: "Admin login successful", 
+    res.json({
+      message: "Admin login successful",
       adminId: user._id,
       name: user.name,
       role: user.role,
-      email: user.email
+      email: user.email,
+      session: {
+        expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+      }
     });
   } catch (err) {
     console.error("Login error:", err);
@@ -98,7 +101,7 @@ export const adminLogout = (req, res) => {
     if (err) {
       return res.status(500).json({ message: "Logout failed" });
     }
-    res.clearCookie("connect.sid");
+    res.clearCookie("doclink.sid");
     res.json({ message: "Logout successful" });
   });
 };
@@ -116,10 +119,10 @@ export const getAdminProfile = async (req, res) => {
 // ✅ Get Pending Doctor Requests (Doctor collection)
 export const getPendingDoctors = async (req, res) => {
   try {
-    const requestDocs = await Doctor.find({ 
+    const requestDocs = await Doctor.find({
       verificationStatus: { $in: ['pending'] }
     }).select("name email phone _id specialization experience pmdcNumber bio clinics clinicName consultationFee city address coordinates timings createdAt verificationStatus verificationDocument");
-    
+
     // Ensure legacy single-clinic fields are populated from first clinic for admins
     const normalizedRequests = requestDocs.map(doc => {
       const doctor = doc.toObject();
@@ -136,7 +139,7 @@ export const getPendingDoctors = async (req, res) => {
       doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');
       return doctor;
     });
-    
+
     res.json({
       success: true,
       count: normalizedRequests.length,
@@ -144,9 +147,9 @@ export const getPendingDoctors = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Failed to fetch doctor requests" 
+      message: "Failed to fetch doctor requests"
     });
   }
 };
@@ -155,20 +158,20 @@ export const getPendingDoctors = async (req, res) => {
 export const getDoctorDetails = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     const doctorDoc = await Doctor.findById(id)
       .select("-password -verificationDocument.path");
-    
+
     if (!doctorDoc) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        message: "Doctor not found" 
+        message: "Doctor not found"
       });
     }
-    
+
     // Normalize doctor object and ensure legacy single-clinic fields are populated
     const doctor = doctorDoc.toObject();
-    
+
     if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
       const primary = doctor.clinics[0];
       doctor.clinicName = primary.clinicName || doctor.clinicName || '';
@@ -178,19 +181,19 @@ export const getDoctorDetails = async (req, res) => {
       doctor.coordinates = primary.coordinates || doctor.coordinates;
       doctor.timings = primary.timings || doctor.timings;
     }
-    
+
     // Add helper flag so frontend can decide whether to show license document
     doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');
-    
+
     res.json({
       success: true,
       data: doctor
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Failed to fetch doctor details" 
+      message: "Failed to fetch doctor details"
     });
   }
 };
@@ -199,16 +202,16 @@ export const getDoctorDetails = async (req, res) => {
 export const getAllDoctors = async (req, res) => {
   try {
     const { status, search, page = 1, limit = 10 } = req.query;
-    
+
     const query = {};
-    
+
     // Filter by verification status
     if (status === 'pending') {
       query.verificationStatus = 'pending';
     } else if (status === 'approved') {
       query.verificationStatus = 'approved';
     }
-    
+
     // Search functionality
     if (search) {
       query.$or = [
@@ -217,21 +220,21 @@ export const getAllDoctors = async (req, res) => {
         { pmdcNumber: { $regex: search, $options: 'i' } }
       ];
     }
-    
+
     const skip = (page - 1) * limit;
-    
+
     const doctorDocs = await Doctor.find(query)
       .select("-password")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
-    
+
     const total = await Doctor.countDocuments(query);
-    
+
     // Normalize doctors and ensure legacy single-clinic fields + license flag
     const doctors = doctorDocs.map(doc => {
       const doctor = doc.toObject();
-      
+
       if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
         const primary = doctor.clinics[0];
         doctor.clinicName = primary.clinicName || doctor.clinicName || '';
@@ -241,11 +244,11 @@ export const getAllDoctors = async (req, res) => {
         doctor.coordinates = primary.coordinates || doctor.coordinates;
         doctor.timings = primary.timings || doctor.timings;
       }
-      
+
       doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');
       return doctor;
     });
-    
+
     res.json({
       success: true,
       count: doctors.length,
@@ -256,9 +259,9 @@ export const getAllDoctors = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Failed to fetch doctors" 
+      message: "Failed to fetch doctors"
     });
   }
 };
@@ -268,10 +271,10 @@ export const verifyDoctor = async (req, res) => {
   try {
     const { id } = req.params;
     const verificationNotes = req.body?.verificationNotes || '';
-    
+
     const doctor = await Doctor.findOneAndUpdate(
       { _id: id },
-      { 
+      {
         verificationStatus: 'approved',
         isApproved: true,
         verificationNotes: verificationNotes || undefined,
@@ -280,14 +283,14 @@ export const verifyDoctor = async (req, res) => {
       },
       { new: true }
     ).select("-password -verificationDocument.path");
-    
+
     if (!doctor) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        message: "Doctor not found" 
+        message: "Doctor not found"
       });
     }
-    
+
     // Send approval email to doctor
     try {
       await sendApprovalEmail(doctor.email, doctor.name);
@@ -295,17 +298,17 @@ export const verifyDoctor = async (req, res) => {
       console.error('Failed to send approval email:', emailError);
       // Don't fail the request if email fails
     }
-    
-    res.json({ 
+
+    res.json({
       success: true,
-      message: "Doctor verified successfully", 
-      data: doctor 
+      message: "Doctor verified successfully",
+      data: doctor
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Verification failed" 
+      message: "Verification failed"
     });
   }
 };
@@ -315,13 +318,13 @@ export const rejectDoctor = async (req, res) => {
   try {
     const { id } = req.params;
     const rejectionReason = req.body?.rejectionReason || 'Rejected by admin';
-    
+
     const doctor = await Doctor.findOneAndUpdate(
-      { 
-        _id: id, 
+      {
+        _id: id,
         verificationStatus: { $in: ['pending'] }
       },
-      { 
+      {
         verificationStatus: 'rejected',
         isApproved: false,
         rejectionReason: rejectionReason || 'Rejected by admin',
@@ -330,14 +333,14 @@ export const rejectDoctor = async (req, res) => {
       },
       { new: true }
     ).select("-password -verificationDocument.path");
-    
+
     if (!doctor) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        message: "Doctor not found or already verified/rejected" 
+        message: "Doctor not found or already verified/rejected"
       });
     }
-    
+
     // Send rejection email to doctor
     try {
       await sendRejectionEmail(doctor.email, doctor.name, rejectionReason || 'No reason provided');
@@ -345,17 +348,17 @@ export const rejectDoctor = async (req, res) => {
       console.error('Failed to send rejection email:', emailError);
       // Don't fail the request if email fails
     }
-    
-    res.json({ 
+
+    res.json({
       success: true,
       message: "Doctor rejected successfully",
       data: doctor
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Rejection failed" 
+      message: "Rejection failed"
     });
   }
 };
@@ -364,7 +367,7 @@ export const rejectDoctor = async (req, res) => {
 export const viewDoctorLicense = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id);
-    
+
     if (!doctor) {
       console.error('View license: Doctor not found for ID:', req.params.id);
       return res.status(404).json({
@@ -384,7 +387,7 @@ export const viewDoctorLicense = async (req, res) => {
     // Try multiple path resolution strategies
     let filePath = null;
     const storedPath = doctor.verificationDocument.path;
-    
+
     // Strategy 1: If path is absolute, use it directly
     if (path.isAbsolute(storedPath)) {
       filePath = storedPath;
@@ -450,7 +453,7 @@ export const viewDoctorLicense = async (req, res) => {
     // Determine content type based on file extension
     const ext = path.extname(doctor.verificationDocument.filename || filePath).toLowerCase();
     let contentType = 'application/octet-stream';
-    
+
     if (ext === '.pdf') {
       contentType = 'application/pdf';
     } else if (['.jpg', '.jpeg'].includes(ext)) {
@@ -465,7 +468,7 @@ export const viewDoctorLicense = async (req, res) => {
     res.setHeader('Content-Type', contentType);
     res.setHeader('Content-Disposition', `inline; filename="${doctor.verificationDocument.filename || 'license'}"`);
     res.setHeader('Cache-Control', 'no-cache');
-    
+
     // Send the file
     const resolvedPath = path.resolve(filePath);
     res.sendFile(resolvedPath, (err) => {
@@ -496,7 +499,7 @@ export const viewDoctorLicense = async (req, res) => {
 export const downloadDoctorLicense = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id);
-    
+
     if (!doctor || !doctor.verificationDocument || !doctor.verificationDocument.path) {
       return res.status(404).json({
         success: false,
@@ -530,14 +533,14 @@ export const downloadDoctorLicense = async (req, res) => {
 export const deleteDoctor = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     // Find doctor first to get their info and delete files
     const doctor = await Doctor.findById(id);
-    
+
     if (!doctor) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        message: "Doctor not found" 
+        message: "Doctor not found"
       });
     }
 
@@ -559,16 +562,16 @@ export const deleteDoctor = async (req, res) => {
     await Appointment.deleteMany({ doctorId: id });
 
     console.log(`Doctor deleted: ${doctor.email} (ID: ${id})`);
-    
-    res.json({ 
+
+    res.json({
       success: true,
-      message: "Doctor deleted successfully. They have been logged out from all sessions." 
+      message: "Doctor deleted successfully. They have been logged out from all sessions."
     });
   } catch (error) {
     console.error('Delete doctor error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Deletion failed" 
+      message: "Deletion failed"
     });
   }
 };
@@ -578,9 +581,9 @@ export const getAllPatients = async (req, res) => {
   try {
     console.log('Getting all patients, query:', req.query);
     const { search, page = 1, limit = 50 } = req.query;
-    
+
     const query = { role: 'patient' };
-    
+
     // Search functionality - only add if search term is provided and not empty
     if (search && search.trim() !== '') {
       query.$or = [
@@ -589,19 +592,19 @@ export const getAllPatients = async (req, res) => {
         { phone: { $regex: search.trim(), $options: 'i' } }
       ];
     }
-    
+
     const skip = (page - 1) * limit;
-    
+
     const patients = await User.find(query)
       .select("-password")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
-    
+
     const total = await User.countDocuments(query);
-    
+
     console.log(`Found ${total} total patients, returning ${patients.length} patients`);
-    
+
     res.json({
       success: true,
       count: patients.length,
@@ -612,7 +615,7 @@ export const getAllPatients = async (req, res) => {
     });
   } catch (error) {
     console.error('Get all patients error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
       message: "Failed to fetch patients",
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
@@ -624,22 +627,22 @@ export const getAllPatients = async (req, res) => {
 export const deletePatient = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     // Find patient first to get their email for logging
-    const patient = await User.findOne({ 
+    const patient = await User.findOne({
       _id: id,
       role: 'patient'
     });
-    
+
     if (!patient) {
-      return res.status(404).json({ 
+      return res.status(404).json({
         success: false,
-        message: "Patient not found" 
+        message: "Patient not found"
       });
     }
 
     // Delete patient from database
-    await User.findOneAndDelete({ 
+    await User.findOneAndDelete({
       _id: id,
       role: 'patient'
     });
@@ -648,17 +651,26 @@ export const deletePatient = async (req, res) => {
     const Appointment = (await import('../Models/Appointment.js')).default;
     await Appointment.deleteMany({ patientId: id });
 
+    // Clear their sessions if store is available
+    if (req.sessionStore && typeof req.sessionStore.destroy === 'function') {
+      // Note: req.sessionStore in connect-mongodb-session usually doesn't have a direct "delete by userId"
+      // but the middleware checks will fail once they attempt to find the user in DB on next request.
+      // However, we can try to find and destroy the session if we had the sessionID.
+      // For now, the requireAuth middleware will handle it by checking if the user exists in DB.
+      console.log(`Patient ${id} deleted. Next request with their session will be unauthorized.`);
+    }
+
     console.log(`Patient deleted: ${patient.email} (ID: ${id})`);
-    
-    res.json({ 
+
+    res.json({
       success: true,
-      message: "Patient deleted successfully. They have been logged out from all sessions." 
+      message: "Patient deleted successfully. They will be logged out on their next action."
     });
   } catch (error) {
     console.error('Delete patient error:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Deletion failed" 
+      message: "Deletion failed"
     });
   }
 };
@@ -667,22 +679,22 @@ export const deletePatient = async (req, res) => {
 export const getDashboardStats = async (req, res) => {
   try {
     const totalDoctors = await Doctor.countDocuments();
-    const pendingDoctors = await Doctor.countDocuments({ 
+    const pendingDoctors = await Doctor.countDocuments({
       verificationStatus: 'pending'
     });
-    const verifiedDoctors = await Doctor.countDocuments({ 
+    const verifiedDoctors = await Doctor.countDocuments({
       verificationStatus: 'approved'
     });
     const totalPatients = await User.countDocuments({ role: "patient" });
-    
+
     // Get recent doctors (last 7 days)
     const oneWeekAgo = new Date();
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-    
+
     const recentDoctors = await Doctor.find({
       createdAt: { $gte: oneWeekAgo }
     }).sort({ createdAt: -1 }).limit(5).select("name email specialization createdAt verificationStatus");
-    
+
     res.json({
       success: true,
       data: {
@@ -695,9 +707,9 @@ export const getDashboardStats = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: "Failed to fetch dashboard statistics" 
+      message: "Failed to fetch dashboard statistics"
     });
   }
 };

@@ -12,11 +12,17 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
     sunday: { start: '', end: '', isAvailable: false }
   };
 
-  const [timings, setTimings] = useState(initialTimings || defaultTimings);
+  const [timings, setTimings] = useState(() => {
+    const base = { ...defaultTimings };
+    if (initialTimings) {
+      return { ...base, ...initialTimings };
+    }
+    return base;
+  });
 
   useEffect(() => {
     if (initialTimings) {
-      setTimings(initialTimings);
+      setTimings(prev => ({ ...defaultTimings, ...initialTimings }));
     }
   }, [initialTimings]);
 
@@ -61,63 +67,78 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
   };
 
   return (
-    <div className={`bg-white rounded-xl p-6 shadow border ${compact ? '' : 'mb-6'}`}>
+    <div className={`bg-white dark:bg-slate-900 rounded-xl p-6 shadow border border-transparent dark:border-slate-800 transition-colors duration-300 ${compact ? '' : 'mb-6'}`}>
       {!compact && (
         <div className="flex items-center mb-6">
           <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
             <Clock className="w-4 h-4 text-white" />
           </div>
-          <h2 className="text-xl font-semibold text-gray-800">Weekly Schedule</h2>
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">Weekly Schedule</h2>
         </div>
       )}
-      
-      <div className="bg-gray-50 rounded-xl p-6">
+
+      <div className="bg-gray-50 dark:bg-slate-800/50 rounded-xl p-6">
         <div className="space-y-4">
           {days.map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200">
+            <div key={key} className="flex flex-col md:flex-row items-start md:items-center justify-between p-4 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 gap-4">
               <div className="flex items-center">
                 <input
                   type="checkbox"
                   id={key}
-                  checked={timings[key].isAvailable}
+                  checked={timings[key]?.isAvailable || false}
                   onChange={() => toggleDayAvailability(key)}
                   className="w-5 h-5 text-[#7ed957] rounded focus:ring-[#38b6ff]"
                 />
-                <label htmlFor={key} className="ml-3 font-medium text-gray-700">
+                <label htmlFor={key} className="ml-3 font-medium text-gray-700 dark:text-slate-300">
                   {label}
                 </label>
               </div>
-              
-              {timings[key].isAvailable ? (
+
+              {timings[key]?.isAvailable ? (
                 <div className="flex items-center space-x-3">
                   <div className="flex items-center">
                     <Clock className="w-4 h-4 text-gray-400 mr-2" />
                     <input
                       type="time"
                       name={clinicId ? `clinic_${clinicId}_timings.${key}.start` : `timings.${key}.start`}
-                      value={timings[key].start}
+                      value={timings[key]?.start || ''}
                       onChange={(e) => handleTimingChange(key, 'start', e.target.value)}
-                      className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+                      className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-700"
                     />
                   </div>
-                  <span className="text-gray-400">to</span>
+                  <span className="text-gray-400 dark:text-slate-500">to</span>
                   <input
                     type="time"
                     name={clinicId ? `clinic_${clinicId}_timings.${key}.end` : `timings.${key}.end`}
-                    value={timings[key].end}
+                    value={timings[key]?.end || ''}
                     onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
-                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+                    className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-700"
                   />
+                  <div className="flex items-center ml-4 pl-4 border-l border-gray-200 dark:border-slate-700">
+                    <span className="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider mr-2 text-[10px]">Slots</span>
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="∞"
+                      title="Max appointments per slot (Default: 10)"
+                      value={timings[key]?.slotLimit || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        handleTimingChange(key, 'slotLimit', val === '' ? '' : parseInt(val));
+                      }}
+                      className="w-14 px-1 py-1.5 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-700 text-center font-black text-sm"
+                    />
+                  </div>
                 </div>
               ) : (
-                <span className="text-gray-500 text-sm bg-gray-100 px-3 py-1 rounded-full">
+                <span className="text-gray-500 dark:text-slate-400 text-sm bg-gray-100 dark:bg-slate-700 px-3 py-1 rounded-full">
                   Not available
                 </span>
               )}
             </div>
           ))}
         </div>
-        
+
         {/* Hidden input for form submission */}
         <input
           type="hidden"

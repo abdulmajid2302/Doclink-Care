@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import api from '../../utils/api';
 
 const DoctorPending = () => {
   const location = useLocation();
@@ -31,15 +32,15 @@ const DoctorPending = () => {
     const checkApprovalStatus = async () => {
       try {
         setCheckingStatus(true);
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/api/doctor/check-status?email=${encodeURIComponent(email)}`,
-          { credentials: 'include' }
-        );
+        const response = await api(`/api/doctor/check-status?email=${encodeURIComponent(email)}`);
 
-        if (response.ok) {
-          const data = await response.json();
-          
-          if (data.data.isApproved && data.data.verificationStatus === 'approved') {
+        // Response from api is the data object directly (after json parsing)
+        // Adjusting logic: api returns { success: true, data: { ... } } or throws error
+
+        if (response.success && response.data) {
+          const data = response.data;
+
+          if (data.isApproved && data.verificationStatus === 'approved') {
             // Doctor is approved - redirect to login
             navigate('/doctor/login', {
               state: {
@@ -48,12 +49,12 @@ const DoctorPending = () => {
               }
             });
             return;
-          } else if (data.data.verificationStatus === 'rejected') {
+          } else if (data.verificationStatus === 'rejected') {
             // Doctor is rejected - redirect to rejected page
             navigate('/doctor/rejected', {
               state: {
                 message: 'Your account has been rejected.',
-                rejectionReason: data.data.rejectionReason
+                rejectionReason: data.rejectionReason
               }
             });
             return;
@@ -76,22 +77,22 @@ const DoctorPending = () => {
   }, [email, navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="bg-white shadow-lg rounded-xl p-8 max-w-lg w-full text-center border border-gray-200">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 px-4 transition-colors duration-300">
+      <div className="bg-white dark:bg-slate-900 shadow-lg rounded-xl p-8 max-w-lg w-full text-center border border-gray-200 dark:border-slate-800">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100 mb-2">
           Request Submitted
         </h1>
-        <p className="text-gray-600 mb-4">
+        <p className="text-gray-600 dark:text-slate-400 mb-4">
           {message}
         </p>
         <div className="flex items-center justify-center mb-6">
           <div className="w-12 h-12 border-4 border-[#38b6ff] border-t-transparent rounded-full animate-spin" />
         </div>
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-gray-700 dark:text-slate-300">
           We will notify you once your account is approved. {email ? `Status updates will be sent to ${email}.` : ''}
         </p>
         {checkingStatus && (
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-gray-500 dark:text-slate-500 mt-2">
             Checking approval status...
           </p>
         )}
@@ -103,8 +104,8 @@ const DoctorPending = () => {
             Check Status / Login
           </button>
           <button
-            onClick={() => navigate('/')}
-            className="px-6 py-2 text-gray-600 hover:text-gray-800 underline"
+            onClick={() => navigate('/role-selection')}
+            className="px-6 py-2 text-gray-600 dark:text-slate-500 hover:text-gray-800 dark:hover:text-slate-300 underline"
           >
             Back to Home
           </button>

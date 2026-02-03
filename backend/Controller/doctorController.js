@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import Doctor from '../Models/Doctor.js';
+import Appointment from '../Models/Appointment.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -13,7 +15,7 @@ const __dirname = path.dirname(__filename);
 
 export const signup = async (req, res) => {
   let uploadedFile = null;
-  
+
   try {
     const {
       name,
@@ -41,7 +43,7 @@ export const signup = async (req, res) => {
     if (!terms || terms !== 'true') {
       if (req.file?.path) {
         uploadedFile = req.file.path;
-        fs.unlink(req.file.path, () => {});
+        fs.unlink(req.file.path, () => { });
       }
       return res.status(400).json({
         success: false,
@@ -63,26 +65,26 @@ export const signup = async (req, res) => {
     if (!personalValidation.isValid) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
-        fs.unlink(req.file.path, () => {});
+        fs.unlink(req.file.path, () => { });
       }
       return res.status(400).json({
         success: false,
         message: 'Please fix the personal information errors',
         fieldErrors: personalValidation.errors
       });
-    } 
+    }
     // Check if doctor already exists
     const cleanedEmail = email?.toLowerCase().trim();
     const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
     const existingByEmail = cleanedEmail ? await Doctor.findOne({ email: cleanedEmail }) : null;
     const existingByPmdc = cleanedPmdc && cleanedPmdc.length >= 6 ? await Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null;
 
-    if  (existingByEmail || existingByPmdc) {
+    if (existingByEmail || existingByPmdc) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
-        fs.unlink(req.file.path, () => {});
+        fs.unlink(req.file.path, () => { });
       }
-      
+
       if (existingByEmail && existingByPmdc) {
         return res.status(409).json({
           success: false,
@@ -112,11 +114,11 @@ export const signup = async (req, res) => {
       { specialization, experience, pmdcNumber },
       hasLicenseFile
     );
-    
+
     if (!professionalValidation.isValid) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
-        fs.unlink(req.file.path, () => {});
+        fs.unlink(req.file.path, () => { });
       }
       return res.status(400).json({
         success: false,
@@ -135,14 +137,14 @@ export const signup = async (req, res) => {
         if (typeof coordinates === 'string') {
           coordString = coordinates.replace(/[\\"']/g, '').trim();
         }
-        
+
         const parsed = JSON.parse(coordString);
         if (Array.isArray(parsed) && parsed.length >= 2) {
           const [lng, lat] = parsed.map(coord => {
             const num = parseFloat(coord);
             return isNaN(num) ? 0 : num;
           });
-          
+
           // Validate coordinate ranges
           if (lng >= -180 && lng <= 180 && lat >= -90 && lat <= 90) {
             parsedCoordinates = [lng, lat];
@@ -158,12 +160,12 @@ export const signup = async (req, res) => {
     if (timings) {
       try {
         let timingString = timings;
-        
+
         // Handle different input formats
         if (typeof timings === 'string') {
           // Remove any escape characters that might cause issues
           timingString = timings.trim();
-          
+
           // Check if it's already a JSON string (starts with {)
           if (timingString.startsWith('{')) {
             // Try to parse directly
@@ -187,7 +189,7 @@ export const signup = async (req, res) => {
           // Already an object, use directly
           parsedTimings = timings;
         }
-        
+
         // Validate timings structure
         const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
         days.forEach(day => {
@@ -257,29 +259,29 @@ export const signup = async (req, res) => {
     let clinicsArray = [];
     let clinicValidationErrors = {};
     let timingConflicts = [];
-    
+
     // Get address data from request (for single clinic)
     const addressData = req.body.addressData ? (typeof req.body.addressData === 'string' ? JSON.parse(req.body.addressData) : req.body.addressData) : null;
-    
+
     // Support both "clinics" (preferred) and "clinicsData" (hidden input) for multiple clinics
     const rawClinicsPayload = req.body.clinics || req.body.clinicsData || null;
-    
+
     if (clinicType === 'multiple' && rawClinicsPayload) {
       // Process multiple clinics using module
       try {
         clinicsArray = processMultipleClinics(rawClinicsPayload);
-        
+
         // Validate multiple clinics using module
         const clinicValidation = validateMultipleClinics(clinicsArray);
         clinicValidationErrors = clinicValidation.errors;
         timingConflicts = clinicValidation.timingConflicts;
-        
+
         if (!clinicValidation.isValid) {
           if (req.file?.path) {
             uploadedFile = req.file.path;
-            fs.unlink(req.file.path, () => {});
+            fs.unlink(req.file.path, () => { });
           }
-          
+
           let errorMessages = [];
           if (Object.keys(clinicValidationErrors).length > 0) {
             errorMessages.push(`Please fix the following ${Object.keys(clinicValidationErrors).length} error(s):`);
@@ -293,7 +295,7 @@ export const signup = async (req, res) => {
               errorMessages.push(`${idx + 1}. ${c.message}`);
             });
           }
-          
+
           return res.status(400).json({
             success: false,
             message: errorMessages.join('\n'),
@@ -309,7 +311,7 @@ export const signup = async (req, res) => {
       } catch (e) {
         if (req.file?.path) {
           uploadedFile = req.file.path;
-          fs.unlink(req.file.path, () => {});
+          fs.unlink(req.file.path, () => { });
         }
         return res.status(400).json({
           success: false,
@@ -326,17 +328,17 @@ export const signup = async (req, res) => {
         parsedTimings
       );
       clinicsArray = [singleClinicData];
-      
+
       // Validate single clinic using module
       const clinicValidation = validateSingleClinic(singleClinicData);
       clinicValidationErrors = clinicValidation.errors;
-      
+
       if (!clinicValidation.isValid) {
         if (req.file?.path) {
           uploadedFile = req.file.path;
-          fs.unlink(req.file.path, () => {});
+          fs.unlink(req.file.path, () => { });
         }
-        
+
         const errorMessages = Object.values(clinicValidationErrors);
         return res.status(400).json({
           success: false,
@@ -349,7 +351,7 @@ export const signup = async (req, res) => {
     // Ensure city is properly set from clinics array for legacy field
     // Get city from first clinic - ensure it's a valid string
     const legacyCity = clinicsArray[0]?.city ? String(clinicsArray[0].city).trim() : '';
-    
+
     // Debug logging
     console.log('City extraction debug:', {
       clinicType,
@@ -377,7 +379,13 @@ export const signup = async (req, res) => {
       city: legacyCity, // Set from clinics array - will be empty string if not provided (optional field)
       address: clinicsArray[0]?.address ? String(clinicsArray[0].address).trim() : '',
       coordinates: clinicsArray[0]?.coordinates || { type: 'Point', coordinates: [0, 0] },
-      timings: clinicsArray[0]?.timings || parsedTimings,
+      timings: (function () {
+        let t = clinicsArray[0]?.timings || parsedTimings;
+        if (typeof t === 'string' && t.trim().startsWith('{')) {
+          try { return JSON.parse(t); } catch (e) { return t; }
+        }
+        return t;
+      })(), // Sync to top-level as object
       verificationDocument: verificationDoc,
       registrationIP,
       userAgent,
@@ -393,7 +401,7 @@ export const signup = async (req, res) => {
 
     // Return success response with safe data
     const safeDoctor = doctor.getSafeObject();
-    
+
     res.status(201).json({
       success: true,
       message: 'Registration successful! Your account is pending admin approval.',
@@ -418,7 +426,7 @@ export const signup = async (req, res) => {
       name: error.name,
       code: error.code
     });
-    
+
     // Clean up uploaded file on error
     if (uploadedFile && fs.existsSync(uploadedFile)) {
       fs.unlink(uploadedFile, (unlinkError) => {
@@ -430,7 +438,7 @@ export const signup = async (req, res) => {
     let errorMessage = 'Registration failed. Please try again.';
     let statusCode = 400;
     const fieldErrors = {};
-    
+
     if (error.name === 'ValidationError') {
       // Extract field-specific errors
       Object.keys(error.errors).forEach(field => {
@@ -449,7 +457,7 @@ export const signup = async (req, res) => {
           fieldErrors[field] = fieldError.message;
         }
       });
-      
+
       const validationErrors = Object.values(error.errors).map(err => err.message);
       errorMessage = validationErrors.join(', ');
     } else if (error.code === 11000) {
@@ -488,7 +496,8 @@ export const login = async (req, res) => {
     if (!doctor) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: 'Invalid or wrong email',
+        field: 'email'
       });
     }
 
@@ -497,7 +506,8 @@ export const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: 'Incorrect password',
+        field: 'password'
       });
     }
 
@@ -522,20 +532,32 @@ export const login = async (req, res) => {
     }
 
     // Set session
-    req.session.doctorId = doctor._id;
+    req.session.userId = doctor._id.toString();
+    req.session.userRole = 'doctor';
     req.session.doctorEmail = doctor.email;
 
-    // Return safe doctor object
-    const safeDoctor = doctor.getSafeObject();
-
-    res.status(200).json({
-      success: true,
-      message: 'Login successful',
-      data: safeDoctor,
-      session: {
-        doctorId: doctor._id,
-        expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+    // Save session explicitly before response
+    req.session.save((err) => {
+      if (err) {
+        console.error('Session save error:', err);
+        return res.status(500).json({
+          success: false,
+          message: 'Session creation failed'
+        });
       }
+
+      // Return safe doctor object
+      const safeDoctor = doctor.getSafeObject();
+      safeDoctor.isAuthenticated = true; // Added for frontend consistency
+
+      res.status(200).json({
+        success: true,
+        message: 'Login successful',
+        data: safeDoctor,
+        session: {
+          expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
+        }
+      });
     });
 
   } catch (error) {
@@ -623,11 +645,11 @@ export const checkStatus = async (req, res) => {
         rejectionReason: doctor.rejectionReason || null,
         createdAt: doctor.createdAt,
         daysPending,
-        statusMessage: doctor.verificationStatus === 'pending' 
+        statusMessage: doctor.verificationStatus === 'pending'
           ? `Your application is under review. Submitted ${daysPending} day${daysPending !== 1 ? 's' : ''} ago.`
           : doctor.verificationStatus === 'approved'
-          ? 'Your account has been approved!'
-          : 'Your application has been rejected.'
+            ? 'Your account has been approved!'
+            : 'Your application has been rejected.'
       }
     });
   } catch (error) {
@@ -640,17 +662,132 @@ export const checkStatus = async (req, res) => {
 };
 
 
+// Update doctor profile
+export const updateProfile = async (req, res) => {
+  try {
+    const doctorId = req.session.userId;
+    if (!doctorId) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const {
+      name,
+      phone,
+      specialization,
+      experience,
+      bio,
+      timings,
+      visitDuration,
+      clinics // For multiple clinics if provided
+    } = req.body;
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found' });
+    }
+
+    // Update basic info
+    if (name) doctor.name = name;
+    if (phone) doctor.phone = phone;
+    if (specialization) doctor.specialization = specialization;
+    if (experience) doctor.experience = experience;
+    if (bio !== undefined) doctor.bio = bio;
+    if (visitDuration) doctor.visitDuration = visitDuration;
+
+    // Update timings (legacy/single clinic support)
+    if (timings) {
+      doctor.timings = typeof timings === 'string' ? JSON.parse(timings) : timings;
+      doctor.markModified('timings');
+    }
+
+    // Update clinics if provided
+    if (clinics) {
+      const updatedClinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+      doctor.clinics = updatedClinics;
+      doctor.markModified('clinics');
+
+      // Update legacy fields from first clinic for backward compatibility
+      if (doctor.clinics.length > 0) {
+        const firstClinic = doctor.clinics[0];
+        doctor.clinicName = firstClinic.clinicName;
+        doctor.consultationFee = firstClinic.consultationFee;
+        doctor.city = firstClinic.city;
+        doctor.address = firstClinic.address;
+        doctor.coordinates = firstClinic.coordinates;
+
+        // Sync Logic:
+        // 1. If we provided 'timings' in root, sync IT to the first clinic
+        // 2. Otherwise if clinic has timings, sync FROM clinic to root
+        if (timings) {
+          firstClinic.timings = doctor.timings;
+          doctor.markModified('clinics');
+        } else if (firstClinic.timings) {
+          let t = firstClinic.timings;
+          if (typeof t === 'string' && t.trim().startsWith('{')) {
+            try { t = JSON.parse(t); } catch (e) { /* keep as is */ }
+          }
+          doctor.timings = t;
+          doctor.markModified('timings');
+        }
+      }
+    }
+
+    await doctor.save();
+
+    const safeDoctor = doctor.getSafeObject();
+    safeDoctor.isAuthenticated = true;
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: safeDoctor
+    });
+
+  } catch (error) {
+    console.error('Update profile error:', {
+      message: error.message,
+      name: error.name,
+      code: error.code
+    });
+
+    let statusCode = 500;
+    let message = 'Failed to update profile';
+    let fieldErrors = {};
+
+    if (error.name === 'ValidationError') {
+      statusCode = 400;
+      message = 'Validation failed';
+      Object.keys(error.errors).forEach(field => {
+        fieldErrors[field] = error.errors[field].message;
+      });
+      // Also provide a combined message
+      const validationMessages = Object.values(error.errors).map(err => err.message);
+      message = validationMessages.join(', ');
+    } else if (error.code === 11000) {
+      statusCode = 409;
+      message = 'Duplicate entry found (e.g., email or phone).';
+    }
+
+    res.status(statusCode).json({
+      success: false,
+      message,
+      fieldErrors: Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined,
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
 // Get doctor profile
 export const getProfile = async (req, res) => {
   try {
-    if (!req.session.doctorId) {
+    if (!req.session.userId) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
       });
     }
 
-    const doctor = await Doctor.findById(req.session.doctorId)
+    const doctor = await Doctor.findById(req.session.userId)
       .select('-verificationDocument.path -password'); // Don't send password and file path
 
     if (!doctor) {
@@ -687,7 +824,7 @@ export const logout = (req, res) => {
       });
     }
 
-    res.clearCookie('connect.sid');
+    res.clearCookie('doclink.sid');
     res.status(200).json({
       success: true,
       message: 'Logout successful'
@@ -699,7 +836,7 @@ export const logout = (req, res) => {
 export const downloadLicense = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id);
-    
+
     if (!doctor || !doctor.verificationDocument || !doctor.verificationDocument.path) {
       return res.status(404).json({
         success: false,
@@ -710,7 +847,7 @@ export const downloadLicense = async (req, res) => {
     const filePath = path.isAbsolute(doctor.verificationDocument.path)
       ? doctor.verificationDocument.path
       : path.join(__dirname, '..', doctor.verificationDocument.path);
-    
+
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({
         success: false,
@@ -734,7 +871,7 @@ export const downloadLicense = async (req, res) => {
 export const getAllApprovedDoctors = async (req, res) => {
   try {
     console.log('Fetching approved doctors...');
-    
+
     const doctors = await Doctor.find({
       isApproved: true,
       verificationStatus: 'approved'
@@ -790,7 +927,7 @@ export const updateApprovalStatus = async (req, res) => {
     const { isApproved, verificationStatus, rejectionReason } = req.body;
 
     const doctor = await Doctor.findById(id);
-    
+
     if (!doctor) {
       return res.status(404).json({
         success: false,
@@ -798,25 +935,17 @@ export const updateApprovalStatus = async (req, res) => {
       });
     }
 
-    doctor.isApproved = isApproved || doctor.isApproved;
-    doctor.verificationStatus = verificationStatus || doctor.verificationStatus;
-    
+    doctor.isApproved = isApproved;
+    doctor.verificationStatus = verificationStatus;
+
     if (rejectionReason) {
       doctor.rejectionReason = rejectionReason;
     }
 
-    if (verificationStatus === 'approved') {
-      doctor.isApproved = true;
-    }
-
     await doctor.save();
-
-    // Remove password from response
-    doctor.password = undefined;
 
     res.status(200).json({
       success: true,
-      message: 'Doctor status updated successfully',
       data: doctor
     });
 
@@ -824,16 +953,128 @@ export const updateApprovalStatus = async (req, res) => {
     console.error('Update approval status error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to update doctor status',
+      message: 'Failed to update status',
       error: process.env.NODE_ENV === 'development' ? error.stack : undefined
     });
   }
 };
 
+// Get Dashboard Stats for Doctor
+export const getDashboardStats = async (req, res) => {
+  try {
+    const doctorId = req.session.userId;
+    if (!doctorId) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    // Import Appointment model lazily to avoid circular dependencies if any
+    const Appointment = (await import('../Models/Appointment.js')).default;
+
+    const totalAppointments = await Appointment.countDocuments({ doctorId });
+    const pendingAppointments = await Appointment.countDocuments({ doctorId, status: 'pending' });
+    const confirmedAppointments = await Appointment.countDocuments({ doctorId, status: 'confirmed' });
+    const completedAppointments = await Appointment.countDocuments({ doctorId, status: 'completed' });
+
+    // Calculate total earnings
+    const earningsResult = await Appointment.aggregate([
+      { $match: { doctorId: doctorId, status: 'completed' } }, // Assuming earnings are only from completed appointments
+      { $group: { _id: null, total: { $sum: "$consultationFee" } } }
+    ]);
+    const totalEarnings = earningsResult.length > 0 ? earningsResult[0].total : 0;
+
+    // Calculate unique patients
+    const patientsResult = await Appointment.distinct('patientId', { doctorId });
+    const totalPatients = patientsResult.length;
+
+    // Get recent appointments (last 5)
+    const recentAppointments = await Appointment.find({ doctorId })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .select('patientName appointmentDate appointmentTime status consultationFee');
+
+    // Calculate monthly analytics (last 6 months)
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
+    sixMonthsAgo.setDate(1);
+
+    const monthlyStats = await Appointment.aggregate([
+      {
+        $match: {
+          doctorId: doctorId,
+          status: 'completed',
+          createdAt: { $gte: sixMonthsAgo }
+        }
+      },
+      {
+        $group: {
+          _id: {
+            month: { $month: "$createdAt" },
+            year: { $year: "$createdAt" }
+          },
+          visits: { $sum: 1 },
+          revenue: { $sum: "$consultationFee" }
+        }
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } }
+    ]);
+
+    // Format monthly stats for frontend (fill in missing months)
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const formattedMonthlyData = [];
+    for (let i = 0; i < 6; i++) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i);
+      const m = d.getMonth() + 1;
+      const y = d.getFullYear();
+
+      const stat = monthlyStats.find(s => s._id.month === m && s._id.year === y);
+      formattedMonthlyData.unshift({
+        month: months[m - 1],
+        visits: stat ? stat.visits : 0,
+        revenue: stat ? stat.revenue : 0
+      });
+    }
+
+    // Identify popular slots
+    const slotStats = await Appointment.aggregate([
+      { $match: { doctorId: doctorId } },
+      { $group: { _id: "$appointmentTime", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 }
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        stats: {
+          totalAppointments,
+          pendingAppointments,
+          confirmedAppointments,
+          completedAppointments,
+          totalPatients,
+          totalEarnings,
+          monthlyAnalytics: formattedMonthlyData,
+          popularSlots: slotStats.map(s => ({ slot: s._id || 'TBD', count: s.count }))
+        },
+        recentAppointments
+      }
+    });
+
+  } catch (error) {
+    console.error('Get dashboard stats error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch dashboard stats'
+    });
+  }
+};
+
+
+
 // Middleware to check if doctor is authenticated
 export const requireAuth = async (req, res, next) => {
   try {
-    if (!req.session || !req.session.doctorId) {
+    if (!req.session || !req.session.userId) {
       return res.status(401).json({
         success: false,
         message: 'Doctor authentication required'
@@ -841,8 +1082,8 @@ export const requireAuth = async (req, res, next) => {
     }
 
     // Verify doctor still exists (in case they were deleted)
-    const doctor = await Doctor.findById(req.session.doctorId);
-    
+    const doctor = await Doctor.findById(req.session.userId);
+
     if (!doctor) {
       // Doctor account has been deleted - destroy session
       req.session.destroy();
@@ -867,9 +1108,642 @@ export const requireAdmin = (req, res, next) => {
   if (req.session && req.session.adminId) {
     return next();
   }
-  
+
   res.status(403).json({
     success: false,
     message: 'Admin access required'
   });
 };
+
+// Get doctor appointments with filters
+export const getDoctorAppointments = async (req, res) => {
+  try {
+    const doctorId = req.session.userId;
+    const { status } = req.query;
+
+    // Import Appointment lazily
+    const Appointment = (await import('../Models/Appointment.js')).default;
+
+    let query = { doctorId };
+    if (status && status !== 'all') {
+      query.status = status;
+    }
+
+    const appointments = await Appointment.find(query)
+      .sort({ appointmentDate: 1, createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: appointments
+    });
+  } catch (error) {
+    console.error('Get appointments error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch appointments' });
+  }
+};
+
+// Handle Appointment (Accept/Reject)
+export const handleAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, cancellationReason } = req.body;
+    const doctorId = req.session.userId;
+
+    const Appointment = (await import('../Models/Appointment.js')).default;
+    const BlockedPatient = (await import('../Models/BlockedPatient.js')).default;
+
+    const appointment = await Appointment.findOne({ _id: id, doctorId });
+
+    if (!appointment) {
+      return res.status(404).json({ success: false, message: 'Appointment not found' });
+    }
+
+    if (status === 'rejected') {
+      // Logic for 3-Strikes Rule
+      let blockedEntry = await BlockedPatient.findOne({
+        doctorId,
+        patientId: appointment.patientId
+      });
+
+      if (!blockedEntry) {
+        blockedEntry = new BlockedPatient({
+          doctorId,
+          patientId: appointment.patientId,
+          rejectionCount: 0
+        });
+      }
+
+      blockedEntry.rejectionCount += 1;
+
+      if (blockedEntry.rejectionCount >= 3) {
+        blockedEntry.isBlocked = true;
+        blockedEntry.blockedAt = new Date();
+      }
+
+      await blockedEntry.save();
+
+      appointment.status = 'cancelled';
+      appointment.cancelledBy = 'doctor';
+      appointment.cancellationReason = cancellationReason || 'Doctor unavailable';
+      appointment.cancelledAt = new Date();
+
+    } else if (status === 'cancelled') {
+      // Direct cancellation (e.g., patient didn't show up)
+      appointment.status = 'cancelled';
+      appointment.cancelledBy = 'doctor';
+      appointment.cancellationReason = cancellationReason || 'Patient did not show up';
+      appointment.cancelledAt = new Date();
+
+    } else if (status === 'confirmed') {
+      appointment.status = 'confirmed';
+      appointment.confirmedAt = new Date();
+    } else if (status === 'completed') {
+      appointment.status = 'completed';
+      if (req.body.prescription && !req.body.prescription.skipped) {
+        appointment.prescription = {
+          symptoms: req.body.prescription.symptoms,
+          diagnosis: req.body.prescription.diagnosis,
+          medicines: req.body.prescription.medicines,
+          additionalNotes: req.body.prescription.additionalNotes,
+          prescribedAt: new Date()
+        };
+      }
+    }
+
+    await appointment.save();
+
+    res.status(200).json({
+      success: true,
+      message: `Appointment ${status === 'rejected' ? 'rejected' : status === 'cancelled' ? 'cancelled' : status}`,
+      data: appointment
+    });
+
+  } catch (error) {
+    console.error('Handle appointment error:', error);
+    res.status(500).json({ success: false, message: 'Failed to update appointment' });
+  }
+};
+
+// Get Doctor Reviews
+export const getReviews = async (req, res) => {
+  try {
+    const doctorId = req.session.userId;
+    const Review = (await import('../Models/Review.js')).default;
+
+    const reviews = await Review.find({ doctorId })
+      .populate('patientId', 'name profilePicture')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: reviews
+    });
+  } catch (error) {
+    console.error('Get reviews error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch reviews' });
+  }
+};
+
+// --- DOCTOR PASSWORD RECOVERY FLOW ---
+
+// Find Doctor by Phone or PMDC
+export const findDoctorByPhone = async (req, res) => {
+  try {
+    const { phone, pmdcNumber } = req.body;
+
+    if (!phone && !pmdcNumber) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number or PMDC number is required'
+      });
+    }
+
+    let query = {};
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query).select('name email phone pmdcNumber');
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'No doctor account found with these details'
+      });
+    }
+
+    // Mask email for privacy
+    const maskedEmail = doctor.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        name: doctor.name,
+        email: maskedEmail,
+        phone: doctor.phone,
+        pmdcNumber: doctor.pmdcNumber
+      }
+    });
+
+  } catch (error) {
+    console.error('Find doctor error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// Send OTP to Doctor
+export const sendDoctorOTP = async (req, res) => {
+  try {
+    const { phone, pmdcNumber } = req.body;
+
+    let query = {};
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor account not found' });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+
+    doctor.otp = otp;
+    doctor.otpExpiry = otpExpiry;
+    await doctor.save();
+
+    // SIMULATION
+    console.log(`[AUTH-DOCTOR] OTP for ${doctor.phone}: ${otp}`);
+
+    res.status(200).json({
+      success: true,
+      message: 'OTP sent successfully to your registered device'
+    });
+
+  } catch (error) {
+    console.error('Send Doctor OTP error:', error);
+    res.status(500).json({ success: false, message: 'Failed to send OTP' });
+  }
+};
+
+// Verify Doctor OTP
+export const verifyDoctorOTP = async (req, res) => {
+  try {
+    const { phone, pmdcNumber, otp } = req.body;
+
+    if (!otp) {
+      return res.status(400).json({ success: false, message: 'OTP is required' });
+    }
+
+    let query = { otp, otpExpiry: { $gt: Date.now() } };
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query);
+
+    if (!doctor) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'OTP verified successfully'
+    });
+
+  } catch (error) {
+    console.error('Verify Doctor OTP error:', error);
+    res.status(500).json({ success: false, message: 'Verification failed' });
+  }
+};
+
+// Reset Doctor Password
+export const resetDoctorPassword = async (req, res) => {
+  try {
+    const { phone, pmdcNumber, otp, newPassword } = req.body;
+
+    if (!otp || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'OTP and new password are required'
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long'
+      });
+    }
+
+    let query = { otp, otpExpiry: { $gt: Date.now() } };
+    if (phone) query.phone = phone.trim();
+    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+
+    const doctor = await Doctor.findOne(query);
+
+    if (!doctor) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP'
+      });
+    }
+
+    // Update password
+    doctor.password = newPassword;
+    doctor.otp = undefined;
+    doctor.otpExpiry = undefined;
+
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successfully. You can now login with your new password.'
+    });
+
+  } catch (error) {
+    console.error('Reset Doctor password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to reset password'
+    });
+  }
+};
+
+// Get notifications for doctor (pending appointments)
+export const getNotifications = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    // Fetch pending appointments as notifications
+    const appointments = await Appointment.find({
+      doctorId: req.session.userId,
+      status: 'pending'
+    })
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean();
+
+    // Transform appointments into notification format
+    const notifications = appointments.map(apt => ({
+      _id: apt._id,
+      patientName: apt.patientName,
+      patientEmail: apt.patientEmail,
+      patientPhone: apt.patientPhone,
+      preferredDate: apt.preferredDate,
+      preferredTime: apt.preferredTime,
+      notes: apt.notes,
+      createdAt: apt.createdAt,
+      isRead: apt.isRead || false // Track if notification has been viewed
+    }));
+
+    res.status(200).json({
+      success: true,
+      data: notifications
+    });
+
+  } catch (error) {
+    console.error('Get notifications error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch notifications'
+    });
+  }
+};
+
+// Mark notifications as read
+export const markNotificationsRead = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    const { notificationId } = req.body;
+
+    if (!notificationId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Notification ID is required'
+      });
+    }
+
+    // Update the appointment to mark as read
+    const appointment = await Appointment.findOneAndUpdate(
+      {
+        _id: notificationId,
+        doctorId: req.session.userId
+      },
+      { isRead: true },
+      { new: true }
+    );
+
+    if (!appointment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Notification not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Notification marked as read'
+    });
+
+  } catch (error) {
+    console.error('Mark notification read error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to mark notification as read'
+    });
+  }
+};
+
+// Upload Profile Image
+export const uploadProfileImage = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No image file provided'
+      });
+    }
+
+    const doctor = await Doctor.findById(req.session.userId);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Delete old profile image if exists
+    if (doctor.profileImage) {
+      const oldImagePath = path.join(__dirname, '..', doctor.profileImage);
+      if (fs.existsSync(oldImagePath)) {
+        fs.unlinkSync(oldImagePath);
+      }
+    }
+
+    // Save new profile image path (relative to backend root)
+    doctor.profileImage = `/uploads/profiles/${req.file.filename}`;
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile image uploaded successfully',
+      data: {
+        profileImage: doctor.profileImage
+      }
+    });
+
+  } catch (error) {
+    console.error('Upload profile image error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to upload profile image'
+    });
+  }
+};
+
+// Delete Profile Image
+export const deleteProfileImage = async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required'
+      });
+    }
+
+    const doctor = await Doctor.findById(req.session.userId);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Delete image file if exists
+    if (doctor.profileImage) {
+      const imagePath = path.join(__dirname, '..', doctor.profileImage);
+      if (fs.existsSync(imagePath)) {
+        fs.unlinkSync(imagePath);
+      }
+    }
+
+    // Remove profile image from database
+    doctor.profileImage = null;
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile image deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete profile image error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete profile image'
+    });
+  }
+};
+
+// Delete Review (Doctor only)
+export const deleteReview = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const doctorId = req.session.userId;
+    const Review = (await import('../Models/Review.js')).default;
+
+    // Ensure review belongs to this doctor
+    const review = await Review.findOne({ _id: id, doctorId });
+
+    if (!review) {
+      return res.status(404).json({ success: false, message: 'Review not found or unauthorized' });
+    }
+
+    await Review.deleteOne({ _id: id });
+
+    res.json({ success: true, message: 'Review deleted successfully' });
+  } catch (error) {
+    console.error('Delete review error:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete review' });
+  }
+};
+
+// Get patients who have completed appointments with this doctor
+export const getMyPatients = async (req, res) => {
+  try {
+    // DEBUG LOGGING TO FILE
+    try {
+      const logMsg = `[${new Date().toISOString()}] getMyPatients called. Session UserID: ${req.session?.userId}\n`;
+      fs.appendFileSync(path.join(__dirname, '..', 'backend_debug.log'), logMsg);
+    } catch (e) { console.error('Log error', e); }
+
+    const doctorIdStr = req.session.userId;
+    if (!doctorIdStr) {
+      console.log('GetMyPatients [DEBUG]: No session userId found');
+      return res.status(401).json({ success: false, message: 'Unauthorized - No Session' });
+    }
+
+    // Explicitly convert to ObjectId to ensure the query works regardless of Mongoose auto-casting
+    const doctorId = new mongoose.Types.ObjectId(doctorIdStr);
+
+    // Import Appointment model lazily
+    const Appointment = (await import('../Models/Appointment.js')).default;
+    const User = (await import('../Models/user.js')).default;
+
+    console.log(`GetMyPatients [DEBUG]: Fetching completed appointments for doctor: ${doctorIdStr}`);
+
+    // Find all confirmed and completed appointments for this doctor
+    const completedAppointments = await Appointment.find({
+      doctorId: doctorId,
+      status: { $in: ['confirmed', 'completed'] }
+    }).sort({ appointmentDate: -1, createdAt: -1 });
+
+    console.log(`GetMyPatients [DEBUG]: Found ${completedAppointments.length} completed appointments`);
+
+    if (completedAppointments.length === 0) {
+      return res.status(200).json({
+        success: true,
+        data: []
+      });
+    }
+
+    // Group by patientId to get unique patients
+    const patientMap = new Map();
+
+    for (const apt of completedAppointments) {
+      if (!apt.patientId) {
+        console.warn('GetMyPatients [DEBUG]: Appointment found without patientId:', apt._id);
+        continue;
+      }
+
+      const pId = apt.patientId.toString();
+      if (!patientMap.has(pId)) {
+        patientMap.set(pId, {
+          patientId: apt.patientId,
+          patientName: apt.patientName,
+          patientEmail: apt.patientEmail,
+          patientPhone: apt.patientPhone,
+          lastVisit: apt.appointmentDate || apt.createdAt,
+          totalVisits: 0,
+          appointments: []
+        });
+      }
+
+      const pData = patientMap.get(pId);
+      pData.totalVisits += 1;
+      pData.appointments.push(apt);
+    }
+
+    // Fetch full patient profiles
+    const patientIds = Array.from(patientMap.keys());
+    const patientObjectIds = patientIds.map(id => new mongoose.Types.ObjectId(id));
+
+    console.log(`GetMyPatients [DEBUG]: Fetching profiles for ${patientIds.length} unique patients`);
+
+    // Fetch user profiles with explicit ObjectId
+    const userProfiles = await User.find({ _id: { $in: patientObjectIds } })
+      .select('name email phone profileImage profilePicture gender dateOfBirth bloodGroup')
+      .lean();
+
+    console.log(`GetMyPatients [DEBUG]: Found ${userProfiles.length} patient profiles`);
+
+    // Create map for easy lookup
+    const profileMap = new Map(userProfiles.map(p => [p._id.toString(), p]));
+
+    // Combine data
+    const result = Array.from(patientMap.values()).map(p => {
+      const profile = profileMap.get(p.patientId.toString());
+
+      return {
+        ...p,
+        // Prefer profile data over appointment snapshot if available
+        patientName: profile?.name || p.patientName,
+        patientEmail: profile?.email || p.patientEmail,
+        patientPhone: profile?.phone || p.patientPhone,
+
+        // Profile specific fields
+        profileImage: profile?.profileImage || (profile?.profilePicture && profile.profilePicture.path) || null,
+        gender: profile?.gender || null, // Let frontend handle 'N/A'
+        dateOfBirth: profile?.dateOfBirth || null,
+        bloodGroup: profile?.bloodGroup || null
+      };
+    });
+
+    console.log(`GetMyPatients [DEBUG]: Returning ${result.length} unique patient records`);
+
+    res.status(200).json({
+      success: true,
+      data: result
+    });
+
+  } catch (error) {
+    console.error('Get my patients error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch patients',
+      error: error.message
+    });
+  }
+};
+

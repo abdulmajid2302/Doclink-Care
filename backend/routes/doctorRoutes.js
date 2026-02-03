@@ -11,9 +11,25 @@ import {
   requireAuth,
   requireAdmin,
   checkStatus,
-  validateDoctor
+  validateDoctor,
+  getDashboardStats,
+  getDoctorAppointments,
+  handleAppointment,
+  getReviews,
+  updateProfile,
+  findDoctorByPhone,
+  sendDoctorOTP,
+  verifyDoctorOTP,
+  resetDoctorPassword,
+  getNotifications,
+  markNotificationsRead,
+  uploadProfileImage,
+  deleteProfileImage,
+  deleteReview,
+  getMyPatients
 } from '../Controller/doctorController.js';
 import upload from '../config/multer.js';
+import uploadProfile from '../config/multerProfile.js';
 
 const router = express.Router();
 
@@ -26,8 +42,8 @@ const logFormData = (req, res, next) => {
   console.log('req.body.clinics exists:', !!req.body.clinics);
   if (req.body.clinics) {
     console.log('req.body.clinics length:', req.body.clinics?.length);
-    console.log('req.body.clinics preview:', typeof req.body.clinics === 'string' 
-      ? req.body.clinics.substring(0, 500) 
+    console.log('req.body.clinics preview:', typeof req.body.clinics === 'string'
+      ? req.body.clinics.substring(0, 500)
       : JSON.stringify(req.body.clinics).substring(0, 500));
   }
   console.log('req.file:', req.file ? 'File uploaded' : 'No file');
@@ -37,12 +53,27 @@ const logFormData = (req, res, next) => {
 // Public routes
 router.post('/signup', upload.single('license'), logFormData, signup);
 router.post('/login', login);
+router.post('/find-account', findDoctorByPhone);
+router.post('/send-otp', sendDoctorOTP);
+router.post('/verify-otp', verifyDoctorOTP);
+router.post('/reset-password', resetDoctorPassword);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
 router.get('/approved', getAllApprovedDoctors); // Public endpoint for patients to view approved doctors
 
 // Protected doctor routes
 router.get('/profile', requireAuth, getProfile);
+router.put('/profile', requireAuth, updateProfile);
+router.post('/profile/upload-image', requireAuth, uploadProfile.single('profileImage'), uploadProfileImage);
+router.delete('/profile/delete-image', requireAuth, deleteProfileImage);
+router.get('/dashboard-stats', requireAuth, getDashboardStats);
+router.get('/appointments', requireAuth, getDoctorAppointments);
+router.put('/appointments/:id/status', requireAuth, handleAppointment);
+router.get('/reviews', requireAuth, getReviews);
+router.delete('/reviews/:id', requireAuth, deleteReview);
+router.get('/notifications', requireAuth, getNotifications);
+router.put('/notifications/read', requireAuth, markNotificationsRead);
+router.get('/patients', requireAuth, getMyPatients);
 router.post('/logout', requireAuth, logout);
 
 // Admin routes (commented but ready)

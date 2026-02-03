@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { 
-  Award, 
-  Stethoscope, 
-  FileText, 
-  Upload, 
-  AlertCircle 
+import {
+  Award,
+  Stethoscope,
+  FileText,
+  Upload,
+  AlertCircle
 } from 'lucide-react';
 
 const ProfessionalDetails = ({ validationErrors = {} }) => {
   const [licenseFile, setLicenseFile] = useState(null);
   const [licensePreview, setLicensePreview] = useState(null);
   const [errors, setErrors] = useState({});
-  
+
   // Merge validation errors from parent
   const allErrors = { ...errors, ...validationErrors };
 
@@ -44,14 +44,14 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
         setErrors(prev => ({ ...prev, licenseFile: 'Please upload JPG, PNG, or PDF file' }));
         return;
       }
-      
+
       if (file.size > 5 * 1024 * 1024) {
         setErrors(prev => ({ ...prev, licenseFile: 'File size should be less than 5MB' }));
         return;
       }
-      
+
       setLicenseFile(file);
-      
+
       if (file.type.startsWith('image/')) {
         const reader = new FileReader();
         reader.onloadend = () => {
@@ -61,24 +61,27 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
       } else {
         setLicensePreview(null);
       }
-      
+
       setErrors(prev => ({ ...prev, licenseFile: '' }));
     }
   };
 
   return (
-    <div className="bg-white rounded-xl p-6 shadow border mb-6">
-      <div className="flex items-center mb-6">
-        <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
-          <Award className="w-4 h-4 text-white" />
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow border border-transparent dark:border-slate-800 mb-6 transition-colors duration-300">
+      <div className="flex items-center mb-8 pb-4 border-b border-gray-50 dark:border-slate-800">
+        <div className="w-10 h-10 rounded-2xl bg-[#38b6ff] flex items-center justify-center mr-4 shadow-lg shadow-blue-500/10">
+          <Award className="w-5 h-5 text-white" />
         </div>
-        <h2 className="text-xl font-semibold text-gray-800">Professional Details</h2>
+        <div>
+          <h2 className="text-xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight">Professional Details</h2>
+          <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">Medical Credentials & Expertise</p>
+        </div>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Specialization */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Specialization <span className="text-red-500">*</span>
           </label>
           <div className="relative">
@@ -88,11 +91,11 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
             <select
               name="specialization"
               required
-              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent appearance-none bg-white"
+              className="pl-10 w-full px-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] outline-none transition-all appearance-none text-[#0f172a] dark:text-slate-200 font-medium"
             >
-              <option value="">Select Specialization</option>
+              <option value="" className="dark:bg-slate-900">Select Specialization</option>
               {specializations.map(spec => (
-                <option key={spec} value={spec}>{spec}</option>
+                <option key={spec} value={spec} className="dark:bg-slate-900">{spec}</option>
               ))}
             </select>
           </div>
@@ -100,7 +103,7 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
 
         {/* Experience */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Experience (Years) <span className="text-red-500">*</span>
           </label>
           <input
@@ -109,14 +112,14 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
             required
             min="0"
             max="50"
-            className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+            className="w-full px-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500"
             placeholder="5"
           />
         </div>
 
         {/* PMDC Number */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             PMDC Number <span className="text-orange-500 text-xs">(Required if no license)</span>
           </label>
           <div className="relative">
@@ -126,11 +129,10 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
             <input
               type="text"
               name="pmdcNumber"
-              className={`pl-10 w-full px-4 py-3 rounded-lg border ${
-                allErrors.pmdcNumber || allErrors.verification 
-                  ? 'border-red-500 bg-red-50' 
-                  : 'border-gray-300'
-              } focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent`}
+              className={`pl-10 w-full px-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 ${allErrors.pmdcNumber || allErrors.verification
+                ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
+                : 'border-gray-100 dark:border-slate-700 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff]'
+                }`}
               placeholder="PMDC-12345 (Minimum 6 characters)"
               maxLength="50"
             />
@@ -145,31 +147,31 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
               <AlertCircle className="w-4 h-4 mr-1" />{allErrors.verification}
             </p>
           )}
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
             Provide PMDC number (min 6 chars) OR license certificate - at least one is required
           </p>
         </div>
 
         {/* Bio */}
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Professional Bio
           </label>
           <textarea
             name="bio"
             rows="3"
-            className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent"
+            className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-[#0f172a] dark:text-slate-200 placeholder:text-gray-400 dark:placeholder:text-slate-500"
             placeholder="Brief introduction about your medical practice, qualifications, and experience..."
           />
         </div>
 
         {/* License Upload */}
         <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             Medical License Certificate <span className="text-orange-500 text-xs">(Required if no PMDC)</span>
           </label>
-          
-          <div className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${allErrors.licenseFile || allErrors.verification ? 'border-red-500 bg-red-50' : 'border-gray-300 hover:border-[#38b6ff] hover:bg-blue-50'}`}>
+
+          <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-300 ${allErrors.licenseFile || allErrors.verification ? 'border-red-300 bg-red-50 dark:bg-red-900/10' : 'border-gray-100 dark:border-slate-700 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 dark:hover:bg-[#38b6ff]/10'}`}>
             <input
               type="file"
               id="license-upload"
@@ -178,12 +180,12 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
               accept=".jpg,.jpeg,.png,.pdf"
               className="hidden"
             />
-            
+
             {licensePreview ? (
               <div className="flex flex-col items-center">
-                <img 
-                  src={licensePreview} 
-                  alt="License preview" 
+                <img
+                  src={licensePreview}
+                  alt="License preview"
                   className="h-40 rounded-lg mb-4 border border-gray-300"
                 />
                 <button
@@ -201,15 +203,15 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
                   <span className="text-[#38b6ff] hover:text-[#7ed957] font-medium">
                     Click to upload
                   </span>
-                  <span className="text-gray-500 ml-1">or drag and drop</span>
+                  <span className="text-gray-500 dark:text-slate-400 ml-1">or drag and drop</span>
                 </label>
-                <p className="text-sm text-gray-500 mt-2">
+                <p className="text-sm text-gray-500 dark:text-slate-400 mt-2">
                   JPG, PNG or PDF (Max 5MB)
                 </p>
               </div>
             )}
           </div>
-          
+
           {allErrors.licenseFile && (
             <p className="mt-1 text-sm text-red-600 flex items-center">
               <AlertCircle className="w-4 h-4 mr-1" />{allErrors.licenseFile}
@@ -220,14 +222,14 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
               <AlertCircle className="w-4 h-4 mr-1" />{allErrors.verification}
             </p>
           )}
-          
+
           {licenseFile && (
-            <div className="mt-3 flex items-center justify-between bg-green-50 p-3 rounded-lg">
+            <div className="mt-3 flex items-center justify-between bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-100 dark:border-green-800/30">
               <div className="flex items-center">
                 <FileText className="w-5 h-5 text-[#7ed957] mr-2" />
-                <span className="text-sm text-gray-700">{licenseFile.name}</span>
+                <span className="text-sm text-gray-700 dark:text-slate-300">{licenseFile.name}</span>
               </div>
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-gray-500 dark:text-slate-500">
                 {(licenseFile.size / 1024 / 1024).toFixed(2)} MB
               </span>
             </div>

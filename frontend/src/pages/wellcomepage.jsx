@@ -7,12 +7,10 @@ const WelcomePage = () => {
   const [showContent, setShowContent] = useState(false);
   const [videoEnded, setVideoEnded] = useState(false);
   const navigate = useNavigate();
-
   const videoRef = useRef(null);
-
   useEffect(() => {
     const video = videoRef.current;
-    
+
     if (video) {
       video.play().catch(e => {
         console.log("Autoplay prevented:", e);
@@ -22,7 +20,7 @@ const WelcomePage = () => {
         setVideoEnded(true);
         setShowContent(true);
       };
-      
+
       video.addEventListener("ended", handleEnded);
 
       const timer = setTimeout(() => {
@@ -40,13 +38,12 @@ const WelcomePage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4 md:p-6">
-      
+    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
+
       {/* Logo Video Container with smooth upward transition */}
-      <div 
-        className={`flex-shrink-0 mb-8 md:mb-10 lg:mb-12 transition-all duration-1000 ease-[cubic-bezier(0.25,0.1,0.25,1)] transform ${
-          showContent ? "-translate-y-6 md:-translate-y-8 lg:-translate-y-10" : "translate-y-0"
-        }`}
+      <div
+        className={`flex-shrink-0 mb-8 md:mb-10 lg:mb-12 transition-all duration-1000 ease-[cubic-bezier(0.25,0.1,0.25,1)] transform ${showContent ? "-translate-y-6 md:-translate-y-8 lg:-translate-y-10" : "translate-y-0"
+          }`}
         style={{
           willChange: 'transform',
           transitionTimingFunction: 'cubic-bezier(0.25, 0.1, 0.25, 1)'
@@ -72,10 +69,9 @@ const WelcomePage = () => {
       </div>
 
       {/* Content - Appears below logo with smooth transition */}
-      <div 
-        className={`w-full max-w-xl transition-all duration-1000 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${
-          showContent ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-        }`}
+      <div
+        className={`w-full max-w-xl transition-all duration-1000 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${showContent ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+          }`}
         style={{
           willChange: 'opacity, transform',
           transitionTimingFunction: 'cubic-bezier(0.25, 0.1, 0.25, 1)'
@@ -85,24 +81,26 @@ const WelcomePage = () => {
           <div className="text-center space-y-5 md:space-y-6 lg:space-y-7">
             {/* Title */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
-              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-bold text-gray-800 mb-2 md:mb-3">
+              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-black text-[#0f172a] dark:text-slate-100 mb-2 md:mb-3 tracking-tight">
                 Welcome to{" "}
-                <span className="text-sky-400">DocLink</span>
+                <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
               </h1>
             </div>
 
             {/* Subtitle */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
-              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 leading-relaxed px-2 md:px-4">
+              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 dark:text-slate-400 leading-relaxed px-2 md:px-4 font-medium">
                 Book appointments easily and <br className="hidden xs:block" />
                 connect with doctors instantly.
               </p>
             </div>
 
             {/* Button */}
-            <div   onClick={() => navigate("/role-selection")}
- className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
-              <button className="mt-4 md:mt-6 lg:mt-8 w-full max-w-[300px] xs:max-w-[320px] md:max-w-[340px] py-3 xs:py-4 md:py-4 rounded-2xl bg-sky-400 text-white text-base xs:text-lg md:text-lg font-semibold shadow-xl hover:bg-sky-500 transition-all duration-300 active:scale-[0.98] mx-auto">
+            <div className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
+              <button
+                className="mt-4 md:mt-6 lg:mt-8 w-full max-w-[300px] xs:max-w-[320px] md:max-w-[340px] py-4 md:py-4.5 rounded-2xl bg-[#38b6ff] text-white text-base xs:text-lg md:text-lg font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-blue-500/20 hover:bg-[#2a9bdb] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
+                onClick={() => navigate('/role-selection')}
+              >
                 Get Started
               </button>
             </div>
@@ -159,7 +157,6 @@ const WelcomePage = () => {
             margin-top: 1rem !important;
           }
         }
-        
         @media (max-height: 600px) {
           .flex-shrink-0 {
             transform: ${showContent ? 'translateY(-4px)' : 'translateY(0)'} !important;

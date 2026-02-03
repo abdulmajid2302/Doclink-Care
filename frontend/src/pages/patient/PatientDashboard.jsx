@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from "react";
+
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  User, 
-  Search, 
-  MapPin, 
-  Calendar, 
-  Clock, 
-  Star, 
+import api from "../../utils/api";
+import {
+  User,
+  Search,
+  MapPin,
+  Calendar,
+  Clock,
+  Star,
   Filter,
   Phone,
   Mail,
@@ -19,834 +21,982 @@ import {
   CheckCircle,
   Users,
   DollarSign,
-  Activity
+  Activity,
+  Camera,
+  Trash2,
+  X,
+  Check,
+  Loader2,
+  FileText,
+  MousePointer2,
+  ArrowRight,
+  Droplet,
+  Briefcase,
+  Sun,
+  Moon,
+  Sparkles
 } from "lucide-react";
+import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
+import FeedbackModal from "../../components/patient/FeedbackModal";
+import BookingModal from "../../components/patient/BookingModal";
+import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
+import AppointmentProgressBar from "../../components/patient/AppointmentProgressBar";
+import AIRecordModal from "../../components/patient/AIRecordModal";
+import DoctorAvatar from "../../components/doctor/DoctorAvatar";
+import Breadcrumbs from "../../components/Breadcrumbs";
+import PatientAnalytics from "../../components/patient/PatientAnalytics";
+import PatientBannerSlider from "../../components/patient/PatientBannerSlider";
+import PrescriptionView from "../../components/doctor/PrescriptionView";
+import { downloadPrescription } from "../../utils/prescriptionPDF";
+import toast from 'react-hot-toast';
+import Footer from "../../components/common/Footer";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
-  
-  // Check if patient is logged in
+  const { theme, toggleTheme, isDark } = useTheme();
+  const fileInputRef = useRef(null);
+
+  // States
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [patientData, setPatientData] = useState(null);
-  
-  // Check patient login status on mount
-  useEffect(() => {
-    const storedPatientData = localStorage.getItem('patientData');
-    if (storedPatientData) {
-      try {
-        const parsed = JSON.parse(storedPatientData);
-        if (parsed.isAuthenticated) {
-          setIsLoggedIn(true);
-          setPatientData(parsed);
-          setPatient({
-            name: parsed.name || "Guest",
-            age: null,
-            location: "",
-            profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (parsed.name || "Patient"),
-            upcomingAppointments: 0,
-            lastVisit: null
-          });
-        }
-      } catch (error) {
-        console.error('Error parsing patient data:', error);
-      }
-    }
-  }, []);
-
-  // Patient data
   const [patient, setPatient] = useState({
     name: "Guest",
-    age: null,
+    phone: "",
+    age: "",
     location: "",
+    gender: "male",
+    bloodGroup: "O+",
     profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
     upcomingAppointments: 0,
     lastVisit: null
   });
-  
-  // Doctors data - will be loaded from backend
-  const [doctors, setDoctors] = useState([
-    { 
-      id: 1, 
-      name: "Dr. Michael Chen", 
-      specialty: "Cardiologist", 
-      rating: 4.8, 
-      experience: "12 years",
-      location: "Downtown Medical Center",
-      distance: "0.5 miles",
-      availableToday: true,
-      nextSlot: "Today, 4:00 PM",
-      fees: "$150",
-      languages: ["English", "Spanish"],
-      isNearby: true
-    },
-    { 
-      id: 2, 
-      name: "Dr. Priya Sharma", 
-      specialty: "Dermatologist", 
-      rating: 4.9, 
-      experience: "8 years",
-      location: "Northside Clinic",
-      distance: "1.2 miles",
-      availableToday: true,
-      nextSlot: "Today, 6:30 PM",
-      fees: "$120",
-      languages: ["English", "Hindi"],
-      isNearby: true
-    },
-    { 
-      id: 3, 
-      name: "Dr. Robert Williams", 
-      specialty: "Orthopedic Surgeon", 
-      rating: 4.7, 
-      experience: "15 years",
-      location: "City General Hospital",
-      distance: "2.5 miles",
-      availableToday: false,
-      nextSlot: "Tomorrow, 10:00 AM",
-      fees: "$180",
-      languages: ["English"],
-      isNearby: true
-    },
-    { 
-      id: 4, 
-      name: "Dr. Lisa Park", 
-      specialty: "Pediatrician", 
-      rating: 4.6, 
-      experience: "10 years",
-      location: "Children's Health Center",
-      distance: "3.0 miles",
-      availableToday: true,
-      nextSlot: "Today, 3:00 PM",
-      fees: "$130",
-      languages: ["English", "Korean"],
-      isNearby: false
-    },
-    { 
-      id: 5, 
-      name: "Dr. James Wilson", 
-      specialty: "General Physician", 
-      rating: 4.5, 
-      experience: "7 years",
-      location: "Westside Clinic",
-      distance: "4.2 miles",
-      availableToday: true,
-      nextSlot: "Today, 5:30 PM",
-      fees: "$100",
-      languages: ["English", "French"],
-      isNearby: false
-    },
-  ]);
-  
-  // State variables
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSpecialty, setSelectedSpecialty] = useState("all");
-  const [showNearbyOnly, setShowNearbyOnly] = useState(true);
-  const [currentView, setCurrentView] = useState("doctors"); // doctors, appointments, profile
-  const [userLocation, setUserLocation] = useState("");
+
+  const [patientEdit, setPatientEdit] = useState({ ...patient });
+
+  const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
-  // Fetch approved doctors from backend
+  const [myAppointments, setMyAppointments] = useState([]);
+  const [myAppointmentsLoading, setMyAppointmentsLoading] = useState(false);
+
+  // View states
+  const [currentView, setCurrentView] = useState("doctors"); // doctors, appointments, profile
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedSpecialty, setSelectedSpecialty] = useState("all");
+  const [showNearbyOnly, setShowNearbyOnly] = useState(false);
+  const [userCoords, setUserCoords] = useState(null);
+
+  // Modal states
+  const [showBookingModal, setShowBookingModal] = useState(false);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileDoctor, setProfileDoctor] = useState(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [showAIModal, setShowAIModal] = useState(false);
+  const [feedbackAppointment, setFeedbackAppointment] = useState(null);
+  const [viewingPrescription, setViewingPrescription] = useState(null);
+
+  // --- RECOVERY LOGIC ---
   useEffect(() => {
-    const fetchDoctors = async () => {
+    const fetchPatientProfile = async () => {
+      const stored = localStorage.getItem('patientData');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (parsed.isAuthenticated) {
+            setIsLoggedIn(true);
+            setPatientData(parsed);
+
+            // Real-time Sync
+            const res = await api('/api/patient/profile');
+            if (res.success && res.data) {
+              const p = res.data;
+              const formattedPic = p.profileImage
+                ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+                : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient");
+
+              const profileUpdate = {
+                name: p.name || parsed.name,
+                phone: p.phone || "",
+                location: p.city || "",
+                gender: p.gender || "male",
+                bloodGroup: p.bloodGroup || "O+",
+                age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
+                profilePic: formattedPic,
+              };
+
+              setPatient(profileUpdate);
+              setPatientEdit(profileUpdate);
+
+              localStorage.setItem('patientData', JSON.stringify({
+                ...parsed,
+                name: p.name,
+                profilePic: formattedPic
+              }));
+            }
+          }
+        } catch (err) {
+          console.error('Profile Load Fail:', err);
+        }
+      }
+    };
+    fetchPatientProfile();
+    fetchDoctors();
+    fetchAppointments();
+  }, []);
+
+  // Check for feedback opportunities
+  useEffect(() => {
+    const checkFeedback = async () => {
+      if (!isLoggedIn) return;
+
       try {
-        setLoading(true);
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-        const response = await fetch(`${API_URL}/api/doctor/approved`, {
-          method: 'GET',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
+        const result = await api('/api/patient/appointments');
+        const appointments = result.data;
+
+        const reviewedAppointments = JSON.parse(localStorage.getItem('reviewedAppointments') || '[]');
+        const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
+
+        const eligibleAppointment = appointments.find(apt => {
+          if (apt.status === 'completed' && !reviewedAppointments.includes(apt._id) && !ignoredAppointments.includes(apt._id)) {
+            return true;
+          }
+          return false;
         });
 
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('API Error:', response.status, errorText);
-          throw new Error(`Failed to fetch doctors: ${response.status} ${response.statusText}`);
+        if (eligibleAppointment) {
+          setFeedbackAppointment(eligibleAppointment);
+          setShowFeedbackModal(true);
         }
-
-        const result = await response.json();
-        
-        if (result.success && result.data) {
-          // Map backend doctor data to frontend format
-          const mappedDoctors = result.data.map((doctor, index) => {
-            // Get timings for availability
-            const timings = doctor.timings || {};
-            // Get current day name in lowercase (monday, tuesday, etc.)
-            const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-            const todayIndex = new Date().getDay();
-            const today = dayNames[todayIndex];
-            const todayTiming = timings[today] || {};
-            const isAvailableToday = todayTiming.isAvailable || false;
-            
-            // Format experience
-            const experienceText = doctor.experience 
-              ? `${doctor.experience} ${doctor.experience === 1 ? 'year' : 'years'}`
-              : 'N/A';
-            
-            // Format consultation fee
-            const feeText = doctor.consultationFee 
-              ? `PKR ${doctor.consultationFee}` 
-              : 'Contact for pricing';
-            
-            // Calculate distance (mock for now - can be enhanced with real geolocation)
-            const distance = index < 3 ? `${(index + 1) * 0.5} km` : `${(index + 1) * 1.2} km`;
-            
-            // Determine next available slot
-            let nextSlot = "Contact for availability";
-            if (isAvailableToday && todayTiming.start) {
-              nextSlot = `Today, ${todayTiming.start}`;
-            } else {
-              // Find next available day
-              const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-              const todayIndex = days.indexOf(today);
-              for (let i = 1; i <= 7; i++) {
-                const checkDay = days[(todayIndex + i) % 7];
-                const dayTiming = timings[checkDay];
-                if (dayTiming && dayTiming.isAvailable && dayTiming.start) {
-                  const dayName = checkDay.charAt(0).toUpperCase() + checkDay.slice(1);
-                  nextSlot = `${dayName}, ${dayTiming.start}`;
-                  break;
-                }
-              }
-            }
-
-            return {
-              id: doctor._id,
-              name: doctor.name,
-              specialty: doctor.specialization || 'General Physician',
-              rating: 4.5 + (Math.random() * 0.5), // Mock rating (can be added to backend)
-              experience: experienceText,
-              location: doctor.clinicName || doctor.address || doctor.city || 'Location not specified',
-              distance: distance,
-              availableToday: isAvailableToday,
-              nextSlot: nextSlot,
-              fees: feeText,
-              languages: ["English", "Urdu"], // Default languages
-              isNearby: index < 3, // First 3 are considered nearby
-              // Backend data
-              _id: doctor._id,
-              email: doctor.email,
-              phone: doctor.phone,
-              city: doctor.city,
-              address: doctor.address,
-              coordinates: doctor.coordinates,
-              bio: doctor.bio,
-              timings: doctor.timings,
-              consultationFee: doctor.consultationFee || 0 // Store original fee for booking
-            };
-          });
-          
-          setDoctors(mappedDoctors);
-        }
-      } catch (err) {
-        console.error('Error fetching doctors:', err);
-        setError(err.message);
-        setDoctors([]); // Set empty array on error
-      } finally {
-        setLoading(false);
+      } catch (error) {
+        console.error('Feedback check error:', error);
       }
     };
 
-    fetchDoctors();
-  }, []);
+    checkFeedback();
+    const interval = setInterval(checkFeedback, 60000);
+    return () => clearInterval(interval);
+  }, [isLoggedIn]);
 
-  // Get unique specialties from doctors for filter
-  const specialties = [
-    "All Specialties",
-    ...new Set(doctors.map(d => d.specialty).filter(Boolean))
-  ];
-  
-  // Filter doctors based on search, specialty, and nearby filter
-  const filteredDoctors = doctors.filter(doctor => {
-    const matchesSearch = doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         doctor.specialty.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         doctor.location.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesSpecialty = selectedSpecialty === "all" || 
-                           doctor.specialty.toLowerCase().includes(selectedSpecialty.toLowerCase());
-    
-    const matchesNearby = !showNearbyOnly || doctor.isNearby;
-    
-    return matchesSearch && matchesSpecialty && matchesNearby;
-  });
-  
-  // Handle appointment booking - requires login
-  const handleBookAppointment = async (doctorId) => {
-    // Check if patient is logged in
-    if (!isLoggedIn) {
-      const shouldSignup = window.confirm(
-        'You need to sign up or sign in to book an appointment.\n\n' +
-        'This helps us prevent multiple bookings and ensures better service.\n\n' +
-        'Click OK to go to Sign Up page, or Cancel to Sign In.'
-      );
-      
-      if (shouldSignup) {
-        navigate('/patient/signup', { state: { returnTo: '/patient', doctorId } });
-      } else {
-        navigate('/patient/login', { state: { returnTo: '/patient', doctorId } });
-      }
-      return;
-    }
-
-    const doctor = doctors.find(d => d.id === doctorId);
-    if (!doctor) {
-      alert('Doctor not found');
-      return;
-    }
-
-    // Check for existing appointments (prevent multiple bookings)
+  const fetchDoctors = async () => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      
-      // Check if patient already has pending appointments
-      const checkResponse = await fetch(`${API_URL}/api/patient/appointments/check`, {
-        method: 'GET',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (checkResponse.ok) {
-        const checkData = await checkResponse.json();
-        if (checkData.data && checkData.data.pendingCount >= 2) {
-          alert(
-            'You already have 2 or more pending appointments.\n\n' +
-            'Please wait for your existing appointments to be confirmed before booking new ones.'
-          );
-          return;
-        }
+      setLoading(true);
+      const res = await api('/api/doctor/approved');
+      if (res.success && res.data) {
+        setDoctors(res.data.map(d => ({
+          ...d,
+          id: d._id,
+          fees: d.consultationFee ? `PKR ${d.consultationFee}` : 'TBD',
+          specialty: d.specialization,
+          rating: d.rating || 4.9,
+          experience: `${d.experience || 0} Years`,
+          location: d.city || 'Private Clinic',
+          availableToday: true, // Simplified
+          nextSlot: 'Today, 4:00 PM' // Simplified
+        })));
       }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      // Proceed with booking
-      const bookingResponse = await fetch(`${API_URL}/api/patient/appointments/book`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+  const fetchAppointments = async () => {
+    if (!localStorage.getItem('patientData')) return;
+    try {
+      setMyAppointmentsLoading(true);
+      const res = await api('/api/patient/appointments');
+      if (res.success) setMyAppointments(res.data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setMyAppointmentsLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('patientData');
+    setIsLoggedIn(false);
+    api('/api/patient/logout', { method: 'POST' }).catch(() => { });
+    toast.success('Session Terminated');
+    navigate('/role-selection');
+  };
+
+  // --- ACTIONS ---
+  const handleUpdateProfile = async (e) => {
+    if (e) e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await api('/api/patient/profile', {
+        method: 'PUT',
         body: JSON.stringify({
-          doctorId: doctor._id || doctor.id,
-          doctorName: doctor.name,
-          specialization: doctor.specialty,
-          consultationFee: doctor.consultationFee || 0,
-          preferredDate: null, // Can be enhanced with date picker
-          preferredTime: doctor.nextSlot
+          name: patientEdit.name,
+          phone: patientEdit.phone,
+          city: patientEdit.location,
+          gender: patientEdit.gender,
+          bloodGroup: patientEdit.bloodGroup
+        })
+      });
+      if (res.success) {
+        setPatient({ ...patientEdit });
+        toast.success("Identity Verified & Profile Updated");
+        setSaving(false);
+      }
+    } catch (err) {
+      toast.error(err.message);
+      setSaving(false);
+    }
+  };
+
+  const handleImageSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPreviewUrl(URL.createObjectURL(file));
+      setSelectedFile(file);
+      setShowPreviewModal(true);
+    }
+  };
+
+  const currentSpecialties = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
+
+  const filtered = doctors.filter(d => {
+    const s = searchTerm.toLowerCase();
+    return (d.name.toLowerCase().includes(s) || d.specialty.toLowerCase().includes(s)) &&
+      (selectedSpecialty === 'all' || d.specialty.toLowerCase() === selectedSpecialty.toLowerCase());
+  });
+
+  const profileCompletion = () => {
+    let pts = 0;
+    if (patient.name && patient.name !== 'Guest') pts++;
+    if (patient.phone) pts++;
+    if (patient.location) pts++;
+    if (patient.gender) pts++;
+    if (patient.bloodGroup) pts++;
+    if (!patient.profilePic.includes('dicebear')) pts++;
+    return Math.round((pts / 6) * 100);
+  };
+
+  const handleViewProfile = (doc) => {
+    setProfileDoctor(doc);
+    setShowProfileModal(true);
+  };
+
+  const handleFeedbackDismiss = () => {
+    if (!feedbackAppointment) {
+      setShowFeedbackModal(false);
+      return;
+    }
+
+    if (window.confirm("Do you want to skip giving feedback for this appointment? \n\nClick OK to Skip (We won't ask again for this visit).\nClick Cancel to just close for now.")) {
+      const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
+      ignoredAppointments.push(feedbackAppointment._id);
+      localStorage.setItem('ignoredAppointments', JSON.stringify(ignoredAppointments));
+      setShowFeedbackModal(false);
+      setFeedbackAppointment(null);
+    } else {
+      setShowFeedbackModal(false);
+    }
+  };
+
+  const handleFeedbackSubmit = async (data) => {
+    try {
+      await api('/api/patient/appointments/review', {
+        method: 'POST',
+        body: JSON.stringify({
+          appointmentId: feedbackAppointment._id,
+          rating: data.rating,
+          comment: data.comment
         }),
       });
 
-      const bookingData = await bookingResponse.json();
+      const reviewedAppointments = JSON.parse(localStorage.getItem('reviewedAppointments') || '[]');
+      reviewedAppointments.push(feedbackAppointment._id);
+      localStorage.setItem('reviewedAppointments', JSON.stringify(reviewedAppointments));
 
-      if (bookingResponse.ok) {
-        alert(
-          `Appointment request sent successfully!\n\n` +
-          `Doctor: ${doctor.name}\n` +
-          `Specialty: ${doctor.specialty}\n` +
-          `Fee: ${doctor.fees}\n\n` +
-          `Your appointment request is pending confirmation. You will be notified once it's confirmed.`
-        );
-        // Refresh appointments count
-        if (patient) {
-          setPatient(prev => ({
-            ...prev,
-            upcomingAppointments: (prev.upcomingAppointments || 0) + 1
-          }));
-        }
-      } else {
-        throw new Error(bookingData.message || 'Failed to book appointment');
-      }
+      setShowFeedbackModal(false);
+      setFeedbackAppointment(null);
+      toast.success('Thank you for your feedback!');
     } catch (error) {
-      alert(`Error booking appointment: ${error.message}`);
+      console.error('Feedback submission error:', error);
+      toast.error(error.message || 'Failed to submit feedback');
     }
   };
 
-  // Handle logout
-  const handleLogout = () => {
-    if (window.confirm("Are you sure you want to logout?")) {
-      localStorage.removeItem('patientData');
-      setIsLoggedIn(false);
-      setPatientData(null);
-      setPatient({
-        name: "Guest",
-        age: null,
-        location: "",
-        profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
-        upcomingAppointments: 0,
-        lastVisit: null
-      });
-      
-      // Call backend logout
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      fetch(`${API_URL}/api/patient/logout`, {
-        method: 'POST',
-        credentials: 'include',
-      }).catch(err => console.error('Logout error:', err));
+  const handleBookAppointment = async (doctorOrId) => {
+    if (!isLoggedIn) {
+      toast.error('Please login to book an appointment');
+      navigate('/patient/login');
+      return;
+    }
+
+    const doctor = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => d.id === doctorOrId);
+    if (!doctor) {
+      console.error("Doctor not found for booking:", doctorOrId);
+      return;
+    }
+
+    try {
+      const checkData = await api('/api/patient/appointments/check');
+      if (checkData.data && checkData.data.pendingCount >= 2) {
+        toast.error('You have too many pending appointments.');
+        return;
+      }
+      setSelectedDoctor(doctor);
+      setShowBookingModal(true);
+    } catch (error) {
+      setSelectedDoctor(doctor);
+      setShowBookingModal(true);
     }
   };
-  
-  
-  // Toggle nearby filter
-  const toggleNearbyFilter = () => {
-    setShowNearbyOnly(!showNearbyOnly);
+
+  const handleConfirmBooking = async (bookingDetails) => {
+    if (!selectedDoctor) return;
+
+    try {
+      await api('/api/patient/appointments/book', {
+        method: 'POST',
+        body: JSON.stringify({
+          doctorId: selectedDoctor._id || selectedDoctor.id,
+          doctorName: selectedDoctor.name,
+          specialization: selectedDoctor.specialty,
+          consultationFee: selectedDoctor.consultationFee || 0,
+          preferredDate: bookingDetails.preferredDate || null,
+          preferredTime: bookingDetails.preferredTime || selectedDoctor.nextSlot
+        }),
+      });
+
+      toast.success('Appointment requested!');
+      setShowBookingModal(false);
+    } catch (error) {
+      toast.error(error.message);
+    }
   };
-  
-  // Get nearby doctors count
-  const nearbyDoctorsCount = doctors.filter(d => d.isNearby).length;
-  
-  // Calculate average rating
-  const averageRating = doctors.reduce((acc, doctor) => acc + doctor.rating, 0) / doctors.length;
-  
-  // Calculate average consultation fee
-  const avgFee = doctors.reduce((acc, doctor) => {
-    const fee = parseInt(doctor.fees.replace('$', ''));
-    return acc + fee;
-  }, 0) / doctors.length;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
-      {/* Navbar */}
-      <PatientNavbar 
-        isLoggedIn={isLoggedIn}
-        patientName={patientData?.name}
-        onLogout={handleLogout}
-      />
-   
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome Section - CARDS REMOVED HERE */}
-        <div className="mb-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between">
-            <div>
-              {/* WELCOME MESSAGE CHANGED HERE */}
-              <h1 className="text-3xl font-bold text-gray-800">
-                Welcome to <span className="text-blue-600">DocLink</span>!
-              </h1>
-              <p className="text-gray-600 mt-2">Connect with verified medical specialists in your area</p>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
+      <div className="flex-1 flex flex-col">
+        <PatientNavbar
+          isLoggedIn={isLoggedIn}
+          patientName={patientData?.name}
+          profileImage={patient.profilePic}
+          onLogout={handleLogout}
+        />
+
+        {/* HEADER SECTION - COMPACT & FUNCTIONAL */}
+        <div className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 sticky top-16 z-30 transition-all duration-300">
+          <div className="max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+
+              {/* Greeting Group */}
+              <div className="flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-700">
+                <div className="hidden sm:flex h-12 w-12 md:h-14 md:w-14 rounded-2xl bg-blue-50 dark:bg-blue-950 items-center justify-center text-blue-500 dark:text-blue-400 shadow-sm border border-blue-100 dark:border-blue-900">
+                  <Activity className="w-6 h-6 md:w-7 md:h-7" />
+                </div>
+                <div>
+                  <h1 className="text-xl md:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                    Hi, <span className="text-[#38b6ff] dark:text-[#5cc4ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
+                  </h1>
+                  <p className="text-slate-500 dark:text-slate-400 font-bold text-xs md:text-sm hidden xs:block">Your Health Control Center</p>
+                </div>
+              </div>
+
+              {/* Navigation Tabs - Clean & Pill Shaped */}
+              <div className="flex p-1 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-xl md:rounded-2xl overflow-x-auto no-scrollbar border border-slate-200 dark:border-slate-700">
+                <button
+                  onClick={() => setCurrentView('doctors')}
+                  className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2.5 md:py-3 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'doctors'
+                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                >
+                  <Search className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  Doctors
+                </button>
+                <button
+                  onClick={() => setCurrentView('appointments')}
+                  className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2.5 md:py-3 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'appointments'
+                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                >
+                  <Calendar className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  Sessions
+                </button>
+                <button
+                  onClick={() => setCurrentView('profile')}
+                  className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2.5 md:py-3 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'profile'
+                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                >
+                  <User className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  Profile
+                </button>
+              </div>
+
             </div>
-            
-            {/* CARDS REMOVED - Yeh wala section hata diya gaya hai */}
           </div>
         </div>
-        
-        {/* Main Content */}
-        {currentView === "doctors" && (
-          <div>
-            {/* Search and Filter Section */}
-            <div className="bg-white rounded-2xl shadow-lg p-6 mb-8 border border-gray-100">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="lg:w-2/3">
-                  <h2 className="text-xl font-bold text-gray-800 mb-4">Find Your Doctor</h2>
-                  
-                  {/* Search Bar */}
-                  <div className="relative mb-4">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <Search className="h-5 w-5 text-gray-400" />
+
+        <main className="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-12">
+          {/* VIEW 1: DISCOVERY (FIND DOCTOR) */}
+          {currentView === 'doctors' && (
+            <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+              {/* Simple Search Header */}
+              <div className="text-center space-y-3 mb-2">
+                <h2 className="text-2xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">Find Your <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Doctor</span></h2>
+                <p className="text-base md:text-xl text-slate-500 dark:text-slate-400 font-medium">Search by name or specialist below.</p>
+
+                <button
+                  onClick={() => setShowAIModal(true)}
+                  className="mt-4 md:mt-8 px-6 md:px-12 py-3 md:py-6 bg-gradient-to-br from-[#38b6ff] via-[#38b6ff] to-[#0f172a] text-white rounded-2xl md:rounded-[2.5rem] font-black uppercase tracking-widest text-[9px] md:text-[11px] shadow-lg md:shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] hover:shadow-xl transform hover:-translate-y-1 active:translate-y-0 transition-all duration-500 flex items-center justify-center gap-3 md:gap-6 mx-auto group relative overflow-hidden"
+                >
+                  {/* Glossy Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+                  <div className="relative z-10 flex items-center gap-3 md:gap-5">
+                    <div className="w-8 h-8 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-[15deg] transition-all duration-500 border border-white/20 shadow-inner">
+                      <Sparkles className="w-4 h-4 md:w-6 md:h-6 text-white animate-pulse" />
                     </div>
-                    <input
-                      type="text"
-                      className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                      placeholder="Search by doctor name, specialty, or condition..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
+                    <div className="text-left">
+                      <span className="block leading-none mb-0.5 md:mb-1">Describe Symptoms</span>
+                      <span className="block text-[6px] md:text-[8px] text-white/60 tracking-[0.2em] md:tracking-[0.3em] font-bold">AI SMART DIAGNOSTIC</span>
+                    </div>
                   </div>
-                  
-                  {/* Filters */}
-                  <div className="flex flex-wrap gap-4">
-                    {/* Specialty Filter */}
-                    <div className="flex-1 min-w-[200px]">
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Specialty
-                      </label>
+                </button>
+              </div>
+
+
+
+
+              <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-4 md:p-8 shadow-xl border border-slate-100 dark:border-slate-800">
+                <div className="flex flex-col gap-4 md:gap-6">
+                  <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+                    <div className="flex-1 relative">
+                      <Search className="absolute left-5 md:left-6 top-1/2 -translate-y-1/2 w-5 h-5 md:w-6 md:h-6 text-slate-400 dark:text-slate-500" />
+                      <input
+                        type="text"
+                        placeholder="Search doctor..."
+                        className="w-full pl-12 md:pl-16 pr-5 md:pr-6 py-3.5 md:py-5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-base md:text-lg font-bold text-slate-800 dark:text-slate-200 focus:outline-none transition-all"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </div>
+                    <div className="md:w-1/3">
                       <select
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                        className="w-full px-5 md:px-8 py-3.5 md:py-5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-base md:text-lg font-bold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none"
                         value={selectedSpecialty}
                         onChange={(e) => setSelectedSpecialty(e.target.value)}
                       >
-                        {specialties.map((specialty, index) => (
-                          <option key={index} value={specialty === "All Specialties" ? "all" : specialty.toLowerCase()}>
-                            {specialty}
-                          </option>
-                        ))}
+                        {currentSpecialties.map(s => <option key={s} value={s === 'All Specialties' ? 'all' : s.toLowerCase()}>{s}</option>)}
                       </select>
                     </div>
-                    
-                    {/* Nearby Filter */}
-                    <div className="flex items-center">
-                      <button
-                        onClick={toggleNearbyFilter}
-                        className={`flex items-center px-4 py-2 rounded-lg font-medium transition-all ${showNearbyOnly ? 'bg-blue-100 text-blue-700 border border-blue-300' : 'bg-gray-100 text-gray-700 border border-gray-300 hover:bg-gray-200'}`}
-                      >
-                        <Navigation className="h-5 w-5 mr-2" />
-                        {showNearbyOnly ? "Nearby Only" : "Show All"}
-                      </button>
-                    </div>
                   </div>
-                  
-                  {/* My Appointments and My Profile Buttons - BLUE COLOR KAR DIYA */}
-                  <div className="flex space-x-2 mt-6">
+
+                  {/* Nearby Toggle */}
+                  <div className="flex justify-center">
                     <button
-                      onClick={() => setCurrentView("appointments")}
-                      className="flex items-center px-6 py-3 rounded-xl font-medium transition-all bg-blue-600 text-white hover:bg-blue-700 shadow-md border border-blue-700"
+                      onClick={() => {
+                        if (showNearbyOnly) {
+                          setShowNearbyOnly(false);
+                          toast.success("Showing all locations");
+                        } else {
+                          if (!navigator.geolocation) {
+                            toast.error("Geolocation is not supported by your browser");
+                            return;
+                          }
+                          const loadingToast = toast.loading("Locating nearby experts...");
+                          navigator.geolocation.getCurrentPosition(
+                            (position) => {
+                              setUserCoords({
+                                lat: position.coords.latitude,
+                                lng: position.coords.longitude
+                              });
+                              setShowNearbyOnly(true);
+                              toast.success("Found experts within 800m", { id: loadingToast });
+                            },
+                            (error) => {
+                              console.error(error);
+                              toast.error("Location access denied or unavailable", { id: loadingToast });
+                            }
+                          );
+                        }
+                      }}
+                      className={`flex items-center gap-2 md:gap-3 px-5 md:px-8 py-2 md:py-3 rounded-xl md:rounded-2xl font-black uppercase tracking-widest text-[9px] md:text-xs transition-all shadow-md active:scale-95 ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }`}
                     >
-                      <Calendar className="h-5 w-5 mr-2" />
-                      My Appointments
-                    </button>
-                    
-                    <button
-                      onClick={() => setCurrentView("profile")}
-                      className="flex items-center px-6 py-3 rounded-xl font-medium transition-all bg-blue-600 text-white hover:bg-blue-700 shadow-md border border-blue-700"
-                    >
-                      <User className="h-5 w-5 mr-2" />
-                      My Profile
+                      <MapPin className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                      {showNearbyOnly ? "Nearby Mode Active" : "Find Nearby Experts"}
                     </button>
                   </div>
                 </div>
-                
-                {/* Professional Quick Stats Panel */}
-                <div className="lg:w-1/3 lg:pl-6">
-                  <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-5 border border-blue-100">
-                    <h3 className="font-bold text-gray-800 mb-4 flex items-center">
-                      <Activity className="h-5 w-5 mr-2 text-blue-600" />
-                      Practice Analytics
-                    </h3>
-                    <div className="space-y-4">
-                      <div className="flex justify-between items-center pb-3 border-b border-blue-100">
-                        <div>
-                          <p className="text-xs text-gray-600 uppercase font-semibold">Total Specialists</p>
-                          <p className="text-lg font-bold text-gray-800">{doctors.length}</p>
-                        </div>
-                        <Users className="h-5 w-5 text-blue-500" />
-                      </div>
-                      
-                      <div className="flex justify-between items-center pb-3 border-b border-blue-100">
-                        <div>
-                          <p className="text-xs text-gray-600 uppercase font-semibold">Nearby Available</p>
-                          <p className="text-lg font-bold text-green-600">{nearbyDoctorsCount}</p>
-                        </div>
-                        <Navigation className="h-5 w-5 text-green-500" />
-                      </div>
-                      
-                      <div className="flex justify-between items-center">
-                        <div>
-                          <p className="text-xs text-gray-600 uppercase font-semibold">Available Today</p>
-                          <p className="text-lg font-bold text-purple-600">{doctors.filter(d => d.availableToday).length}</p>
-                        </div>
-                        <Calendar className="h-5 w-5 text-purple-500" />
-                      </div>
-                    </div>
+              </div>
+
+              {/* Doctors Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                {loading ? (
+                  <div className="col-span-full py-20 text-center">
+                    <div className="animate-spin w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full mx-auto mb-4"></div>
+                    <p className="text-slate-400 font-bold uppercase tracking-widest">Searching Experts...</p>
                   </div>
-                </div>
+                ) : filtered.length === 0 ? (
+                  <div className="col-span-full py-20 text-center bg-white dark:bg-slate-900 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                    <p className="text-2xl font-black text-slate-300 uppercase mb-4">No Doctors Found</p>
+                    <button
+                      onClick={() => { setSearchTerm(''); setSelectedSpecialty('all'); }}
+                      className="px-8 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-400 rounded-2xl font-bold transition-all"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                ) : (
+                  filtered.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="group relative bg-white dark:bg-slate-900 rounded-[2.5rem] md:rounded-[3.5rem] border border-transparent shadow-xl premium-card-hover overflow-hidden flex flex-col md:flex-row h-full"
+                    >
+                      {/* Visual Anchor - Left Side (Visible primarily on md+) */}
+                      <div className="md:w-2/5 relative overflow-hidden-fix bg-slate-50 dark:bg-slate-800/50">
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#38b6ff]/10 to-transparent z-10" />
+                        <div className="h-48 md:h-full w-full overflow-hidden relative group-hover:cursor-pointer">
+                          <DoctorAvatar
+                            doctor={doc}
+                            size="xl"
+                            rounded="none"
+                            hoverScale={true}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        {/* Rating Overlaid Badge */}
+                        <div className="absolute top-6 left-6 z-20 flex items-center gap-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl border border-white/20">
+                          <Star className="w-4 h-4 fill-yellow-500 text-yellow-500" />
+                          <span className="text-sm font-black text-slate-900 dark:text-slate-100">{doc.rating > 0 ? doc.rating : 'New'}</span>
+                        </div>
+                      </div>
+
+                      {/* Content Area - Right Side */}
+                      <div className="md:w-3/5 p-8 md:p-10 flex flex-col h-full bg-white dark:bg-slate-900/90 relative z-10" onClick={() => handleViewProfile(doc)}>
+                        <div className="flex-1">
+                          <div className="flex justify-between items-start mb-6">
+                            <div className="space-y-1">
+                              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none group-hover:text-blue-500 transition-colors uppercase italic truncate">
+                                Dr. {doc.name}
+                              </h3>
+                              <p className="text-[#38b6ff] dark:text-[#5cc4ff] font-black text-[10px] tracking-[0.2em] uppercase">{doc.specialty}</p>
+                            </div>
+                            <div className="hidden sm:block">
+                              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 rounded-2xl border border-emerald-100 dark:border-emerald-900/30">
+                                <Shield className="w-5 h-5" />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Professional Stats Grid - scannable */}
+                          <div className="grid grid-cols-2 gap-6 mb-8">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                                <Award className="w-5 h-5" />
+                              </div>
+                              <div className="leading-tight">
+                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Exp</p>
+                                <p className="text-sm font-black text-slate-800 dark:text-slate-200">{doc.experience || '1+'} Yrs</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400">
+                                <DollarSign className="w-5 h-5" />
+                              </div>
+                              <div className="leading-tight">
+                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Fees</p>
+                                <p className="text-sm font-black text-blue-600 dark:text-blue-400">{doc.fees} <span className="text-[8px] opacity-70">PKR</span></p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Quick Location Detail */}
+                          <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-100 dark:border-slate-800 mb-8 transition-colors group-hover:border-blue-200/50">
+                            <MapPin className="w-5 h-5 text-slate-400 shrink-0" />
+                            <div className="overflow-hidden">
+                              <p className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate leading-none mb-1">{doc.city}</p>
+                              <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest truncate">{doc.location || 'Clinical Center'}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Stack */}
+                        <div className="flex gap-4">
+                          <button
+                            className="flex-1 py-4.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-3 shadow-blue-500/20"
+                            onClick={(e) => { e.stopPropagation(); handleBookAppointment(doc); }}
+                          >
+                            <Calendar className="w-4 h-4" />
+                            Reserve Session
+                          </button>
+                          <button
+                            className="hidden sm:flex w-12 h-12 md:w-16 md:h-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-all items-center justify-center"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const lat = doc.coordinates?.coordinates?.[1] || doc.coordinates?.[1];
+                              const lng = doc.coordinates?.coordinates?.[0] || doc.coordinates?.[0];
+                              if (lat && lng && lat !== 0 && lng !== 0) {
+                                window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+                              } else {
+                                const query = encodeURIComponent(`${doc.location || 'Clinic'}, ${doc.city}`);
+                                window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+                              }
+                            }}
+                          >
+                            <Navigation className="w-5 h-5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Professional Decoration */}
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-all" />
+                    </div>
+                  ))
+                )}
               </div>
             </div>
-            
-            {/* Doctors List */}
-            <div>
-              {loading ? (
-                <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                  <p className="text-gray-600">Loading verified doctors...</p>
-                </div>
-              ) : error ? (
-                <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
-                  <h3 className="text-xl font-bold text-gray-800 mb-2">Error loading doctors</h3>
-                  <p className="text-gray-600 mb-6">{error}</p>
-                  <button 
-                    onClick={() => window.location.reload()}
-                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2 px-6 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg"
-                  >
-                    Retry
-                  </button>
-                </div>
-              ) : (
-                <>
-              <div className="flex justify-between items-center mb-6">
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-800">
-                    {showNearbyOnly ? "Verified Specialists Near You" : "All Verified Specialists"}
-                  </h2>
-                  <p className="text-gray-600 mt-1">
-                    Showing {filteredDoctors.length} of {doctors.length} verified medical professionals
-                  </p>
-                </div>
-                <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
-                  Sorted by: <span className="font-medium text-gray-800">Proximity</span>
-                </div>
+          )}
+
+          {/* VIEW 2: APPOINTMENTS */}
+          {currentView === 'appointments' && (
+            <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+              <div className="text-center space-y-4 mb-8">
+                <h2 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">My <span className="text-[#38b6ff]">Appointments</span></h2>
+                <p className="text-xl text-slate-500 font-medium">View your history and medical reports.</p>
               </div>
-              
-              {filteredDoctors.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredDoctors.map(doctor => (
-                    <div key={doctor.id} className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300 border border-gray-100">
-                      {/* Doctor Header */}
-                      <div className="p-6 border-b">
-                        <div className="flex items-start">
-                          <div className="relative">
-                            <div className="h-16 w-16 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-xl">
-                              {doctor.name.split(" ").map(n => n[0]).join("")}
-                            </div>
-                            {doctor.isNearby && (
-                              <div className="absolute -top-1 -right-1 bg-green-500 text-white rounded-full p-1">
-                                <Navigation className="h-3 w-3" />
-                              </div>
-                            )}
-                          </div>
-                          
-                          <div className="ml-4 flex-1">
-                            <div className="flex justify-between items-start">
-                              <div>
-                                <h3 className="text-xl font-bold text-gray-800">{doctor.name}</h3>
-                                <p className="text-gray-600 text-sm">{doctor.specialty}</p>
-                              </div>
-                              <div className="bg-blue-50 px-3 py-1 rounded-full flex items-center">
-                                <Star className="h-4 w-4 text-yellow-500 mr-1" />
-                                <span className="font-bold">{doctor.rating}</span>
-                              </div>
-                            </div>
-                            
-                            <div className="flex items-center mt-2 text-sm">
-                              <Award className="h-4 w-4 text-gray-400 mr-1" />
-                              <span className="text-gray-600 mr-3">{doctor.experience}</span>
-                              <MapPin className="h-4 w-4 text-gray-400 mr-1" />
-                              <span className="text-gray-600">{doctor.distance}</span>
-                            </div>
+
+              {myAppointmentsLoading ? (
+                <div className="text-center py-20">
+                  <div className="animate-spin w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full mx-auto mb-4"></div>
+                  <p className="text-slate-400 font-bold uppercase tracking-widest">Syncing Records...</p>
+                </div>
+              ) : myAppointments.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+                  {myAppointments.map(app => (
+                    <div key={app._id} className="group bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
+                      {/* Card Header with Status */}
+                      <div className="p-8 pb-0 flex justify-between items-start">
+                        <div className="space-y-1">
+                          <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase">
+                            Dr. {app.doctorName}
+                          </h3>
+                          <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-lg">
+                            <span className="text-blue-500 font-black text-[10px] tracking-widest uppercase">
+                              {app.specialization}
+                            </span>
                           </div>
                         </div>
+                        <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
+                          app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
+                            app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
+                          }`}>
+                          {app.status}
+                        </div>
                       </div>
-                      
-                      {/* Doctor Details */}
-                      <div className="p-6">
-                        <div className="space-y-4">
-                          {/* Availability */}
-                          <div className="flex items-center">
-                            <Clock className="h-5 w-5 text-blue-500 mr-3" />
+
+                      {/* Card Content */}
+                      <div className="p-8 space-y-6 flex-1">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm">
+                              <Calendar className="w-5 h-5" />
+                            </div>
                             <div>
-                              <p className="font-medium text-gray-800">Next Available</p>
-                              <p className={doctor.availableToday ? "text-green-600 font-medium" : "text-gray-600"}>
-                                {doctor.nextSlot}
-                                {doctor.availableToday && (
-                                  <span className="ml-2 bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">
-                                    Available Today
-                                  </span>
-                                )}
+                              <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Date</p>
+                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                {app.appointmentDate ? new Date(app.appointmentDate).getDate() + ' ' + new Date(app.appointmentDate).toLocaleString('default', { month: 'long' }) : 'Pending'}
                               </p>
                             </div>
                           </div>
-                          
-                          {/* Location */}
-                          <div className="flex items-center">
-                            <MapPin className="h-5 w-5 text-blue-500 mr-3" />
-                            <div>
-                              <p className="font-medium text-gray-800">Location</p>
-                              <p className="text-gray-600 text-sm">{doctor.location}</p>
-                            </div>
-                          </div>
-                          
-                          {/* Languages */}
-                          <div className="flex items-center">
-                            <div className="h-5 w-5 text-blue-500 mr-3 flex items-center justify-center">
-                              <span className="text-sm font-bold">🌐</span>
+                          <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-indigo-500 shadow-sm">
+                              <Clock className="w-5 h-5" />
                             </div>
                             <div>
-                              <p className="font-medium text-gray-800">Languages</p>
-                              <div className="flex flex-wrap gap-2 mt-1">
-                                {doctor.languages.map((lang, idx) => (
-                                  <span key={idx} className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded">
-                                    {lang}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                          
-                          {/* Fees */}
-                          <div className="flex items-center justify-between border-t pt-4">
-                            <div>
-                              <p className="text-sm text-gray-500">Consultation Fee</p>
-                              <p className="text-xl font-bold text-gray-800">{doctor.fees}</p>
-                            </div>
-                            
-                            {/* Action Buttons */}
-                            <div className="flex space-x-3">
-                              <button 
-                                onClick={() => handleBookAppointment(doctor.id)}
-                                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2 px-4 rounded-lg transition-all duration-300 flex items-center shadow-md hover:shadow-lg"
-                              >
-                                <Calendar className="h-4 w-4 mr-2" />
-                                Book Now
-                              </button>
+                              <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Time</p>
+                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{app.appointmentTime || app.preferredTime || 'Pending'}</p>
                             </div>
                           </div>
                         </div>
+
+                        {app.status === 'completed' && app.prescription ? (
+                          <div className="space-y-4">
+                            <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                              <CheckCircle className="w-4 h-4" />
+                              <span className="text-[10px] font-black uppercase tracking-widest">Medical Report Ready</span>
+                            </div>
+                            <button
+                              onClick={() => setViewingPrescription(app)}
+                              className="w-full py-4.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl md:shadow-2xl transform hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
+                            >
+                              <FileText className="w-4 h-4" />
+                              View Full Report
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl">
+                            <div className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
+                            <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                              {app.status === 'cancelled' ? 'Session Terminated' : 'Awaiting Physician Input'}
+                            </span>
+                          </div>
+                        )}
                       </div>
+
+                      {/* Card Decoration */}
+                      <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-colors" />
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl shadow-lg p-12 text-center border border-gray-200">
-                  <Search className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-xl font-bold text-gray-800 mb-2">No specialists found</h3>
-                  <p className="text-gray-600 mb-6">Try adjusting your search filters or location preferences</p>
-                  <button 
-                    onClick={() => {
-                      setSearchTerm("");
-                      setSelectedSpecialty("all");
-                      setShowNearbyOnly(true);
-                    }}
-                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-2 px-6 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg"
+                <div className="text-center py-20 bg-white rounded-[3rem] border-2 border-dashed border-slate-200">
+                  <p className="text-xl font-bold text-slate-400 mb-6">You haven't booked any appointments yet.</p>
+                  <button
+                    onClick={() => setCurrentView('doctors')}
+                    className="px-8 py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest shadow-lg hover:bg-blue-600 transition-all"
                   >
-                    Reset All Filters
+                    Find a Doctor Now
                   </button>
                 </div>
               )}
-                </>
-              )}
             </div>
-          </div>
-        )}
-        
-        {/* Appointments View */}
-        {currentView === "appointments" && (
-          <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
-            <h2 className="text-2xl font-bold text-gray-800 mb-6">My Appointments</h2>
-            <div className="text-center py-12">
-              <Calendar className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-gray-800 mb-2">No scheduled appointments</h3>
-              <p className="text-gray-600 mb-6">Book your first consultation with a specialist</p>
-              <button 
-                onClick={() => setCurrentView("doctors")}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 px-8 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg"
-              >
-                Browse Specialists
-              </button>
-            </div>
-          </div>
-        )}
-        
-        {/* Profile View */}
-        {currentView === "profile" && (
-          <div className="bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100">
-            {/* Profile Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-8 text-white">
-              <div className="flex flex-col md:flex-row md:items-center">
-                <img 
-                  src={patient.profilePic} 
-                  alt="Profile" 
-                  className="h-24 w-24 rounded-full border-4 border-white mb-4 md:mb-0 md:mr-6"
-                />
-                <div>
-                  <h2 className="text-2xl font-bold">{patient.name}</h2>
-                  <p className="text-blue-100">Patient ID: P-789456</p>
-                  <div className="flex items-center mt-2">
-                    <MapPin className="h-4 w-4 mr-1" />
-                    <span>{userLocation}</span>
+          )
+          }
+
+          {/* VIEW 3: PROFILE */}
+          {
+            currentView === 'profile' && (
+              <div className="animate-in fade-in slide-in-from-bottom-8 duration-700">
+                <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-xl border border-slate-50 dark:border-slate-800 max-w-4xl mx-auto">
+                  <div className="text-center mb-10">
+                    <div className="relative inline-block mb-6">
+                      <img
+                        src={patient.profilePic}
+                        alt="Profile"
+                        className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg"
+                      />
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="absolute bottom-0 right-0 p-3 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-all shadow-md"
+                      >
+                        <Camera className="w-5 h-5" />
+                      </button>
+                      <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageSelect} />
+                    </div>
+                    <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">{patient.name}</h2>
+                    <p className="text-xs md:text-sm text-slate-400 font-bold">{patientData?.email}</p>
                   </div>
-                </div>
-              </div>
-            </div>
-            
-            {/* Profile Details */}
-            <div className="p-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                  <h3 className="text-xl font-bold text-gray-800 mb-6">Personal Information</h3>
-                  <div className="space-y-4">
+
+                  <div className="space-y-6">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                      <input 
-                        type="text" 
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                        value={patient.name}
-                        onChange={(e) => setPatient({...patient, name: e.target.value})}
+                      <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Full Name</label>
+                      <input
+                        type="text"
+                        value={patientEdit.name}
+                        onChange={(e) => setPatientEdit({ ...patientEdit, name: e.target.value })}
+                        className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 mb-2"
                       />
                     </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Age</label>
-                        <input 
-                          type="number" 
-                          className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                          value={patient.age}
-                          onChange={(e) => setPatient({...patient, age: e.target.value})}
+                        <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Phone Number</label>
+                        <input
+                          type="text"
+                          value={patientEdit.phone}
+                          onChange={(e) => setPatientEdit({ ...patientEdit, phone: e.target.value })}
+                          className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                         />
                       </div>
-                      
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
-                        <input 
-                          type="text" 
-                          className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
-                          value={patient.location}
-                          onChange={(e) => setPatient({...patient, location: e.target.value})}
+                        <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">City / Location</label>
+                        <input
+                          type="text"
+                          value={patientEdit.location}
+                          onChange={(e) => setPatientEdit({ ...patientEdit, location: e.target.value })}
+                          className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                         />
                       </div>
                     </div>
-                  </div>
-                </div>
-                
-                <div>
-                  <h3 className="text-xl font-bold text-gray-800 mb-6">Health Information</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-100">
-                      <div className="flex items-center">
-                        <Heart className="h-5 w-5 text-red-500 mr-3" />
-                        <div>
-                          <p className="font-medium text-gray-800">Blood Type</p>
-                          <p className="text-gray-600">O Positive</p>
-                        </div>
+
+                    <div className="grid grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Gender</label>
+                        <select
+                          value={patientEdit.gender}
+                          onChange={(e) => setPatientEdit({ ...patientEdit, gender: e.target.value })}
+                          className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                        >
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                          <option value="other">Other</option>
+                        </select>
                       </div>
-                      <button className="text-blue-600 hover:text-blue-800 font-medium">
-                        Edit
-                      </button>
+                      <div>
+                        <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Blood Type</label>
+                        <select
+                          value={patientEdit.bloodGroup}
+                          onChange={(e) => setPatientEdit({ ...patientEdit, bloodGroup: e.target.value })}
+                          className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                        >
+                          {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
+                        </select>
+                      </div>
                     </div>
-                    
-                    <div className="flex items-center justify-between p-4 bg-green-50 rounded-lg border border-green-100">
-                      <div className="flex items-center">
-                        <Shield className="h-5 w-5 text-green-500 mr-3" />
-                        <div>
-                          <p className="font-medium text-gray-800">Insurance</p>
-                          <p className="text-gray-600">HealthCare Plus</p>
+
+                    <button
+                      onClick={handleUpdateProfile}
+                      disabled={saving}
+                      className="w-full py-4 md:py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-xl md:rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg mt-6 md:mt-8 text-xs md:text-base"
+                    >
+                      {saving ? 'Saving...' : 'Save Profile Changes'}
+                    </button>
+
+                    {/* Appearance Settings Section */}
+                    <div className="mt-12 pt-8 border-t border-slate-100 dark:border-slate-800">
+                      <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight mb-6">Appearance</h3>
+                      <div className="flex items-center justify-between p-4 md:p-6 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-slate-700">
+                        <div className="flex items-center gap-3 md:gap-4">
+                          <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center ${isDark ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-100 text-yellow-600'}`}>
+                            {isDark ? <Moon className="w-5 h-5 md:w-6 md:h-6" /> : <Sun className="w-5 h-5 md:w-6 md:h-6" />}
+                          </div>
+                          <div>
+                            <p className="text-sm md:text-base font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Theme Mode</p>
+                            <p className="text-[9px] md:text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest">
+                              {isDark ? 'Dark' : 'Light'} Mode
+                            </p>
+                          </div>
                         </div>
+                        <button
+                          onClick={toggleTheme}
+                          className={`relative inline-flex h-9 w-16 items-center rounded-full transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 ${isDark ? 'bg-blue-600' : 'bg-slate-200'
+                            }`}
+                        >
+                          <span
+                            className={`inline-block h-7 w-7 transform rounded-full bg-white shadow-lg transition-transform duration-300 ${isDark ? 'translate-x-8' : 'translate-x-1'
+                              }`}
+                          />
+                        </button>
                       </div>
-                      <button className="text-blue-600 hover:text-blue-800 font-medium">
-                        View
-                      </button>
-                    </div>
-                    
-                    <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg border border-purple-100">
-                      <div className="flex items-center">
-                        <Calendar className="h-5 w-5 text-purple-500 mr-3" />
-                        <div>
-                          <p className="font-medium text-gray-800">Last Visit</p>
-                          <p className="text-gray-600">October 15, 2023</p>
-                        </div>
-                      </div>
-                      <button className="text-blue-600 hover:text-blue-800 font-medium">
-                        History
-                      </button>
                     </div>
                   </div>
                 </div>
               </div>
-              
-              {/* Save Button */}
-              <div className="mt-8 pt-8 border-t border-gray-200 flex justify-end">
-                <button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 px-8 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg">
-                  Save Changes
-                </button>
+            )
+          }
+        </main >
+
+        {/* VIEW 4: PRESCRIPTION VIEWER */}
+        {
+          viewingPrescription && (
+            <PrescriptionView
+              isOpen={!!viewingPrescription}
+              onClose={() => setViewingPrescription(null)}
+              appointment={viewingPrescription}
+              doctor={viewingPrescription.doctorId}
+            />
+          )
+        }
+
+        {/* AI DOCTOR FINDER MODAL */}
+        <AIRecordModal
+          isOpen={showAIModal}
+          onClose={() => setShowAIModal(false)}
+          onBookDoctor={(doc) => {
+            setShowAIModal(false);
+            handleBookAppointment(doc);
+          }}
+        />
+
+        {/* MODALS */}
+        {
+          showPreviewModal && (
+            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[9999] p-6">
+              <div className="bg-white rounded-[4rem] shadow-2xl max-w-lg w-full overflow-hidden p-12 space-y-12">
+                <div className="text-center space-y-4">
+                  <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">Preview Update</h2>
+                  <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Sync profile with master identity server</p>
+                </div>
+                <div className="flex justify-center">
+                  <img src={previewUrl} className="h-64 w-64 rounded-[3.5rem] object-cover ring-[12px] ring-slate-50 shadow-2xl" alt="" />
+                </div>
+                <div className="flex gap-4">
+                  <button
+                    onClick={() => setShowPreviewModal(false)}
+                    className="flex-1 py-6 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700"
+                  >
+                    Abort
+                  </button>
+                  <button
+                    onClick={async () => {
+                      setUploading(true);
+                      const fd = new FormData();
+                      fd.append('profileImage', selectedFile);
+                      try {
+                        const res = await api('/api/patient/profile/upload-image', { method: 'POST', body: fd });
+                        if (res.success) {
+                          const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `http://localhost:5000${res.data.profileImage}`;
+                          setPatient({ ...patient, profilePic: newImg });
+                          setShowPreviewModal(false);
+                          toast.success("Identity Visual Updated");
+                        }
+                      } catch (err) { toast.error(err.message); }
+                      setUploading(false);
+                    }}
+                    className="flex-[2] py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20"
+                  >
+                    {uploading ? 'Linking...' : 'Confirm Sync'}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </main>
-      
-      {/* Updated Footer - DOCLINK TEXT REMOVED */}
+          )
+        }
 
+        <FeedbackModal
+          isOpen={showFeedbackModal}
+          onClose={handleFeedbackDismiss}
+          onSubmit={handleFeedbackSubmit}
+          doctorName={feedbackAppointment?.doctorName || 'Doctor'}
+        />
+
+        <BookingModal
+          isOpen={showBookingModal}
+          onClose={() => setShowBookingModal(false)}
+          onConfirm={handleConfirmBooking}
+          doctor={selectedDoctor}
+        />
+
+        <DoctorPublicProfile
+          isOpen={showProfileModal}
+          onClose={() => setShowProfileModal(false)}
+          doctor={profileDoctor}
+          onBook={() => {
+            if (profileDoctor) {
+              setShowProfileModal(false);
+              handleBookAppointment(profileDoctor.id || profileDoctor._id);
+            }
+          }}
+        />
+      </div>
+      <Footer role="patient" />
     </div>
   );
 };
+
+const Plus = ({ className }) => (
+  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M12 4v16m8-8H4" />
+  </svg>
+);
 
 export default PatientDashboard;

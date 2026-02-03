@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2 } from "lucide-react";
+import toast from 'react-hot-toast';
+import Footer from "../../components/common/Footer";
 
 const AdminDashboard = () => {
   const [doctorRequests, setDoctorRequests] = useState([]);
@@ -24,14 +26,14 @@ const AdminDashboard = () => {
       navigate("/admin/login");
       return;
     }
-    
+
     const parsedData = JSON.parse(adminData);
     if (parsedData.role !== "admin") {
       localStorage.removeItem("adminData");
       navigate("/admin/login");
       return;
     }
-    
+
     setAdminInfo(parsedData);
   }, [navigate]);
 
@@ -42,15 +44,15 @@ const AdminDashboard = () => {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/pending`, {
         credentials: "include"
       });
-      
+
       if (response.status === 401 || response.status === 403) {
         localStorage.removeItem("adminData");
         navigate("/admin/login");
         return;
       }
-      
+
       if (!response.ok) throw new Error("Failed to fetch doctor requests");
-      
+
       const data = await response.json();
       setDoctorRequests(data.data || []);
     } catch (error) {
@@ -78,7 +80,7 @@ const AdminDashboard = () => {
         body: JSON.stringify({}),
         credentials: "include"
       });
-      
+
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("adminData");
@@ -87,7 +89,7 @@ const AdminDashboard = () => {
         }
         throw new Error("Failed to verify doctor");
       }
-      
+
       setMessage({ type: 'success', text: 'Doctor verified successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctorRequests();
@@ -104,7 +106,7 @@ const AdminDashboard = () => {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/${id}`, {
         credentials: "include"
       });
-      
+
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("adminData");
@@ -113,7 +115,7 @@ const AdminDashboard = () => {
         }
         throw new Error("Failed to fetch doctor details");
       }
-      
+
       const data = await response.json();
       setSelectedDoctor(data.data);
       setShowDetailsModal(true);
@@ -126,11 +128,37 @@ const AdminDashboard = () => {
 
   // Reject doctor
   const handleReject = async (id) => {
-    const rejectionReason = window.prompt("Please provide a reason for rejection (optional):");
-    if (rejectionReason === null) {
-      return; // User cancelled
-    }
-    
+    // For now, using a default reason to avoid window.prompt as requested
+    const rejectionReason = "Document verification failed or incomplete information provided.";
+
+    toast((t) => (
+      <div className="flex flex-col gap-3 p-1">
+        <p className="font-semibold text-gray-800 text-sm">
+          Are you sure you want to reject this doctor request?
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => {
+              toast.dismiss(t.id);
+              performReject(id, rejectionReason);
+            }}
+            className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200"
+          >
+            Reject Doctor
+          </button>
+        </div>
+      </div>
+    ), { duration: 5000, position: 'top-center' });
+  };
+
+  const performReject = async (id, rejectionReason) => {
+
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/reject/${id}`, {
         method: "PUT",
@@ -140,7 +168,7 @@ const AdminDashboard = () => {
         body: JSON.stringify({ rejectionReason: rejectionReason || "Rejected by admin" }),
         credentials: "include"
       });
-      
+
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("adminData");
@@ -149,7 +177,7 @@ const AdminDashboard = () => {
         }
         throw new Error("Failed to reject doctor");
       }
-      
+
       setMessage({ type: 'success', text: 'Doctor rejected! Email notification sent.' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctorRequests();
@@ -167,13 +195,13 @@ const AdminDashboard = () => {
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       return;
     }
-    
+
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const viewUrl = `${API_URL}/api/admin/doctors/license/${doctor._id}/view`;
-      
+
       console.log('Fetching license from:', viewUrl);
-      
+
       // Fetch the file with credentials to get the blob
       const response = await fetch(viewUrl, {
         method: 'GET',
@@ -209,22 +237,22 @@ const AdminDashboard = () => {
         size: blob.size,
         type: blob.type
       });
-      
+
       if (blob.size === 0) {
         throw new Error('License file is empty');
       }
 
       const blobUrl = window.URL.createObjectURL(blob);
-      
+
       setLicenseViewerUrl(blobUrl);
       setLicenseFileName(doctor.verificationDocument.filename || 'License Document');
       setViewingDoctorId(doctor._id);
       setShowLicenseViewer(true);
     } catch (error) {
       console.error('Error loading license:', error);
-      setMessage({ 
-        type: 'error', 
-        text: error.message || 'Failed to load license file. Please try downloading instead.' 
+      setMessage({
+        type: 'error',
+        text: error.message || 'Failed to load license file. Please try downloading instead.'
       });
       setTimeout(() => setMessage({ type: '', text: '' }), 5000);
     }
@@ -260,7 +288,45 @@ const AdminDashboard = () => {
   };
 
   // Handle logout
-  const handleLogout = async () => {
+  const handleLogout = () => {
+    toast((t) => (
+      <div className="flex flex-col gap-3 p-1">
+        <p className="font-semibold text-gray-800">
+          Do you really want to logout, <span className="text-blue-600">{adminInfo?.name || 'Admin'}</span>?
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors capitalize"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => {
+              toast.dismiss(t.id);
+              performLogout();
+            }}
+            className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200 capitalize"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 5000,
+      position: 'top-center',
+      style: {
+        borderRadius: '1.2rem',
+        background: '#fff',
+        color: '#333',
+        boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+        border: '1px solid #f1f5f9',
+        padding: '12px'
+      }
+    });
+  };
+
+  const performLogout = async () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       await fetch(`${API_URL}/api/admin/logout`, {
@@ -270,8 +336,9 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error("Logout error:", error);
     }
-    
+
     localStorage.removeItem("adminData");
+    toast.success('Admin logged out');
     navigate("/admin/login");
   };
 
@@ -280,322 +347,342 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <AdminNavbar 
-        adminName={adminInfo.name}
-        onLogout={handleLogout}
-        currentPage="dashboard"
-      />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Message Display */}
-        {message.text && (
-          <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${
-            message.type === 'success' 
-              ? 'bg-green-50 text-green-800 border border-green-200' 
-              : 'bg-red-50 text-red-800 border border-red-200'
-          }`}>
-            {message.type === 'success' ? (
-              <CheckCircle className="h-5 w-5" />
-            ) : (
-              <XCircle className="h-5 w-5" />
-            )}
-            <span>{message.text}</span>
-          </div>
-        )}
-        
-        {/* Dashboard Header */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Manage doctors and patients</p>
-        </div>
+    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+      <div className="flex-1 flex flex-col">
+        <AdminNavbar
+          adminName={adminInfo.name}
+          onLogout={handleLogout}
+          currentPage="dashboard"
+        />
 
-      {/* Doctor Requests Section */}
-      <div className="bg-white p-6 rounded-lg shadow">
-        <h2 className="text-2xl font-bold mb-4">Doctor Verification Requests</h2>
-        
-        {loading ? (
-          <p className="text-center py-8">Loading requests...</p>
-        ) : doctorRequests.length === 0 ? (
-          <p className="text-center py-8 text-gray-500">No pending doctor verification requests</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="bg-gray-50">
-                  <th className="border p-3 text-left">Name</th>
-                  <th className="border p-3 text-left">Email</th>
-                  <th className="border p-3 text-left">PMDC #</th>
-                  <th className="border p-3 text-left">License</th>
-                  <th className="border p-3 text-left">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {doctorRequests.map((doc) => (
-                  <tr key={doc._id} className="hover:bg-gray-50">
-                    <td className="border p-3">{doc.name}</td>
-                    <td className="border p-3">{doc.email}</td>
-                    <td className="border p-3">{doc.pmdcNumber || '—'}</td>
-<td className="border p-3">
-  {doc.verificationDocument && doc.verificationDocument.type === 'license' ? (
-    <div className="flex gap-2 items-center">
-      <button
-        className="text-blue-600 hover:text-blue-800 underline text-sm flex items-center gap-1"
-        onClick={() => handleViewLicense(doc)}
-      >
-        <Eye className="h-4 w-4" />
-        View
-      </button>
-      <span className="text-gray-400">|</span>
-      <button
-        className="text-[#38b6ff] hover:text-blue-600 underline text-sm flex items-center gap-1"
-        onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
-        disabled={downloadingId === doc._id}
-      >
-        <FileDown className="h-4 w-4" />
-        {downloadingId === doc._id ? "Downloading..." : "Download"}
-      </button>
-    </div>
-  ) : doc.pmdcNumber ? (
-    <div className="text-sm">
-      <span className="text-green-600 font-medium">PMDC Verified</span>
-      <div className="text-gray-500 text-xs">No license file uploaded</div>
-    </div>
-  ) : (
-    <span className="text-gray-400 text-sm">No verification document</span>
-  )}
-</td>
-                    <td className="border p-3">
-                      <div className="flex gap-2">
-                        <button
-                          className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm"
-                          onClick={() => handleViewDetails(doc._id)}
-                        >
-                          View Details
-                        </button>
-                        <button
-                          className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded"
-                          onClick={() => handleVerify(doc._id)}
-                        >
-                          Verify
-                        </button>
-                        <button
-                          className="bg-red-500 hover:bg-red-600 text-white px-4 py-1 rounded"
-                          onClick={() => handleReject(doc._id)}
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Doctor Details Modal */}
-      {showDetailsModal && selectedDoctor && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-bold">Doctor Details</h2>
-                <button
-                  onClick={() => setShowDetailsModal(false)}
-                  className="text-gray-500 hover:text-gray-700 text-2xl"
-                >
-                  ×
-                </button>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h3 className="font-semibold text-gray-700 mb-2">Personal Information</h3>
-                  <div className="space-y-2 text-sm">
-                    <p><span className="font-medium">Name:</span> {selectedDoctor.name}</p>
-                    <p><span className="font-medium">Email:</span> {selectedDoctor.email}</p>
-                    <p><span className="font-medium">Phone:</span> {selectedDoctor.phone || '—'}</p>
-                  </div>
-                </div>
-                
-                <div>
-                  <h3 className="font-semibold text-gray-700 mb-2">Professional Details</h3>
-                  <div className="space-y-2 text-sm">
-                    <p><span className="font-medium">Specialization:</span> {selectedDoctor.specialization}</p>
-                    <p><span className="font-medium">Experience:</span> {selectedDoctor.experience} years</p>
-                    <p><span className="font-medium">PMDC Number:</span> {selectedDoctor.pmdcNumber || '—'}</p>
-                  </div>
-                </div>
-                
-                <div>
-                  <h3 className="font-semibold text-gray-700 mb-2">Clinic Information</h3>
-                  <div className="space-y-2 text-sm">
-                    <p><span className="font-medium">Clinic Name:</span> {selectedDoctor.clinicName || '—'}</p>
-                    <p><span className="font-medium">City:</span> {selectedDoctor.city}</p>
-                    <p><span className="font-medium">Address:</span> {selectedDoctor.address || '—'}</p>
-                    <p><span className="font-medium">Consultation Fee:</span> PKR {selectedDoctor.consultationFee}</p>
-                  </div>
-                </div>
-                
-                <div>
-                  <h3 className="font-semibold text-gray-700 mb-2">Verification</h3>
-                  <div className="space-y-2 text-sm">
-                    <p><span className="font-medium">Status:</span> 
-                      <span className={`ml-2 px-2 py-1 rounded ${
-                        selectedDoctor.verificationStatus === 'approved' ? 'bg-green-100 text-green-800' :
-                        selectedDoctor.verificationStatus === 'rejected' ? 'bg-red-100 text-red-800' :
-                        'bg-yellow-100 text-yellow-800'
-                      }`}>
-                        {selectedDoctor.verificationStatus}
-                      </span>
-                    </p>
-                    {selectedDoctor.verificationDocument && (
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">License:</span>
-                        <button
-                          onClick={() => handleViewLicense(selectedDoctor)}
-                          className="text-blue-600 hover:text-blue-800 underline flex items-center gap-1"
-                        >
-                          <Eye className="h-4 w-4" />
-                          View {selectedDoctor.verificationDocument.filename}
-                        </button>
-                        <span className="text-gray-400">|</span>
-                        <button
-                          onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
-                          className="text-[#38b6ff] hover:text-blue-600 underline flex items-center gap-1"
-                        >
-                          <FileDown className="h-4 w-4" />
-                          Download
-                        </button>
-                      </div>
-                    )}
-                    {selectedDoctor.bio && (
-                      <div>
-                        <span className="font-medium">Bio:</span>
-                        <p className="mt-1 text-gray-600">{selectedDoctor.bio}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-              
-              <div className="mt-6 flex justify-end gap-2">
-                <button
-                  onClick={() => setShowDetailsModal(false)}
-                  className="px-4 py-2 border border-gray-300 rounded"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={() => {
-                    handleVerify(selectedDoctor._id);
-                    setShowDetailsModal(false);
-                  }}
-                  className="px-4 py-2 bg-green-500 text-white rounded"
-                >
-                  Approve
-                </button>
-                <button
-                  onClick={() => {
-                    handleReject(selectedDoctor._id);
-                    setShowDetailsModal(false);
-                  }}
-                  className="px-4 py-2 bg-red-500 text-white rounded"
-                >
-                  Reject
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* License Viewer Modal */}
-      {showLicenseViewer && licenseViewerUrl && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-6xl w-full max-h-[95vh] flex flex-col">
-            <div className="flex justify-between items-center p-4 border-b">
-              <h2 className="text-xl font-bold">View License Document</h2>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={async () => {
-                    if (!viewingDoctorId) return;
-                    try {
-                      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-                      const response = await fetch(`${API_URL}/api/admin/doctors/license/${viewingDoctorId}`, {
-                        method: 'GET',
-                        credentials: 'include'
-                      });
-                      if (response.ok) {
-                        const blob = await response.blob();
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = licenseFileName;
-                        a.click();
-                        window.URL.revokeObjectURL(url);
-                      }
-                    } catch (error) {
-                      console.error('Download error:', error);
-                    }
-                  }}
-                  className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 flex items-center gap-1"
-                >
-                  <FileDown className="h-4 w-4" />
-                  Download
-                </button>
-                <button
-                  onClick={() => {
-                    // Clean up blob URL
-                    if (licenseViewerUrl && licenseViewerUrl.startsWith('blob:')) {
-                      window.URL.revokeObjectURL(licenseViewerUrl);
-                    }
-                    setShowLicenseViewer(false);
-                    setLicenseViewerUrl(null);
-                    setLicenseFileName(null);
-                    setViewingDoctorId(null);
-                  }}
-                  className="text-gray-500 hover:text-gray-700 text-2xl font-bold"
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-auto p-4">
-              {licenseFileName.toLowerCase().endsWith('.pdf') ? (
-                <iframe
-                  src={licenseViewerUrl}
-                  className="w-full h-full min-h-[600px] border-0"
-                  title="License PDF Viewer"
-                />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Message Display */}
+          {message.text && (
+            <div className={`mb-4 p-4 rounded-xl flex items-center space-x-2 font-bold text-sm ${message.type === 'success'
+              ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20'
+              : 'bg-red-50 text-red-600 border border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30'
+              }`}>
+              {message.type === 'success' ? (
+                <CheckCircle className="h-5 w-5" />
               ) : (
-                <div className="flex items-center justify-center">
-                  <img
-                    src={licenseViewerUrl}
-                    alt={licenseFileName}
-                    className="max-w-full max-h-[80vh] object-contain"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                      const errorDiv = document.createElement('div');
-                      errorDiv.className = 'text-center p-8';
-                      errorDiv.innerHTML = `
+                <XCircle className="h-5 w-5" />
+              )}
+              <span>{message.text}</span>
+            </div>
+          )}
+
+          {/* Dashboard Header */}
+          <div className="mb-8 animate-slide-in-bottom">
+            <h1 className="text-4xl font-black text-[#0f172a] dark:text-white tracking-tight transition-colors">Admin <span className="text-[#38b6ff]">Dashboard</span></h1>
+            <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-2 px-1">System Control & Management Center</p>
+          </div>
+
+
+          {/* Doctor Requests Section */}
+          <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 overflow-hidden transition-all duration-500 animate-slide-in-bottom [animation-delay:200ms]">
+            <h2 className="text-xl font-black text-[#0f172a] dark:text-white mb-6 flex items-center gap-3">
+              <div className="p-2 bg-[#7ed957]/10 rounded-xl">
+                <CheckCircle2 className="h-5 w-5 text-[#7ed957] animate-bounce-subtle" />
+              </div>
+              Doctor Verification Requests
+            </h2>
+
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="w-12 h-12 border-4 border-[#38b6ff]/20 border-t-[#38b6ff] rounded-full animate-spin mb-4"></div>
+                <p className="text-gray-600 dark:text-gray-400 font-bold">Loading requests...</p>
+              </div>
+            ) : doctorRequests.length === 0 ? (
+              <div className="text-center py-12 animate-fade-in">
+                <Users className="h-16 w-16 text-gray-200 dark:text-slate-800 mx-auto mb-4" />
+                <p className="text-gray-500 dark:text-gray-400 font-medium">No pending doctor verification requests</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-[#0f172a] dark:bg-slate-800">
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tl-2xl">Name</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Email</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">PMDC #</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">License</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tr-2xl text-center">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
+                    {doctorRequests.map((doc, index) => (
+                      <tr
+                        key={doc._id}
+                        className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all duration-300 animate-slide-in-right"
+                        style={{ animationDelay: `${(index + 1) * 100}ms` }}
+                      >
+                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-bold">{doc.name}</td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300">{doc.email}</td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-mono text-sm uppercase tracking-tighter">{doc.pmdcNumber || '—'}</td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4">
+                          {doc.verificationDocument && doc.verificationDocument.path && doc.verificationDocument.type === 'license' ? (
+                            <div className="flex gap-2 items-center">
+                              <button
+                                className="text-[#38b6ff] hover:text-[#38b6ff] dark:hover:text-[#38b6ff] font-bold text-xs flex items-center gap-1 group transition-all"
+                                onClick={() => handleViewLicense(doc)}
+                              >
+                                <div className="p-1.5 rounded-lg bg-[#38b6ff]/10 group-hover:bg-[#38b6ff]/20 transition-colors">
+                                  <Eye className="h-3.5 w-3.5" />
+                                </div>
+                                View
+                              </button>
+                              <span className="text-gray-200 dark:text-slate-800">|</span>
+                              <button
+                                className="text-[#38b6ff] hover:text-[#38b6ff] font-bold text-xs flex items-center gap-1 group transition-all"
+                                onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
+                                disabled={downloadingId === doc._id}
+                              >
+                                <div className="p-1.5 rounded-lg bg-[#38b6ff]/10 group-hover:bg-[#38b6ff]/20 transition-colors">
+                                  <FileDown className="h-3.5 w-3.5" />
+                                </div>
+                                {downloadingId === doc._id ? "..." : "Get"}
+                              </button>
+                            </div>
+                          ) : doc.pmdcNumber ? (
+                            <div className="text-sm">
+                              <span className="text-[#7ed957] font-black uppercase tracking-wider text-[10px] bg-[#7ed957]/10 px-2 py-1 rounded-full">PMDC Verified</span>
+                            </div>
+                          ) : (
+                            <span className="text-gray-400 text-[10px] font-bold uppercase">No Document</span>
+                          )}
+                        </td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4">
+                          <div className="flex gap-2 justify-center">
+                            <button
+                              className="bg-[#38b6ff] hover:bg-[#38b6ff]/90 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-500/10 transition-all hover:-translate-y-0.5 active:scale-95"
+                              onClick={() => handleViewDetails(doc._id)}
+                            >
+                              Details
+                            </button>
+                            <button
+                              className="bg-[#7ed957] hover:bg-[#7ed957]/90 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-green-500/10 transition-all hover:-translate-y-0.5 active:scale-95"
+                              onClick={() => handleVerify(doc._id)}
+                            >
+                              Verify
+                            </button>
+                            <button
+                              className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-500/10 transition-all hover:-translate-y-0.5 active:scale-95"
+                              onClick={() => handleReject(doc._id)}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Doctor Details Modal */}
+          {showDetailsModal && selectedDoctor && (
+            <div className="fixed inset-0 bg-slate-900/30 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+              <div className="bg-white dark:bg-slate-900 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200 text-gray-900 dark:text-white transition-colors">
+                <div className="p-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Doctor Details</h2>
+                    <button
+                      onClick={() => setShowDetailsModal(false)}
+                      className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-2xl"
+                    >
+                      ×
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Personal Information</h3>
+                      <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                        <p><span className="font-medium text-gray-900 dark:text-white">Name:</span> {selectedDoctor.name}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Email:</span> {selectedDoctor.email}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Phone:</span> {selectedDoctor.phone || '—'}</p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Professional Details</h3>
+                      <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                        <p><span className="font-medium text-gray-900 dark:text-white">Specialization:</span> {selectedDoctor.specialization}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Experience:</span> {selectedDoctor.experience} years</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">PMDC Number:</span> {selectedDoctor.pmdcNumber || '—'}</p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Clinic Information</h3>
+                      <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                        <p><span className="font-medium text-gray-900 dark:text-white">Clinic Name:</span> {selectedDoctor.clinicName || '—'}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">City:</span> {selectedDoctor.city}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Address:</span> {selectedDoctor.address || '—'}</p>
+                        <p><span className="font-medium text-gray-900 dark:text-white">Consultation Fee:</span> PKR {selectedDoctor.consultationFee}</p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">Verification</h3>
+                      <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                        <p><span className="font-bold text-gray-900 dark:text-white uppercase tracking-tight text-xs">Status:</span>
+                          <span className={`ml-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${selectedDoctor.verificationStatus === 'approved' ? 'bg-[#7ed957]/10 text-[#7ed957] border border-[#7ed957]/20' :
+                            selectedDoctor.verificationStatus === 'rejected' ? 'bg-red-50 text-red-600 border border-red-100 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/30' :
+                              'bg-[#38b6ff]/10 text-[#38b6ff] border border-[#38b6ff]/20'
+                            }`}>
+                            {selectedDoctor.verificationStatus}
+                          </span>
+                        </p>
+                        {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.path && (
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-gray-900 dark:text-white">License:</span>
+                            <button
+                              onClick={() => handleViewLicense(selectedDoctor)}
+                              className="text-[#38b6ff] hover:underline flex items-center gap-1 font-bold"
+                            >
+                              <Eye className="h-4 w-4" />
+                              View License
+                            </button>
+                            <span className="text-gray-400">|</span>
+                            <button
+                              onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
+                              className="text-[#38b6ff] hover:text-blue-600 dark:hover:text-blue-400 underline flex items-center gap-1"
+                            >
+                              <FileDown className="h-4 w-4" />
+                              Download
+                            </button>
+                          </div>
+                        )}
+                        {selectedDoctor.bio && (
+                          <div>
+                            <span className="font-medium text-gray-900 dark:text-white">Bio:</span>
+                            <p className="mt-1 text-gray-600 dark:text-gray-400">{selectedDoctor.bio}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex justify-end gap-2">
+                    <button
+                      onClick={() => setShowDetailsModal(false)}
+                      className="px-6 py-2.5 border-2 border-gray-100 dark:border-slate-700 rounded-xl font-bold text-gray-500 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all dark:text-gray-400"
+                    >
+                      Close
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleVerify(selectedDoctor._id);
+                        setShowDetailsModal(false);
+                      }}
+                      className="px-8 py-2.5 bg-[#7ed957] text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-green-100 dark:shadow-none active:scale-95 transition-all"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => {
+                        handleReject(selectedDoctor._id);
+                        setShowDetailsModal(false);
+                      }}
+                      className="px-8 py-2.5 bg-red-500 text-white rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-red-100 dark:shadow-none active:scale-95 transition-all"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* License Viewer Modal */}
+          {showLicenseViewer && licenseViewerUrl && (
+            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white dark:bg-slate-900 rounded-lg max-w-6xl w-full max-h-[95vh] flex flex-col shadow-2xl transition-colors">
+                <div className="flex justify-between items-center p-4 border-b border-gray-200 dark:border-slate-700">
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">View License Document</h2>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={async () => {
+                        if (!viewingDoctorId) return;
+                        try {
+                          const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+                          const response = await fetch(`${API_URL}/api/admin/doctors/license/${viewingDoctorId}`, {
+                            method: 'GET',
+                            credentials: 'include'
+                          });
+                          if (response.ok) {
+                            const blob = await response.blob();
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = licenseFileName;
+                            a.click();
+                            window.URL.revokeObjectURL(url);
+                          }
+                        } catch (error) {
+                          console.error('Download error:', error);
+                        }
+                      }}
+                      className="px-4 py-2 bg-[#38b6ff] text-white rounded-xl font-bold hover:bg-[#38b6ff]/90 transition-all shadow-md active:scale-95 flex items-center gap-2"
+                    >
+                      <FileDown className="h-4 w-4" />
+                      Download
+                    </button>
+                    <button
+                      onClick={() => {
+                        // Clean up blob URL
+                        if (licenseViewerUrl && licenseViewerUrl.startsWith('blob:')) {
+                          window.URL.revokeObjectURL(licenseViewerUrl);
+                        }
+                        setShowLicenseViewer(false);
+                        setLicenseViewerUrl(null);
+                        setLicenseFileName(null);
+                        setViewingDoctorId(null);
+                      }}
+                      className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 text-2xl font-bold"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+                <div className="flex-1 overflow-auto p-4 bg-gray-100 dark:bg-slate-950">
+                  {licenseFileName.toLowerCase().endsWith('.pdf') ? (
+                    <iframe
+                      src={licenseViewerUrl}
+                      className="w-full h-full min-h-[600px] border-0 rounded-lg bg-white"
+                      title="License PDF Viewer"
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center">
+                      <img
+                        src={licenseViewerUrl}
+                        alt={licenseFileName}
+                        className="max-w-full max-h-[80vh] object-contain rounded-lg bg-white"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          const errorDiv = document.createElement('div');
+                          errorDiv.className = 'text-center p-8';
+                          errorDiv.innerHTML = `
                         <p class="text-red-600 mb-4">Unable to display image. Please download to view.</p>
                         <button onclick="window.downloadLicense()" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
                           Download File
                         </button>
                       `;
-                      e.target.parentElement.appendChild(errorDiv);
-                    }}
-                  />
+                          e.target.parentElement.appendChild(errorDiv);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
-      )}
       </div>
+      <Footer role="admin" />
     </div>
   );
 };

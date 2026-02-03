@@ -2,7 +2,8 @@ import { useRef, useEffect, useState } from 'react';
 import { Geocoder } from '@mapbox/search-js-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { MapPin, Target } from 'lucide-react';
+import { MapPin, Target, Layers, Navigation, HelpCircle, CheckCircle2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const MapboxAccessToken = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 
@@ -11,145 +12,109 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const [inputValue, setInputValue] = useState(initialValue);
-  const [selectedAddress, setSelectedAddress] = useState('');
+  const [selectedAddress, setSelectedAddress] = useState(initialValue);
   const [isMapLoading, setIsMapLoading] = useState(false);
   const [clickedCoordinates, setClickedCoordinates] = useState(null);
+  const [mapStyle, setMapStyle] = useState('streets-v11'); // streets-v11 or satellite-streets-v11
+  const [showTooltip, setShowTooltip] = useState(true);
 
   // Initialize the Mapbox map
   useEffect(() => {
-    if (!MapboxAccessToken) {
-      return;
-    }
-    
+    if (!MapboxAccessToken) return;
+
     mapboxgl.accessToken = MapboxAccessToken;
-    
+    const isDarkMode = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
+
     mapRef.current = new mapboxgl.Map({
       container: mapContainerRef.current,
-      style: 'mapbox://styles/mapbox/streets-v11',
+      style: `mapbox://styles/mapbox/${mapStyle}`,
       center: [67.0011, 24.8607], // Default center for Pakistan
-      zoom: 10,
+      zoom: 12, // Higher default zoom
     });
 
-    // Add map controls
     mapRef.current.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
-    
-    // Add click listener to map
+
     mapRef.current.on('click', async (e) => {
       await handleMapClick([e.lngLat.lng, e.lngLat.lat]);
     });
 
-    // Show cursor as pointer when hovering map
     mapRef.current.on('mouseenter', () => {
-      mapRef.current.getCanvas().style.cursor = 'pointer';
+      mapRef.current.getCanvas().style.cursor = 'crosshair';
     });
-    
+
     mapRef.current.on('mouseleave', () => {
       mapRef.current.getCanvas().style.cursor = '';
     });
+
+    // Auto-zooming if initial coordinate is provided (though we don't have it here yet)
 
     return () => {
       if (mapRef.current) mapRef.current.remove();
     };
   }, []);
 
-  // Extract city from Mapbox geocoding result (prioritize city over province)
+  // Handle style toggle
+  useEffect(() => {
+    if (mapRef.current) {
+      mapRef.current.setStyle(`mapbox://styles/mapbox/${mapStyle}`);
+    }
+  }, [mapStyle]);
+
+  // Extract city from Mapbox geocoding result
   const extractCity = (result) => {
     if (!result) return null;
-    
-    // Mapbox geocoding response structure:
-    // - result.context: array of context objects
-    // - Each context has id, text, and place_type
-    // - Priority order: place (city) > district > locality > postcode
-    // - Avoid: region (province), country
-    
+
     if (result.context && Array.isArray(result.context)) {
-      // First priority: Look for 'place' type (city)
       const placeContext = result.context.find(ctx => {
         const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
         return placeTypes.includes('place');
       });
-      
-      if (placeContext && placeContext.text) {
-        return placeContext.text;
-      }
-      
-      // Second priority: Look for 'district' type
+
+      if (placeContext && placeContext.text) return placeContext.text;
+
       const districtContext = result.context.find(ctx => {
         const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
         return placeTypes.includes('district');
       });
-      
-      if (districtContext && districtContext.text) {
-        return districtContext.text;
-      }
-      
-      // Third priority: Look for 'locality' type
+
+      if (districtContext && districtContext.text) return districtContext.text;
+
       const localityContext = result.context.find(ctx => {
         const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
         return placeTypes.includes('locality');
       });
-      
-      if (localityContext && localityContext.text) {
-        return localityContext.text;
-      }
-      
-      // Fourth priority: Look for 'postcode' area name (sometimes contains city info)
-      const postcodeContext = result.context.find(ctx => {
-        const placeTypes = Array.isArray(ctx.place_type) ? ctx.place_type : [ctx.place_type];
-        return placeTypes.includes('postcode');
-      });
-      
-      if (postcodeContext && postcodeContext.text) {
-        // Extract city name from postcode area if possible
-        const postcodeText = postcodeContext.text;
-        // Sometimes postcode areas have city names
-        if (postcodeText && !postcodeText.match(/^\d+$/)) {
-          return postcodeText;
-        }
-      }
+
+      if (localityContext && localityContext.text) return localityContext.text;
     }
-    
-    // Fallback: try to extract from place_name or full_address
-    // Format: "Address, City, Province, Country"
+
     const fullAddress = result.place_name || result.properties?.full_address || '';
     if (fullAddress) {
       const addressParts = fullAddress.split(',').map(part => part.trim());
-      
-      // For Pakistan addresses, typical format is:
-      // "Street, Area, City, Province, Pakistan"
-      // We want the city (usually 3rd from end, or 2nd if no area)
-      
-      // Filter out known non-city terms
       const nonCityTerms = ['Pakistan', 'PK', 'Province', 'State', 'Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'KPK', 'Balochistan', 'Gilgit-Baltistan', 'GB', 'Azad Kashmir', 'AJK'];
-      
-      // Try from end, skip country and province
+
       for (let i = addressParts.length - 3; i >= 0; i--) {
         const candidate = addressParts[i];
         if (candidate && !nonCityTerms.some(term => candidate.toLowerCase().includes(term.toLowerCase()))) {
-          // Check if it's not a number (postcode)
-          if (!candidate.match(/^\d+$/)) {
-            return candidate;
-          }
+          if (!candidate.match(/^\d+$/)) return candidate;
         }
       }
     }
-    
+
     return null;
   };
 
-  // Handle address selection from the geocoder
   const handleRetrieve = (result) => {
     const { geometry, properties } = result;
-    const address = properties.name || properties.full_address;
+    // Mapbox sometimes includes place names that are more useful than "full_address"
+    const address = result.place_name || properties.full_address || properties.name;
     const city = extractCity(result);
-    
+
     setSelectedAddress(address);
     setInputValue(address);
     setClickedCoordinates(geometry.coordinates);
-    
-    updateMapMarker(geometry.coordinates, address, properties.name);
-    
-    // Send data back to parent form with city information
+
+    updateMapMarker(geometry.coordinates, address);
+
     if (onAddressSelect) {
       onAddressSelect({
         address,
@@ -161,23 +126,21 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     }
   };
 
-  // Handle manual map click
   const handleMapClick = async (coordinates) => {
     setIsMapLoading(true);
-    
+    setShowTooltip(false);
+
     try {
-      // Get address from clicked coordinates (reverse geocoding)
       const geocodeResult = await reverseGeocode(coordinates);
       const address = geocodeResult.address;
       const city = geocodeResult.city;
-      
+
       setSelectedAddress(address);
       setInputValue(address);
       setClickedCoordinates(coordinates);
-      
+
       updateMapMarker(coordinates, address);
-      
-      // Send data back to parent form with city information
+
       if (onAddressSelect) {
         onAddressSelect({
           address,
@@ -187,20 +150,17 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
           source: 'map_click'
         });
       }
-      
     } catch (error) {
-      // Still set location even if geocoding fails
-      const fallbackAddress = `Location at ${coordinates[0].toFixed(4)}, ${coordinates[1].toFixed(4)}`;
+      const fallbackAddress = `Precise Location: ${coordinates[0].toFixed(5)}, ${coordinates[1].toFixed(5)}`;
       setSelectedAddress(fallbackAddress);
       setInputValue(fallbackAddress);
-      
       updateMapMarker(coordinates, fallbackAddress);
-      
+
       if (onAddressSelect) {
         onAddressSelect({
           address: fallbackAddress,
           coordinates: coordinates,
-          placeName: 'Custom Location',
+          placeName: 'Manually Set Location',
           city: null,
           source: 'map_click'
         });
@@ -210,95 +170,90 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     }
   };
 
-  // Reverse geocoding: convert coordinates to address and extract city
   const reverseGeocode = async (coordinates) => {
-    if (!MapboxAccessToken) {
-      return { address: 'Custom Location', city: null };
-    }
-    
+    if (!MapboxAccessToken) return { address: 'Custom Location', city: null };
+
     try {
+      // Limit to Pakistan and include more detailed types
       const response = await fetch(
-        `https://api.mapbox.com/geocoding/v5/mapbox.places/${coordinates[0]},${coordinates[1]}.json?access_token=${MapboxAccessToken}&types=address,place&country=pk`
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${coordinates[0]},${coordinates[1]}.json?access_token=${MapboxAccessToken}&types=address,place,neighborhood,poi&country=pk&limit=1`
       );
-      
+
       const data = await response.json();
-      
+
       if (data.features && data.features.length > 0) {
         const feature = data.features[0];
-        const address = feature.place_name || 'Custom Location';
+        const address = feature.place_name;
         const city = extractCity(feature);
         return { address, city, feature };
       }
     } catch (error) {
-      // Silently handle errors
+      console.error("Geocoding failed:", error);
     }
-    
+
     return { address: 'Custom Location', city: null };
   };
 
-  // Update map marker and view
-  const updateMapMarker = (coordinates, address, placeName) => {
+  const updateMapMarker = (coordinates, address) => {
     if (!mapRef.current) return;
-    
-    // Fly to the selected location
+
     mapRef.current.flyTo({
       center: coordinates,
-      zoom: 14,
+      zoom: 16, // Zoom in closer for precision
       essential: true,
+      padding: { top: 0, bottom: 50, left: 0, right: 0 }
     });
 
-    // Clear existing marker and add new one
     if (markerRef.current) markerRef.current.remove();
-    
+
+    // Create a custom element for the marker to make it look premium
+    const el = document.createElement('div');
+    el.className = 'custom-marker';
+    el.innerHTML = `
+      <div style="background-color: #38b6ff; width: 40px; height: 40px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); animation: bounce 0.5s ease;">
+        <div style="width: 12px; height: 12px; background: white; border-radius: 50%; transform: rotate(45deg);"></div>
+      </div>
+    `;
+
     markerRef.current = new mapboxgl.Marker({
-      color: '#38b6ff',
+      element: el,
       draggable: true
     })
       .setLngLat(coordinates)
       .addTo(mapRef.current);
-    
-    // Add popup with address
-    const popup = new mapboxgl.Popup({ offset: 25 })
-      .setText(address);
-    
+
+    const popup = new mapboxgl.Popup({ offset: 35, closeButton: false })
+      .setHTML(`<div style="padding: 10px; font-weight: bold; font-family: sans-serif; color: #1e293b;">${address}</div>`);
+
     markerRef.current.setPopup(popup);
-    
-    // When marker is dragged, update location
+    markerRef.current.togglePopup();
+
     markerRef.current.on('dragend', () => {
       const newCoordinates = markerRef.current.getLngLat();
       handleMapClick([newCoordinates.lng, newCoordinates.lat]);
     });
   };
 
-  // Get current location button
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser');
+      toast.error('Geolocation is not supported');
       return;
     }
-    
+
     setIsMapLoading(true);
-    
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const coordinates = [
-          position.coords.longitude,
-          position.coords.latitude
-        ];
-        handleMapClick(coordinates);
+        handleMapClick([position.coords.longitude, position.coords.latitude]);
       },
-      (error) => {
-        setIsMapLoading(false);
-        // Silently fail - user can use search instead
-      }
+      () => setIsMapLoading(false)
     );
   };
 
   return (
     <div className="space-y-4">
-      {/* Search and Location Controls */}
-      <div className="space-y-3">
-        <div className="relative">
+      {/* Search Header */}
+      <div className="flex flex-col gap-3">
+        <div className="relative group">
           <Geocoder
             accessToken={MapboxAccessToken}
             value={inputValue}
@@ -306,87 +261,106 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
             onRetrieve={handleRetrieve}
             map={mapRef.current}
             mapboxgl={mapboxgl}
-            marker={false} // We'll handle markers manually
+            marker={false}
             options={{
               country: 'PK',
               language: 'en',
-              placeholder: 'Search clinic address...',
+              placeholder: 'Search clinic address or landmark...',
               proximity: clickedCoordinates ? { longitude: clickedCoordinates[0], latitude: clickedCoordinates[1] } : undefined
             }}
             theme={{
               variables: {
                 fontFamily: 'inherit',
                 unit: '16px',
-              },
+                borderRadius: '1.25rem',
+                appearance: 'none',
+                boxShadow: '0 4px 15px rgba(0,0,0,0.05)',
+              }
             }}
           />
         </div>
-        
-        <div className="flex items-center justify-between">
+
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={getCurrentLocation}
-            className="flex items-center gap-2 px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="flex items-center gap-2 px-5 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-blue-100 transition-all border border-blue-100 dark:border-blue-800"
           >
-            <MapPin className="h-4 w-4" />
-            Use My Current Location
+            <Target className="h-4 w-4" />
+            My Location
           </button>
-          
+
+
+
           {isMapLoading && (
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <div className="animate-spin rounded-full h-4 w-4 border-2 border-[#38b6ff] border-t-transparent"></div>
-              Loading location...
+            <div className="flex items-center gap-2 text-xs font-bold text-blue-500 animate-pulse bg-blue-50 dark:bg-blue-950/20 px-3 py-2 rounded-lg">
+              <Navigation className="h-3 w-3 animate-spin" />
+              PINPOINTING...
             </div>
           )}
         </div>
       </div>
 
-      {/* Interactive Map Display */}
-      <div className="relative">
-        <div 
-          ref={mapContainerRef} 
-          className="h-96 w-full rounded-lg border border-gray-300 overflow-hidden"
+      {/* Map Content */}
+      <div className="relative group">
+        <div
+          ref={mapContainerRef}
+          className="h-[400px] w-full rounded-[2.5rem] border-4 border-white dark:border-slate-800 overflow-hidden shadow-2xl transition-all duration-500 group-hover:border-[#38b6ff]/20"
         />
-        
-        {/* Click Instructions Overlay */}
-        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur-sm px-4 py-2 rounded-lg shadow-lg border border-gray-200">
-          <div className="flex items-center gap-2 text-sm">
-            <MapPin className="h-4 w-4 text-[#38b6ff]" />
-            <span className="font-medium">Click anywhere on the map to set location</span>
+
+
+
+        {/* Legend */}
+        <div className="absolute bottom-6 left-6 flex flex-col gap-2">
+          <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-3 rounded-2xl shadow-lg border border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+              <HelpCircle className="w-3 h-3 text-[#38b6ff]" />
+              <span>Drag pin to adjust</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Selected Location Details */}
+      {/* Selected Result Display */}
       {selectedAddress && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-          <div className="flex items-start">
-            <div className="flex-shrink-0">
-              <div className="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center">
-                <MapPin className="h-4 w-4 text-green-600" />
-              </div>
+        <div className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-900/30 rounded-[2rem] p-6 shadow-sm animate-in fade-in slide-in-from-top-2 duration-500">
+          <div className="flex items-start gap-4">
+            <div className="h-12 w-12 rounded-2xl bg-white dark:bg-emerald-900/40 flex items-center justify-center shadow-md">
+              <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="ml-3 flex-1">
-              <h3 className="text-sm font-medium text-green-800">
-                Selected Clinic Location
-              </h3>
-              <div className="mt-1">
-                <p className="text-sm text-green-700 font-medium">{selectedAddress}</p>
-                {clickedCoordinates && (
-                  <p className="text-xs text-green-600 mt-1">
-                    Coordinates: {clickedCoordinates[1].toFixed(6)}°N, {clickedCoordinates[0].toFixed(6)}°E
-                  </p>
-                )}
-              </div>
-              <p className="mt-2 text-xs text-green-600">
-                ✓ Location saved. You can drag the blue marker to adjust or search for a different address.
-              </p>
+            <div className="flex-1">
+              <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.2em] mb-1">Clinic Verified Location</p>
+              <p className="text-sm font-black text-slate-800 dark:text-slate-100 leading-snug">{selectedAddress}</p>
+              {clickedCoordinates && (
+                <div className="mt-3 flex items-center gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <span className="bg-white dark:bg-slate-800 px-2 py-1 rounded-md shadow-sm">Lat: {clickedCoordinates[1].toFixed(6)}</span>
+                  <span className="bg-white dark:bg-slate-800 px-2 py-1 rounded-md shadow-sm">Lng: {clickedCoordinates[0].toFixed(6)}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Hidden inputs for form submission */}
+      {/* Global Style Injection for Pin Animation */}
+      <style>{`
+        @keyframes bounce {
+          0%, 20%, 53%, 80%, 100% { transform: translateY(0) rotate(-45deg); }
+          40%, 43% { transform: translateY(-30px) rotate(-45deg); }
+          70% { transform: translateY(-15px) rotate(-45deg); }
+          90% { transform: translateY(-4px) rotate(-45deg); }
+        }
+        .custom-marker {
+          cursor: pointer;
+        }
+        .mapboxgl-popup-content {
+          border-radius: 12px;
+          border: none;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+      `}</style>
+
+      {/* Hidden inputs for form submission compatibility */}
       {clickedCoordinates && (
         <>
           <input

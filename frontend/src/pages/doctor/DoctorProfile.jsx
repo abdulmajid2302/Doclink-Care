@@ -1,0 +1,342 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
+import DoctorAvatar from '../../components/doctor/DoctorAvatar';
+import {
+    User,
+    Mail,
+    Phone,
+    Briefcase,
+    Award,
+    Clock,
+    MapPin,
+    Star,
+    Calendar,
+    Loader2,
+    Trash2,
+    MessageSquare
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../../utils/api';
+
+const DoctorProfile = () => {
+    const navigate = useNavigate();
+    const [loading, setLoading] = useState(true);
+    const [doctor, setDoctor] = useState(null);
+    const [reviews, setReviews] = useState([]);
+
+    useEffect(() => {
+        fetchProfile();
+        fetchReviews();
+    }, []);
+
+    const fetchProfile = async () => {
+        try {
+            const result = await api('/api/doctor/profile');
+
+            if (result.success) {
+                setDoctor(result.data);
+            } else {
+                toast.error(result.message || 'Failed to load profile');
+            }
+        } catch (error) {
+            console.error('Profile fetch error:', error);
+            // 401/403 errors are handled by api utility (auto logout)
+            if (!error.message.includes('Unauthorized')) {
+                toast.error('Network error or server issue.');
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchReviews = async () => {
+        try {
+            const result = await api('/api/doctor/reviews');
+            if (result.success) {
+                setReviews(result.data);
+            }
+        } catch (error) {
+            console.error('Reviews fetch error:', error);
+        }
+    };
+
+    const handleDeleteReview = async (reviewId) => {
+        if (!window.confirm('Are you sure you want to delete this review?')) return;
+
+        try {
+            const result = await api(`/api/doctor/reviews/${reviewId}`, {
+                method: 'DELETE'
+            });
+
+            if (result.success) {
+                toast.success('Review deleted successfully');
+                setReviews(prev => prev.filter(r => r._id !== reviewId));
+                // Update doctor rating count locally if needed, but fetchProfile updates master data
+            } else {
+                toast.error(result.message || 'Failed to delete review');
+            }
+        } catch (error) {
+            toast.error('Failed to delete review');
+        }
+    };
+
+    const handleNavigate = (page) => {
+        if (page === 'dashboard') navigate('/doctor/home');
+        if (page === 'appointments') navigate('/doctor/appointments');
+        if (page === 'patients') navigate('/doctor/patients');
+        if (page === 'settings') navigate('/doctor/settings');
+        if (page === 'profile') navigate('/doctor/profile');
+    };
+
+    const handleLogout = () => {
+        toast((t) => (
+            <div className="flex flex-col gap-3 p-1">
+                <p className="font-semibold text-gray-800 dark:text-gray-200">
+                    Do you really want to logout, <span className="text-blue-600">Dr. {doctor?.name || 'Doctor'}</span>?
+                </p>
+                <div className="flex gap-2 justify-end">
+                    <button
+                        onClick={() => toast.dismiss(t.id)}
+                        className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors capitalize"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={() => {
+                            toast.dismiss(t.id);
+                            performLogout();
+                        }}
+                        className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200 capitalize"
+                    >
+                        Logout
+                    </button>
+                </div>
+            </div>
+        ), {
+            duration: 5000,
+            position: 'top-center',
+            style: {
+                borderRadius: '1.2rem',
+                background: '#fff',
+                color: '#333',
+                boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+                border: '1px solid #f1f5f9',
+                padding: '12px'
+            }
+        });
+    };
+
+    const performLogout = async () => {
+        try {
+            await api('/api/doctor/logout', { method: 'POST' });
+        } catch (err) { /* ignore */ }
+        localStorage.removeItem('doctorData');
+        toast.success('Logged out successfully');
+        navigate('/role-selection');
+    };
+
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+                <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+            </div>
+        );
+    }
+
+    return (
+        <DoctorDashboardLayout
+            doctor={doctor}
+            activePage="profile"
+            onNavigate={handleNavigate}
+            onLogout={handleLogout}
+        >
+            <div className="max-w-5xl mx-auto space-y-8 pb-12">
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">My Profile</h1>
+                        <p className="text-gray-500 dark:text-gray-400 mt-1">View your professional information</p>
+                    </div>
+                    <button
+                        onClick={() => navigate('/doctor/profile-settings')}
+                        className="px-6 py-2.5 bg-[#38b6ff] text-white rounded-xl font-bold hover:bg-blue-600 transition-all shadow-lg shadow-blue-100"
+                    >
+                        Edit Profile
+                    </button>
+                </div>
+
+                {/* Profile Card */}
+                <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+                    {/* Header Section */}
+                    <div className="bg-gradient-to-r from-[#38b6ff] to-blue-600 h-32"></div>
+
+                    <div className="px-8 pb-8">
+                        {/* Avatar and Basic Info */}
+                        <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6 -mt-16 mb-6">
+                            <div className="border-4 border-white dark:border-gray-800 rounded-2xl shadow-xl">
+                                <DoctorAvatar doctor={doctor} size="xl" />
+                            </div>
+                            <div className="flex-1">
+                                <h2 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Dr. {doctor?.name}</h2>
+                                <p className="text-lg text-gray-600 dark:text-gray-400 mt-1">{doctor?.specialization}</p>
+                                <div className="flex items-center gap-4 mt-3">
+                                    <div className="flex items-center gap-1">
+                                        <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                                        <span className="font-bold text-gray-900 dark:text-gray-100">{doctor?.rating > 0 ? doctor.rating : 'New'}</span>
+                                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                                            {doctor?.rating > 0 && doctor?.reviewCount ? `(${doctor.reviewCount} reviews)` : ''}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+                                        <Award className="w-5 h-5" />
+                                        <span className="font-medium">{doctor?.experience || 0} years experience</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Contact Information */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <Mail className="w-5 h-5 text-blue-500" />
+                                <div>
+                                    <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Email</p>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{doctor?.email}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <Phone className="w-5 h-5 text-blue-500" />
+                                <div>
+                                    <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Phone</p>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{doctor?.phone || 'Not provided'}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Professional Bio */}
+                        {doctor?.bio && (
+                            <div className="mb-8">
+                                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-3 flex items-center gap-2">
+                                    <User className="w-5 h-5 text-blue-500" />
+                                    About
+                                </h3>
+                                <p className="text-gray-600 dark:text-gray-400 leading-relaxed">{doctor.bio}</p>
+                            </div>
+                        )}
+
+                        {/* Working Hours */}
+                        {(function () {
+                            const rawTimings = doctor?.timings || {};
+                            // Defensive check: ensure it's an object and not an array or string
+                            let timings = (rawTimings && typeof rawTimings === 'object' && !Array.isArray(rawTimings))
+                                ? rawTimings
+                                : {};
+
+                            // If empty, don't show the section OR show a message
+                            if (Object.keys(timings).length === 0) return null;
+
+                            return (
+                                <div className="mb-8">
+                                    <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-blue-500" />
+                                        Working Hours
+                                    </h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => {
+                                            const timing = timings[day] || timings[day.charAt(0).toUpperCase() + day.slice(1)];
+                                            if (!timing) return null;
+
+                                            return (
+                                                <div key={day} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                                    <span className="font-bold text-gray-900 dark:text-gray-100 capitalize">{day}</span>
+                                                    {timing.isAvailable ? (
+                                                        <span className="text-sm text-gray-600 dark:text-gray-400">
+                                                            {timing.start} - {timing.end}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-sm text-red-500">Closed</span>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+                        {/* Clinics */}
+                        {doctor?.clinics && doctor.clinics.length > 0 && (
+                            <div>
+                                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
+                                    <MapPin className="w-5 h-5 text-blue-500" />
+                                    Clinic Locations
+                                </h3>
+                                <div className="space-y-4">
+                                    {doctor.clinics.map((clinic, index) => (
+                                        <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                            <h4 className="font-bold text-gray-900 dark:text-gray-100 mb-2">{clinic.name}</h4>
+                                            <p className="text-sm text-gray-600 dark:text-gray-400">{clinic.address}</p>
+                                            {clinic.city && (
+                                                <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
+                                                    {clinic.city}, {clinic.state} {clinic.pincode}
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Reviews Section */}
+                        {reviews.length > 0 && (
+                            <div className="border-t border-gray-100 dark:border-gray-700 pt-8 mt-8">
+                                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-6 flex items-center gap-2">
+                                    <MessageSquare className="w-5 h-5 text-blue-500" />
+                                    Patient Reviews ({reviews.length})
+                                </h3>
+                                <div className="space-y-4">
+                                    {reviews.map((review) => (
+                                        <div key={review._id} className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl relative group">
+                                            <div className="flex justify-between items-start">
+                                                <div className="flex items-center gap-3 mb-2">
+                                                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold uppercase">
+                                                        {review.patientId?.name?.charAt(0) || 'P'}
+                                                    </div>
+                                                    <div>
+                                                        <p className="font-bold text-gray-900 dark:text-gray-100">{review.patientId?.name || 'Anonymous'}</p>
+                                                        <div className="flex items-center text-xs text-gray-500">
+                                                            <span>{new Date(review.createdAt).toLocaleDateString()}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-1 bg-white dark:bg-gray-800 px-2 py-1 rounded-lg">
+                                                    <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+                                                    <span className="font-bold text-gray-800 dark:text-gray-200">{review.rating}</span>
+                                                </div>
+                                            </div>
+
+                                            <p className="text-gray-600 dark:text-gray-300 mt-2 text-sm leading-relaxed">
+                                                {review.comment}
+                                            </p>
+
+                                            <button
+                                                onClick={() => handleDeleteReview(review._id)}
+                                                className="absolute top-4 right-14 opacity-0 group-hover:opacity-100 transition-opacity p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                                                title="Delete Review"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </DoctorDashboardLayout>
+    );
+};
+
+export default DoctorProfile;
