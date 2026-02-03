@@ -47,7 +47,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
             {isLoggedIn ? (
               <>
                 {/* Theme Toggle */}
-                <ThemeToggle className="hidden md:flex" />
+                {/* <ThemeToggle className="hidden md:flex" /> */}
 
                 {/* Desktop Profile Dropdown */}
                 <div className="hidden md:block relative" ref={dropdownRef}>
