@@ -297,8 +297,6 @@ const doctorSchema = new mongoose.Schema({
 });
 
 // Indexes for better query performance
-doctorSchema.index({ email: 1 });
-doctorSchema.index({ pmdcNumber: 1 }, { sparse: true });
 doctorSchema.index({ coordinates: '2dsphere' });
 doctorSchema.index({ verificationStatus: 1 });
 doctorSchema.index({ isApproved: 1 });
