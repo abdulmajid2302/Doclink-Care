@@ -198,3 +198,29 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Premium Fluent Scaling & Interactions */
+.fluent-image-scale {
+  transition: transform 1.2s cubic-bezier(0.23, 1, 0.32, 1) !important;
+  will-change: transform;
+  transform-gpu: translate3d(0, 0, 0);
+}
+
+.group:hover .fluent-image-scale {
+  transform: scale(1.1) rotate(0.001deg);
+}
+
+.premium-card-hover {
+  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1) !important;
+}
+
+.group:hover .premium-card-hover {
+  transform: translateY(-8px);
+  box-shadow: 0 40px 80px -20px rgba(56, 182, 255, 0.15);
+}
+
+.overflow-hidden-fix {
+  mask-image: -webkit-radial-gradient(white, black);
+  /* Fix for rounded corner overflow on safari/some WebKit */
+  overflow: hidden;
+}

@@ -560,13 +560,19 @@ const PatientDashboard = () => {
                   filtered.map((doc) => (
                     <div
                       key={doc.id}
-                      className="group relative bg-white dark:bg-slate-900 rounded-[2.5rem] md:rounded-[3.5rem] border border-slate-100 dark:border-slate-800 shadow-xl hover:shadow-[0_40px_80px_-20px_rgba(56,182,255,0.15)] transition-all duration-500 overflow-hidden flex flex-col md:flex-row h-full"
+                      className="group relative bg-white dark:bg-slate-900 rounded-[2.5rem] md:rounded-[3.5rem] border border-transparent shadow-xl premium-card-hover overflow-hidden flex flex-col md:flex-row h-full"
                     >
                       {/* Visual Anchor - Left Side (Visible primarily on md+) */}
-                      <div className="md:w-2/5 relative overflow-hidden bg-slate-50 dark:bg-slate-800/50">
+                      <div className="md:w-2/5 relative overflow-hidden-fix bg-slate-50 dark:bg-slate-800/50">
                         <div className="absolute inset-0 bg-gradient-to-br from-[#38b6ff]/10 to-transparent z-10" />
-                        <div className="h-48 md:h-full w-full">
-                          <DoctorAvatar doctor={doc} size="xl" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                        <div className="h-48 md:h-full w-full overflow-hidden relative group-hover:cursor-pointer">
+                          <DoctorAvatar
+                            doctor={doc}
+                            size="xl"
+                            rounded="none"
+                            hoverScale={true}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
                         {/* Rating Overlaid Badge */}
                         <div className="absolute top-6 left-6 z-20 flex items-center gap-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl border border-white/20">

@@ -42,7 +42,7 @@ const Footer = ({ role }) => {
 
     return (
         <footer className="w-full bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 transition-colors duration-300">
-            <div className="max-w-7xl mx-auto px-4 py-12 md:px-6 lg:px-8 rounded-2xl">
+            <div className="max-w-7xl mx-auto px-4 py-12 md:px-6 lg:px-8 ">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
                     {/* Brand Section */}
                     <div className="space-y-6">

@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { User } from 'lucide-react';
 
-const DoctorAvatar = ({ doctor, size = 'md', className = '' }) => {
+const DoctorAvatar = ({ doctor, size = 'md', className = '', rounded = 'full', hoverScale = false }) => {
     const [imageError, setImageError] = useState(false);
     const [imageLoading, setImageLoading] = useState(true);
 
@@ -30,18 +30,20 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '' }) => {
         setImageLoading(false);
     };
 
+    const roundingClass = rounded === 'full' ? 'rounded-full' : (rounded === 'none' ? 'rounded-none' : `rounded-${rounded}`);
+
     return (
-        <div className={`relative ${sizeClasses[size]} ${className}`}>
+        <div className={`relative ${sizeClasses[size]} ${className} overflow-hidden-fix`}>
             {showFallback ? (
                 // Fallback: First letter avatar
-                <div className="w-full h-full rounded-full bg-[#38b6ff] flex items-center justify-center text-white font-black shadow-lg shadow-[#38b6ff]/20">
+                <div className={`w-full h-full ${roundingClass} bg-[#38b6ff] flex items-center justify-center text-white font-black shadow-lg shadow-[#38b6ff]/20 ${hoverScale ? 'fluent-image-scale' : ''}`}>
                     {firstLetter}
                 </div>
             ) : (
                 <>
                     {/* Loading skeleton */}
                     {imageLoading && (
-                        <div className="w-full h-full rounded-full bg-gray-200 dark:bg-gray-700 animate-pulse absolute inset-0" />
+                        <div className={`w-full h-full ${roundingClass} bg-gray-200 dark:bg-gray-700 animate-pulse absolute inset-0 z-0`} />
                     )}
                     {/* Profile image */}
                     <img
@@ -49,7 +51,7 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '' }) => {
                         alt={`Dr. ${doctor?.name || 'Doctor'}`}
                         onLoad={handleImageLoad}
                         onError={handleImageError}
-                        className={`w-full h-full rounded-full object-cover shadow-lg ${imageLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
+                        className={`w-full h-full ${roundingClass} object-cover shadow-lg ${imageLoading ? 'opacity-0' : 'opacity-100'} ${hoverScale ? 'fluent-image-scale' : ''} z-10`}
                     />
                 </>
             )}
@@ -63,7 +65,9 @@ DoctorAvatar.propTypes = {
         profileImage: PropTypes.string
     }),
     size: PropTypes.oneOf(['sm', 'md', 'lg', 'xl']),
-    className: PropTypes.string
+    className: PropTypes.string,
+    rounded: PropTypes.string,
+    hoverScale: PropTypes.bool
 };
 
 export default DoctorAvatar;
