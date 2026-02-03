@@ -104,6 +104,19 @@ app.get("/api/health", (req, res) => {
   res.json({ success: true, message: "Server is healthy", timestamp: new Date().toISOString() });
 });
 
+// Root route
+app.get("/", (req, res) => {
+  res.send(`
+    <div style="font-family: sans-serif; text-align: center; padding: 50px;">
+      <h1 style="color: #38b6ff;">DocLink API</h1>
+      <p style="color: #666;">Backend Server is running successfully 🚀</p>
+      <div style="margin-top: 20px; font-size: 12px; color: #999;">
+        Status: Online | Environment: ${process.env.NODE_ENV || 'Development'}
+      </div>
+    </div>
+  `);
+});
+
 // Catch-all 404
 app.use((req, res) => {
   console.log(`❌ 404 - ${req.method} ${req.originalUrl}`);
