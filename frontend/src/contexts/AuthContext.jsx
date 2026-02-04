@@ -24,6 +24,7 @@ export const AuthProvider = ({ children }) => {
 
     // Load persisted session on mount
     useEffect(() => {
+
         const fetchProfile = async () => {
             const token = localStorage.getItem('token');
             if (!token) {
@@ -31,18 +32,33 @@ export const AuthProvider = ({ children }) => {
                 return;
             }
 
+            // Determine endpoint based on stored role data
+            let endpoint = '/api/doctor/profile';
+            if (localStorage.getItem('patientData')) {
+                endpoint = '/api/patient/profile';
+            } else if (localStorage.getItem('adminData')) {
+                endpoint = '/api/admin/me';
+            }
+
             try {
-                const res = await api('/api/doctor/profile'); // adjust endpoint if needed for patient
+                const res = await api(endpoint);
                 if (res.success) {
                     setUser(res.data);
                 } else {
+                    // Only clear if we actually failed to validate
+                    // But maybe the token is valid for another role? 
+                    // No, if we have 'patientData' but token is invalid for patient, we should clear.
                     localStorage.removeItem('token');
                     localStorage.removeItem('doctorData');
+                    localStorage.removeItem('patientData');
+                    localStorage.removeItem('adminData');
                 }
             } catch (err) {
                 console.warn('AuthProvider: Token invalid', err);
                 localStorage.removeItem('token');
                 localStorage.removeItem('doctorData');
+                localStorage.removeItem('patientData');
+                localStorage.removeItem('adminData');
             } finally {
                 setLoading(false);
             }
