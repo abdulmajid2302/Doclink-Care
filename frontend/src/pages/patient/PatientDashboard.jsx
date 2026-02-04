@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../../utils/api";
+import api, { API_URL } from "../../utils/api";
 import {
   User,
   Search,
@@ -118,7 +118,7 @@ const PatientDashboard = () => {
             if (res.success && res.data) {
               const p = res.data;
               const formattedPic = p.profileImage
-                ? (p.profileImage.startsWith('http') ? p.profileImage : `http://localhost:5000${p.profileImage}`)
+                ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL}${p.profileImage}`)
                 : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient");
 
               const profileUpdate = {

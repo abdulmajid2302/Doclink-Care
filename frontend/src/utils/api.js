@@ -55,4 +55,5 @@ const api = async (endpoint, options = {}) => {
     }
 };
 
+export { API_URL };
 export default api;
