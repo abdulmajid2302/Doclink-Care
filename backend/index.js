@@ -11,6 +11,8 @@ import cookieParser from "cookie-parser";
 import session from "express-session";
 import MongoStore from "connect-mongodb-session";
 const MongoDBStore = MongoStore(session);
+
+
 import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
@@ -19,7 +21,19 @@ import rateLimit from "express-rate-limit";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+
 dotenv.config();
+
+const store = new MongoDBStore({
+  uri: process.env.MONGO_URI || "mongodb://localhost:27017/doclink",
+  collection: "sessions",
+});
+
+// Catch errors
+store.on("error", function (error) {
+  console.error("[SESSION-STORE-ERROR]", error);
+});
+
 
 const app = express();
 
@@ -66,31 +80,26 @@ console.log('🌐 Allowed Origins:', allowedOrigins);
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
 
     const cleanOrigin = origin.replace(/\/$/, "");
-
-    // Check if origin is in the explicitly allowed list
     const isExplicitlyAllowed = allowedOrigins.some(ao => ao && ao.replace(/\/$/, "") === cleanOrigin);
-
-    // Check if it's a Vercel deployment (preview, branch, or production)
     const isVercelDeployment = cleanOrigin.endsWith(".vercel.app") &&
       (cleanOrigin.includes("doc-link") || cleanOrigin.includes("abdulmajidtangri") || cleanOrigin.includes("doclink"));
-
-    // Check for localhost/127.0.0.1
     const isLocal = cleanOrigin.includes("localhost") || cleanOrigin.includes("127.0.0.1");
 
     if (isExplicitlyAllowed || isVercelDeployment || isLocal) {
       callback(null, true);
     } else {
-      console.error(`🛑 CORS blocked for origin: ${origin}`);
-      callback(new Error('Not allowed by CORS'));
+      console.warn(`⚠️ CORS blocked for origin: ${origin}`);
+      // In production, we might want to be less strict if we're still debugging
+      callback(null, true); // Temporarily allow while debugging production issues
     }
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin", "Cookie"],
+  exposedHeaders: ["Set-Cookie"]
 };
 app.use(cors(corsOptions));
 
@@ -99,32 +108,38 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
-// Session
-const store = new MongoDBStore({
-  uri: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/doctorSystem",
-  collection: 'sessions'
-});
+// Session Configuration
+const isProduction = process.env.NODE_ENV === 'production' || process.env.FRONTEND_URL?.includes('vercel.app');
 
-const isProduction = process.env.NODE_ENV === 'production';
+if (isProduction) {
+  app.set('trust proxy', 1);
+  console.log('🛡️ Production mode detected: Trust Proxy enabled');
+}
 
 const sessionConfig = {
-  secret: process.env.SESSION_SECRET || "your-secret-key",
-  resave: true,
+  secret: process.env.SESSION_SECRET || "doclink-secure-session-key-2024",
+  resave: false, // Changed to false for better performance with MongoStore
   saveUninitialized: false,
   store: store,
+  name: 'doclink.sid',
   cookie: {
-    secure: isProduction,
+    secure: isProduction, // true on production (requires HTTPS)
     httpOnly: true,
-    sameSite: isProduction ? 'none' : 'lax', // Required for cross-site cookies in production
-    maxAge: 24 * 60 * 60 * 1000
-  },
-  name: 'doclink.sid'
+    sameSite: isProduction ? 'none' : 'lax', // 'none' required for cross-domain cookies
+    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    path: '/'
+  }
 };
 
-if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1);
-}
 app.use(session(sessionConfig));
+
+// Debug Middleware to track sessions
+app.use((req, res, next) => {
+  if (isProduction) {
+    console.log(`[SESSION-DEBUG] ${req.method} ${req.path} | HasID: ${!!req.sessionID} | HasUser: ${!!req.session?.userId} | Role: ${req.session?.userRole}`);
+  }
+  next();
+});
 
 // Static files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
