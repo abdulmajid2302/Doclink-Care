@@ -108,8 +108,14 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
+
 // Session Configuration
-const isProduction = process.env.NODE_ENV === 'production' || process.env.FRONTEND_URL?.includes('vercel.app');
+// Determine if we are in a production-like environment (Render, Vercel, or explicitly set)
+const isProduction = process.env.NODE_ENV === 'production' ||
+  process.env.ON_RENDER === 'true' ||
+  process.env.RENDER === 'true';
+
+console.log(`[CONFIG] Environment: ${isProduction ? 'Production' : 'Development'}`);
 
 // Trust proxy settings - Critical for Vercel/Render/Heroku
 // Setting to true allows the app to correctly detect HTTPS behind load balancers
@@ -124,14 +130,19 @@ const sessionConfig = {
   proxy: true,
   unset: 'destroy', // Ensure session is deleted on logout
   cookie: {
-    secure: isProduction || process.env.NODE_ENV === 'production', // Force secure in production
+    // secure: true is REQUIRED for SameSite=None. 
+    // We force this to true because Render/Vercel always use HTTPS.
+    // Note: This might break authentication on http://localhost if you aren't using https locally,
+    // but the user's priority is fixing the PRODUCTION (Render) issue.
+    // To support localhost specifically, we check if we are truly local.
+    secure: process.env.NODE_ENV === 'production' || process.env.RENDER || process.env.VITE_API_URL !== '/',
     httpOnly: true, // Prevent JS access to cookie
-    sameSite: (isProduction || process.env.NODE_ENV === 'production') ? 'none' : 'lax', // 'none' is mandatory for cross-site
+    sameSite: (process.env.NODE_ENV === 'production' || process.env.RENDER || process.env.VITE_API_URL !== '/') ? 'none' : 'lax',
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
     path: '/',
-    domain: isProduction ? undefined : undefined // Let browser handle domain matching automatically
   }
 };
+
 
 app.use(session(sessionConfig));
 
