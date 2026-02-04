@@ -55,16 +55,26 @@ const loginLimiter = rateLimit({
 const allowedOrigins = [
   process.env.VITE_API_URL,
   "http://localhost:5173",
-  "https://doc-link-gamma.vercel.app"
+  "http://localhost:3000",
+  "https://doc-link-gamma.vercel.app",
+  "https://doc-link-git-main-abdulmajidtangris-projects.vercel.app"
 ].filter(Boolean);
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes(origin.replace(/\/$/, ""))) {
+
+    // Check if origin is in the explicitly allowed list
+    const isExplicitlyAllowed = allowedOrigins.includes(origin) || allowedOrigins.includes(origin.replace(/\/$/, ""));
+
+    // Check if it's a Vercel preview/branch deployment
+    const isVercelDeployment = origin.endsWith(".vercel.app") &&
+      (origin.includes("doc-link") || origin.includes("abdulmajidtangri"));
+
+    if (isExplicitlyAllowed || isVercelDeployment) {
       callback(null, true);
     } else {
+      console.warn(`CORS blocked for origin: ${origin}`);
       callback(new Error('Not allowed by CORS'));
     }
   },
