@@ -10,7 +10,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Patient Signup
+
+import generateToken from '../utils/generateToken.js';
+
 export const patientSignup = async (req, res) => {
+
   try {
     const { name, email, phone, password, dateOfBirth, gender } = req.body;
 
@@ -64,10 +68,9 @@ export const patientSignup = async (req, res) => {
       isVerified: true // Patients don't need admin verification
     });
 
-    // Set session
-    req.session.userId = patient._id.toString();
-    req.session.patientEmail = patient.email;
-    req.session.userRole = 'patient';
+
+    // Generate token
+    const token = generateToken(res, patient._id, 'patient');
 
     // Return safe patient object (no password)
     const safePatient = {
@@ -83,9 +86,11 @@ export const patientSignup = async (req, res) => {
       createdAt: patient.createdAt
     };
 
+
     res.status(201).json({
       success: true,
       message: 'Patient account created successfully',
+      token,
       data: safePatient
     });
 
@@ -151,44 +156,30 @@ export const patientLogin = async (req, res) => {
     patient.lastLogin = new Date();
     await patient.save();
 
-    // Set session
-    req.session.userId = patient._id.toString();
-    req.session.patientEmail = patient.email;
-    req.session.userRole = 'patient';
 
-    // Save session explicitly before response
-    req.session.save((err) => {
-      if (err) {
-        console.error('Session save error:', err);
-        return res.status(500).json({
-          success: false,
-          message: 'Session creation failed'
-        });
-      }
+    // Generate token
+    const token = generateToken(res, patient._id, 'patient');
 
-      // Return safe patient object
-      const safePatient = {
-        _id: patient._id,
-        name: patient.name,
-        email: patient.email,
-        phone: patient.phone,
-        role: patient.role,
-        dateOfBirth: patient.dateOfBirth,
-        gender: patient.gender,
-        bloodGroup: patient.bloodGroup,
-        profileImage: patient.profileImage, // Include profile image
-        lastLogin: patient.lastLogin,
-        isAuthenticated: true // Added for frontend consistency
-      };
+    // Return safe patient object
+    const safePatient = {
+      _id: patient._id,
+      name: patient.name,
+      email: patient.email,
+      phone: patient.phone,
+      role: patient.role,
+      dateOfBirth: patient.dateOfBirth,
+      gender: patient.gender,
+      bloodGroup: patient.bloodGroup,
+      profileImage: patient.profileImage, // Include profile image
+      lastLogin: patient.lastLogin,
+      isAuthenticated: true // Added for frontend consistency
+    };
 
-      res.status(200).json({
-        success: true,
-        message: 'Login successful',
-        data: safePatient,
-        session: {
-          expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
-        }
-      });
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      data: safePatient
     });
 
   } catch (error) {
@@ -389,14 +380,15 @@ export const patientLogout = (req, res) => {
 // Get Patient Profile
 export const getPatientProfile = async (req, res) => {
   try {
-    if (!req.session.userId) {
+
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
       });
     }
 
-    const patient = await User.findById(req.session.userId)
+    const patient = await User.findById(req.user._id)
       .select('-password');
 
     if (!patient || patient.role !== 'patient') {

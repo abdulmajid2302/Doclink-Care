@@ -7,7 +7,11 @@ import { fileURLToPath } from "url";
 import { sendApprovalEmail, sendRejectionEmail } from "../config/emailService.js";
 
 // ✅ Admin Signup - FIXED VERSION
+
+import generateToken from '../utils/generateToken.js';
+
 export const adminSignup = async (req, res) => {
+
   const { name, email, password, secretKey } = req.body;
 
   try {
@@ -76,18 +80,17 @@ export const adminLogin = async (req, res) => {
     }
 
     // 5. Create session
-    req.session.userId = user._id.toString();
-    req.session.userRole = user.role;
+
+    // Generate token
+    const token = generateToken(res, user._id, 'admin');
 
     res.json({
       message: "Admin login successful",
+      token,
       adminId: user._id,
       name: user.name,
       role: user.role,
-      email: user.email,
-      session: {
-        expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
-      }
+      email: user.email
     });
   } catch (err) {
     console.error("Login error:", err);
@@ -96,14 +99,9 @@ export const adminLogin = async (req, res) => {
 };
 
 // ✅ Admin Logout
+
 export const adminLogout = (req, res) => {
-  req.session.destroy((err) => {
-    if (err) {
-      return res.status(500).json({ message: "Logout failed" });
-    }
-    res.clearCookie("doclink.sid");
-    res.json({ message: "Logout successful" });
-  });
+  res.json({ message: "Logout successful" });
 };
 
 // ✅ Get Current Admin Profile

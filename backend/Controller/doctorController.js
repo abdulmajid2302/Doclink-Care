@@ -13,7 +13,11 @@ import { processSingleClinic, processMultipleClinics } from '../utils/processors
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+
+import generateToken from '../utils/generateToken.js';
+
 export const signup = async (req, res) => {
+
   let uploadedFile = null;
 
   try {
@@ -402,9 +406,14 @@ export const signup = async (req, res) => {
     // Return success response with safe data
     const safeDoctor = doctor.getSafeObject();
 
+
+    // Generate token
+    const token = generateToken(res, doctor._id, 'doctor');
+
     res.status(201).json({
       success: true,
       message: 'Registration successful! Your account is pending admin approval.',
+      token,
       data: {
         id: safeDoctor._id,
         name: safeDoctor.name,
@@ -531,33 +540,18 @@ export const login = async (req, res) => {
       }
     }
 
-    // Set session
-    req.session.userId = doctor._id.toString();
-    req.session.userRole = 'doctor';
-    req.session.doctorEmail = doctor.email;
 
-    // Save session explicitly before response
-    req.session.save((err) => {
-      if (err) {
-        console.error('Session save error:', err);
-        return res.status(500).json({
-          success: false,
-          message: 'Session creation failed'
-        });
-      }
+    // Generate token
+    const token = generateToken(res, doctor._id, 'doctor');
 
-      // Return safe doctor object
-      const safeDoctor = doctor.getSafeObject();
-      safeDoctor.isAuthenticated = true; // Added for frontend consistency
+    // Return safe doctor object
+    const safeDoctor = doctor.getSafeObject();
 
-      res.status(200).json({
-        success: true,
-        message: 'Login successful',
-        data: safeDoctor,
-        session: {
-          expires: new Date(Date.now() + 24 * 60 * 60 * 1000) // 24 hours
-        }
-      });
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      data: safeDoctor
     });
 
   } catch (error) {
@@ -665,7 +659,8 @@ export const checkStatus = async (req, res) => {
 // Update doctor profile
 export const updateProfile = async (req, res) => {
   try {
-    const doctorId = req.session.userId;
+
+    const doctorId = req.user._id;
     if (!doctorId) {
       return res.status(401).json({ success: false, message: 'Authentication required' });
     }
@@ -780,14 +775,15 @@ export const updateProfile = async (req, res) => {
 // Get doctor profile
 export const getProfile = async (req, res) => {
   try {
-    if (!req.session.userId) {
+
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
       });
     }
 
-    const doctor = await Doctor.findById(req.session.userId)
+    const doctor = await Doctor.findById(req.user._id)
       .select('-verificationDocument.path -password'); // Don't send password and file path
 
     if (!doctor) {

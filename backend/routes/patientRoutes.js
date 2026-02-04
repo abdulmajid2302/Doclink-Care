@@ -1,4 +1,6 @@
 import express from 'express';
+
+import { requireAuth } from '../middleware/authMiddleware.js';
 import {
   patientSignup,
   patientLogin,
@@ -7,7 +9,6 @@ import {
   checkAppointments,
   bookAppointment,
   getPatientAppointments,
-  requirePatientAuth,
   submitReview,
   getDoctorSlots,
   getDoctorReviews,
@@ -40,20 +41,20 @@ router.post('/verify-otp', verifyOTP);
 router.get('/doctors/:doctorId/reviews', getDoctorReviews); // Made public so guests can see reviews
 
 // Protected routes
-router.post('/logout', requirePatientAuth, patientLogout);
-router.get('/profile', requirePatientAuth, getPatientProfile);
-router.put('/profile', requirePatientAuth, updatePatientProfile);
+router.post('/logout', requireAuth, patientLogout);
+router.get('/profile', requireAuth, getPatientProfile);
+router.put('/profile', requireAuth, updatePatientProfile);
 // Profile Image Routes
-router.post('/profile/upload-image', requirePatientAuth, uploadProfile.single('profileImage'), uploadProfileImage);
-router.delete('/profile/delete-image', requirePatientAuth, deleteProfileImage);
+router.post('/profile/upload-image', requireAuth, uploadProfile.single('profileImage'), uploadProfileImage);
+router.delete('/profile/delete-image', requireAuth, deleteProfileImage);
 
 // Appointment routes
-router.get('/appointments/check', requirePatientAuth, checkAppointments);
-router.post('/appointments/book', requirePatientAuth, bookAppointment);
-router.get('/appointments', requirePatientAuth, getPatientAppointments);
-router.post('/appointments/review', requirePatientAuth, submitReview);
-router.get('/doctors/:doctorId/slots', requirePatientAuth, getDoctorSlots);
-router.post('/ai-recommend', requirePatientAuth, getAIRecommendation);
+router.get('/appointments/check', requireAuth, checkAppointments);
+router.post('/appointments/book', requireAuth, bookAppointment);
+router.get('/appointments', requireAuth, getPatientAppointments);
+router.post('/appointments/review', requireAuth, submitReview);
+router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
+router.post('/ai-recommend', requireAuth, getAIRecommendation);
 
 
 export default router;

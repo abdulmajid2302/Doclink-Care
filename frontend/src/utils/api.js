@@ -5,9 +5,12 @@ const api = async (endpoint, options = {}) => {
     const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${baseUrl}${path}`;
 
+
     // Default headers
+    const token = localStorage.getItem('token');
     const defaultHeaders = {
         ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
     };
 
     const config = {
@@ -29,6 +32,7 @@ const api = async (endpoint, options = {}) => {
             localStorage.removeItem('patientData');
             localStorage.removeItem('doctorData');
             localStorage.removeItem('adminId');
+            localStorage.removeItem('token');
 
             // Only redirect if not already on a login/welcome page
             const publicPaths = ['/login', '/signup', '/welcome', '/role-selection', '/'];

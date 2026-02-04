@@ -78,6 +78,8 @@ const PatientLogin = () => {
         }),
       });
 
+
+      localStorage.setItem('token', data.token);
       localStorage.setItem('patientData', JSON.stringify({
         id: data.data?._id || data.data?.id,
         name: data.data?.name,

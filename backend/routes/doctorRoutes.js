@@ -1,4 +1,5 @@
 import express from 'express';
+import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js';
 import {
   signup,
   login,
@@ -8,8 +9,6 @@ import {
   getAllDoctors,
   getAllApprovedDoctors,
   updateApprovalStatus,
-  requireAuth,
-  requireAdmin,
   checkStatus,
   validateDoctor,
   getDashboardStats,

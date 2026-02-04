@@ -26,7 +26,9 @@ const AdminLogin = () => {
         body: JSON.stringify({ email, password }),
       });
 
+
       // Store user info in localStorage
+      localStorage.setItem("token", data.token);
       localStorage.setItem("adminData", JSON.stringify({
         id: data.adminId,
         name: data.name,
