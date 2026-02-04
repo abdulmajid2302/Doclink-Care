@@ -118,15 +118,16 @@ if (isProduction) {
 
 const sessionConfig = {
   secret: process.env.SESSION_SECRET || "doclink-secure-session-key-2024",
-  resave: false, // Changed to false for better performance with MongoStore
+  resave: false,
   saveUninitialized: false,
   store: store,
   name: 'doclink.sid',
+  proxy: true, // Required for secure cookies behind a proxy
   cookie: {
     secure: isProduction, // true on production (requires HTTPS)
     httpOnly: true,
     sameSite: isProduction ? 'none' : 'lax', // 'none' required for cross-domain cookies
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
     path: '/'
   }
 };
