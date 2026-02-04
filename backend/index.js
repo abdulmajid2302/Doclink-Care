@@ -7,10 +7,7 @@ import cors from "cors";
 import adminRoutes from "./routes/adminRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
-import cookieParser from "cookie-parser";
-import session from "express-session";
-import MongoStore from "connect-mongodb-session";
-const MongoDBStore = MongoStore(session);
+// Session removed - using JWT authentication only
 
 
 import path from "path";
@@ -24,15 +21,7 @@ const __dirname = path.dirname(__filename);
 
 dotenv.config();
 
-const store = new MongoDBStore({
-  uri: process.env.MONGO_URI || "mongodb://localhost:27017/doclink",
-  collection: "sessions",
-});
-
-// Catch errors
-store.on("error", function (error) {
-  console.error("[SESSION-STORE-ERROR]", error);
-});
+// Session store removed - using JWT authentication only
 
 
 const app = express();
@@ -106,45 +95,14 @@ app.use(cors(corsOptions));
 // Middlewares
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(cookieParser());
 
 
-// Session Configuration
-// Determine if we are in a production-like environment (Render, Vercel, or explicitly set)
-const isProduction = process.env.NODE_ENV === 'production' ||
-  process.env.ON_RENDER === 'true' ||
-  process.env.RENDER === 'true';
-
-console.log(`[CONFIG] Environment: ${isProduction ? 'Production' : 'Development'}`);
+// JWT Configuration
+console.log(`[CONFIG] Environment: ${process.env.NODE_ENV}`);
+console.log(`[CONFIG] Using JWT Token Authentication`);
 
 // Trust proxy settings - Critical for Vercel/Render/Heroku
-// Setting to true allows the app to correctly detect HTTPS behind load balancers
 app.set("trust proxy", 1);
-
-const sessionConfig = {
-  secret: process.env.SESSION_SECRET || "doclink-secure-session-key-2024",
-  resave: false,
-  saveUninitialized: false, // Don't save empty sessions
-  store: store,
-  name: 'doclink.sid',
-  proxy: true,
-  unset: 'destroy', // Ensure session is deleted on logout
-  cookie: {
-    // secure: true is REQUIRED for SameSite=None. 
-    // We force this to true because Render/Vercel always use HTTPS.
-    // Note: This might break authentication on http://localhost if you aren't using https locally,
-    // but the user's priority is fixing the PRODUCTION (Render) issue.
-    // To support localhost specifically, we check if we are truly local.
-    secure: process.env.NODE_ENV === 'production' || process.env.RENDER || process.env.VITE_API_URL !== '/',
-    httpOnly: true, // Prevent JS access to cookie
-    sameSite: (process.env.NODE_ENV === 'production' || process.env.RENDER || process.env.VITE_API_URL !== '/') ? 'none' : 'lax',
-    maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    path: '/',
-  }
-};
-
-
-app.use(session(sessionConfig));
 
 
 // Debug Middleware to track JWT auth
