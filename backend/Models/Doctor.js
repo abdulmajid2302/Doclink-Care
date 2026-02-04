@@ -41,7 +41,7 @@ const doctorSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Phone number is required'],
     trim: true,
-    match: [/^[\+]?[1-9][\d]{0,15}$/, 'Please enter a valid phone number']
+    match: [/^[+]?[\d\s-]{10,20}$/, 'Please enter a valid phone number']
   },
   password: {
     type: String,
@@ -84,9 +84,9 @@ const doctorSchema = new mongoose.Schema({
     validate: {
       validator: function (v) {
         if (!v) return true; // Optional
-        return /^[A-Z0-9]{6,10}$/.test(v);
+        return /^[A-Z0-9-]{6,15}$/.test(v);
       },
-      message: 'PMDC number must be 6-10 alphanumeric characters'
+      message: 'PMDC number must be 6-15 alphanumeric characters (hyphens allowed)'
     }
   },
   bio: {
