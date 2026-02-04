@@ -20,5 +20,14 @@ export default defineConfig({
       }
     },
     chunkSizeWarningLimit: 2000,
+  },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://doclink-v37l.onrender.com',
+        changeOrigin: true,
+        secure: false,
+      }
+    }
   }
 })
