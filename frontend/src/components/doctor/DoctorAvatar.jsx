@@ -14,8 +14,10 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '', rounded = 'full', h
         xl: 'w-32 h-32 text-5xl'
     };
 
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-    const profileImageUrl = doctor?.profileImage ? `${API_URL}${doctor.profileImage}` : null;
+    const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
+    const profileImageUrl = doctor?.profileImage
+        ? (doctor.profileImage.startsWith('http') ? doctor.profileImage : `${formattedApiUrl}${doctor.profileImage.startsWith('/') ? '' : '/'}${doctor.profileImage}`)
+        : null;
     const firstLetter = doctor?.name?.charAt(0)?.toUpperCase() || 'D';
 
     // Show fallback if no image or image error

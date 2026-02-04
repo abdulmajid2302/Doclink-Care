@@ -53,28 +53,38 @@ const loginLimiter = rateLimit({
 
 // CORS
 const allowedOrigins = [
+  process.env.FRONTEND_URL,
   process.env.VITE_API_URL,
   "http://localhost:5173",
   "http://localhost:3000",
   "https://doc-link-gamma.vercel.app",
-  "https://doc-link-git-main-abdulmajidtangris-projects.vercel.app"
+  "https://doc-link-git-main-abdulmajidtangris-projects.vercel.app",
+  "https://doclinkk.vercel.app"
 ].filter(Boolean);
+
+console.log('🌐 Allowed Origins:', allowedOrigins);
 
 const corsOptions = {
   origin: function (origin, callback) {
+    // allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
 
+    const cleanOrigin = origin.replace(/\/$/, "");
+
     // Check if origin is in the explicitly allowed list
-    const isExplicitlyAllowed = allowedOrigins.includes(origin) || allowedOrigins.includes(origin.replace(/\/$/, ""));
+    const isExplicitlyAllowed = allowedOrigins.some(ao => ao && ao.replace(/\/$/, "") === cleanOrigin);
 
-    // Check if it's a Vercel preview/branch deployment
-    const isVercelDeployment = origin.endsWith(".vercel.app") &&
-      (origin.includes("doc-link") || origin.includes("abdulmajidtangri"));
+    // Check if it's a Vercel deployment (preview, branch, or production)
+    const isVercelDeployment = cleanOrigin.endsWith(".vercel.app") &&
+      (cleanOrigin.includes("doc-link") || cleanOrigin.includes("abdulmajidtangri") || cleanOrigin.includes("doclink"));
 
-    if (isExplicitlyAllowed || isVercelDeployment) {
+    // Check for localhost/127.0.0.1
+    const isLocal = cleanOrigin.includes("localhost") || cleanOrigin.includes("127.0.0.1");
+
+    if (isExplicitlyAllowed || isVercelDeployment || isLocal) {
       callback(null, true);
     } else {
-      console.warn(`CORS blocked for origin: ${origin}`);
+      console.error(`🛑 CORS blocked for origin: ${origin}`);
       callback(new Error('Not allowed by CORS'));
     }
   },
