@@ -146,10 +146,12 @@ const sessionConfig = {
 
 app.use(session(sessionConfig));
 
-// Debug Middleware to track sessions
+
+// Debug Middleware to track JWT auth
 app.use((req, res, next) => {
-  if (isProduction) {
-    console.log(`[SESSION-DEBUG] ${req.method} ${req.path} | HasID: ${!!req.sessionID} | HasUser: ${!!req.session?.userId} | Role: ${req.session?.userRole}`);
+  if (process.env.NODE_ENV === 'production') {
+    const hasToken = !!(req.headers.authorization && req.headers.authorization.startsWith('Bearer'));
+    console.log(`[JWT-DEBUG] ${req.method} ${req.path} | HasToken: ${hasToken}`);
   }
   next();
 });
