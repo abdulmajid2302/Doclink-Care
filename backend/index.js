@@ -111,24 +111,25 @@ app.use(cookieParser());
 // Session Configuration
 const isProduction = process.env.NODE_ENV === 'production' || process.env.FRONTEND_URL?.includes('vercel.app');
 
-if (isProduction) {
-  app.set('trust proxy', 1);
-  console.log('🛡️ Production mode detected: Trust Proxy enabled');
-}
+// Trust proxy settings - Critical for Vercel/Render/Heroku
+// Setting to true allows the app to correctly detect HTTPS behind load balancers
+app.set("trust proxy", 1);
 
 const sessionConfig = {
   secret: process.env.SESSION_SECRET || "doclink-secure-session-key-2024",
   resave: false,
-  saveUninitialized: false,
+  saveUninitialized: false, // Don't save empty sessions
   store: store,
   name: 'doclink.sid',
-  proxy: true, // Required for secure cookies behind a proxy
+  proxy: true,
+  unset: 'destroy', // Ensure session is deleted on logout
   cookie: {
-    secure: isProduction, // true on production (requires HTTPS)
-    httpOnly: true,
-    sameSite: isProduction ? 'none' : 'lax', // 'none' required for cross-domain cookies
+    secure: isProduction || process.env.NODE_ENV === 'production', // Force secure in production
+    httpOnly: true, // Prevent JS access to cookie
+    sameSite: (isProduction || process.env.NODE_ENV === 'production') ? 'none' : 'lax', // 'none' is mandatory for cross-site
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    path: '/'
+    path: '/',
+    domain: isProduction ? undefined : undefined // Let browser handle domain matching automatically
   }
 };
 
