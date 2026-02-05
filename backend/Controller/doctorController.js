@@ -787,8 +787,6 @@ export const getProfile = async (req, res) => {
       .select('-verificationDocument.path -password'); // Don't send password and file path
 
     if (!doctor) {
-      // Doctor account has been deleted - destroy session
-      req.session.destroy();
       return res.status(401).json({
         success: false,
         message: 'Your account has been removed from the system. Please contact support.'
@@ -812,19 +810,11 @@ export const getProfile = async (req, res) => {
 
 // Logout
 export const logout = (req, res) => {
-  req.session.destroy((err) => {
-    if (err) {
-      return res.status(500).json({
-        success: false,
-        message: 'Logout failed'
-      });
-    }
-
-    res.clearCookie('doclink.sid');
-    res.status(200).json({
-      success: true,
-      message: 'Logout successful'
-    });
+  // JWT is stateless, so we just return success. 
+  // Client will remove the token.
+  res.status(200).json({
+    success: true,
+    message: 'Logout successful'
   });
 };
 
@@ -958,7 +948,7 @@ export const updateApprovalStatus = async (req, res) => {
 // Get Dashboard Stats for Doctor
 export const getDashboardStats = async (req, res) => {
   try {
-    const doctorId = req.session.userId;
+    const doctorId = req.user._id;
     if (!doctorId) {
       return res.status(401).json({ success: false, message: 'Unauthorized' });
     }
@@ -1114,7 +1104,7 @@ export const requireAdmin = (req, res, next) => {
 // Get doctor appointments with filters
 export const getDoctorAppointments = async (req, res) => {
   try {
-    const doctorId = req.session.userId;
+    const doctorId = req.user._id;
     const { status } = req.query;
 
     // Import Appointment lazily
@@ -1143,7 +1133,7 @@ export const handleAppointment = async (req, res) => {
   try {
     const { id } = req.params;
     const { status, cancellationReason } = req.body;
-    const doctorId = req.session.userId;
+    const doctorId = req.user._id;
 
     const Appointment = (await import('../Models/Appointment.js')).default;
     const BlockedPatient = (await import('../Models/BlockedPatient.js')).default;
@@ -1223,7 +1213,7 @@ export const handleAppointment = async (req, res) => {
 // Get Doctor Reviews
 export const getReviews = async (req, res) => {
   try {
-    const doctorId = req.session.userId;
+    const doctorId = req.user._id;
     const Review = (await import('../Models/Review.js')).default;
 
     const reviews = await Review.find({ doctorId })
@@ -1411,7 +1401,7 @@ export const resetDoctorPassword = async (req, res) => {
 // Get notifications for doctor (pending appointments)
 export const getNotifications = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user._id) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -1420,7 +1410,7 @@ export const getNotifications = async (req, res) => {
 
     // Fetch pending appointments as notifications
     const appointments = await Appointment.find({
-      doctorId: req.session.userId,
+      doctorId: req.user._id,
       status: 'pending'
     })
       .sort({ createdAt: -1 })
@@ -1457,7 +1447,7 @@ export const getNotifications = async (req, res) => {
 // Mark notifications as read
 export const markNotificationsRead = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user._id) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -1477,7 +1467,7 @@ export const markNotificationsRead = async (req, res) => {
     const appointment = await Appointment.findOneAndUpdate(
       {
         _id: notificationId,
-        doctorId: req.session.userId
+        doctorId: req.user._id
       },
       { isRead: true },
       { new: true }
@@ -1507,7 +1497,7 @@ export const markNotificationsRead = async (req, res) => {
 // Upload Profile Image
 export const uploadProfileImage = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user._id) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -1521,7 +1511,7 @@ export const uploadProfileImage = async (req, res) => {
       });
     }
 
-    const doctor = await Doctor.findById(req.session.userId);
+    const doctor = await Doctor.findById(req.user._id);
     if (!doctor) {
       return res.status(404).json({
         success: false,
@@ -1561,14 +1551,14 @@ export const uploadProfileImage = async (req, res) => {
 // Delete Profile Image
 export const deleteProfileImage = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user._id) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
       });
     }
 
-    const doctor = await Doctor.findById(req.session.userId);
+    const doctor = await Doctor.findById(req.user._id);
     if (!doctor) {
       return res.status(404).json({
         success: false,
@@ -1606,7 +1596,7 @@ export const deleteProfileImage = async (req, res) => {
 export const deleteReview = async (req, res) => {
   try {
     const { id } = req.params;
-    const doctorId = req.session.userId;
+    const doctorId = req.user._id;
     const Review = (await import('../Models/Review.js')).default;
 
     // Ensure review belongs to this doctor
@@ -1630,13 +1620,13 @@ export const getMyPatients = async (req, res) => {
   try {
     // DEBUG LOGGING TO FILE
     try {
-      const logMsg = `[${new Date().toISOString()}] getMyPatients called. Session UserID: ${req.session?.userId}\n`;
+      const logMsg = `[${new Date().toISOString()}] getMyPatients called. UserID: ${req.user?._id}\n`;
       fs.appendFileSync(path.join(__dirname, '..', 'backend_debug.log'), logMsg);
     } catch (e) { console.error('Log error', e); }
 
-    const doctorIdStr = req.session.userId;
+    const doctorIdStr = req.user._id;
     if (!doctorIdStr) {
-      console.log('GetMyPatients [DEBUG]: No session userId found');
+      console.log('GetMyPatients [DEBUG]: No userId found');
       return res.status(401).json({ success: false, message: 'Unauthorized - No Session' });
     }
 

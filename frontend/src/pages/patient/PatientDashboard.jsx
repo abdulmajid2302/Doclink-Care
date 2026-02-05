@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
 import {
   User,
@@ -54,6 +54,7 @@ import Footer from "../../components/common/Footer";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme, toggleTheme, isDark } = useTheme();
   const fileInputRef = useRef(null);
 
@@ -150,6 +151,14 @@ const PatientDashboard = () => {
     fetchDoctors();
     fetchAppointments();
   }, []);
+
+  // Handle URL hash navigation (e.g., /patient#profile, /patient#appointments)
+  useEffect(() => {
+    const hash = window.location.hash.replace('#', '');
+    if (hash === 'profile' || hash === 'appointments' || hash === 'doctors') {
+      setCurrentView(hash);
+    }
+  }, [location.hash]);
 
   // Check for feedback opportunities
   useEffect(() => {
@@ -410,7 +419,7 @@ const PatientDashboard = () => {
               {/* Navigation Tabs - Clean & Pill Shaped */}
               <div className="flex p-1 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-xl md:rounded-2xl overflow-x-auto no-scrollbar border border-slate-200 dark:border-slate-700">
                 <button
-                  onClick={() => setCurrentView('doctors')}
+                  onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                   className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2.5 md:py-3 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'doctors'
                     ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
@@ -420,7 +429,7 @@ const PatientDashboard = () => {
                   Doctors
                 </button>
                 <button
-                  onClick={() => setCurrentView('appointments')}
+                  onClick={() => { setCurrentView('appointments'); window.location.hash = 'appointments'; }}
                   className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2.5 md:py-3 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'appointments'
                     ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
@@ -430,7 +439,7 @@ const PatientDashboard = () => {
                   Sessions
                 </button>
                 <button
-                  onClick={() => setCurrentView('profile')}
+                  onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
                   className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2.5 md:py-3 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'profile'
                     ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'

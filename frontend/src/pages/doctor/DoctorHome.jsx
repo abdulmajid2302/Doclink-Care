@@ -118,6 +118,7 @@ const DoctorHome = () => {
       // ignore
     }
     localStorage.removeItem('doctorData');
+    localStorage.removeItem('token');
     toast.success('Logged out successfully');
     navigate('/role-selection');
   };

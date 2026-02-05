@@ -94,6 +94,9 @@ const DoctorLogin = () => {
         if (doctorData.isApproved === true || doctorData.verificationStatus === 'approved') {
           // Save doctor info locally
           localStorage.setItem('doctorData', JSON.stringify(doctorData));
+          if (data.token) {
+            localStorage.setItem('token', data.token);
+          }
           toast.success(`Welcome back, Dr. ${doctorData.name}!`, { id: loadingToast });
 
           setTimeout(() => {

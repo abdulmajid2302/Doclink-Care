@@ -69,8 +69,6 @@ const DashboardStats = ({ stats }) => {
                 label="Total Appointments"
                 value={stats.totalAppointments || 0}
                 color="#38b6ff"
-                trend="+12%"
-                trendUp={true}
                 clickable={true}
                 onClick={() => handleCardClick('all')}
                 subtitle="View all appointments"
@@ -98,8 +96,6 @@ const DashboardStats = ({ stats }) => {
                 label="Total Revenue"
                 value={`PKR ${(stats.totalEarnings || 0).toLocaleString()}`}
                 color="#10b981"
-                trend="+15%"
-                trendUp={true}
                 subtitle="From completed appointments"
             />
         </div>

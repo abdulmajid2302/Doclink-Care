@@ -45,6 +45,7 @@ const AdminDoctors = () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const response = await fetch(`${API_URL}/api/admin/doctors/all?status=${statusFilter === 'all' ? '' : statusFilter}&search=${searchTerm}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -83,6 +84,7 @@ const AdminDoctors = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const response = await fetch(`${API_URL}/api/admin/doctors/delete/${id}`, {
         method: "DELETE",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -120,6 +122,7 @@ const AdminDoctors = () => {
       // Fetch the file with credentials to get the blob
       const response = await fetch(viewUrl, {
         method: 'GET',
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: 'include'
       });
 
@@ -148,6 +151,7 @@ const AdminDoctors = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const response = await fetch(`${API_URL}/api/admin/doctors/license/${id}`, {
         method: "GET",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -174,6 +178,7 @@ const AdminDoctors = () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const response = await fetch(`${API_URL}/api/admin/doctors/${id}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -240,6 +245,7 @@ const AdminDoctors = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       await fetch(`${API_URL}/api/admin/logout`, {
         method: "POST",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
     } catch (error) {
@@ -585,6 +591,7 @@ const AdminDoctors = () => {
                           const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
                           const response = await fetch(`${API_URL}/api/admin/doctors/license/${viewingDoctorId}`, {
                             method: 'GET',
+                            headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
                             credentials: 'include'
                           });
                           if (response.ok) {

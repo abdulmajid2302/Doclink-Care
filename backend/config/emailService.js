@@ -10,7 +10,7 @@ if (process.env.EMAIL_PASSWORD) {
   transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-      user: 'majidalitangri7@gmail.com',
+      user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASSWORD
     }
   });
@@ -24,10 +24,10 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
     console.warn('Email service not configured. Skipping approval email.');
     return { success: false, error: 'Email service not configured' };
   }
-  
+
   try {
     const mailOptions = {
-      from: 'majidalitangri7@gmail.com',
+      from: process.env.EMAIL_USER,
       to: doctorEmail,
       subject: 'Doctor Registration Approved - DocLink',
       html: `
@@ -63,10 +63,10 @@ export const sendRejectionEmail = async (doctorEmail, doctorName, rejectionReaso
     console.warn('Email service not configured. Skipping rejection email.');
     return { success: false, error: 'Email service not configured' };
   }
-  
+
   try {
     const mailOptions = {
-      from: 'majidalitangri7@gmail.com',
+      from: process.env.EMAIL_USER,
       to: doctorEmail,
       subject: 'Doctor Registration Status - DocLink',
       html: `

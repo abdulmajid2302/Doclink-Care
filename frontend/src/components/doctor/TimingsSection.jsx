@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Users } from 'lucide-react';
 
 const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = false }) => {
   const defaultTimings = {
@@ -95,39 +95,45 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
               </div>
 
               {timings[key]?.isAvailable ? (
-                <div className="flex items-center space-x-3">
-                  <div className="flex items-center">
-                    <Clock className="w-4 h-4 text-gray-400 mr-2" />
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center group/time">
+                    <Clock className="w-4 h-4 text-gray-400 group-focus-within/time:text-[#38b6ff] transition-colors mr-2" />
                     <input
                       type="time"
                       name={clinicId ? `clinic_${clinicId}_timings.${key}.start` : `timings.${key}.start`}
                       value={timings[key]?.start || ''}
                       onChange={(e) => handleTimingChange(key, 'start', e.target.value)}
-                      className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-700"
+                      className="px-3 py-2 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 transition-all text-sm font-medium shadow-sm hover:border-gray-300 dark:hover:border-slate-600"
+                    />
+                    <span className="mx-2 text-gray-400 dark:text-slate-600 font-medium">–</span>
+                    <input
+                      type="time"
+                      name={clinicId ? `clinic_${clinicId}_timings.${key}.end` : `timings.${key}.end`}
+                      value={timings[key]?.end || ''}
+                      onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
+                      className="px-3 py-2 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 transition-all text-sm font-medium shadow-sm hover:border-gray-300 dark:hover:border-slate-600"
                     />
                   </div>
-                  <span className="text-gray-400 dark:text-slate-500">to</span>
-                  <input
-                    type="time"
-                    name={clinicId ? `clinic_${clinicId}_timings.${key}.end` : `timings.${key}.end`}
-                    value={timings[key]?.end || ''}
-                    onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
-                    className="px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-700"
-                  />
-                  <div className="flex items-center ml-4 pl-4 border-l border-gray-200 dark:border-slate-700">
-                    <span className="text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-wider mr-2 text-[10px]">Slots</span>
+
+                  {/* Attractive Slot Input */}
+                  <div className="relative group/slots" title="Maximum appointments per slot">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <Users className="w-4 h-4 text-gray-400 group-focus-within/slots:text-[#38b6ff] transition-colors" />
+                    </div>
                     <input
                       type="number"
                       min="1"
                       placeholder="∞"
-                      title="Max appointments per slot (Default: 10)"
                       value={timings[key]?.slotLimit || ''}
                       onChange={(e) => {
                         const val = e.target.value;
                         handleTimingChange(key, 'slotLimit', val === '' ? '' : parseInt(val));
                       }}
-                      className="w-14 px-1 py-1.5 border border-gray-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-700 text-center font-black text-sm"
+                      className="pl-9 pr-3 py-2 w-24 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 transition-all text-sm font-bold shadow-sm hover:border-gray-300 dark:hover:border-slate-600 text-center placeholder:font-normal"
                     />
+                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none">
+                      <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-slate-600">Slots</span>
+                    </div>
                   </div>
                 </div>
               ) : (

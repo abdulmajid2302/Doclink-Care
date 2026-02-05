@@ -43,6 +43,7 @@ const AdminPatients = () => {
         : `${API_URL}/api/admin/patients/all`;
 
       const response = await fetch(url, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -96,6 +97,7 @@ const AdminPatients = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const response = await fetch(`${API_URL}/api/admin/patients/delete/${id}`, {
         method: "DELETE",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -163,6 +165,7 @@ const AdminPatients = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       await fetch(`${API_URL}/api/admin/logout`, {
         method: "POST",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
     } catch (error) {

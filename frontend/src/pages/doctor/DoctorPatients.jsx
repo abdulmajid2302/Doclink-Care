@@ -119,6 +119,7 @@ const DoctorPatients = () => {
             doctor={doctor}
             onLogout={() => {
                 localStorage.removeItem('doctorData');
+                localStorage.removeItem('token');
                 navigate('/role-selection');
             }}
         >

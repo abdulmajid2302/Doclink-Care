@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAdmin } from "../middleware/authMiddleware.js";
+import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 import {
   adminSignup,
   adminLogin,
@@ -25,23 +25,23 @@ router.post("/signup", adminSignup);
 router.post("/login", adminLogin);
 
 // ✅ Protected Admin Routes (all routes below require admin authentication)
-router.post("/logout", requireAdmin, adminLogout);
-router.get("/me", requireAdmin, getAdminProfile);
-router.get("/dashboard/stats", requireAdmin, getDashboardStats);
+router.post("/logout", requireAuth, requireAdmin, adminLogout);
+router.get("/me", requireAuth, requireAdmin, getAdminProfile);
+router.get("/dashboard/stats", requireAuth, requireAdmin, getDashboardStats);
 
 // ✅ Doctor Management Routes
-router.get("/doctors/pending", requireAdmin, getPendingDoctors);
-router.get("/doctors/all", requireAdmin, getAllDoctors);
-router.get("/doctors/:id", requireAdmin, getDoctorDetails);
-router.put("/doctors/verify/:id", requireAdmin, verifyDoctor);
-router.put("/doctors/reject/:id", requireAdmin, rejectDoctor);
-router.delete("/doctors/delete/:id", requireAdmin, deleteDoctor);
-router.get("/doctors/license/:id/view", requireAdmin, viewDoctorLicense);
-router.get("/doctors/license/:id", requireAdmin, downloadDoctorLicense);
+router.get("/doctors/pending", requireAuth, requireAdmin, getPendingDoctors);
+router.get("/doctors/all", requireAuth, requireAdmin, getAllDoctors);
+router.get("/doctors/:id", requireAuth, requireAdmin, getDoctorDetails);
+router.put("/doctors/verify/:id", requireAuth, requireAdmin, verifyDoctor);
+router.put("/doctors/reject/:id", requireAuth, requireAdmin, rejectDoctor);
+router.delete("/doctors/delete/:id", requireAuth, requireAdmin, deleteDoctor);
+router.get("/doctors/license/:id/view", requireAuth, requireAdmin, viewDoctorLicense);
+router.get("/doctors/license/:id", requireAuth, requireAdmin, downloadDoctorLicense);
 
-// ✅ Patient Management Routes
+// ✅Patient Management Routes
 // Note: Specific routes must come before parameterized routes
-router.get("/patients/all", requireAdmin, getAllPatients);
-router.delete("/patients/delete/:id", requireAdmin, deletePatient);
+router.get("/patients/all", requireAuth, requireAdmin, getAllPatients);
+router.delete("/patients/delete/:id", requireAuth, requireAdmin, deletePatient);
 
 export default router;

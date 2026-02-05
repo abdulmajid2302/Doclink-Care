@@ -88,7 +88,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       </button>
 
                       <button
-                        onClick={() => { navigate('/patient/appointments'); setIsProfileOpen(false); }}
+                        onClick={() => { navigate('/patient#appointments'); setIsProfileOpen(false); }}
                         className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <Calendar className="w-4 h-4" />
@@ -96,7 +96,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       </button>
 
                       <button
-                        onClick={() => { navigate('/patient/profile'); setIsProfileOpen(false); }}
+                        onClick={() => { navigate('/patient#profile'); setIsProfileOpen(false); }}
                         className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
                         <User className="w-4 h-4" />
@@ -199,14 +199,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   <span>Find Doctors</span>
                 </button>
                 <button
-                  onClick={() => { navigate('/patient/appointments'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient#appointments'); setIsMobileMenuOpen(false); }}
                   className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
                 >
                   <Calendar className="w-5 h-5" />
                   <span>My Appointments</span>
                 </button>
                 <button
-                  onClick={() => { navigate('/patient/profile'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
                   className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
                 >
                   <User className="w-5 h-5" />

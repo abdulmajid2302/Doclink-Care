@@ -361,19 +361,11 @@ export const resetPassword = async (req, res) => {
 
 // Patient Logout
 export const patientLogout = (req, res) => {
-  req.session.destroy((err) => {
-    if (err) {
-      return res.status(500).json({
-        success: false,
-        message: 'Logout failed'
-      });
-    }
-
-    res.clearCookie('doclink.sid');
-    res.status(200).json({
-      success: true,
-      message: 'Logout successful'
-    });
+  // With JWT, logout is handled on the client side by removing the token
+  // We just confirm the logout request
+  res.status(200).json({
+    success: true,
+    message: 'Logout successful'
   });
 };
 
@@ -392,8 +384,8 @@ export const getPatientProfile = async (req, res) => {
       .select('-password');
 
     if (!patient || patient.role !== 'patient') {
-      // Patient account has been deleted - destroy session
-      req.session.destroy();
+      // Patient account has been deleted
+      // No session to destroy with JWT
       return res.status(401).json({
         success: false,
         message: 'Your account has been removed from the system. Please contact support.'
@@ -418,7 +410,7 @@ export const getPatientProfile = async (req, res) => {
 // Upload Profile Image
 export const uploadProfileImage = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -432,7 +424,7 @@ export const uploadProfileImage = async (req, res) => {
       });
     }
 
-    const patient = await User.findById(req.session.userId);
+    const patient = await User.findById(req.user._id);
     if (!patient) {
       return res.status(404).json({
         success: false,
@@ -472,14 +464,14 @@ export const uploadProfileImage = async (req, res) => {
 // Delete Profile Image
 export const deleteProfileImage = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
       });
     }
 
-    const patient = await User.findById(req.session.userId);
+    const patient = await User.findById(req.user._id);
     if (!patient) {
       return res.status(404).json({
         success: false,
@@ -516,7 +508,7 @@ export const deleteProfileImage = async (req, res) => {
 // Update Patient Profile
 export const updatePatientProfile = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -526,7 +518,7 @@ export const updatePatientProfile = async (req, res) => {
     const { name, phone, city, age, gender, bloodGroup } = req.body;
 
     // Find and update the patient
-    const patient = await User.findById(req.session.userId);
+    const patient = await User.findById(req.user._id);
 
     if (!patient || patient.role !== 'patient') {
       return res.status(404).json({
@@ -588,7 +580,7 @@ export const updatePatientProfile = async (req, res) => {
 // Check pending appointments count (to prevent multiple bookings)
 export const checkAppointments = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -596,7 +588,7 @@ export const checkAppointments = async (req, res) => {
     }
 
     const pendingCount = await Appointment.countDocuments({
-      patientId: req.session.userId,
+      patientId: req.user._id,
       status: 'pending'
     });
 
@@ -621,7 +613,7 @@ export const checkAppointments = async (req, res) => {
 // Book appointment
 export const bookAppointment = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required. Please sign in to book an appointment.'
@@ -641,7 +633,7 @@ export const bookAppointment = async (req, res) => {
     const BlockedPatient = (await import('../Models/BlockedPatient.js')).default;
     const isBlocked = await BlockedPatient.findOne({
       doctorId,
-      patientId: req.session.userId,
+      patientId: req.user._id,
       isBlocked: true
     });
 
@@ -654,7 +646,7 @@ export const bookAppointment = async (req, res) => {
 
     // Check if patient already has 2+ pending appointments
     const pendingCount = await Appointment.countDocuments({
-      patientId: req.session.userId,
+      patientId: req.user._id,
       status: 'pending'
     });
 
@@ -667,7 +659,7 @@ export const bookAppointment = async (req, res) => {
 
     // Check if patient already has a pending appointment with this doctor
     const existingAppointment = await Appointment.findOne({
-      patientId: req.session.userId,
+      patientId: req.user._id,
       doctorId: doctorId,
       status: 'pending'
     });
@@ -680,7 +672,7 @@ export const bookAppointment = async (req, res) => {
     }
 
     // Get patient details
-    const patient = await User.findById(req.session.userId);
+    const patient = await User.findById(req.user._id);
     if (!patient || patient.role !== 'patient') {
       return res.status(404).json({
         success: false,
@@ -699,7 +691,7 @@ export const bookAppointment = async (req, res) => {
 
     // Create appointment
     const appointment = await Appointment.create({
-      patientId: req.session.userId,
+      patientId: req.user._id,
       doctorId: doctorId,
       patientName: patient.name,
       patientEmail: patient.email,
@@ -731,7 +723,7 @@ export const bookAppointment = async (req, res) => {
 // Get patient appointments
 export const getPatientAppointments = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -739,7 +731,7 @@ export const getPatientAppointments = async (req, res) => {
     }
 
     const appointments = await Appointment.find({
-      patientId: req.session.userId
+      patientId: req.user._id
     })
       .populate('doctorId', 'name specialization city clinicName consultationFee')
       .sort({ createdAt: -1 });
@@ -764,7 +756,7 @@ export const getPatientAppointments = async (req, res) => {
 // Submit Review
 export const submitReview = async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user) {
       return res.status(401).json({ success: false, message: 'Authentication required' });
     }
 
@@ -775,7 +767,7 @@ export const submitReview = async (req, res) => {
 
     const appointment = await Appointment.findOne({
       _id: appointmentId,
-      patientId: req.session.userId
+      patientId: req.user._id
     });
 
     if (!appointment) {
@@ -790,7 +782,7 @@ export const submitReview = async (req, res) => {
 
     const review = await Review.create({
       doctorId: appointment.doctorId,
-      patientId: req.session.userId,
+      patientId: req.user._id,
       appointmentId,
       rating,
       comment
@@ -1003,7 +995,7 @@ export const getDoctorReviews = async (req, res) => {
 // Middleware to check if patient is authenticated
 export const requirePatientAuth = async (req, res, next) => {
   try {
-    if (!req.session || !req.session.userId || req.session.userRole !== 'patient') {
+    if (!req.user || req.userRole !== 'patient') {
       return res.status(401).json({
         success: false,
         message: 'Patient authentication required'
@@ -1011,11 +1003,10 @@ export const requirePatientAuth = async (req, res, next) => {
     }
 
     // Verify patient still exists (in case they were deleted)
-    const patient = await User.findById(req.session.userId);
+    const patient = await User.findById(req.user._id);
 
     if (!patient || patient.role !== 'patient') {
-      // Patient account has been deleted - destroy session
-      req.session.destroy();
+      // Patient account has been deleted
       return res.status(401).json({
         success: false,
         message: 'Your account has been removed from the system. Please contact support.'

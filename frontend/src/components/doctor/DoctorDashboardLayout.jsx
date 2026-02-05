@@ -20,6 +20,7 @@ import logo from '../../assets/logo.jpg';
 import DoctorAvatar from './DoctorAvatar';
 import Breadcrumbs from '../Breadcrumbs';
 import Footer from '../common/Footer';
+import api from '../../utils/api';
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
     <button
@@ -50,19 +51,14 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     useEffect(() => {
         const fetchNotifications = async () => {
             try {
-                const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-                const response = await fetch(`${API_URL}/api/doctor/notifications`, {
-                    credentials: 'include'
-                });
-                if (response.ok) {
-                    const result = await response.json();
-                    if (result.success) {
-                        setNotifications(result.data || []);
-                        setHasUnread(result.data?.some(n => !n.isRead) || false);
-                    }
+                const result = await api('/api/doctor/notifications');
+                if (result.success) {
+                    setNotifications(result.data || []);
+                    setHasUnread(result.data?.some(n => !n.isRead) || false);
                 }
             } catch (error) {
                 console.error('Failed to fetch notifications:', error);
+                // api utility might redirect if 401, which is fine here as we want to enforce auth
             }
         };
         fetchNotifications();
@@ -86,11 +82,8 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
 
     const handleNotificationClick = async (notification) => {
         try {
-            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-            await fetch(`${API_URL}/api/doctor/notifications/read`, {
+            await api('/api/doctor/notifications/read', {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
                 body: JSON.stringify({ notificationId: notification._id })
             });
             setNotifications(prev => prev.map(n =>

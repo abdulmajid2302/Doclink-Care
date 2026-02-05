@@ -165,6 +165,7 @@ const ProfileSettings = () => {
             await api('/api/doctor/logout', { method: 'POST' });
         } catch (err) { /* ignore */ }
         localStorage.removeItem('doctorData');
+        localStorage.removeItem('token');
         toast.success('Logged out successfully');
         navigate('/role-selection');
     };

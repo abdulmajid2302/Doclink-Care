@@ -42,6 +42,7 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/pending`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -75,7 +76,8 @@ const AdminDashboard = () => {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/verify/${id}`, {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
         },
         body: JSON.stringify({}),
         credentials: "include"
@@ -104,6 +106,7 @@ const AdminDashboard = () => {
   const handleViewDetails = async (id) => {
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/${id}`, {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -163,7 +166,8 @@ const AdminDashboard = () => {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/reject/${id}`, {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
         },
         body: JSON.stringify({ rejectionReason: rejectionReason || "Rejected by admin" }),
         credentials: "include"
@@ -207,7 +211,8 @@ const AdminDashboard = () => {
         method: 'GET',
         credentials: 'include',
         headers: {
-          'Accept': '*/*'
+          'Accept': '*/*',
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
         }
       });
 
@@ -264,6 +269,7 @@ const AdminDashboard = () => {
       setDownloadingId(id);
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/license/${id}`, {
         method: "GET",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
 
@@ -331,6 +337,7 @@ const AdminDashboard = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       await fetch(`${API_URL}/api/admin/logout`, {
         method: "POST",
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
       });
     } catch (error) {
@@ -611,6 +618,7 @@ const AdminDashboard = () => {
                           const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
                           const response = await fetch(`${API_URL}/api/admin/doctors/license/${viewingDoctorId}`, {
                             method: 'GET',
+                            headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
                             credentials: 'include'
                           });
                           if (response.ok) {
