@@ -1,142 +1,228 @@
+import jwt from "jsonwebtoken";
 import User from "../Models/user.js";
 
-// Middleware to check if user is authenticated
+/**
+ * JWT Authentication Middleware
+ * Verifies JWT token from Authorization header
+ */
 export const requireAuth = async (req, res, next) => {
   try {
-    if (!req.session.userId) {
-      return res.status(401).json({ 
+    // Get token from Authorization header
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
         success: false,
-        message: "Authentication required. Please login." 
+        message: "Authentication required. Please login."
       });
     }
 
-    const user = await User.findById(req.session.userId).select("-password");
-    
+    // Extract token
+    const token = authHeader.split(' ')[1];
+
+    // Verify token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Get user from database
+    const user = await User.findById(decoded.userId).select("-password");
+
     if (!user) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         success: false,
-        message: "User not found. Please login again." 
+        message: "User not found. Please login again."
       });
     }
 
+    // Attach user to request
     req.user = user;
+    req.userId = user._id;
     next();
   } catch (error) {
-    console.error("Auth middleware error:", error);
-    res.status(500).json({ 
+    console.error("Auth middleware error:", error.message);
+
+    if (error.name === 'JsonWebTokenError') {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid token. Please login again."
+      });
+    }
+
+    if (error.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        message: "Token expired. Please login again."
+      });
+    }
+
+    res.status(500).json({
       success: false,
-      message: "Authentication error" 
+      message: "Authentication error"
     });
   }
 };
 
-// Middleware to check if user is admin
+/**
+ * Admin Role Middleware
+ * Requires user to be authenticated and have admin role
+ */
 export const requireAdmin = async (req, res, next) => {
   try {
-    if (!req.session.userId) {
-      return res.status(401).json({ 
+    // Get token from Authorization header
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
         success: false,
-        message: "Authentication required" 
+        message: "Authentication required"
       });
     }
 
-    const user = await User.findById(req.session.userId);
-    
+    // Extract and verify token
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Get user from database
+    const user = await User.findById(decoded.userId);
+
     if (!user) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         success: false,
-        message: "User not found" 
+        message: "User not found"
       });
     }
 
+    // Check admin role
     if (user.role !== "admin") {
-      return res.status(403).json({ 
+      return res.status(403).json({
         success: false,
-        message: "Access denied. Admin privileges required." 
+        message: "Access denied. Admin privileges required."
       });
     }
 
     req.user = user;
+    req.userId = user._id;
     next();
   } catch (error) {
-    console.error("Admin middleware error:", error);
-    res.status(500).json({ 
+    console.error("Admin middleware error:", error.message);
+
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token"
+      });
+    }
+
+    res.status(500).json({
       success: false,
-      message: "Authorization error" 
+      message: "Authorization error"
     });
   }
 };
 
-// Middleware to check if user is doctor
+/**
+ * Doctor Role Middleware
+ * Requires user to be authenticated and have doctor or admin role
+ */
 export const requireDoctor = async (req, res, next) => {
   try {
-    if (!req.session.userId) {
-      return res.status(401).json({ 
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
         success: false,
-        message: "Authentication required" 
+        message: "Authentication required"
       });
     }
 
-    const user = await User.findById(req.session.userId);
-    
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await User.findById(decoded.userId);
+
     if (!user) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         success: false,
-        message: "User not found" 
+        message: "User not found"
       });
     }
 
     if (user.role !== "doctor" && user.role !== "admin") {
-      return res.status(403).json({ 
+      return res.status(403).json({
         success: false,
-        message: "Access denied. Doctor or admin privileges required." 
+        message: "Access denied. Doctor or admin privileges required."
       });
     }
 
     req.user = user;
+    req.userId = user._id;
     next();
   } catch (error) {
-    console.error("Doctor middleware error:", error);
-    res.status(500).json({ 
+    console.error("Doctor middleware error:", error.message);
+
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token"
+      });
+    }
+
+    res.status(500).json({
       success: false,
-      message: "Authorization error" 
+      message: "Authorization error"
     });
   }
 };
 
-// Middleware to check if user is patient
+/**
+ * Patient Role Middleware
+ * Requires user to be authenticated and have patient or admin role
+ */
 export const requirePatient = async (req, res, next) => {
   try {
-    if (!req.session.userId) {
-      return res.status(401).json({ 
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
         success: false,
-        message: "Authentication required" 
+        message: "Authentication required"
       });
     }
 
-    const user = await User.findById(req.session.userId);
-    
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await User.findById(decoded.userId);
+
     if (!user) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         success: false,
-        message: "User not found" 
+        message: "User not found"
       });
     }
 
     if (user.role !== "patient" && user.role !== "admin") {
-      return res.status(403).json({ 
+      return res.status(403).json({
         success: false,
-        message: "Access denied. Patient or admin privileges required." 
+        message: "Access denied. Patient or admin privileges required."
       });
     }
 
     req.user = user;
+    req.userId = user._id;
     next();
   } catch (error) {
-    console.error("Patient middleware error:", error);
-    res.status(500).json({ 
+    console.error("Patient middleware error:", error.message);
+
+    if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token"
+      });
+    }
+
+    res.status(500).json({
       success: false,
-      message: "Authorization error" 
+      message: "Authorization error"
     });
   }
 };
