@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
+import Skeleton from '../../components/common/Skeleton';
 
 const DoctorSettings = () => {
     const navigate = useNavigate();
@@ -158,9 +159,23 @@ const DoctorSettings = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-                <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-            </div>
+            <DoctorDashboardLayout doctor={doctor || { name: '...' }} activePage="settings" onNavigate={handleNavigate} onLogout={handleLogout}>
+                <div className="max-w-4xl mx-auto space-y-8 animate-pulse">
+                    <div>
+                        <Skeleton className="h-8 w-48 mb-2" />
+                        <Skeleton className="h-4 w-64" />
+                    </div>
+                    {[1, 2, 3].map(i => (
+                        <div key={i} className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-gray-100 dark:border-slate-800">
+                            <Skeleton className="h-6 w-32 mb-6" />
+                            <div className="space-y-4">
+                                <Skeleton className="h-16 w-full rounded-xl" variant="rect" />
+                                <Skeleton className="h-16 w-full rounded-xl" variant="rect" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </DoctorDashboardLayout>
         );
     }
 

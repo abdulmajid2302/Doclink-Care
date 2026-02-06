@@ -8,6 +8,7 @@ import PrescriptionView from '../../components/doctor/PrescriptionView';
 import { downloadPrescription } from '../../utils/prescriptionPDF';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { TableSkeleton } from '../../components/patient/SkeletonLoaders';
 
 const DoctorAppointments = () => {
     const navigate = useNavigate();
@@ -89,12 +90,20 @@ const DoctorAppointments = () => {
     };
 
     if (loading) return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
-            <div className="flex flex-col items-center gap-4">
-                <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-blue-100 dark:border-slate-800 border-t-blue-600"></div>
-                <p className="text-gray-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] text-[10px]">Loading Appointments</p>
+        <DoctorDashboardLayout
+            activePage="appointments"
+            onNavigate={() => { }}
+            doctor={doctor || { name: '...' }}
+            onLogout={() => { }}
+        >
+            <div className="mb-6">
+                <div className="h-8 w-48 bg-gray-200 dark:bg-slate-800 rounded animate-pulse mb-2"></div>
+                <div className="h-4 w-64 bg-gray-100 dark:bg-slate-800/50 rounded animate-pulse"></div>
             </div>
-        </div>
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-slate-800 transition-colors duration-300">
+                <TableSkeleton rows={8} cols={5} />
+            </div>
+        </DoctorDashboardLayout>
     );
 
     return (

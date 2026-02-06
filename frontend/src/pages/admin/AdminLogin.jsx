@@ -40,7 +40,7 @@ const AdminLogin = () => {
       setMessage({ type: 'success', text: 'Login successful! Redirecting...' });
       setTimeout(() => {
         navigate("/admin/dashboard");
-      }, 1000);
+      }, 500);
     } catch (err) {
       const field = err.field;
       if (field === 'password') {

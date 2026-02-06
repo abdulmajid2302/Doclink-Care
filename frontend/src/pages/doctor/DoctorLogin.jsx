@@ -101,7 +101,7 @@ const DoctorLogin = () => {
 
           setTimeout(() => {
             navigate('/doctor/home');
-          }, 800);
+          }, 400);
         } else {
           toast.dismiss(loadingToast);
           navigate('/doctor/pending', {

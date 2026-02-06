@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
+import Skeleton from '../../components/common/Skeleton';
 
 const DoctorProfile = () => {
     const navigate = useNavigate();
@@ -139,9 +140,38 @@ const DoctorProfile = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-                <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-            </div>
+            <DoctorDashboardLayout activePage="profile" doctor={doctor || { name: '...' }} onNavigate={handleNavigate} onLogout={handleLogout}>
+                <div className="max-w-5xl mx-auto space-y-8 animate-pulse">
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <Skeleton className="h-8 w-48 mb-2" />
+                            <Skeleton className="h-4 w-64" />
+                        </div>
+                        <Skeleton className="h-12 w-32 rounded-xl" />
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-gray-100 dark:border-slate-800">
+                        <Skeleton className="h-32 w-full" variant="rect" />
+                        <div className="p-8">
+                            <div className="flex gap-6 -mt-16 mb-6 items-end">
+                                <Skeleton className="w-32 h-32 rounded-2xl border-4 border-white dark:border-slate-900" variant="rect" />
+                                <div className="flex-1 pb-2">
+                                    <Skeleton className="h-8 w-1/3 mb-2" />
+                                    <Skeleton className="h-4 w-1/4" />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-6 mb-8">
+                                <Skeleton className="h-16 rounded-xl" variant="rect" />
+                                <Skeleton className="h-16 rounded-xl" variant="rect" />
+                            </div>
+                            <div className="space-y-4">
+                                <Skeleton className="h-4 w-full" />
+                                <Skeleton className="h-4 w-full" />
+                                <Skeleton className="h-4 w-2/3" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </DoctorDashboardLayout>
         );
     }
 

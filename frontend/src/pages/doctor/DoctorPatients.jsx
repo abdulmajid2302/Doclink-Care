@@ -21,6 +21,7 @@ import {
     Printer
 } from 'lucide-react';
 import api from '../../utils/api';
+import Skeleton from '../../components/common/Skeleton';
 
 const DoctorPatients = () => {
     const navigate = useNavigate();
@@ -99,9 +100,36 @@ const DoctorPatients = () => {
 
     if (loading && !selectedPatient) {
         return (
-            <DoctorDashboardLayout activePage="patients" doctor={doctor}>
-                <div className="flex items-center justify-center h-96">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#38b6ff] dark:border-slate-700"></div>
+            <DoctorDashboardLayout activePage="patients" doctor={doctor || { name: '...' }} onNavigate={() => { }}>
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                    <div className="flex justify-between items-center mb-10">
+                        <Skeleton className="h-10 w-64 rounded-xl" />
+                        <div className="flex gap-4">
+                            <Skeleton className="h-14 w-80 rounded-[1.5rem]" />
+                            <Skeleton className="h-14 w-32 rounded-[1.5rem]" />
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {Array(6).fill(0).map((_, i) => (
+                            <div key={i} className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border-2 border-slate-50 dark:border-slate-800">
+                                <div className="flex items-center gap-5 mb-6">
+                                    <Skeleton className="w-16 h-16 rounded-2xl" variant="rect" />
+                                    <div className="flex-1">
+                                        <Skeleton className="h-6 w-3/4 mb-2" variant="text" />
+                                        <Skeleton className="h-4 w-1/2" variant="text" />
+                                    </div>
+                                </div>
+                                <div className="space-y-3 mb-6">
+                                    <Skeleton className="h-4 w-full" variant="text" />
+                                    <Skeleton className="h-4 w-5/6" variant="text" />
+                                </div>
+                                <div className="pt-6 border-t border-slate-50 dark:border-slate-800 flex justify-between items-center">
+                                    <Skeleton className="h-8 w-1/3" variant="text" />
+                                    <Skeleton className="h-10 w-10 rounded-xl" variant="rect" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </DoctorDashboardLayout>
         );

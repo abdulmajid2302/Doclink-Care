@@ -9,12 +9,20 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 dark:bg-slate-950">
+            <div className="flex flex-col items-center justify-center min-h-screen bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-500">
                 <div className="relative">
-                    <div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div>
-                    <Loader2 className="w-6 h-6 text-blue-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+                    <div className="w-24 h-24 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl flex items-center justify-center border border-slate-100 dark:border-slate-800 animate-pulse">
+                        <div className="w-12 h-12 bg-[#38b6ff] rounded-xl flex items-center justify-center text-white font-black text-xl">D</div>
+                    </div>
+                    <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                        <div className="flex items-center gap-1 mb-2">
+                            <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce"></div>
+                            <div className="w-1.5 h-1.5 bg-[#7ed957] rounded-full animate-bounce [animation-delay:0.2s]"></div>
+                            <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce [animation-delay:0.4s]"></div>
+                        </div>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest whitespace-nowrap">Verifying Access</p>
+                    </div>
                 </div>
-                <p className="mt-4 text-xs font-black text-gray-400 uppercase tracking-widest animate-pulse">Verifying Identity</p>
             </div>
         );
     }

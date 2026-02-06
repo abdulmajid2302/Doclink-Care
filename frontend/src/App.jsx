@@ -8,8 +8,17 @@ import DoctorLogin from './pages/doctor/DoctorLogin';
 
 // Loading component
 const PageLoader = () => (
-  <div className="flex items-center justify-center min-h-screen">
-    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+  <div className="flex flex-col items-center justify-center min-h-screen bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-500">
+    <div className="relative">
+      <div className="w-24 h-24 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl flex items-center justify-center border border-slate-100 dark:border-slate-800 animate-pulse">
+        <div className="w-12 h-12 bg-[#38b6ff] rounded-xl flex items-center justify-center text-white font-black text-xl">D</div>
+      </div>
+      <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-1">
+        <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce"></div>
+        <div className="w-1.5 h-1.5 bg-[#7ed957] rounded-full animate-bounce [animation-delay:0.2s]"></div>
+        <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce [animation-delay:0.4s]"></div>
+      </div>
+    </div>
   </div>
 );
 

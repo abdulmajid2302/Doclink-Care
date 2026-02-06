@@ -87,7 +87,7 @@ const PatientDashboard = () => {
       age: "",
       location: "",
       gender: "male",
-      bloodGroup: "O+",
+      bloodGroup: "",
       profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
       upcomingAppointments: 0,
       lastVisit: null
@@ -157,7 +157,7 @@ const PatientDashboard = () => {
                 phone: p.phone || "",
                 location: p.city || "",
                 gender: p.gender || "male",
-                bloodGroup: p.bloodGroup || "O+",
+                bloodGroup: p.bloodGroup || "",
                 age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
                 profilePic: formattedPic,
               };
@@ -897,6 +897,7 @@ const PatientDashboard = () => {
                           onChange={(e) => setPatientEdit({ ...patientEdit, bloodGroup: e.target.value })}
                           className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                         >
+                          <option value="" disabled>Select Blood Type</option>
                           {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
                         </select>
                       </div>
