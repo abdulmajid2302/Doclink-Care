@@ -4,6 +4,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2 } from "lucide-react";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
+import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 
 const AdminDashboard = () => {
   const [doctorRequests, setDoctorRequests] = useState([]);
@@ -395,9 +396,8 @@ const AdminDashboard = () => {
             </h2>
 
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <div className="w-12 h-12 border-4 border-[#38b6ff]/20 border-t-[#38b6ff] rounded-full animate-spin mb-4"></div>
-                <p className="text-gray-600 dark:text-gray-400 font-bold">Loading requests...</p>
+              <div className="py-6">
+                <TableSkeleton rows={6} cols={5} />
               </div>
             ) : doctorRequests.length === 0 ? (
               <div className="text-center py-12 animate-fade-in">

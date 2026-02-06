@@ -4,6 +4,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Users } from "lucide-react";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
+import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 
 const AdminPatients = () => {
   const [patients, setPatients] = useState([]);
@@ -237,9 +238,8 @@ const AdminPatients = () => {
 
           {/* Patients List */}
           {loading ? (
-            <div className="text-center py-12">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <p className="mt-2 text-gray-600 dark:text-gray-400">Loading patients...</p>
+            <div className="py-6">
+              <TableSkeleton rows={8} cols={6} />
             </div>
           ) : filteredPatients.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-lg shadow p-12 text-center transition-colors">

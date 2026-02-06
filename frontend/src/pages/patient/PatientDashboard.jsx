@@ -51,6 +51,7 @@ import PrescriptionView from "../../components/doctor/PrescriptionView";
 import { downloadPrescription } from "../../utils/prescriptionPDF";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
+import { DoctorCardSkeleton, AppointmentCardSkeleton } from "../../components/patient/SkeletonLoaders";
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
@@ -602,6 +603,8 @@ const PatientDashboard = () => {
                       Reset Filters
                     </button>
                   </div>
+                ) : loading ? (
+                  Array(6).fill(0).map((_, i) => <DoctorCardSkeleton key={i} />)
                 ) : (
                   filtered.map((doc) => (
                     <div
@@ -722,9 +725,8 @@ const PatientDashboard = () => {
               </div>
 
               {myAppointmentsLoading ? (
-                <div className="text-center py-20">
-                  <div className="animate-spin w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full mx-auto mb-4"></div>
-                  <p className="text-slate-400 font-bold uppercase tracking-widest">Syncing Records...</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+                  {Array(6).fill(0).map((_, i) => <AppointmentCardSkeleton key={i} />)}
                 </div>
               ) : myAppointments.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">

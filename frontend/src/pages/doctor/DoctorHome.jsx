@@ -10,6 +10,7 @@ import DoctorAnalytics from '../../components/doctor/DoctorAnalytics';
 import PrescriptionView from '../../components/doctor/PrescriptionView';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
+import { DoctorDashboardSkeleton } from '../../components/patient/SkeletonLoaders';
 
 const DoctorHome = () => {
   const navigate = useNavigate();
@@ -141,13 +142,17 @@ const DoctorHome = () => {
     // For dashboard, we stay here
   };
 
-  if (!doctor || loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-slate-950 transition-colors duration-300">
-      <div className="flex flex-col items-center gap-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-blue-100 dark:border-slate-800 border-t-blue-600"></div>
-        <p className="text-gray-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] text-[10px]">Loading Dashboard</p>
-      </div>
-    </div>;
+  if (loading) {
+    return (
+      <DoctorDashboardLayout
+        doctor={doctor || { name: '...' }}
+        activePage={activePage}
+        onNavigate={handleNavigate}
+        onLogout={handleLogout}
+      >
+        <DoctorDashboardSkeleton />
+      </DoctorDashboardLayout>
+    );
   }
 
   return (

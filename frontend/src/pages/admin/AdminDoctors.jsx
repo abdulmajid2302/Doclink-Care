@@ -5,6 +5,7 @@ import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Cl
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
+import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 
 const AdminDoctors = () => {
   const [doctors, setDoctors] = useState([]);
@@ -330,9 +331,8 @@ const AdminDoctors = () => {
 
           {/* Doctors List */}
           {loading ? (
-            <div className="text-center py-12">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              <p className="mt-2 text-gray-600 dark:text-gray-400">Loading doctors...</p>
+            <div className="py-6">
+              <TableSkeleton rows={8} cols={5} />
             </div>
           ) : filteredDoctors.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-lg shadow p-12 text-center transition-colors">
