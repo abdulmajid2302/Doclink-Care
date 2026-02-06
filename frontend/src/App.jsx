@@ -1,7 +1,10 @@
-import { Suspense, lazy } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/common/ProtectedRoute';
+
+// Standard Imports for sensitive routes to prevent chunk loading issues
+import DoctorLogin from './pages/doctor/DoctorLogin';
 
 // Loading component
 const PageLoader = () => (
@@ -19,7 +22,6 @@ const PatientLogin = lazy(() => import('./pages/patient/PatientLogin'));
 const ForgotPassword = lazy(() => import('./pages/patient/ForgotPassword'));
 
 const DoctorSignup = lazy(() => import('./pages/doctor/DoctorSignup'));
-const DoctorLogin = lazy(() => import('./pages/doctor/DoctorLogin'));
 const DoctorHome = lazy(() => import('./pages/doctor/DoctorHome'));
 const DoctorAppointments = lazy(() => import('./pages/doctor/DoctorAppointments'));
 const DoctorPatients = lazy(() => import('./pages/doctor/DoctorPatients'));

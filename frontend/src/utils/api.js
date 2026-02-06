@@ -24,7 +24,17 @@ const api = async (endpoint, options = {}) => {
 
     try {
         const response = await fetch(url, config);
-        const data = await response.json();
+
+        // Check if response is JSON
+        const contentType = response.headers.get('content-type');
+        let data;
+        if (contentType && contentType.includes('application/json')) {
+            data = await response.json();
+        } else {
+            const text = await response.text();
+            console.error('Non-JSON response received:', text.substring(0, 200));
+            throw new Error('Server returned an unexpected response format');
+        }
 
         if (response.status === 401 || response.status === 403) {
             // Session expired or user removed/blocked
