@@ -85,6 +85,17 @@ export const AuthProvider = ({ children }) => {
         initAuth();
     }, []);
 
+    // Global Login helper
+    const login = (data, userRole) => {
+        if (data.token) localStorage.setItem('token', data.token);
+
+        const storageKey = userRole === 'doctor' ? 'doctorData' : userRole === 'admin' ? 'adminData' : 'patientData';
+        localStorage.setItem(storageKey, JSON.stringify({ ...data.data, isAuthenticated: true }));
+
+        setUser(data.data);
+        setRole(userRole);
+    };
+
     // Global Logout helper
     const logout = (targetRole) => {
         const currentRole = targetRole || role;
@@ -109,6 +120,7 @@ export const AuthProvider = ({ children }) => {
         role,
         setRole,
         loading,
+        login,
         logout,
         isAuthenticated: !!user
     };

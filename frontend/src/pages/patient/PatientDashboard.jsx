@@ -523,7 +523,7 @@ const PatientDashboard = () => {
 
 
 
-              <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-4 md:p-8 shadow-xl border border-slate-100 dark:border-slate-800">
+              <div className="bg-white dark:bg-slate-950 rounded-3xl md:rounded-[3rem] p-4 md:p-8 shadow-xl border border-slate-100 dark:border-slate-800">
                 <div className="flex flex-col gap-4 md:gap-6">
                   <div className="flex flex-col md:flex-row gap-4 md:gap-6">
                     <div className="flex-1 relative">
@@ -594,7 +594,7 @@ const PatientDashboard = () => {
                     <p className="text-slate-400 font-bold uppercase tracking-widest">Searching Experts...</p>
                   </div>
                 ) : filtered.length === 0 ? (
-                  <div className="col-span-full py-20 text-center bg-white dark:bg-slate-900 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                  <div className="col-span-full py-20 text-center bg-white dark:bg-slate-950 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
                     <p className="text-2xl font-black text-slate-300 uppercase mb-4">No Doctors Found</p>
                     <button
                       onClick={() => { setSearchTerm(''); setSelectedSpecialty('all'); }}
@@ -609,7 +609,7 @@ const PatientDashboard = () => {
                   filtered.map((doc) => (
                     <div
                       key={doc.id}
-                      className="group relative bg-white dark:bg-slate-900 rounded-[2.5rem] md:rounded-[3.5rem] border border-transparent shadow-xl premium-card-hover overflow-hidden flex flex-col md:flex-row h-full"
+                      className="group relative bg-white dark:bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] border border-transparent shadow-xl premium-card-hover overflow-hidden flex flex-col md:flex-row h-full"
                     >
                       {/* Visual Anchor - Left Side (Visible primarily on md+) */}
                       <div className="md:w-2/5 relative overflow-hidden-fix bg-slate-50 dark:bg-slate-800/50">
@@ -631,7 +631,7 @@ const PatientDashboard = () => {
                       </div>
 
                       {/* Content Area - Right Side */}
-                      <div className="md:w-3/5 p-8 md:p-10 flex flex-col h-full bg-white dark:bg-slate-900/90 relative z-10" onClick={() => handleViewProfile(doc)}>
+                      <div className="md:w-3/5 p-8 md:p-10 flex flex-col h-full bg-white dark:bg-slate-950/90 relative z-10" onClick={() => handleViewProfile(doc)}>
                         <div className="flex-1">
                           <div className="flex justify-between items-start mb-6">
                             <div className="space-y-1">
@@ -720,8 +720,8 @@ const PatientDashboard = () => {
           {currentView === 'appointments' && (
             <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
               <div className="text-center space-y-4 mb-8">
-                <h2 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tighter">My <span className="text-[#38b6ff]">Appointments</span></h2>
-                <p className="text-xl text-slate-500 font-medium">View your history and medical reports.</p>
+                <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">My <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Appointments</span></h2>
+                <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">View your history and medical reports.</p>
               </div>
 
               {myAppointmentsLoading ? (
@@ -731,7 +731,7 @@ const PatientDashboard = () => {
               ) : myAppointments.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
                   {myAppointments.map(app => (
-                    <div key={app._id} className="group bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
+                    <div key={app._id} className="group bg-white dark:bg-slate-950 rounded-[2.5rem] border border-slate-100 dark:border-slate-800/50 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
                       {/* Card Header with Status */}
                       <div className="p-8 pb-0 flex justify-between items-start">
                         <div className="space-y-1">

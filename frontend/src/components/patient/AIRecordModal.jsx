@@ -88,7 +88,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                 onClick={onClose}
             ></div>
 
-            <div className="relative bg-white dark:bg-slate-900 w-full max-w-2xl rounded-[3rem] shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)] border border-white/20 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-300">
+            <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl rounded-[3rem] shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)] border border-white/20 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-300">
 
                 {/* Premium Header with animated gradient */}
                 <div className="p-8 pb-6 relative overflow-hidden">
@@ -119,14 +119,14 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
                     {!recommendations ? (
                         <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
-                            <div className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800">
+                            <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800">
                                 <h3 className="text-lg font-black text-slate-800 dark:text-slate-200 mb-2 uppercase tracking-tight">How can we help?</h3>
                                 <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">Describe your health concern in detail. You can use your voice for convenience.</p>
                             </div>
 
                             <div className="relative group">
                                 <textarea
-                                    className={`w-full min-h-[180px] p-8 bg-slate-50 dark:bg-slate-800/80 rounded-[2.5rem] border-2 transition-all text-lg font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none ${isRecording ? 'border-[#38b6ff] ring-4 ring-blue-500/10' : 'border-transparent focus:border-blue-400'
+                                    className={`w-full min-h-[180px] p-8 bg-slate-50 dark:bg-slate-900/80 rounded-[2.5rem] border-2 transition-all text-lg font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none ${isRecording ? 'border-[#38b6ff] ring-4 ring-blue-500/10' : 'border-transparent focus:border-blue-400'
                                         }`}
                                     placeholder="Enter your symptoms here..."
                                     value={description}
@@ -147,7 +147,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                         onClick={toggleRecording}
                                         className={`px-8 py-4 rounded-2xl transition-all flex items-center gap-3 font-black uppercase tracking-widest text-xs ${isRecording
                                             ? 'bg-red-500 text-white shadow-xl shadow-red-500/30 animate-pulse'
-                                            : 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-xl border border-slate-100 dark:border-slate-600 hover:scale-105 active:scale-95'
+                                            : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-xl border border-slate-100 dark:border-slate-700 hover:scale-105 active:scale-95'
                                             }`}
                                     >
                                         <Mic className={`w-5 h-5 ${isRecording ? 'animate-bounce' : ''}`} />

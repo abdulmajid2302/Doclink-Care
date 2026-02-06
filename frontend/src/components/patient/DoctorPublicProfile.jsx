@@ -34,8 +34,8 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
     if (!isOpen || !doctor) return null;
 
     return (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-md z-[9999] flex items-center justify-center p-2 md:p-6 animate-in fade-in duration-500">
-            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] md:rounded-[3.5rem] shadow-[0_32px_128px_-16px_rgba(0,0,0,0.5)] w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-500 border border-white/20 dark:border-slate-800 relative">
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-2 md:p-6 animate-in fade-in duration-500">
+            <div className="bg-white dark:bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] shadow-[0_32px_128px_-16px_rgba(0,0,0,0.5)] w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-500 border border-white/20 dark:border-slate-800 relative">
 
                 {/* Header Section */}
                 <div className="relative h-44 bg-gradient-to-br from-[#38b6ff] to-[#0f172a] flex-shrink-0">

@@ -137,8 +137,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     });
 
     return (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
-            <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl max-w-md w-full max-h-[90vh] overflow-hidden animate-in fade-in zoom-in slide-in-from-bottom-8 duration-500 border border-white/20 dark:border-slate-800 flex flex-col">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
+            <div className="bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl rounded-[2.5rem] shadow-2xl max-w-md w-full max-h-[90vh] overflow-hidden animate-in fade-in zoom-in slide-in-from-bottom-8 duration-500 border border-white/20 dark:border-slate-800 flex flex-col">
                 {/* Compact Header */}
                 <div className="relative bg-gradient-to-br from-[#38b6ff] to-[#0f172a] p-6 flex-shrink-0">
                     <button
@@ -181,7 +181,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                 {/* Scrollable Content Area */}
                 <div className="flex-1 overflow-y-auto relative no-scrollbar">
                     {/* Vertical Decorative Bar (Timeline Style) */}
-                    <div className="absolute left-[34px] top-6 bottom-32 w-0.5 bg-gradient-to-b from-blue-100 via-blue-50 to-transparent dark:from-blue-900/30 dark:to-transparent rounded-full hidden sm:block"></div>
+                    <div className="absolute left-[34px] top-6 bottom-32 w-0.5 bg-gradient-to-b from-blue-100 via-blue-50 to-transparent dark:from-blue-500/10 dark:to-transparent rounded-full hidden sm:block"></div>
 
                     <div className="p-6 relative z-10">
                         {loading ? (
@@ -226,8 +226,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                                     className={`flex-shrink-0 flex flex-col items-center justify-center w-14 h-16 rounded-2xl transition-all duration-300 border-2 ${isSelected
                                                         ? 'bg-[#38b6ff] border-transparent text-white shadow-xl shadow-blue-500/20 transform scale-105'
                                                         : day.isAvailable
-                                                            ? 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#38b6ff]/30'
-                                                            : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800 text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-50'
+                                                            ? 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-[#38b6ff]/30'
+                                                            : 'bg-slate-50 dark:bg-slate-900/50 border-slate-100 dark:border-slate-800 text-slate-300 dark:text-slate-600 cursor-not-allowed opacity-50'
                                                         } ${isToday && !isSelected ? 'border-[#38b6ff]/50 bg-blue-50/50 dark:bg-blue-900/20' : ''}`}
                                                     disabled={!day.isAvailable}
                                                 >
@@ -388,7 +388,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                 </div>
 
                 {/* Fixed Footer */}
-                <div className="border-t border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md p-6 flex-shrink-0">
+                <div className="border-t border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 backdrop-blur-md p-6 flex-shrink-0">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex-1">
                             <p className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] mb-1">Consultation Fee</p>

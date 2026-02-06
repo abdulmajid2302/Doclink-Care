@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, LayoutDashboard, Database, Sun, Moon } from 'lucide-react';
 import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/api";
@@ -13,6 +14,7 @@ const AdminLogin = () => {
   const [errors, setErrors] = useState({ email: '', password: '' });
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
+  const { login } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -27,15 +29,8 @@ const AdminLogin = () => {
       });
 
 
-      // Store user info in localStorage
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("adminData", JSON.stringify({
-        id: data.adminId,
-        name: data.name,
-        email: data.email,
-        role: data.role,
-        isAuthenticated: true
-      }));
+      // Store user info using global helper
+      login(data, 'admin');
 
       setMessage({ type: 'success', text: 'Login successful! Redirecting...' });
       setTimeout(() => {
@@ -59,7 +54,7 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0f172a] flex flex-col items-center justify-center p-4 relative overflow-hidden transition-colors duration-500">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0f172a] flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {/* Background Decorative Elements */}
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#7ed957] via-[#38b6ff] to-[#0f172a]"></div>
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#7ed957]/5 dark:bg-[#7ed957]/10 rounded-full blur-3xl"></div>
