@@ -59,18 +59,47 @@ const PatientDashboard = () => {
   const fileInputRef = useRef(null);
 
   // States
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [patientData, setPatientData] = useState(null);
-  const [patient, setPatient] = useState({
-    name: "Guest",
-    phone: "",
-    age: "",
-    location: "",
-    gender: "male",
-    bloodGroup: "O+",
-    profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
-    upcomingAppointments: 0,
-    lastVisit: null
+  // States
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    try {
+      const stored = localStorage.getItem('patientData');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed.isAuthenticated === true;
+      }
+    } catch (e) { }
+    return false;
+  });
+
+  const [patientData, setPatientData] = useState(() => {
+    try {
+      const stored = localStorage.getItem('patientData');
+      if (stored) return JSON.parse(stored);
+    } catch (e) { }
+    return null;
+  });
+
+  const [patient, setPatient] = useState(() => {
+    const defaultPatient = {
+      name: "Guest",
+      phone: "",
+      age: "",
+      location: "",
+      gender: "male",
+      bloodGroup: "O+",
+      profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
+      upcomingAppointments: 0,
+      lastVisit: null
+    };
+
+    try {
+      const stored = localStorage.getItem('patientData');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return { ...defaultPatient, name: parsed.name || "Guest", profilePic: parsed.profilePic || defaultPatient.profilePic };
+      }
+    } catch (e) { }
+    return defaultPatient;
   });
 
   const [patientEdit, setPatientEdit] = useState({ ...patient });
@@ -144,6 +173,10 @@ const PatientDashboard = () => {
           }
         } catch (err) {
           console.error('Profile Load Fail:', err);
+          if (err.message === 'Unauthorized' || err.status === 401) {
+            setIsLoggedIn(false);
+            setPatientData(null);
+          }
         }
       }
     };

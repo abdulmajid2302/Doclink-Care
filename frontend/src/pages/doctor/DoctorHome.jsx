@@ -34,6 +34,9 @@ const DoctorHome = () => {
       }
     } catch (error) {
       console.error('Failed to fetch dashboard stats:', error);
+      if (error.status === 401 || error.status === 403) {
+        navigate('/doctor/login');
+      }
     }
   };
 

@@ -20,90 +20,102 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }) => {
     // user state
     const [user, setUser] = useState(null);
+    const [role, setRole] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // Load persisted session on mount
+    // Initial check from localStorage to prevent flash
     useEffect(() => {
-
-        const fetchProfile = async () => {
+        const initAuth = async () => {
             const token = localStorage.getItem('token');
+            const patientData = localStorage.getItem('patientData');
+            const doctorData = localStorage.getItem('doctorData');
+            const adminData = localStorage.getItem('adminData');
+
             if (!token) {
                 setLoading(false);
                 return;
             }
 
-            // Determine endpoint based on stored role data
-            let endpoint = '/api/doctor/profile';
-            if (localStorage.getItem('patientData')) {
-                endpoint = '/api/patient/profile';
-            } else if (localStorage.getItem('adminData')) {
-                endpoint = '/api/admin/me';
+            // Set initial state from cache for faster UI response
+            try {
+                if (patientData) {
+                    const parsed = JSON.parse(patientData);
+                    setUser(parsed);
+                    setRole('patient');
+                } else if (doctorData) {
+                    const parsed = JSON.parse(doctorData);
+                    setUser(parsed);
+                    setRole('doctor');
+                } else if (adminData) {
+                    const parsed = JSON.parse(adminData);
+                    setUser(parsed);
+                    setRole('admin');
+                }
+            } catch (e) {
+                console.error('Error parsing cached auth data', e);
             }
 
-            try {
-                const res = await api(endpoint);
-                if (res.success) {
-                    setUser(res.data);
-                } else {
-                    // Only clear if we actually failed to validate
-                    // But maybe the token is valid for another role? 
-                    // No, if we have 'patientData' but token is invalid for patient, we should clear.
-                    localStorage.removeItem('token');
-                    localStorage.removeItem('doctorData');
-                    localStorage.removeItem('patientData');
-                    localStorage.removeItem('adminData');
+            // Verify with server
+            let endpoint = '';
+            if (patientData) endpoint = '/api/patient/profile';
+            else if (doctorData) endpoint = '/api/doctor/profile';
+            else if (adminData) endpoint = '/api/admin/me';
+
+            if (endpoint) {
+                try {
+                    const res = await api(endpoint);
+                    if (res.success) {
+                        setUser(res.data);
+                        // Refresh cache
+                        if (patientData) {
+                            localStorage.setItem('patientData', JSON.stringify({ ...JSON.parse(patientData), ...res.data, isAuthenticated: true }));
+                        } else if (doctorData) {
+                            localStorage.setItem('doctorData', JSON.stringify({ ...JSON.parse(doctorData), ...res.data, isAuthenticated: true }));
+                        }
+                    } else {
+                        throw new Error('Verification failed');
+                    }
+                } catch (err) {
+                    console.warn('Auth validation failed:', err);
+                    logout();
                 }
-            } catch (err) {
-                console.warn('AuthProvider: Token invalid', err);
-                localStorage.removeItem('token');
-                localStorage.removeItem('doctorData');
-                localStorage.removeItem('patientData');
-                localStorage.removeItem('adminData');
-            } finally {
-                setLoading(false);
             }
+            setLoading(false);
         };
-        fetchProfile();
+        initAuth();
     }, []);
 
-    // Login helper
-    const login = async (email, password) => {
-        const res = await api('/api/doctor/login', {
-            method: 'POST',
-            body: JSON.stringify({ email, password }),
-        });
-        if (res.success) {
-            localStorage.setItem('token', res.token);
-            setUser(res.data);
-        }
-        return res;
-    };
+    // Global Logout helper
+    const logout = (targetRole) => {
+        const currentRole = targetRole || role;
 
-    // Logout helper
-    const logout = async () => {
-        try {
-            // Optional: Call backend to invalidate token if blacklist allows
-            api('/api/doctor/logout', { method: 'POST' });
-            setUser(null);
-            localStorage.removeItem('token');
-            localStorage.removeItem('doctorData');
-        } catch (err) {
-            console.error('Logout failed', err);
-        }
+        // Clear all possible session data
+        localStorage.removeItem('token');
+        localStorage.removeItem('patientData');
+        localStorage.removeItem('doctorData');
+        localStorage.removeItem('adminData');
+
+        setUser(null);
+        setRole(null);
+
+        // Optional: call backend logout
+        if (currentRole === 'doctor') api('/api/doctor/logout', { method: 'POST' }).catch(() => { });
+        if (currentRole === 'patient') api('/api/patient/logout', { method: 'POST' }).catch(() => { });
     };
 
     const value = {
         user,
         setUser,
+        role,
+        setRole,
         loading,
-        login,
         logout,
         isAuthenticated: !!user
     };
 
     return (
         <AuthContext.Provider value={value}>
-            {children}
+            {!loading && children}
         </AuthContext.Provider>
     );
 };

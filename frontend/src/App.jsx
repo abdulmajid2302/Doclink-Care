@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import ProtectedRoute from './components/common/ProtectedRoute';
 
 // Loading component
 const PageLoader = () => (
@@ -47,29 +48,33 @@ function App() {
         <Routes>
           <Route path="/" element={<WelcomePage />} />
           <Route path="/role-selection" element={<RoleSelectionPage />} />
+
+          {/* Patient Routes */}
           <Route path="/patient" element={<PatientDashboard />} />
           <Route path="/patient/signup" element={<PatientSignup />} />
           <Route path="/patient/login" element={<PatientLogin />} />
           <Route path="/patient/forgot-password" element={<ForgotPassword />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/admin/doctors" element={<AdminDoctors />} />
-          <Route path="/admin/patients" element={<AdminPatients />} />
 
+          {/* Doctor Routes */}
           <Route path="/doctor/signup" element={<DoctorSignup />} />
           <Route path="/doctor/login" element={<DoctorLogin />} />
-          <Route path="/doctor/home" element={<DoctorHome />} />
-          <Route path="/doctor/appointments" element={<DoctorAppointments />} />
-          <Route path="/doctor/patients" element={<DoctorPatients />} />
+          <Route path="/doctor/home" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorHome /></ProtectedRoute>} />
+          <Route path="/doctor/appointments" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorAppointments /></ProtectedRoute>} />
+          <Route path="/doctor/patients" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorPatients /></ProtectedRoute>} />
           <Route path="/doctor/pending" element={<DoctorPending />} />
           <Route path="/doctor/rejected" element={<DoctorRejected />} />
-          <Route path="/doctor/profile" element={<DoctorProfile />} />
-          <Route path="/doctor/settings" element={<DoctorSettings />} />
-          <Route path="/doctor/profile-settings" element={<ProfileSettings />} />
+          <Route path="/doctor/profile" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorProfile /></ProtectedRoute>} />
+          <Route path="/doctor/settings" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorSettings /></ProtectedRoute>} />
+          <Route path="/doctor/profile-settings" element={<ProtectedRoute allowedRoles={['doctor']}><ProfileSettings /></ProtectedRoute>} />
           <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
 
+          {/* Admin Routes */}
           <Route path="/admin/signup" element={<AdminSignup />} />
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/doctors" element={<ProtectedRoute allowedRoles={['admin']}><AdminDoctors /></ProtectedRoute>} />
+          <Route path="/admin/patients" element={<ProtectedRoute allowedRoles={['admin']}><AdminPatients /></ProtectedRoute>} />
 
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
