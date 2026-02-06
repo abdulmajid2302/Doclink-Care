@@ -39,7 +39,7 @@ const api = async (endpoint, options = {}) => {
             const currentPath = window.location.pathname;
 
             if (!publicPaths.some(path => currentPath.endsWith(path))) {
-                window.location.href = '/role-selection';
+                // window.location.href = '/role-selection'; // User requested to disable this redirect
             }
 
             throw new Error(data.message || 'Unauthorized');

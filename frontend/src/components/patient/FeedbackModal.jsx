@@ -19,18 +19,18 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, doctorName }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in duration-300">
-                <div className="bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#38b6ff] p-8 text-white text-center relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16"></div>
+                <div className="bg-gradient-to-br from-[#38b6ff] to-[#0084ff] p-8 text-white text-center relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
                     <button
                         onClick={onClose}
-                        className="absolute top-4 right-4 text-white hover:bg-white/10 rounded-full p-2 transition-colors z-10"
+                        className="absolute top-4 right-4 text-white hover:bg-white/20 rounded-full p-2 transition-colors z-10"
                     >
                         <X className="w-5 h-5" />
                     </button>
                     <h2 className="text-2xl font-black mb-1 uppercase tracking-tight">How was your visit?</h2>
-                    <p className="text-blue-100/80 font-bold text-sm">with Dr. {doctorName}</p>
+                    <p className="text-blue-50 font-bold text-sm">with Dr. {doctorName}</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-8">

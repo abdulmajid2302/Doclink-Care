@@ -267,6 +267,10 @@ const PatientDashboard = () => {
   const handleImageSelect = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error("Image size must be less than 2MB");
+        return;
+      }
       setPreviewUrl(URL.createObjectURL(file));
       setSelectedFile(file);
       setShowPreviewModal(true);
@@ -723,7 +727,8 @@ const PatientDashboard = () => {
                             <div>
                               <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Date</p>
                               <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                                {app.appointmentDate ? new Date(app.appointmentDate).getDate() + ' ' + new Date(app.appointmentDate).toLocaleString('default', { month: 'long' }) : 'Pending'}
+                                {app.appointmentDate ? new Date(app.appointmentDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) :
+                                  app.preferredDate ? new Date(app.preferredDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Pending'}
                               </p>
                             </div>
                           </div>
@@ -953,8 +958,14 @@ const PatientDashboard = () => {
                       try {
                         const res = await api('/api/patient/profile/upload-image', { method: 'POST', body: fd });
                         if (res.success) {
-                          const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `http://localhost:5000${res.data.profileImage}`;
-                          setPatient({ ...patient, profilePic: newImg });
+                          const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `${API_URL}${res.data.profileImage}`;
+
+                          setPatient(prev => ({ ...prev, profilePic: newImg }));
+
+                          // Update LocalStorage to reflect changes globally
+                          const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
+                          localStorage.setItem('patientData', JSON.stringify({ ...stored, profilePic: newImg }));
+
                           setShowPreviewModal(false);
                           toast.success("Identity Visual Updated");
                         }

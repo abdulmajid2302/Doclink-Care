@@ -335,7 +335,10 @@ const DoctorPatients = () => {
                                                 >
                                                     <div className="flex items-center gap-6 flex-1">
                                                         <span className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">
-                                                            {apt.appointmentDate ? `${new Date(apt.appointmentDate).getDate()} ${new Date(apt.appointmentDate).toLocaleString('default', { month: 'short' })}` : 'N/A'}
+                                                            {(() => {
+                                                                const d = apt.appointmentDate || apt.preferredDate || apt.createdAt;
+                                                                return d ? `${new Date(d).getDate()} ${new Date(d).toLocaleString('default', { month: 'short' })}` : 'N/A';
+                                                            })()}
                                                         </span>
                                                         <div className="flex-1">
                                                             <div className="flex items-center gap-3 mb-2">

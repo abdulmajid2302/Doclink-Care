@@ -56,11 +56,14 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
                             <div className="inline-block p-4 bg-slate-50 dark:bg-slate-800/50 rounded-3xl border-2 border-[#38b6ff]/10">
                                 <p className="text-[10px] font-black text-slate-900 dark:text-slate-300 uppercase tracking-widest mb-1">Prescription Date</p>
                                 <p className="text-lg font-black text-[#0f172a] dark:text-slate-100">
-                                    {new Date(appointmentDate).toLocaleDateString('en-US', {
-                                        day: 'numeric',
-                                        month: 'short',
-                                        year: 'numeric'
-                                    })}
+                                    {(() => {
+                                        const dateToUse = appointmentDate || appointment.preferredDate || appointment.createdAt;
+                                        return dateToUse ? new Date(dateToUse).toLocaleDateString('en-US', {
+                                            day: 'numeric',
+                                            month: 'short',
+                                            year: 'numeric'
+                                        }) : 'N/A';
+                                    })()}
                                 </p>
                             </div>
                         </div>
