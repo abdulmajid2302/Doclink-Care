@@ -119,7 +119,7 @@ const PatientDashboard = () => {
             if (res.success && res.data) {
               const p = res.data;
               const formattedPic = p.profileImage
-                ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL}${p.profileImage}`)
+                ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL.replace(/\/$/, "")}/${p.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
                 : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient");
 
               const profileUpdate = {
@@ -958,7 +958,7 @@ const PatientDashboard = () => {
                       try {
                         const res = await api('/api/patient/profile/upload-image', { method: 'POST', body: fd });
                         if (res.success) {
-                          const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `${API_URL}${res.data.profileImage}`;
+                          const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `${API_URL.replace(/\/$/, "")}/${res.data.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
 
                           setPatient(prev => ({ ...prev, profilePic: newImg }));
 

@@ -16,7 +16,9 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '', rounded = 'full', h
 
     const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
     const profileImageUrl = doctor?.profileImage
-        ? (doctor.profileImage.startsWith('http') ? doctor.profileImage : `${formattedApiUrl}${doctor.profileImage.startsWith('/') ? '' : '/'}${doctor.profileImage}`)
+        ? (doctor.profileImage.startsWith('http')
+            ? doctor.profileImage
+            : `${formattedApiUrl}/${doctor.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
         : null;
     const firstLetter = doctor?.name?.charAt(0)?.toUpperCase() || 'D';
 

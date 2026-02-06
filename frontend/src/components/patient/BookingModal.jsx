@@ -3,6 +3,7 @@ import { Calendar, Clock, DollarSign, X, CheckCircle, ChevronLeft, ChevronRight,
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { useTheme } from '../../contexts/ThemeContext';
+import DoctorAvatar from '../doctor/DoctorAvatar';
 
 const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     const { isDark } = useTheme();
@@ -148,16 +149,13 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                     </button>
 
                     <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-white dark:bg-slate-800 p-0.5 rounded-xl shadow-lg">
-                            <div className="w-full h-full bg-gradient-to-br from-slate-50 to-slate-200 dark:from-slate-700 dark:to-slate-800 rounded-lg flex items-center justify-center overflow-hidden">
-                                {doctor.profilePic ? (
-                                    <img src={doctor.profilePic} alt={doctor.name} className="w-full h-full object-cover" />
-                                ) : (
-                                    <span className="text-sm font-black text-[#38b6ff]">
-                                        {doctor.name.split(' ').map(n => n[0]).join('')}
-                                    </span>
-                                )}
-                            </div>
+                        <div className="w-12 h-12 shrink-0">
+                            <DoctorAvatar
+                                doctor={doctor}
+                                size="md"
+                                rounded="xl"
+                                className="w-full h-full"
+                            />
                         </div>
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1.5 mb-1 flex-wrap">

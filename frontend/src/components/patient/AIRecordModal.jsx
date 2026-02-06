@@ -206,7 +206,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                             <div className="flex flex-col md:flex-row gap-8">
                                                 <div className="w-24 h-24 rounded-[2rem] bg-slate-100 dark:bg-slate-900 overflow-hidden flex-shrink-0 border-4 border-white dark:border-slate-700 shadow-lg group-hover:scale-110 transition-transform duration-500">
                                                     <img
-                                                        src={doc.profileImage ? (doc.profileImage.startsWith('http') ? doc.profileImage : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${doc.profileImage}`) : `https://api.dicebear.com/7.x/avataaars/svg?seed=${doc.name}`}
+                                                        src={doc.profileImage ? (doc.profileImage.startsWith('http') ? doc.profileImage : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "")}/${doc.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`) : `https://api.dicebear.com/7.x/avataaars/svg?seed=${doc.name}`}
                                                         alt={doc.name}
                                                         className="w-full h-full object-cover"
                                                     />
