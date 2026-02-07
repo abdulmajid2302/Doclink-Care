@@ -122,19 +122,19 @@ const DoctorAppointments = () => {
                 navigate('/role-selection');
             }}
         >
-            <div className="mb-6 flex justify-between items-center">
+            <div className="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100 transition-colors duration-300">Appointments</h1>
-                    <p className="text-gray-500 dark:text-slate-400">Manage your patient appointments</p>
+                    <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight transition-colors duration-300">Appointments</h1>
+                    <p className="text-sm font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-1">Management Portal</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex bg-gray-100 dark:bg-slate-800/50 p-1 rounded-2xl overflow-x-auto no-scrollbar shadow-inner">
                     {['all', 'pending', 'confirmed', 'completed', 'cancelled'].map(status => (
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-all ${filter === status
-                                ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-500/20'
-                                : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-400 border border-gray-200 dark:border-slate-800 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors'
+                            className={`px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${filter === status
+                                ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+                                : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800'
                                 }`}
                         >
                             {status}
@@ -143,8 +143,8 @@ const DoctorAppointments = () => {
                 </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-gray-200 dark:border-slate-800 overflow-hidden transition-colors duration-300">
-                <table className="w-full">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-800 overflow-x-auto no-scrollbar transition-colors duration-300">
+                <table className="w-full min-w-[800px]">
                     <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800">
                         <tr>
                             <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Patient</th>
@@ -172,7 +172,7 @@ const DoctorAppointments = () => {
                                     <div className="text-sm text-gray-900 dark:text-slate-200">
                                         {new Date(apt.appointmentDate || apt.preferredDate || apt.createdAt).toLocaleDateString()}
                                     </div>
-                                    <div className="text-xs text-gray-500 dark:text-slate-400">{apt.appointmentTime || 'Time unset'}</div>
+                                    <div className="text-xs text-gray-500 dark:text-slate-400">{apt.appointmentTime || apt.preferredTime || 'Time unset'}</div>
                                 </td>
                                 <td className="px-6 py-4">
                                     <span className={`inline-flex items-center px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest

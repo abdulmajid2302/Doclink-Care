@@ -40,6 +40,7 @@ const doctorSchema = new mongoose.Schema({
   phone: {
     type: String,
     required: [true, 'Phone number is required'],
+    unique: true,
     trim: true,
     match: [/^[+]?[\d\s-]{10,20}$/, 'Please enter a valid phone number']
   },

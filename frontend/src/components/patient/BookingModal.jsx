@@ -343,22 +343,33 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                                             {/* Internal Vertical Separator */}
                                                             <div className={`w-px h-6 transition-colors duration-300 ${isSelected ? 'bg-white/20' : 'bg-slate-100'}`}></div>
 
-                                                            <div className="flex flex-col items-start min-w-[60px]">
-                                                                <span className="text-[11px] font-black leading-none mb-0.5 flex items-center gap-1.5">
-                                                                    {slot.displayTime}
+                                                            <div className="flex flex-col items-start min-w-[70px]">
+                                                                <div className="flex items-center gap-1.5 mb-0.5">
+                                                                    <span className="text-[11px] font-black leading-none text-slate-900 dark:text-slate-100 uppercase tracking-tight">
+                                                                        {slot.displayTime}
+                                                                    </span>
                                                                     {slot.maxLimit > 1 && !slot.isBooked && (
-                                                                        <span className="text-[9px] bg-emerald-100 text-emerald-600 px-1 rounded-sm font-black">
-                                                                            {slot.maxLimit - slot.bookedCount} LFT
-                                                                        </span>
+                                                                        <div className="flex flex-col leading-none border-l border-slate-100 dark:border-slate-700 pl-1.5">
+                                                                            <span className="text-[7px] font-black text-emerald-500 uppercase">Available</span>
+                                                                            <span className="text-[9px] font-black text-emerald-600 leading-none">
+                                                                                {slot.maxLimit - slot.bookedCount}
+                                                                            </span>
+                                                                        </div>
                                                                     )}
-                                                                </span>
-                                                                <span className={`text-[8px] font-bold uppercase tracking-wider ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
-                                                                    {doctor.visitDuration || 30} MIN • {slot.maxLimit || 1} M
-                                                                </span>
+                                                                </div>
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className={`text-[8px] font-black uppercase tracking-widest ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
+                                                                        {doctor.visitDuration || 30} MINS
+                                                                    </span>
+                                                                    <div className={`w-1 h-1 rounded-full ${isSelected ? 'bg-white/40' : 'bg-slate-200'}`}></div>
+                                                                    <span className={`text-[8px] font-black uppercase tracking-widest ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
+                                                                        {slot.maxLimit || 1} {slot.maxLimit > 1 ? 'SPOTS' : 'SPOT'}
+                                                                    </span>
+                                                                </div>
                                                             </div>
 
                                                             {!slot.isBooked && (
-                                                                <div className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${isMorning ? 'bg-[#7ed957]' : 'bg-[#38b6ff]'}`} />
+                                                                <div className={`absolute top-2 right-2 w-1.5 h-1.5 rounded-full ${isMorning ? 'bg-[#7ed957]' : 'bg-[#38b6ff]'} animate-pulse`} />
                                                             )}
                                                         </button>
                                                     );

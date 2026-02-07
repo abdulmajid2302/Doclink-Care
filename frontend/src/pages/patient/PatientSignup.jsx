@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, ShieldCheck, MapPin, Droplet, ChevronDown } from 'lucide-react';
+import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, ShieldCheck, MapPin, Droplet, ChevronDown, X } from 'lucide-react';
 import logo from '../../assets/logo.jpg';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -8,6 +8,16 @@ import toast from 'react-hot-toast';
 const PatientSignup = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const calculateStrength = (pass) => {
+    let score = 0;
+    if (pass.length >= 8) score++;
+    if (/[A-Z]/.test(pass)) score++;
+    if (/[a-z]/.test(pass)) score++;
+    if (/[0-9]/.test(pass)) score++;
+    if (/[@$!%*?&]/.test(pass)) score++;
+    return score;
+  };
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -27,24 +37,47 @@ const PatientSignup = () => {
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
 
-  const calculateStrength = (pass) => {
-    let score = 0;
-    if (pass.length >= 8) score++;
-    if (/[A-Z]/.test(pass)) score++;
-    if (/[a-z]/.test(pass)) score++;
-    if (/[0-9]/.test(pass)) score++;
-    if (/[@$!%*?&]/.test(pass)) score++;
-    return score;
-  };
+  const [emailSuggestions, setEmailSuggestions] = useState([]);
+  const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
+  const [dob, setDob] = useState({ day: '', month: '', year: '' });
+
+  // Handle email suggestions based on name
+  React.useEffect(() => {
+    if (formData.name.length >= 2 && (!formData.email || emailSuggestions.some(s => s === formData.email))) {
+      const cleanName = formData.name.toLowerCase().replace(/\s+/g, '').trim();
+      const suggestions = [
+        `${cleanName}@gmail.com`,
+        `${cleanName}${Math.floor(Math.random() * 90) + 10}@gmail.com`,
+        `${cleanName}.doclink@gmail.com`
+      ];
+      setEmailSuggestions(suggestions);
+    } else if (formData.name.length < 2) {
+      setEmailSuggestions([]);
+    }
+  }, [formData.name]);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-    if (e.target.name === 'password') {
-      setPasswordStrength(calculateStrength(e.target.value));
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+
+    if (name === 'password') {
+      setPasswordStrength(calculateStrength(value));
     }
+  };
+
+  const handleDobChange = (field, value) => {
+    const updatedDob = { ...dob, [field]: value };
+    setDob(updatedDob);
+
+    if (updatedDob.day && updatedDob.month && updatedDob.year) {
+      const formattedDate = `${updatedDob.year}-${updatedDob.month.padStart(2, '0')}-${updatedDob.day.padStart(2, '0')}`;
+      setFormData(prev => ({ ...prev, dateOfBirth: formattedDate }));
+    }
+  };
+
+  const applyEmailSuggestion = (suggestion) => {
+    setFormData(prev => ({ ...prev, email: suggestion }));
+    setShowEmailSuggestions(false);
   };
 
   const validate = () => {
@@ -72,6 +105,20 @@ const PatientSignup = () => {
       toast.error('Date of birth is required');
       return false;
     }
+
+    // Validate age (must be reasonable)
+    const birthDate = new Date(formData.dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    if (age < 0 || age > 120) {
+      toast.error('Please enter a valid date of birth');
+      return false;
+    }
+
     if (!formData.gender) {
       toast.error('Please select your gender');
       return false;
@@ -128,7 +175,15 @@ const PatientSignup = () => {
       }, 800);
 
     } catch (error) {
-      toast.error(error.message || 'Registration failed', { id: loadingToast });
+      console.error('Signup error:', error);
+      // Handle the unique constraint error from backend
+      if (error.message && error.message.includes('E11000')) {
+        if (error.message.includes('email')) toast.error('Email address is already in use', { id: loadingToast });
+        else if (error.message.includes('phone')) toast.error('Phone number is already in use', { id: loadingToast });
+        else toast.error('User already exists with these details', { id: loadingToast });
+      } else {
+        toast.error(error.message || 'Registration failed', { id: loadingToast });
+      }
     } finally {
       setLoading(false);
     }
@@ -184,10 +239,35 @@ const PatientSignup = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
+                    onFocus={() => setShowEmailSuggestions(true)}
                     className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                     placeholder="email@example.com"
+                    autoComplete="off"
                     required
                   />
+                  {showEmailSuggestions && emailSuggestions.length > 0 && (
+                    <div className="absolute z-50 left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in duration-200">
+                      <div className="p-2 border-b border-gray-50 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/50 flex items-center justify-between">
+                        <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest px-2">Suggestions</span>
+                        <button type="button" onClick={() => setShowEmailSuggestions(false)} className="text-gray-400 hover:text-gray-600 px-1">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <div className="max-h-[200px] overflow-y-auto">
+                        {emailSuggestions.map((suggestion, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => applyEmailSuggestion(suggestion)}
+                            className="w-full text-left px-4 py-3 text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2 border-b last:border-0 border-gray-50 dark:border-slate-800"
+                          >
+                            <Mail className="w-3.5 h-3.5 opacity-40" />
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -214,22 +294,60 @@ const PatientSignup = () => {
                 </div>
               </div>
 
-              {/* Date of Birth */}
+              {/* Date of Birth Selection Improvement */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Birthday</label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Calendar className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Date of Birth</label>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="relative group">
+                    <select
+                      value={dob.day}
+                      onChange={(e) => handleDobChange('day', e.target.value)}
+                      className="w-full pl-3 pr-8 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-[#0f172a] dark:text-slate-200 text-xs font-bold appearance-none"
+                      required
+                    >
+                      <option value="" disabled>Day</option>
+                      {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-gray-400">
+                      <ChevronDown className="h-3 w-3" />
+                    </div>
                   </div>
-                  <input
-                    type="date"
-                    name="dateOfBirth"
-                    value={formData.dateOfBirth}
-                    onChange={handleChange}
-                    max={new Date().toISOString().split('T')[0]}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium"
-                    required
-                  />
+
+                  <div className="relative group">
+                    <select
+                      value={dob.month}
+                      onChange={(e) => handleDobChange('month', e.target.value)}
+                      className="w-full pl-3 pr-8 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-[#0f172a] dark:text-slate-200 text-xs font-bold appearance-none"
+                      required
+                    >
+                      <option value="" disabled>Month</option>
+                      {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => (
+                        <option key={m} value={i + 1}>{m}</option>
+                      ))}
+                    </select>
+                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-gray-400">
+                      <ChevronDown className="h-3 w-3" />
+                    </div>
+                  </div>
+
+                  <div className="relative group">
+                    <select
+                      value={dob.year}
+                      onChange={(e) => handleDobChange('year', e.target.value)}
+                      className="w-full pl-3 pr-8 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-[#0f172a] dark:text-slate-200 text-xs font-bold appearance-none"
+                      required
+                    >
+                      <option value="" disabled>Year</option>
+                      {Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i).map(y => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
+                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-gray-400">
+                      <ChevronDown className="h-3 w-3" />
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

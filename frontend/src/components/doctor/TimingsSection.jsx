@@ -115,11 +115,9 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                     />
                   </div>
 
-                  {/* Attractive Slot Input */}
-                  <div className="relative group/slots" title="Maximum appointments per slot">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Users className="w-4 h-4 text-gray-400 group-focus-within/slots:text-[#38b6ff] transition-colors" />
-                    </div>
+                  {/* Improved Slot Input */}
+                  <div className="flex items-center bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 group/slots focus-within:ring-2 focus-within:ring-[#38b6ff]/20 focus-within:border-[#38b6ff] transition-all shadow-sm" title="Maximum appointments per slot">
+                    <Users className="w-4 h-4 text-gray-400 group-focus-within/slots:text-[#38b6ff] transition-colors" />
                     <input
                       type="number"
                       min="1"
@@ -129,10 +127,11 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                         const val = e.target.value;
                         handleTimingChange(key, 'slotLimit', val === '' ? '' : parseInt(val));
                       }}
-                      className="pl-9 pr-3 py-2 w-24 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 transition-all text-sm font-bold shadow-sm hover:border-gray-300 dark:hover:border-slate-600 text-center placeholder:font-normal"
+                      className="w-14 py-2 px-2 bg-transparent border-none outline-none focus:ring-0 text-sm font-bold text-gray-900 dark:text-slate-100 text-center placeholder:text-gray-400"
                     />
-                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none">
-                      <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-slate-600">Slots</span>
+                    <div className="flex flex-col border-l border-gray-100 dark:border-slate-700 pl-2 py-1 items-start leading-none">
+                      <span className="text-[8px] uppercase font-black text-gray-400 dark:text-slate-500 tracking-tighter">Slots</span>
+                      <span className="text-[8px] uppercase font-black text-gray-400 dark:text-slate-500 tracking-tighter">Limit</span>
                     </div>
                   </div>
                 </div>

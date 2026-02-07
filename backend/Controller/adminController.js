@@ -36,13 +36,18 @@ export const adminSignup = async (req, res) => {
     });
 
     res.status(201).json({
+      success: true,
       message: "Admin account created successfully",
-      adminId: admin._id,
-      role: admin.role
+      data: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role
+      }
     });
   } catch (err) {
     console.error("Signup error:", err);
-    res.status(500).json({ message: "Server error", error: err.message });
+    res.status(500).json({ success: false, message: "Server error", error: err.message });
   }
 };
 
@@ -60,23 +65,24 @@ export const adminLogin = async (req, res) => {
 
     // 2. Check if user exists
     if (!user) {
-      return res.status(401).json({ message: "Invalid or wrong email", field: "email" });
+      return res.status(401).json({ success: false, message: "Invalid or wrong email", field: "email" });
     }
 
     // 3. VERIFY USER IS ADMIN
     if (user.role !== "admin") {
       console.log('🔐 Admin login - user is not admin, role:', user.role);
       return res.status(403).json({
+        success: false,
         message: "Access denied. Admin privileges required."
       });
     }
 
     // 4. Verify password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = await user.comparePassword(password);
     console.log('🔐 Admin login - password valid:', isPasswordValid);
 
     if (!isPasswordValid) {
-      return res.status(401).json({ message: "Incorrect password", field: "password" });
+      return res.status(401).json({ success: false, message: "Incorrect password", field: "password" });
     }
 
     // 5. Create session
@@ -85,16 +91,19 @@ export const adminLogin = async (req, res) => {
     const token = generateToken(res, user._id, 'admin');
 
     res.json({
+      success: true,
       message: "Admin login successful",
       token,
-      adminId: user._id,
-      name: user.name,
-      role: user.role,
-      email: user.email
+      data: {
+        _id: user._id,
+        name: user.name,
+        role: user.role,
+        email: user.email
+      }
     });
   } catch (err) {
     console.error("Login error:", err);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -108,9 +117,16 @@ export const adminLogout = (req, res) => {
 export const getAdminProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).select("-password");
-    res.json(user);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "Admin not found" });
+    }
+    res.json({
+      success: true,
+      data: user
+    });
   } catch (error) {
-    res.status(500).json({ message: "Server error" });
+    console.error("Get admin profile error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 

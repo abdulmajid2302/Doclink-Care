@@ -41,7 +41,7 @@ const api = async (endpoint, options = {}) => {
             console.warn('Session expired or unauthorized. Logging out...');
             localStorage.removeItem('patientData');
             localStorage.removeItem('doctorData');
-            localStorage.removeItem('adminId');
+            localStorage.removeItem('adminData');
             localStorage.removeItem('token');
 
             // Only redirect if not already on a login/welcome page
@@ -52,12 +52,16 @@ const api = async (endpoint, options = {}) => {
                 // window.location.href = '/role-selection'; // User requested to disable this redirect
             }
 
-            throw new Error(data.message || 'Unauthorized');
+            const error = new Error(data.message || 'Unauthorized');
+            error.field = data.field;
+            error.data = data;
+            throw error;
         }
 
         if (!response.ok) {
             const error = new Error(data.message || 'Something went wrong');
             error.data = data;
+            error.field = data.field;
             error.status = response.status;
             throw error;
         }

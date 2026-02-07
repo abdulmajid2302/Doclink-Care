@@ -39,13 +39,24 @@ const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
 );
 
 const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLogout }) => {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isNotificationOpen, setIsNotificationOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [hasUnread, setHasUnread] = useState(false);
     const dropdownRef = useRef(null);
     const notificationRef = useRef(null);
+
+    const handleNavigate = (page) => {
+        setIsSidebarOpen(false);
+        setIsProfileOpen(false);
+        onNavigate(page);
+    };
+
+    const handleLogoutWithClose = () => {
+        setIsSidebarOpen(false);
+        onLogout();
+    };
 
     // Fetch notifications
     useEffect(() => {
@@ -104,7 +115,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 <div className="flex flex-col h-full">
                     {/* Sidebar Header */}
                     <div className="p-8">
-                        <div className="flex items-center space-x-3 group cursor-pointer" onClick={() => onNavigate('dashboard')}>
+                        <div className="flex items-center space-x-3 group cursor-pointer" onClick={() => handleNavigate('dashboard')}>
                             <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-500 border border-gray-50 dark:border-slate-700">
                                 <img src={logo} alt="DocLink" className="w-10 h-10 object-cover rounded-xl" />
                             </div>
@@ -124,37 +135,36 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             icon={Activity}
                             label="Dashboard"
                             active={activePage === 'dashboard'}
-                            onClick={() => onNavigate('dashboard')}
+                            onClick={() => handleNavigate('dashboard')}
                         />
                         <SidebarItem
                             icon={Calendar}
                             label="Appointments"
                             active={activePage === 'appointments'}
-                            onClick={() => onNavigate('appointments')}
+                            onClick={() => handleNavigate('appointments')}
                         />
                         <SidebarItem
                             icon={Users}
                             label="Patients"
                             active={activePage === 'patients'}
-                            onClick={() => onNavigate('patients')}
+                            onClick={() => handleNavigate('patients')}
                         />
                         <SidebarItem
                             icon={User}
                             label="Profile"
                             active={activePage === 'profile'}
-                            onClick={() => onNavigate('profile')}
+                            onClick={() => handleNavigate('profile')}
                         />
                         <SidebarItem
                             icon={Settings}
                             label="Settings"
                             active={activePage === 'settings'}
-                            onClick={() => onNavigate('settings')}
+                            onClick={() => handleNavigate('settings')}
                         />
                     </nav>
 
-                    {/* User Profile - Bottom Sidebar */}
                     <div className="mt-auto border-t border-gray-50 dark:border-slate-800 pt-6 px-6 mb-6">
-                        <div className="flex items-center space-x-3 mb-6 p-3 rounded-2xl bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 group hover:bg-white dark:hover:bg-slate-700 hover:shadow-xl transition-all duration-500 cursor-pointer" onClick={() => onNavigate('profile')}>
+                        <div className="flex items-center space-x-3 mb-6 p-3 rounded-2xl bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 group hover:bg-white dark:hover:bg-slate-700 hover:shadow-xl transition-all duration-500 cursor-pointer" onClick={() => handleNavigate('profile')}>
                             <div className="relative">
                                 <DoctorAvatar doctor={doctor} size="md" />
                                 <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#7ed957] border-2 border-white dark:border-slate-900 rounded-full animate-pulse" />
@@ -169,7 +179,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             </div>
                         </div>
                         <button
-                            onClick={onLogout}
+                            onClick={handleLogoutWithClose}
                             className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl hover:bg-red-500 hover:text-white transition-all duration-500 text-xs font-black uppercase tracking-widest"
                         >
                             <LogOut className="w-4 h-4" />
@@ -288,7 +298,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                         </div>
 
                                         <button
-                                            onClick={() => { onNavigate('profile'); setIsProfileOpen(false); }}
+                                            onClick={() => { handleNavigate('profile'); setIsProfileOpen(false); }}
                                             className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                                         >
                                             <User className="w-4 h-4" />
@@ -296,7 +306,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                         </button>
 
                                         <button
-                                            onClick={() => { onNavigate('settings'); setIsProfileOpen(false); }}
+                                            onClick={() => { handleNavigate('settings'); setIsProfileOpen(false); }}
                                             className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                                         >
                                             <Settings className="w-4 h-4" />
@@ -306,7 +316,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                         <div className="h-px bg-gray-50 dark:bg-slate-800 mx-4 my-1"></div>
 
                                         <button
-                                            onClick={() => { onLogout(); setIsProfileOpen(false); }}
+                                            onClick={() => { handleLogoutWithClose(); setIsProfileOpen(false); }}
                                             className="w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all text-sm font-bold"
                                         >
                                             <LogOut className="w-4 h-4" />

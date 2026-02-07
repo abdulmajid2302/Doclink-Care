@@ -5,7 +5,7 @@ import ClinicInformation from '../../components/doctor/ClinicInformation';
 import ClinicSelection from '../../components/doctor/ClinicSelection';
 import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
 import TimingsSection from '../../components/doctor/TimingsSection';
-import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft } from 'lucide-react';
+import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Mail, X } from 'lucide-react';
 
 
 const DoctorSignup = () => {
@@ -20,6 +20,39 @@ const DoctorSignup = () => {
   const [clinicType, setClinicType] = useState('single'); // 'single' or 'multiple'
   const [multipleClinics, setMultipleClinics] = useState([]);
   const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
+  const [emailSuggestions, setEmailSuggestions] = useState([]);
+  const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
+  const [emailValue, setEmailValue] = useState('');
+  const [doctorName, setDoctorName] = useState('');
+
+  // Handle name change for email suggestions
+  const handleNameChange = (e) => {
+    const value = e.target.value;
+    setDoctorName(value);
+    setValidationErrors(prev => ({ ...prev, name: undefined }));
+
+    // Generate suggestions if email is empty or looks like a suggestion
+    if (!emailValue || emailSuggestions.some(s => s === emailValue)) {
+      const cleanName = value.toLowerCase().replace(/\s+/g, '').replace(/dr\./g, '').trim();
+      if (cleanName.length >= 2) {
+        const suggestions = [
+          `${cleanName}@gmail.com`,
+          `${cleanName}${Math.floor(Math.random() * 90) + 10}@gmail.com`,
+          `${cleanName}.doclink@gmail.com`
+        ];
+        setEmailSuggestions(suggestions);
+      } else {
+        setEmailSuggestions([]);
+      }
+    }
+  };
+
+  const applyEmailSuggestion = (suggestion) => {
+    setEmailValue(suggestion);
+    setShowEmailSuggestions(false);
+    // Also update the hidden/real input if needed, but since we'll use state for the input value now
+    setValidationErrors(prev => ({ ...prev, email: undefined }));
+  };
 
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
@@ -220,6 +253,7 @@ const DoctorSignup = () => {
 
     setCurrentStep(step);
     setValidationErrors({});
+    setFormError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1167,27 +1201,57 @@ const DoctorSignup = () => {
                   <input
                     type="text"
                     name="name"
+                    value={doctorName}
                     required
                     className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                     placeholder="Dr. John Smith"
-                    onChange={() => setValidationErrors(prev => ({ ...prev, name: undefined }))}
+                    onChange={handleNameChange}
                   />
                   {validationErrors.name && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.name}</p>
                   )}
                 </div>
-                <div>
+                <div className="relative">
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Email Address *
                   </label>
                   <input
                     type="email"
                     name="email"
+                    value={emailValue}
                     required
                     className={`w-full px-4 py-3 rounded-lg border ${validationErrors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                     placeholder="doctor@example.com"
-                    onChange={() => setValidationErrors(prev => ({ ...prev, email: undefined }))}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      setEmailValue(e.target.value);
+                      setValidationErrors(prev => ({ ...prev, email: undefined }));
+                    }}
+                    onFocus={() => setShowEmailSuggestions(true)}
                   />
+                  {showEmailSuggestions && emailSuggestions.length > 0 && (
+                    <div className="absolute z-50 left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in duration-200">
+                      <div className="p-2 border-b border-gray-50 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/50 flex items-center justify-between">
+                        <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest px-2">Suggestions</span>
+                        <button type="button" onClick={() => setShowEmailSuggestions(false)} className="text-gray-400 hover:text-gray-600 px-1">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <div className="max-h-[200px] overflow-y-auto">
+                        {emailSuggestions.map((suggestion, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => applyEmailSuggestion(suggestion)}
+                            className="w-full text-left px-4 py-3 text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2 border-b last:border-0 border-gray-50 dark:border-slate-800"
+                          >
+                            <Mail className="w-3.5 h-3.5 opacity-40" />
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {validationErrors.email && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.email}</p>
                   )}

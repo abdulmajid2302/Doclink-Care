@@ -132,7 +132,9 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription }) => 
                                         <div className="text-sm font-black text-gray-900 dark:text-slate-200 tracking-tight">
                                             {apt.appointmentDate && !isNaN(new Date(apt.appointmentDate).getTime())
                                                 ? new Date(apt.appointmentDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-                                                : 'Pending Date'}
+                                                : apt.preferredDate && !isNaN(new Date(apt.preferredDate).getTime())
+                                                    ? new Date(apt.preferredDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                                                    : new Date(apt.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                                         </div>
                                         <div className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-1">
                                             {apt.appointmentTime || apt.preferredTime || 'TBD'}

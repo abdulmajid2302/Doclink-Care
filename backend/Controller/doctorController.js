@@ -82,30 +82,31 @@ export const signup = async (req, res) => {
     const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
     const existingByEmail = cleanedEmail ? await Doctor.findOne({ email: cleanedEmail }) : null;
     const existingByPmdc = cleanedPmdc && cleanedPmdc.length >= 6 ? await Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null;
+    const existingByPhone = phone ? await Doctor.findOne({ phone: phone.trim() }) : null;
 
-    if (existingByEmail || existingByPmdc) {
+    if (existingByEmail || existingByPmdc || existingByPhone) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
         fs.unlink(req.file.path, () => { });
       }
 
-      if (existingByEmail && existingByPmdc) {
+      if (existingByEmail) {
         return res.status(409).json({
           success: false,
-          message: 'A doctor with this email address and PMDC number already exists. Please use different credentials.',
-          field: 'both'
-        });
-      } else if (existingByEmail) {
-        return res.status(409).json({
-          success: false,
-          message: 'A doctor with this email address already exists. Please use a different email.',
+          message: 'This email address is already registered.',
           field: 'email'
         });
       } else if (existingByPmdc) {
         return res.status(409).json({
           success: false,
-          message: 'A doctor with this PMDC number already exists. Please use a different PMDC number.',
+          message: 'This PMDC number is already registered.',
           field: 'pmdcNumber'
+        });
+      } else if (existingByPhone) {
+        return res.status(409).json({
+          success: false,
+          message: 'This phone number is already registered.',
+          field: 'phone'
         });
       }
     }
@@ -976,7 +977,7 @@ export const getDashboardStats = async (req, res) => {
     const recentAppointments = await Appointment.find({ doctorId })
       .sort({ createdAt: -1 })
       .limit(5)
-      .select('patientName appointmentDate appointmentTime status consultationFee');
+      .select('patientName appointmentDate appointmentTime preferredDate preferredTime status consultationFee');
 
     // Calculate monthly analytics (last 6 months)
     const sixMonthsAgo = new Date();
@@ -1116,7 +1117,7 @@ export const getDoctorAppointments = async (req, res) => {
     }
 
     const appointments = await Appointment.find(query)
-      .sort({ appointmentDate: 1, createdAt: -1 });
+      .sort({ appointmentDate: 1, preferredDate: 1, createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -1182,6 +1183,13 @@ export const handleAppointment = async (req, res) => {
 
     } else if (status === 'confirmed') {
       appointment.status = 'confirmed';
+      // Auto-finalize date/time from patient preferences if not already set by doctor
+      if (!appointment.appointmentDate && appointment.preferredDate) {
+        appointment.appointmentDate = appointment.preferredDate;
+      }
+      if (!appointment.appointmentTime && appointment.preferredTime) {
+        appointment.appointmentTime = appointment.preferredTime;
+      }
       appointment.confirmedAt = new Date();
     } else if (status === 'completed') {
       appointment.status = 'completed';

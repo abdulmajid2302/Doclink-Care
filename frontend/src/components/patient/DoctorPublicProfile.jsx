@@ -346,7 +346,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                         <p className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] mb-1">Consultation Fee</p>
                         <div className="flex items-baseline gap-2 justify-center sm:justify-start">
                             <span className="text-4xl font-black text-[#38b6ff] tracking-tighter">
-                                {doctor.fees ? doctor.fees.replace(/\D/g, '') : (doctor.consultationFee || 0)}
+                                {String(doctor.fees || doctor.consultationFee || 0).replace(/\D/g, '')}
                             </span>
                             <span className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">PKR</span>
                         </div>

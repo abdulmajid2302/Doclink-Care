@@ -26,16 +26,22 @@ export const patientSignup = async (req, res) => {
       });
     }
 
-    // Check if patient already exists
-    const existingPatient = await User.findOne({
-      email: email.toLowerCase().trim(),
-      role: 'patient'
-    });
-
-    if (existingPatient) {
+    // Check if patient already exists (email or phone)
+    const existingByEmail = await User.findOne({ email: email.toLowerCase().trim() });
+    if (existingByEmail) {
       return res.status(409).json({
         success: false,
-        message: 'An account with this email already exists'
+        message: 'This email address is already in use.',
+        field: 'email'
+      });
+    }
+
+    const existingByPhone = await User.findOne({ phone: phone.trim() });
+    if (existingByPhone) {
+      return res.status(409).json({
+        success: false,
+        message: 'This phone number is already in use.',
+        field: 'phone'
       });
     }
 
