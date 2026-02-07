@@ -26,9 +26,21 @@ export const patientSignup = async (req, res) => {
       });
     }
 
-    // Check if patient already exists (email or phone)
-    const existingByEmail = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existingByEmail) {
+    // Check if patient already exists (cross-collection check: User and Doctor)
+    const cleanedEmail = email.toLowerCase().trim();
+    const cleanedPhone = phone.trim();
+
+    const [
+      userByEmail, doctorByEmail,
+      userByPhone, doctorByPhone
+    ] = await Promise.all([
+      User.findOne({ email: cleanedEmail }),
+      Doctor.findOne({ email: cleanedEmail }),
+      User.findOne({ phone: cleanedPhone }),
+      Doctor.findOne({ phone: cleanedPhone })
+    ]);
+
+    if (userByEmail || doctorByEmail) {
       return res.status(409).json({
         success: false,
         message: 'This email address is already in use.',
@@ -36,8 +48,7 @@ export const patientSignup = async (req, res) => {
       });
     }
 
-    const existingByPhone = await User.findOne({ phone: phone.trim() });
-    if (existingByPhone) {
+    if (userByPhone || doctorByPhone) {
       return res.status(409).json({
         success: false,
         message: 'This phone number is already in use.',

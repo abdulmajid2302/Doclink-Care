@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import User from '../Models/user.js';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import fs from 'fs';
@@ -77,12 +78,26 @@ export const signup = async (req, res) => {
         fieldErrors: personalValidation.errors
       });
     }
-    // Check if doctor already exists
+    // Check if doctor already exists (cross-collection check)
     const cleanedEmail = email?.toLowerCase().trim();
     const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
-    const existingByEmail = cleanedEmail ? await Doctor.findOne({ email: cleanedEmail }) : null;
-    const existingByPmdc = cleanedPmdc && cleanedPmdc.length >= 6 ? await Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null;
-    const existingByPhone = phone ? await Doctor.findOne({ phone: phone.trim() }) : null;
+    const cleanedPhone = phone?.trim();
+
+    const [
+      doctorByEmail, userByEmail,
+      doctorByPhone, userByPhone,
+      doctorByPmdc
+    ] = await Promise.all([
+      cleanedEmail ? Doctor.findOne({ email: cleanedEmail }) : null,
+      cleanedEmail ? User.findOne({ email: cleanedEmail }) : null,
+      cleanedPhone ? Doctor.findOne({ phone: cleanedPhone }) : null,
+      cleanedPhone ? User.findOne({ phone: cleanedPhone }) : null,
+      cleanedPmdc && cleanedPmdc.length >= 6 ? Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null
+    ]);
+
+    const existingByEmail = doctorByEmail || userByEmail;
+    const existingByPhone = doctorByPhone || userByPhone;
+    const existingByPmdc = doctorByPmdc;
 
     if (existingByEmail || existingByPmdc || existingByPhone) {
       if (req.file?.path) {
