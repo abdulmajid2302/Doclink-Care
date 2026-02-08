@@ -8,7 +8,7 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
     if (!isOpen || !appointment) return null;
 
     const { prescription, patientName, patientEmail, patientPhone, appointmentDate, appointmentTime } = appointment;
-    const patientData = appointment.patientData || {}; // Additional patient data if available
+    const patientData = (appointment.patientId && typeof appointment.patientId === 'object') ? appointment.patientId : (appointment.patientData || {});
 
     const handlePrint = () => {
         window.print();
@@ -41,16 +41,16 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
                 </div>
 
                 {/* Content Area */}
-                <div ref={printRef} className="flex-1 overflow-y-auto p-4 md:p-12 print:overflow-visible print:p-8 custom-scrollbar">
+                <div ref={printRef} className="flex-1 overflow-y-auto p-4 md:p-12 print:overflow-visible print:p-8 custom-scrollbar print-area">
                     {/* Clinic/Doctor Letterhead */}
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b-4 border-[#38b6ff] pb-6 md:pb-8 mb-6 md:mb-10 gap-6">
                         <div>
                             <h1 className="text-2xl md:text-4xl font-black text-[#0f172a] dark:text-slate-100 uppercase tracking-tighter">DR. {doctor?.name || appointment.doctorName}</h1>
                             <p className="text-[#38b6ff] font-black uppercase tracking-widest text-xs md:text-sm mt-1">{doctor?.specialization || appointment.specialization}</p>
                             <div className="mt-4 space-y-1 text-slate-800 dark:text-slate-200 font-bold text-xs md:text-sm">
-                                <p className="flex items-center gap-2 transition-colors"><Phone className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38b6ff]" /> {doctor?.phone}</p>
-                                <p className="flex items-center gap-2 transition-colors"><Mail className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38b6ff]" /> {doctor?.email}</p>
-                                <p className="flex items-center gap-2">{doctor?.hospital || doctor?.clinicName}</p>
+                                <p className="flex items-center gap-2 transition-colors"><Phone className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38b6ff]" /> {doctor?.phone || appointment.doctorPhone || 'N/A'}</p>
+                                <p className="flex items-center gap-2 transition-colors"><Mail className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#38b6ff]" /> {doctor?.email || appointment.doctorEmail || 'N/A'}</p>
+                                <p className="flex items-center gap-2">{doctor?.hospital || doctor?.clinicName || appointment.doctorClinic || appointment.clinicName}</p>
                             </div>
                         </div>
                         <div className="text-left md:text-right w-full md:w-auto">
@@ -58,7 +58,7 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
                                 <p className="text-[8px] md:text-[10px] font-black text-slate-900 dark:text-slate-300 uppercase tracking-widest mb-1">Prescription Date</p>
                                 <p className="text-sm md:text-lg font-black text-[#0f172a] dark:text-slate-100">
                                     {(() => {
-                                        const dateToUse = appointmentDate || appointment.preferredDate || appointment.createdAt;
+                                        const dateToUse = prescription?.prescribedAt || appointmentDate || appointment.preferredDate || appointment.createdAt;
                                         return dateToUse ? new Date(dateToUse).toLocaleDateString('en-US', {
                                             day: 'numeric',
                                             month: 'short',

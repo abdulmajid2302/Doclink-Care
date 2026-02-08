@@ -750,7 +750,7 @@ export const getPatientAppointments = async (req, res) => {
     const appointments = await Appointment.find({
       patientId: req.user._id
     })
-      .populate('doctorId', 'name specialization city clinicName consultationFee')
+      .populate('doctorId', 'name specialization city clinicName consultationFee phone email hospital profileImage')
       .sort({ createdAt: -1 });
 
     res.status(200).json({

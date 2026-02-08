@@ -386,7 +386,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                             </button>
                                         </div>
                                     ) : (
-                                        <div className="bg-slate-50 rounded-lg p-4 text-center border border-slate-200">
+                                        <div className="bg-slate-50 dark:bg-slate-900 rounded-lg p-4 text-center border border-slate-200 dark:border-slate-800">
                                             <Clock className="w-6 h-6 text-slate-400 mx-auto mb-2" />
                                             <p className="text-slate-600 font-medium text-sm">No {activeSession} slots available</p>
                                             <p className="text-slate-400 text-xs mt-1">Try another session or date</p>

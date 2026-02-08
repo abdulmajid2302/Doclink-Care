@@ -43,7 +43,7 @@ export const generatePrescriptionPDF = (doctor, patient, prescription) => {
 
     doc.setTextColor(15, 23, 42);
     doc.setFontSize(11);
-    doc.text(patient.name?.toUpperCase() || 'N/A', 30, 95);
+    doc.text((patient.patientName || patient.name || 'N/A').toUpperCase(), 30, 95);
     doc.text(date, 130, 95);
 
     // 4. Clinical Observations

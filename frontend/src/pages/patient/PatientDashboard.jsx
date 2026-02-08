@@ -60,7 +60,6 @@ const PatientDashboard = () => {
   const fileInputRef = useRef(null);
 
   // States
-  // States
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     try {
       const stored = localStorage.getItem('patientData');
@@ -316,8 +315,32 @@ const PatientDashboard = () => {
 
   const filtered = doctors.filter(d => {
     const s = searchTerm.toLowerCase();
-    return (d.name.toLowerCase().includes(s) || d.specialty.toLowerCase().includes(s)) &&
-      (selectedSpecialty === 'all' || d.specialty.toLowerCase() === selectedSpecialty.toLowerCase());
+    const textMatch = (d.name.toLowerCase().includes(s) || d.specialty.toLowerCase().includes(s));
+    const specialtyMatch = (selectedSpecialty === 'all' || d.specialty.toLowerCase() === selectedSpecialty.toLowerCase());
+
+    let locationMatch = true;
+    if (showNearbyOnly && userCoords) {
+      // Safe check for doctor coords logic (handling both GeoJSON and simple array/object formats)
+      const docLat = d.coordinates?.coordinates?.[1] || d.coordinates?.[1] || d.lat;
+      const docLng = d.coordinates?.coordinates?.[0] || d.coordinates?.[0] || d.lng;
+
+      if (docLat && docLng) {
+        const R = 6371; // Radius of the earth in km
+        const dLat = (docLat - userCoords.lat) * Math.PI / 180;
+        const dLon = (docLng - userCoords.lng) * Math.PI / 180;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(userCoords.lat * Math.PI / 180) * Math.cos(docLat * Math.PI / 180) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const dist = R * c;
+        locationMatch = dist <= 10; // 10km radius
+      } else {
+        locationMatch = false; // Filter out if no coords
+      }
+    }
+
+    return textMatch && specialtyMatch && locationMatch;
   });
 
   const profileCompletion = () => {
@@ -493,7 +516,7 @@ const PatientDashboard = () => {
           </div>
         </div>
 
-        <main className="max-w-[1440px] mx-auto px-4 md:px-6 py-8 md:py-12">
+        <main className="max-w-[1500px] mx-auto px-4 md:px-6 py-8 md:py-12">
           {/* VIEW 1: DISCOVERY (FIND DOCTOR) */}
           {currentView === 'doctors' && (
             <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
@@ -520,26 +543,22 @@ const PatientDashboard = () => {
                   </div>
                 </button>
               </div>
-
-
-
-
-              <div className="max-w-6xl mx-auto w-full bg-white dark:bg-slate-950 rounded-3xl md:rounded-[3rem] p-4 md:p-8 shadow-xl border border-slate-100 dark:border-slate-800">
-                <div className="flex flex-col gap-4 md:gap-6">
-                  <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+              <div className="max-w-[1800px] mx-auto w-full bg-white dark:bg-slate-950 rounded-3xl md:rounded-[3rem] p-6 md:p-10 shadow-xl border border-slate-100 dark:border-slate-800">
+                <div className="flex flex-col gap-6 md:gap-8">
+                  <div className="flex flex-col md:flex-row gap-6 md:gap-8">
                     <div className="flex-[3] relative">
-                      <Search className="absolute left-5 md:left-6 top-1/2 -translate-y-1/2 w-5 h-5 md:w-6 md:h-6 text-slate-400 dark:text-slate-500" />
+                      <Search className="absolute left-6 md:left-8 top-1/2 -translate-y-1/2 w-6 h-6 md:w-7 md:h-7 text-slate-400 dark:text-slate-500" />
                       <input
                         type="text"
                         placeholder="Search doctor..."
-                        className="w-full pl-12 md:pl-16 pr-5 md:pr-6 py-3.5 md:py-5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-base md:text-lg font-bold text-slate-800 dark:text-slate-200 focus:outline-none transition-all"
+                        className="w-full pl-16 md:pl-20 pr-6 md:pr-8 py-5 md:py-6 bg-slate-50 dark:bg-slate-800 rounded-3xl md:rounded-[2.5rem] text-lg md:text-xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none transition-all"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
                     </div>
                     <div className="flex-[1]">
                       <select
-                        className="w-full px-5 md:px-8 py-3.5 md:py-5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-base md:text-lg font-bold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none"
+                        className="w-full px-8 md:px-10 py-5 md:py-6 bg-slate-50 dark:bg-slate-800 rounded-3xl md:rounded-[2.5rem] text-lg md:text-xl font-bold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none"
                         value={selectedSpecialty}
                         onChange={(e) => setSelectedSpecialty(e.target.value)}
                       >
@@ -554,7 +573,7 @@ const PatientDashboard = () => {
                       onClick={() => {
                         if (showNearbyOnly) {
                           setShowNearbyOnly(false);
-                          toast.success("Showing all locations");
+                          toast.success("Nearby filter cleared");
                         } else {
                           if (!navigator.geolocation) {
                             toast.error("Geolocation is not supported by your browser");
@@ -568,19 +587,22 @@ const PatientDashboard = () => {
                                 lng: position.coords.longitude
                               });
                               setShowNearbyOnly(true);
-                              toast.success("Found experts within 800m", { id: loadingToast });
+                              toast.dismiss(loadingToast);
+                              toast.success("Found experts within 10km");
                             },
                             (error) => {
                               console.error(error);
-                              toast.error("Location access denied or unavailable", { id: loadingToast });
-                            }
+                              toast.dismiss(loadingToast);
+                              toast.error("Location access denied. Please enable permissions.");
+                            },
+                            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
                           );
                         }
                       }}
-                      className={`flex items-center gap-2 md:gap-3 px-5 md:px-8 py-2 md:py-3 rounded-xl md:rounded-2xl font-black uppercase tracking-widest text-[9px] md:text-xs transition-all shadow-md active:scale-95 ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      className={`flex items-center gap-3 md:gap-4 px-8 md:px-10 py-3 md:py-4 rounded-2xl md:rounded-3xl font-black uppercase tracking-widest text-[10px] md:text-sm transition-all shadow-md active:scale-95 ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                         }`}
                     >
-                      <MapPin className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                      <MapPin className="w-4 h-4 md:w-5 md:h-5" />
                       {showNearbyOnly ? "Nearby Mode Active" : "Find Nearby Experts"}
                     </button>
                   </div>
@@ -588,7 +610,7 @@ const PatientDashboard = () => {
               </div>
 
               {/* Doctors Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+              <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {loading ? (
                   <div className="col-span-full py-20 text-center">
                     <div className="animate-spin w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full mx-auto mb-4"></div>
@@ -610,100 +632,92 @@ const PatientDashboard = () => {
                   filtered.map((doc) => (
                     <div
                       key={doc.id}
-                      className="group relative bg-white dark:bg-slate-950 rounded-[2.5rem] md:rounded-[3.5rem] border border-transparent shadow-xl premium-card-hover overflow-hidden flex flex-col lg:flex-row h-full"
+                      className="group relative bg-white dark:bg-slate-950 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col h-full"
                     >
-                      {/* Visual Anchor - Left Side */}
-                      <div className="lg:w-[28%] relative bg-slate-50 dark:bg-slate-800/30 lg:border-r border-slate-100 dark:border-slate-800 flex items-center justify-center overflow-hidden min-h-[180px] lg:min-h-full">
-                        <div className="absolute inset-0 z-0 opacity-40 dark:opacity-20">
-                          <div className="absolute top-[-10%] right-[-10%] w-[60%] h-[60%] bg-[#38b6ff] rounded-full blur-[40px]" />
-                        </div>
+                      {/* Top Section - Image/Initial */}
+                      <div className="h-[220px] bg-[#38b6ff] relative flex items-center justify-center overflow-hidden shrink-0">
+                        {/* Pattern Overlay */}
+                        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:20px_20px]" />
 
-                        <div className="relative z-10 w-full h-full flex items-center justify-center group-hover:scale-105 transition-transform duration-700">
-                          <DoctorAvatar
-                            doctor={doc}
-                            size="lg"
-                            rounded="none"
-                            className="w-full h-full object-cover"
+                        {doc.profileImage ? (
+                          <img
+                            src={doc.profileImage}
+                            alt={doc.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                           />
-                        </div>
+                        ) : (
+                          <span className="text-8xl font-black text-white/90 uppercase tracking-tighter select-none">
+                            {doc.name.charAt(0)}
+                          </span>
+                        )}
 
-                        {/* Rating Overlaid Badge */}
-                        <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-lg border border-white/20">
-                          <Star className="w-4 h-4 fill-yellow-500 text-yellow-500" />
-                          <span className="text-xs font-black text-slate-900 dark:text-slate-100">{doc.rating > 0 ? doc.rating : '5.0'}</span>
+                        {/* Rating Badge */}
+                        <div className="absolute top-5 left-5 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
+                          <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
+                          <span className="font-bold text-slate-800 text-xs">{doc.rating > 0 ? doc.rating : '4.9'}</span>
                         </div>
                       </div>
 
-                      {/* Content Area - Right Side */}
-                      <div className="lg:w-[72%] p-6 lg:p-8 flex flex-col h-full bg-white dark:bg-slate-950 relative z-10" onClick={() => handleViewProfile(doc)}>
-                        <div className="flex-1">
-                          <div className="flex justify-between items-start mb-4">
-                            <div className="space-y-1 min-w-0">
-                              <h3 className="text-xl lg:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-[#38b6ff] transition-colors uppercase break-words">
-                                Dr. {doc.name}
-                              </h3>
-                              <p className="text-[#38b6ff] dark:text-[#5cc4ff] font-black text-[10px] tracking-[0.2em] uppercase">{doc.specialty}</p>
-                            </div>
-                            <div className="hidden sm:block shrink-0 ml-3">
-                              <div className="p-2.5 bg-blue-50 dark:bg-blue-950/30 text-blue-500 rounded-xl border border-blue-100 dark:border-blue-900/30">
-                                <Shield className="w-5 h-5" />
-                              </div>
-                            </div>
-                          </div>
+                      {/* Content Section */}
+                      <div className="flex-1 p-6 flex flex-col bg-white dark:bg-slate-950 relative z-10" onClick={() => handleViewProfile(doc)}>
 
-                          {/* Professional Stats */}
-                          <div className="grid grid-cols-2 gap-3 mb-6">
-                            <div className="p-3 bg-slate-50/50 dark:bg-slate-800/30 rounded-2xl border border-slate-100 dark:border-slate-800">
-                              <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff]">
-                                  <Award className="w-5 h-5" />
-                                </div>
-                                <div className="leading-tight">
-                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Exp</p>
-                                  <p className="text-sm font-black text-slate-800 dark:text-slate-200">{doc.experience || 5}+ Yrs</p>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="p-3 bg-slate-50/50 dark:bg-slate-800/30 rounded-2xl border border-slate-100 dark:border-slate-800">
-                              <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-                                  <DollarSign className="w-5 h-5" />
-                                </div>
-                                <div className="leading-tight">
-                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Fee</p>
-                                  <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">{doc.fees} <span className="text-[10px]">PKR</span></p>
-                                </div>
-                              </div>
-                            </div>
+                        {/* Header: Name & Spec */}
+                        <div className="flex justify-between items-start mb-6">
+                          <div className="space-y-1">
+                            <h3 className="text-2xl font-black text-slate-900 dark:text-slate-50 uppercase tracking-tight leading-none group-hover:text-[#38b6ff] transition-colors line-clamp-2">
+                              Dr. {doc.name.replace(/^(Dr\.|Dr)\s*/i, '')}
+                            </h3>
+                            <p className="text-xs font-bold text-[#38b6ff] tracking-[0.15em] uppercase pt-1">
+                              {doc.specialty}
+                            </p>
                           </div>
-
-                          {/* Location Detail */}
-                          <div className="flex items-center gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 mb-6">
-                            <MapPin className="w-4.5 h-4.5 text-slate-400 shrink-0" />
-                            <div className="overflow-hidden">
-                              <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate mb-0.5">{doc.city}</p>
-                              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest truncate">{doc.location}</p>
-                            </div>
+                          {/* Verified Icon */}
+                          <div className="text-blue-500">
+                            <Shield className="w-6 h-6 fill-blue-50" />
                           </div>
                         </div>
 
-                        {/* Action Stack */}
-                        <div className="flex gap-3">
+                        {/* Stats Grid - Clean Professional Look */}
+                        <div className="grid grid-cols-2 gap-3 mb-6">
+                          {/* Experience */}
+                          <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-1 shadow-sm">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Experience</p>
+                            <p className="text-base font-black text-slate-800 dark:text-slate-200">{doc.experience || 5}+ Years</p>
+                          </div>
+
+                          {/* Fee */}
+                          <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-1 shadow-sm">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Fee</p>
+                            <p className="text-base font-black text-emerald-600 dark:text-emerald-400">{doc.fees} <span className="text-[10px] text-slate-400">PKR</span></p>
+                          </div>
+                        </div>
+
+                        {/* Location */}
+                        <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 mb-6">
+                          <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{doc.city}</p>
+                            <p className="text-[10px] font-medium text-slate-500 truncate uppercase">{doc.location}</p>
+                          </div>
+                        </div>
+
+                        {/* Footer Actions */}
+                        <div className="mt-auto flex gap-3">
                           <button
-                            className="flex-1 py-4.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg hover:shadow-blue-500/20 active:scale-95 flex items-center justify-center gap-3"
+                            className="flex-1 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 py-3.5 rounded-xl font-bold uppercase tracking-widest text-[11px] shadow-lg hover:bg-[#38b6ff] dark:hover:bg-[#38b6ff] hover:text-white transition-all flex items-center justify-center gap-2"
                             onClick={(e) => { e.stopPropagation(); handleBookAppointment(doc); }}
                           >
                             <Calendar className="w-4 h-4" />
-                            Reserve Session
+                            Book Session
                           </button>
 
                           <button
-                            className="w-12 h-12 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex items-center justify-center shrink-0"
+                            className="w-12 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-xl flex items-center justify-center hover:bg-white hover:text-[#38b6ff] hover:shadow-md border border-slate-100 dark:border-slate-700 transition-all"
                             onClick={(e) => {
                               e.stopPropagation();
                               const lat = doc.coordinates?.coordinates?.[1] || doc.coordinates?.[1];
                               const lng = doc.coordinates?.coordinates?.[0] || doc.coordinates?.[0];
-                              if (lat && lng && lat !== 0 && lng !== 0) {
+                              if (lat && lng) {
                                 window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
                               } else {
                                 const query = encodeURIComponent(`${doc.location || 'Clinic'}, ${doc.city}`);
@@ -711,124 +725,123 @@ const PatientDashboard = () => {
                               }
                             }}
                           >
-                            <Navigation className="w-5 h-5" />
+                            <Navigation className="w-4 h-4" />
                           </button>
                         </div>
-                      </div>
 
-                      {/* Professional Decoration */}
-                      <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-all" />
+                      </div>
                     </div>
                   ))
                 )}
               </div>
-            </div>
+            </div >
           )}
 
           {/* VIEW 2: APPOINTMENTS */}
-          {currentView === 'appointments' && (
-            <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
-              <div className="text-center space-y-4 mb-8">
-                <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">My <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Appointments</span></h2>
-                <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">View your history and medical reports.</p>
+          {
+            currentView === 'appointments' && (
+              <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                <div className="text-center space-y-4 mb-8">
+                  <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">My <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Appointments</span></h2>
+                  <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">View your history and medical reports.</p>
+                </div>
+
+                {myAppointmentsLoading ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+                    {Array(6).fill(0).map((_, i) => <AppointmentCardSkeleton key={i} />)}
+                  </div>
+                ) : myAppointments.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+                    {myAppointments.map(app => (
+                      <div key={app._id} className="group bg-white dark:bg-slate-950 rounded-[2.5rem] border border-slate-100 dark:border-slate-800/50 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
+                        {/* Card Header with Status */}
+                        <div className="p-8 pb-0 flex justify-between items-start">
+                          <div className="space-y-1">
+                            <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase">
+                              Dr. {app.doctorName}
+                            </h3>
+                            <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-lg">
+                              <span className="text-blue-500 font-black text-[10px] tracking-widest uppercase">
+                                {app.specialization}
+                              </span>
+                            </div>
+                          </div>
+                          <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
+                            app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
+                              app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
+                            }`}>
+                            {app.status}
+                          </div>
+                        </div>
+
+                        {/* Card Content */}
+                        <div className="p-8 space-y-6 flex-1">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+                              <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm">
+                                <Calendar className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Date</p>
+                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                  {app.appointmentDate ? new Date(app.appointmentDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) :
+                                    app.preferredDate ? new Date(app.preferredDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Pending'}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
+                              <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-indigo-500 shadow-sm">
+                                <Clock className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Time</p>
+                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{app.appointmentTime || app.preferredTime || 'Pending'}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {app.status === 'completed' && app.prescription ? (
+                            <div className="space-y-4">
+                              <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                                <CheckCircle className="w-4 h-4" />
+                                <span className="text-[10px] font-black uppercase tracking-widest">Medical Report Ready</span>
+                              </div>
+                              <button
+                                onClick={() => setViewingPrescription(app)}
+                                className="w-full py-4.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl md:shadow-2xl transform hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
+                              >
+                                <FileText className="w-4 h-4" />
+                                View Full Report
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl">
+                              <div className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
+                              <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                                {app.status === 'cancelled' ? 'Session Terminated' : 'Awaiting Physician Input'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Card Decoration */}
+                        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-colors" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-20 bg-white dark:bg-slate-900/50 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                    <p className="text-xl font-bold text-slate-400 dark:text-slate-500 mb-6">You haven't booked any appointments yet.</p>
+                    <button
+                      onClick={() => setCurrentView('doctors')}
+                      className="px-8 py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest shadow-lg hover:bg-blue-600 transition-all"
+                    >
+                      Find a Doctor Now
+                    </button>
+                  </div>
+                )}
               </div>
-
-              {myAppointmentsLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
-                  {Array(6).fill(0).map((_, i) => <AppointmentCardSkeleton key={i} />)}
-                </div>
-              ) : myAppointments.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
-                  {myAppointments.map(app => (
-                    <div key={app._id} className="group bg-white dark:bg-slate-950 rounded-[2.5rem] border border-slate-100 dark:border-slate-800/50 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
-                      {/* Card Header with Status */}
-                      <div className="p-8 pb-0 flex justify-between items-start">
-                        <div className="space-y-1">
-                          <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase">
-                            Dr. {app.doctorName}
-                          </h3>
-                          <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-lg">
-                            <span className="text-blue-500 font-black text-[10px] tracking-widest uppercase">
-                              {app.specialization}
-                            </span>
-                          </div>
-                        </div>
-                        <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
-                          app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
-                            app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
-                          }`}>
-                          {app.status}
-                        </div>
-                      </div>
-
-                      {/* Card Content */}
-                      <div className="p-8 space-y-6 flex-1">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm">
-                              <Calendar className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Date</p>
-                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                                {app.appointmentDate ? new Date(app.appointmentDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) :
-                                  app.preferredDate ? new Date(app.preferredDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Pending'}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-indigo-500 shadow-sm">
-                              <Clock className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Time</p>
-                              <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{app.appointmentTime || app.preferredTime || 'Pending'}</p>
-                            </div>
-                          </div>
-                        </div>
-
-                        {app.status === 'completed' && app.prescription ? (
-                          <div className="space-y-4">
-                            <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
-                              <CheckCircle className="w-4 h-4" />
-                              <span className="text-[10px] font-black uppercase tracking-widest">Medical Report Ready</span>
-                            </div>
-                            <button
-                              onClick={() => setViewingPrescription(app)}
-                              className="w-full py-4.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl md:shadow-2xl transform hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
-                            >
-                              <FileText className="w-4 h-4" />
-                              View Full Report
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl">
-                            <div className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
-                            <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                              {app.status === 'cancelled' ? 'Session Terminated' : 'Awaiting Physician Input'}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Card Decoration */}
-                      <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-colors" />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-20 bg-white rounded-[3rem] border-2 border-dashed border-slate-200">
-                  <p className="text-xl font-bold text-slate-400 mb-6">You haven't booked any appointments yet.</p>
-                  <button
-                    onClick={() => setCurrentView('doctors')}
-                    className="px-8 py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest shadow-lg hover:bg-blue-600 transition-all"
-                  >
-                    Find a Doctor Now
-                  </button>
-                </div>
-              )}
-            </div>
-          )
+            )
           }
 
           {/* VIEW 3: PROFILE */}
@@ -856,6 +869,14 @@ const PatientDashboard = () => {
                   </div>
 
                   <div className="space-y-6">
+                    <button
+                      onClick={handleUpdateProfile}
+                      disabled={saving}
+                      className="w-full py-4 md:py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-xl md:rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg text-xs md:text-base mb-4"
+                    >
+                      {saving ? 'Saving...' : 'Save Profile Changes'}
+                    </button>
+
                     <div>
                       <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Full Name</label>
                       <input
@@ -911,14 +932,6 @@ const PatientDashboard = () => {
                         </select>
                       </div>
                     </div>
-
-                    <button
-                      onClick={handleUpdateProfile}
-                      disabled={saving}
-                      className="w-full py-4 md:py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-xl md:rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg mt-6 md:mt-8 text-xs md:text-base"
-                    >
-                      {saving ? 'Saving...' : 'Save Profile Changes'}
-                    </button>
 
                     {/* Appearance Settings Section */}
                     <div className="mt-12 pt-8 border-t border-slate-100 dark:border-slate-800">
@@ -1052,9 +1065,9 @@ const PatientDashboard = () => {
             }
           }}
         />
-      </div>
+      </div >
       <Footer role="patient" />
-    </div>
+    </div >
   );
 };
 

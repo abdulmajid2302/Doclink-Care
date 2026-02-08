@@ -107,7 +107,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                       <button
                         onClick={() => { onLogout(); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 transition-all text-sm font-bold"
+                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all text-sm font-bold"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>Logout</span>
@@ -207,7 +207,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
                 <button
                   onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
+                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
                 >
                   <User className="w-5 h-5" />
                   <span>My Profile</span>

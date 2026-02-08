@@ -123,13 +123,13 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                                 {/* Side Stats - Left Column */}
                                 <div className="lg:col-span-1 space-y-6">
-                                    <div className="bg-white dark:bg-slate-800 p-8 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm space-y-8">
+                                    <div className="bg-white dark:bg-slate-800 p-6 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm space-y-6">
                                         <div className="flex items-center gap-5 group">
                                             <div className="w-14 h-14 bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] rounded-2xl flex items-center justify-center group-hover:rotate-12 transition-all shadow-inner">
                                                 <Briefcase className="w-6 h-6" />
                                             </div>
                                             <div>
-                                                <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest leading-none mb-1">Work Experience</p>
+                                                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-widest leading-none mb-1">Work Experience</p>
                                                 <p className="text-xl font-black text-slate-900 dark:text-slate-100 italic">{doctor.experience || "N/A"}</p>
                                             </div>
                                         </div>
@@ -138,7 +138,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                                                 <Users className="w-6 h-6" />
                                             </div>
                                             <div>
-                                                <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest leading-none mb-1">Happy Patients</p>
+                                                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-widest leading-none mb-1">Happy Patients</p>
                                                 <p className="text-xl font-black text-slate-900 dark:text-slate-100 italic">1,200+</p>
                                             </div>
                                         </div>
@@ -147,14 +147,14 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                                                 <Award className="w-6 h-6" />
                                             </div>
                                             <div>
-                                                <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest leading-none mb-1">Performance</p>
+                                                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-widest leading-none mb-1">Performance</p>
                                                 <p className="text-xl font-black text-slate-900 dark:text-slate-100 italic">{doctor.rating > 0 ? doctor.rating : "5.0"}</p>
                                             </div>
                                         </div>
                                     </div>
 
                                     {/* Availability Status */}
-                                    <div className="bg-[#38b6ff]/5 dark:bg-blue-900/10 p-8 rounded-[2.5rem] border border-[#38b6ff]/10">
+                                    <div className="bg-[#38b6ff]/5 dark:bg-blue-900/10 p-6 rounded-[2.5rem] border border-[#38b6ff]/10">
                                         <div className="flex items-center gap-3 mb-2">
                                             <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                                             <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Currently Accepting</span>
@@ -341,11 +341,11 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                 </div>
 
                 {/* Footer / Booking Action */}
-                <div className="p-8 border-t border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-6 z-20">
+                <div className="p-4 md:p-6 border-t border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4 z-20">
                     <div className="text-center sm:text-left">
-                        <p className="text-[10px] text-slate-400 dark:text-slate-500 font-black uppercase tracking-[0.2em] mb-1">Consultation Fee</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-extrabold uppercase tracking-[0.2em] mb-1">Consultation Fee</p>
                         <div className="flex items-baseline gap-2 justify-center sm:justify-start">
-                            <span className="text-4xl font-black text-[#38b6ff] tracking-tighter">
+                            <span className="text-3xl md:text-4xl font-black text-[#38b6ff] tracking-tighter">
                                 {String(doctor.fees || doctor.consultationFee || 0).replace(/\D/g, '')}
                             </span>
                             <span className="text-xs font-black text-slate-900 dark:text-slate-100 uppercase tracking-widest">PKR</span>
@@ -357,7 +357,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                             if (onBook) onBook();
                             else onClose();
                         }}
-                        className="w-full sm:w-auto px-12 py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[1.5rem] font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-500/20 hover:scale-[1.05] active:scale-[0.95] transition-all flex items-center justify-center gap-4"
+                        className="w-full sm:w-auto px-8 md:px-12 py-4 md:py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[1.5rem] font-black uppercase tracking-[0.2em] text-[10px] shadow-2xl shadow-blue-500/20 hover:scale-[1.05] active:scale-[0.95] transition-all flex items-center justify-center gap-4"
                     >
                         <Calendar className="w-5 h-5" />
                         Book Initial Session

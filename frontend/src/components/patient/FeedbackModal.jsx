@@ -20,7 +20,7 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, doctorName }) => {
 
     return (
         <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in duration-300">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in duration-300 border border-transparent dark:border-slate-800">
                 <div className="bg-gradient-to-br from-[#38b6ff] to-[#0084ff] p-8 text-white text-center relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
                     <button
@@ -59,7 +59,7 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, doctorName }) => {
                             Share your experience
                         </label>
                         <textarea
-                            className="w-full px-5 py-4 border-2 border-gray-50 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] min-h-[120px] resize-none transition-all bg-gray-50/50 font-medium"
+                            className="w-full px-5 py-4 border-2 border-gray-50 dark:border-slate-800 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] min-h-[120px] resize-none transition-all bg-gray-50/50 dark:bg-slate-800/50 dark:text-slate-200 font-medium placeholder:text-slate-400"
                             placeholder="Tell us about your appointment..."
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}

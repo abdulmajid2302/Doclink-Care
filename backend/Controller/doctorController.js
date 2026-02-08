@@ -1151,6 +1151,7 @@ export const getDoctorAppointments = async (req, res) => {
     }
 
     const appointments = await Appointment.find(query)
+      .populate('patientId', 'name email phone gender dateOfBirth bloodGroup profileImage')
       .sort({ appointmentDate: 1, preferredDate: 1, createdAt: -1 });
 
     res.status(200).json({

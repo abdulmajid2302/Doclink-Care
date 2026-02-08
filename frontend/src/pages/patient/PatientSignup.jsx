@@ -26,9 +26,6 @@ const PatientSignup = () => {
     confirmPassword: '',
     dateOfBirth: '',
     gender: '',
-    bloodGroup: '',
-    city: '',
-    address: ''
   });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -123,14 +120,6 @@ const PatientSignup = () => {
       toast.error('Please select your gender');
       return false;
     }
-    if (!formData.bloodGroup) {
-      toast.error('Please select your blood group');
-      return false;
-    }
-    if (!formData.city.trim()) {
-      toast.error('City is required');
-      return false;
-    }
     return true;
   };
 
@@ -152,9 +141,6 @@ const PatientSignup = () => {
           password: formData.password,
           dateOfBirth: formData.dateOfBirth,
           gender: formData.gender,
-          bloodGroup: formData.bloodGroup,
-          city: formData.city.trim(),
-          address: formData.address.trim(),
           role: 'patient'
         }),
       });
@@ -352,66 +338,7 @@ const PatientSignup = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* City */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">City</label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <MapPin className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
-                  </div>
-                  <input
-                    type="text"
-                    name="city"
-                    value={formData.city}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
-                    placeholder="e.g. Islamabad"
-                    required
-                  />
-                </div>
-              </div>
 
-              {/* Blood Group */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Blood Group</label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Droplet className="h-4 w-4 text-red-400 group-focus-within:text-red-500 transition-colors" />
-                  </div>
-                  <select
-                    name="bloodGroup"
-                    value={formData.bloodGroup}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-red-500/10 dark:focus:ring-red-900/20 focus:border-red-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium appearance-none"
-                    required
-                  >
-                    <option value="" disabled>Select Blood Group</option>
-                    {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(group => (
-                      <option key={group} value={group}>{group}</option>
-                    ))}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-gray-400">
-                    <ChevronDown className="h-4 w-4" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Address */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Detailed Address (Optional)</label>
-              <div className="relative group">
-                <textarea
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  rows="2"
-                  className="w-full px-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 resize-none"
-                  placeholder="Street, House No, Area..."
-                />
-              </div>
-            </div>
 
             {/* Gender Selection */}
             <div className="space-y-1.5">
