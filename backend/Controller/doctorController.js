@@ -583,13 +583,32 @@ export const login = async (req, res) => {
 // Add new endpoint for form validation
 export const validateDoctor = async (req, res) => {
   try {
-    const { email, pmdcNumber } = req.query;
+    const { email, pmdcNumber, phone } = req.query;
     const errors = {};
 
     if (email) {
-      const existingEmail = await Doctor.findOne({ email: email.toLowerCase() });
-      if (existingEmail) {
-        errors.email = 'Email already registered';
+      const cleanedEmail = email.toLowerCase().trim();
+      const [existingDoctor, existingUser] = await Promise.all([
+        Doctor.findOne({ email: cleanedEmail }),
+        User.findOne({ email: cleanedEmail })
+      ]);
+      if (existingDoctor || existingUser) {
+        const fullEmail = (existingDoctor || existingUser).email;
+        const masked = fullEmail.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
+        errors.email = `An account with this email ${masked} already exists.`;
+      }
+    }
+
+    if (phone) {
+      const cleanedPhone = phone.trim();
+      const [existingDoctor, existingUser] = await Promise.all([
+        Doctor.findOne({ phone: cleanedPhone }),
+        User.findOne({ phone: cleanedPhone })
+      ]);
+      if (existingDoctor || existingUser) {
+        const p = (existingDoctor || existingUser).phone;
+        const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);
+        errors.phone = `This phone number is already registered (${maskedPhone})`;
       }
     }
 
@@ -1280,15 +1299,17 @@ export const findDoctorByPhone = async (req, res) => {
       });
     }
 
-    // Mask email for privacy
+    // Mask email and phone for privacy
     const maskedEmail = doctor.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
+    const p = doctor.phone;
+    const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);
 
     res.status(200).json({
       success: true,
       data: {
         name: doctor.name,
         email: maskedEmail,
-        phone: doctor.phone,
+        phone: maskedPhone,
         pmdcNumber: doctor.pmdcNumber
       }
     });

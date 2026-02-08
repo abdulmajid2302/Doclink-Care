@@ -37,8 +37,8 @@ const DoctorSignup = () => {
       if (cleanName.length >= 2) {
         const suggestions = [
           `${cleanName}@gmail.com`,
-          `${cleanName}${Math.floor(Math.random() * 90) + 10}@gmail.com`,
-          `${cleanName}.doclink@gmail.com`
+          `${cleanName}.doclink@gmail.com`,
+          `${cleanName}@doclink.pk`
         ];
         setEmailSuggestions(suggestions);
       } else {
@@ -234,13 +234,55 @@ const DoctorSignup = () => {
   };
 
   // Handle step navigation
-  const goToStep = (step) => {
-    const maxSteps = clinicType === 'multiple' ? 5 : 5; // Both have 5 steps, but step 4 differs
+  const goToStep = async (step) => {
+    const maxSteps = 5;
     if (step < 1 || step > maxSteps) return;
 
     // Validate current step before moving forward
     if (step > currentStep) {
       const errors = validateStep(currentStep);
+
+      // Perform real-time backend validation for critical fields
+      if (currentStep === 1) {
+        setLoading(true);
+        try {
+          const formData = new FormData(formRef.current);
+          const email = formData.get('email');
+          const phone = formData.get('phone');
+
+          const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+          const response = await fetch(`${API_URL}/api/doctor/validate?email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}`);
+          const data = await response.json();
+
+          if (data.success && !data.valid) {
+            Object.assign(errors, data.errors);
+          }
+        } catch (error) {
+          console.error('Real-time validation error:', error);
+          // Don't block navigation on network error here, but log it
+        } finally {
+          setLoading(false);
+        }
+      } else if (currentStep === 2) {
+        setLoading(true);
+        try {
+          const formData = new FormData(formRef.current);
+          const pmdcNumber = formData.get('pmdcNumber');
+          if (pmdcNumber && pmdcNumber.trim().length >= 6) {
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+            const response = await fetch(`${API_URL}/api/doctor/validate?pmdcNumber=${encodeURIComponent(pmdcNumber)}`);
+            const data = await response.json();
+            if (data.success && !data.valid) {
+              Object.assign(errors, data.errors);
+            }
+          }
+        } catch (error) {
+          console.error('Real-time validation error:', error);
+        } finally {
+          setLoading(false);
+        }
+      }
+
       if (Object.keys(errors).length > 0) {
         setValidationErrors(errors);
         window.scrollTo({ top: 0, behavior: 'smooth' });
