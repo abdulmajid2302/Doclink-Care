@@ -19,7 +19,7 @@ cloudinary.config({
 });
 
 // Determine if we should use Cloudinary or local storage
-const useCloudinary = process.env.USE_CLOUDINARY === 'true' || process.env.NODE_ENV === 'production';
+const useCloudinary = process.env.USE_CLOUDINARY === 'true';
 
 let storage;
 let fileFilter;
