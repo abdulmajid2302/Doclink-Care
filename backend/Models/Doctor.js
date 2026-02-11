@@ -56,6 +56,22 @@ const doctorSchema = new mongoose.Schema({
       message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number'
     }
   },
+  gender: {
+    type: String,
+    required: [true, 'Gender is required'],
+    enum: ['male', 'female']
+  },
+  dob: {
+    type: Date,
+    required: [true, 'Date of birth is required'],
+    validate: {
+      validator: function (v) {
+        const age = new Date().getFullYear() - v.getFullYear();
+        return age >= 23 && age <= 80;
+      },
+      message: 'Doctor must be between 23 and 80 years old'
+    }
+  },
 
   // Professional Details
   specialization: {

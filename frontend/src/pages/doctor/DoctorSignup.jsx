@@ -86,6 +86,8 @@ const DoctorSignup = () => {
         const email = formData.get('email');
         const phone = formData.get('phone');
         const password = formData.get('password');
+        const gender = formData.get('gender');
+        const dob = formData.get('dob');
 
         if (!name || name.trim().length < 2) {
           errors.name = 'Full name must be at least 2 characters';
@@ -94,6 +96,25 @@ const DoctorSignup = () => {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!email || !emailRegex.test(email)) {
           errors.email = 'Please enter a valid email address';
+        }
+
+        if (!gender) {
+          errors.gender = 'Gender is required';
+        }
+
+        if (!dob) {
+          errors.dob = 'Date of birth is required';
+        } else {
+          const birthDate = new Date(dob);
+          const today = new Date();
+          let age = today.getFullYear() - birthDate.getFullYear();
+          const monthDiff = today.getMonth() - birthDate.getMonth();
+          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+            age--;
+          }
+          if (age < 23 || age > 80) {
+            errors.dob = 'Doctor must be between 23 and 80 years old';
+          }
         }
 
         // Pakistan phone validation - must be either:
@@ -1332,6 +1353,40 @@ const DoctorSignup = () => {
                     <p className="mt-1 text-sm text-red-600">{validationErrors.password}</p>
                   )}
                   <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Must contain uppercase, lowercase, and numbers</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
+                    Gender *
+                  </label>
+                  <select
+                    name="gender"
+                    required
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.gender ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium`}
+                    onChange={() => setValidationErrors(prev => ({ ...prev, gender: undefined }))}
+                  >
+                    <option value="">Select Gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                  </select>
+                  {validationErrors.gender && (
+                    <p className="mt-1 text-sm text-red-600">{validationErrors.gender}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
+                    Date of Birth *
+                  </label>
+                  <input
+                    type="date"
+                    name="dob"
+                    required
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.dob ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium`}
+                    onChange={() => setValidationErrors(prev => ({ ...prev, dob: undefined }))}
+                  />
+                  {validationErrors.dob && (
+                    <p className="mt-1 text-sm text-red-600">{validationErrors.dob}</p>
+                  )}
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Must be 23-80 years old</p>
                 </div>
               </div>
             </div>

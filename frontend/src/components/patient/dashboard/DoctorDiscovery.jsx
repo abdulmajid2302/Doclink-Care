@@ -173,9 +173,11 @@ const DoctorDiscovery = ({
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                                     />
                                 ) : (
-                                    <span className="text-6xl md:text-8xl font-black text-white/90 uppercase tracking-tighter select-none">
-                                        {doc.name.charAt(0)}
-                                    </span>
+                                    <img
+                                        src={`https://avatar.iran.liara.run/public/${doc.gender === 'female' ? 'girl' : 'boy'}?username=${doc.name}`}
+                                        alt={doc.name}
+                                        className="w-32 h-32 md:w-48 md:h-48 object-contain opacity-90 group-hover:scale-110 transition-transform duration-700"
+                                    />
                                 )}
 
                                 {/* Rating Badge */}

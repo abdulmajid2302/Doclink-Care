@@ -39,9 +39,13 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '', rounded = 'full', h
     return (
         <div className={`relative ${sizeClasses[size]} ${className} overflow-hidden-fix`}>
             {showFallback ? (
-                // Fallback: First letter avatar
-                <div className={`w-full h-full ${roundingClass} bg-[#38b6ff] flex items-center justify-center text-white font-black shadow-lg shadow-[#38b6ff]/20 ${hoverScale ? 'fluent-image-scale' : ''}`}>
-                    {firstLetter}
+                // Fallback: Professional gender-specific avatar
+                <div className={`w-full h-full ${roundingClass} bg-white flex items-center justify-center font-black shadow-lg shadow-[#38b6ff]/10 ${hoverScale ? 'fluent-image-scale' : ''} overflow-hidden`}>
+                    <img
+                        src={`https://avatar.iran.liara.run/public/${doctor?.gender === 'female' ? 'girl' : 'boy'}?username=${doctor?.name || 'Doctor'}`}
+                        alt={doctor?.name}
+                        className="w-full h-full object-contain p-1"
+                    />
                 </div>
             ) : (
                 <>

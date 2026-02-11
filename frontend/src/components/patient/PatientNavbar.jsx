@@ -63,7 +63,11 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span>{patientName?.charAt(0) || 'P'}</span>
+                        <img
+                          src={`https://avatar.iran.liara.run/public/boy?username=${patientName || 'Patient'}`}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                        />
                       )}
                     </div>
                     <div className="text-left">
@@ -179,7 +183,11 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span>{patientName?.charAt(0) || 'P'}</span>
+                      <img
+                        src={`https://avatar.iran.liara.run/public/boy?username=${patientName || 'Patient'}`}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
                     )}
                   </div>
                   <div>

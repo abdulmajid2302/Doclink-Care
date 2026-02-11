@@ -27,6 +27,8 @@ export const signup = async (req, res) => {
       email,
       phone,
       password,
+      gender,
+      dob,
       specialization,
       experience,
       pmdcNumber,
@@ -39,6 +41,23 @@ export const signup = async (req, res) => {
       timings,
       terms
     } = req.body;
+
+    // Validate DOB (23-80 years old)
+    if (dob) {
+      const birthDate = new Date(dob);
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      if (age < 23 || age > 80) {
+        return res.status(400).json({
+          success: false,
+          message: 'Doctor must be between 23 and 80 years old.'
+        });
+      }
+    }
 
     // Get client info
     const registrationIP = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
@@ -388,6 +407,8 @@ export const signup = async (req, res) => {
       email: email.toLowerCase().trim(),
       phone: phone.trim(),
       password, // Will be hashed by pre-save middleware
+      gender,
+      dob,
       specialization: specialization.trim(),
       experience: parseInt(experience) || 0,
       pmdcNumber: cleanedPmdcNumber,

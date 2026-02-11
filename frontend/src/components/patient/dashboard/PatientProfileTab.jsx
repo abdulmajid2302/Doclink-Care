@@ -65,9 +65,11 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                     <div className="text-center mb-10">
                         <div className="relative inline-block mb-6">
                             <img
-                                src={patient.profilePic}
+                                src={patient.profilePic && !patient.profilePic.includes('dicebear')
+                                    ? patient.profilePic
+                                    : `https://avatar.iran.liara.run/public/${patient.gender === 'female' ? 'girl' : 'boy'}?username=${patient.name}`}
                                 alt="Profile"
-                                className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg"
+                                className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg bg-white"
                             />
                             <button
                                 onClick={() => fileInputRef.current?.click()}
