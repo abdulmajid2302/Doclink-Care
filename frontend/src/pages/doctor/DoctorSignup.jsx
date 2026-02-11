@@ -117,14 +117,11 @@ const DoctorSignup = () => {
           }
         }
 
-        // Pakistan phone validation - must be either:
-        //  - 11 digits starting with 0 (e.g. 03001234567)
-        //  - +92 followed by 11 digits starting with 0 (e.g. +9203001234567)
+        // Pakistan phone validation - must be 11 digits starting with 0
         const cleanedPhone = phone ? phone.replace(/\s/g, '') : '';
         const pkLocalRegex = /^0\d{10}$/;
-        const pkIntlRegex = /^\+920\d{10}$/;
-        if (!cleanedPhone || (!pkLocalRegex.test(cleanedPhone) && !pkIntlRegex.test(cleanedPhone))) {
-          errors.phone = 'Please enter a valid Pakistani phone number (e.g. 03001234567 or +9203001234567)';
+        if (!cleanedPhone || !pkLocalRegex.test(cleanedPhone)) {
+          errors.phone = 'Please enter a valid 11-digit phone number starting with 0 (e.g. 03001234567)';
         }
 
         if (!password || password.length < 8) {
@@ -410,6 +407,12 @@ const DoctorSignup = () => {
       }
       console.log('addressData state:', addressData);
       console.log('===========================');
+
+      // Prepend +92 to phone number
+      const rawPhone = formData.get('phone');
+      if (rawPhone) {
+        formData.set('phone', '+92' + rawPhone.trim());
+      }
 
       // Clean PMDC number
       const pmdcNumber = formData.get('pmdcNumber');
@@ -1323,18 +1326,24 @@ const DoctorSignup = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Phone Number *
                   </label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                    placeholder="+92 300 1234567"
-                    onChange={() => setValidationErrors(prev => ({ ...prev, phone: undefined }))}
-                  />
+                  <div className="flex">
+                    <span className="inline-flex items-center px-4 py-3 rounded-l-lg border border-r-0 border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-500 dark:text-slate-400 font-bold">
+                      +92
+                    </span>
+                    <input
+                      type="tel"
+                      name="phone"
+                      required
+                      maxLength="11"
+                      className={`flex-1 px-4 py-3 rounded-r-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+                      placeholder="03XXXXXXXXX"
+                      onChange={() => setValidationErrors(prev => ({ ...prev, phone: undefined }))}
+                    />
+                  </div>
                   {validationErrors.phone && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.phone}</p>
                   )}
-                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Include country code (e.g., +92 for Pakistan)</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Enter your 11-digit number starting with 0 (e.g., 03001234567)</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">

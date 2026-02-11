@@ -137,7 +137,7 @@ const PatientSignup = () => {
         body: JSON.stringify({
           name: formData.name.trim(),
           email: formData.email.toLowerCase().trim(),
-          phone: formData.phone.trim(),
+          phone: '+92' + formData.phone.trim(),
           password: formData.password,
           dateOfBirth: formData.dateOfBirth,
           gender: formData.gender,
@@ -262,21 +262,27 @@ const PatientSignup = () => {
               {/* Phone */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Phone</label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                <div className="flex">
+                  <div className="inline-flex items-center px-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-r-0 border-gray-100 dark:border-slate-700 rounded-l-xl text-gray-400 font-black text-xs">
+                    +92
                   </div>
-                  <input
-                    type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] dark:text-slate-200 font-medium"
-                    placeholder="03XXXXXXXXX"
-                    pattern="0\d{10}"
-                    title="Please enter a valid 11-digit phone number"
-                    required
-                  />
+                  <div className="relative flex-1 group">
+                    <div className="absolute inset-y-0 left-0 pl-10 flex items-center pointer-events-none">
+                      <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors hidden" />
+                    </div>
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      maxLength="11"
+                      className="w-full pl-4 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-r-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] dark:text-slate-200 font-medium"
+                      placeholder="03XXXXXXXXX"
+                      pattern="0\d{10}"
+                      title="Please enter a valid 11-digit phone number"
+                      required
+                    />
+                  </div>
                 </div>
               </div>
 

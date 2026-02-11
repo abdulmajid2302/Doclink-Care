@@ -28,7 +28,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 method: 'PUT',
                 body: JSON.stringify({
                     name: patientEdit.name,
-                    phone: patientEdit.phone,
+                    phone: patientEdit.phone.startsWith('+92') ? patientEdit.phone : '+92' + patientEdit.phone,
                     city: patientEdit.location,
                     gender: patientEdit.gender,
                     bloodGroup: patientEdit.bloodGroup
@@ -103,13 +103,19 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Phone Number</label>
-                                <input
-                                    type="text"
-                                    value={patientEdit.phone}
-                                    onChange={(e) => setPatientEdit({ ...patientEdit, phone: e.target.value })}
-                                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
-                                />
+                                <div className="flex">
+                                    <div className="inline-flex items-center px-4 py-4 bg-slate-50 dark:bg-slate-800 border border-r-0 border-slate-100 dark:border-slate-700 rounded-l-2xl text-slate-400 font-black text-xs">
+                                        +92
+                                    </div>
+                                    <input
+                                        type="tel"
+                                        value={patientEdit.phone?.replace(/^\+92/, '') || ''}
+                                        onChange={(e) => setPatientEdit({ ...patientEdit, phone: e.target.value })}
+                                        maxLength="11"
+                                        className="flex-1 px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-r-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                                        placeholder="03XXXXXXXXX"
+                                    />
+                                </div>
                             </div>
                             <div>
                                 <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">City / Location</label>

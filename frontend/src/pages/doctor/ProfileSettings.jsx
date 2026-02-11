@@ -91,7 +91,10 @@ const ProfileSettings = () => {
         try {
             const result = await api('/api/doctor/profile', {
                 method: 'PUT',
-                body: JSON.stringify(formData)
+                body: JSON.stringify({
+                    ...formData,
+                    phone: formData.phone.startsWith('+92') ? formData.phone : '+92' + formData.phone
+                })
             });
 
             if (result.success) {
@@ -403,13 +406,20 @@ const ProfileSettings = () => {
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-sm font-bold text-gray-700">Phone Number</label>
-                                    <input
-                                        type="text"
-                                        name="phone"
-                                        value={formData.phone}
-                                        onChange={handleInputChange}
-                                        className="w-full px-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-100 transition-all font-medium text-gray-900"
-                                    />
+                                    <div className="flex">
+                                        <span className="inline-flex items-center px-4 py-2 bg-gray-100 border border-r-0 border-transparent rounded-l-xl text-gray-500 font-bold text-sm">
+                                            +92
+                                        </span>
+                                        <input
+                                            type="tel"
+                                            name="phone"
+                                            value={formData.phone?.replace(/^\+92/, '') || ''}
+                                            onChange={handleInputChange}
+                                            maxLength="11"
+                                            className="flex-1 px-4 py-2.5 bg-gray-50 border-none rounded-r-xl focus:ring-2 focus:ring-blue-100 transition-all font-medium text-gray-900"
+                                            placeholder="03XXXXXXXXX"
+                                        />
+                                    </div>
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-sm font-bold text-gray-700">Specialization</label>
