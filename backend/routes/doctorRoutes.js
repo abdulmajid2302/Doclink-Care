@@ -28,7 +28,7 @@ import {
   getMyPatients
 } from '../Controller/doctorController.js';
 import upload from '../config/multer.js';
-import uploadProfile from '../config/multerProfile.js';
+import uploadProfile from '../config/multerProfileCloudinary.js';
 
 const router = express.Router();
 

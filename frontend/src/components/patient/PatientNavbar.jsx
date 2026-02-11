@@ -11,6 +11,13 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
 
+  const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
+  const getProfileImageUrl = (img) => {
+    if (!img) return null;
+    if (img.startsWith('http')) return img;
+    return `${formattedApiUrl}/${img.replace(/\\/g, '/').replace(/^\//, '')}`;
+  };
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -58,7 +65,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                     <div className="w-9 h-9 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow-sm overflow-hidden">
                       {(profileImage && !profileImage.includes('dicebear')) ? (
                         <img
-                          src={profileImage}
+                          src={getProfileImageUrl(profileImage)}
                           alt="Profile"
                           className="w-full h-full object-cover"
                         />
@@ -176,7 +183,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden">
                     {(profileImage && !profileImage.includes('dicebear')) ? (
                       <img
-                        src={profileImage}
+                        src={getProfileImageUrl(profileImage)}
                         alt="Profile"
                         className="w-full h-full object-cover"
                       />

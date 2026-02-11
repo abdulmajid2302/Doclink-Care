@@ -15,6 +15,14 @@ const DoctorDiscovery = ({
     const [showNearbyOnly, setShowNearbyOnly] = useState(false);
     const [userCoords, setUserCoords] = useState(null);
 
+    const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
+
+    const getProfileImageUrl = (profileImage) => {
+        if (!profileImage) return null;
+        if (profileImage.startsWith('http')) return profileImage;
+        return `${formattedApiUrl}/${profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
+    };
+
     const currentSpecialties = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
 
     const filtered = doctors.filter(d => {
@@ -168,7 +176,7 @@ const DoctorDiscovery = ({
 
                                 {doc.profileImage ? (
                                     <img
-                                        src={doc.profileImage}
+                                        src={getProfileImageUrl(doc.profileImage)}
                                         alt={doc.name}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                                     />

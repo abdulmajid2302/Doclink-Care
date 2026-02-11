@@ -1585,16 +1585,14 @@ export const uploadProfileImage = async (req, res) => {
       });
     }
 
-    // Delete old profile image if exists
-    if (doctor.profileImage) {
-      const oldImagePath = path.join(__dirname, '..', doctor.profileImage);
-      if (fs.existsSync(oldImagePath)) {
-        fs.unlinkSync(oldImagePath);
-      }
+    // Save new profile image path
+    // If using Cloudinary, req.file.path is the full URL
+    // If using Disk, we save the relative path for the frontend to handle
+    if (req.file.path && req.file.path.startsWith('http')) {
+      doctor.profileImage = req.file.path;
+    } else {
+      doctor.profileImage = `/uploads/profiles/${req.file.filename}`;
     }
-
-    // Save new profile image path (relative to backend root)
-    doctor.profileImage = `/uploads/profiles/${req.file.filename}`;
     await doctor.save();
 
     res.status(200).json({
@@ -1632,8 +1630,8 @@ export const deleteProfileImage = async (req, res) => {
       });
     }
 
-    // Delete image file if exists
-    if (doctor.profileImage) {
+    // Delete image file if exists locally
+    if (doctor.profileImage && !doctor.profileImage.startsWith('http')) {
       const imagePath = path.join(__dirname, '..', doctor.profileImage);
       if (fs.existsSync(imagePath)) {
         fs.unlinkSync(imagePath);

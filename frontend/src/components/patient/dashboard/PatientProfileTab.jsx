@@ -15,6 +15,13 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
     const [selectedFile, setSelectedFile] = useState(null);
     const [uploading, setUploading] = useState(false);
 
+    const getProfileImageUrl = (url) => {
+        if (!url) return null;
+        if (url.startsWith('http')) return url;
+        const baseUrl = (API_URL || 'http://localhost:5000').replace(/\/$/, "");
+        return `${baseUrl}/${url.replace(/\\/g, '/').replace(/^\//, '')}`;
+    };
+
     // Update local edit state when patient prop updates (e.g. from initial fetch)
     useEffect(() => {
         setPatientEdit({ ...patient });
@@ -66,7 +73,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                         <div className="relative inline-block mb-6">
                             {patient.profilePic && !patient.profilePic.includes('dicebear') ? (
                                 <img
-                                    src={patient.profilePic}
+                                    src={getProfileImageUrl(patient.profilePic)}
                                     alt="Profile"
                                     className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg bg-white"
                                 />
