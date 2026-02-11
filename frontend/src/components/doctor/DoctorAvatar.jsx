@@ -39,13 +39,9 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '', rounded = 'full', h
     return (
         <div className={`relative ${sizeClasses[size]} ${className} overflow-hidden-fix`}>
             {showFallback ? (
-                // Fallback: Professional gender-specific avatar
-                <div className={`w-full h-full ${roundingClass} bg-white flex items-center justify-center font-black shadow-lg shadow-[#38b6ff]/10 ${hoverScale ? 'fluent-image-scale' : ''} overflow-hidden`}>
-                    <img
-                        src={`https://avatar.iran.liara.run/public/${doctor?.gender === 'female' ? 'girl' : 'boy'}?username=${doctor?.name || 'Doctor'}`}
-                        alt={doctor?.name}
-                        className="w-full h-full object-contain p-1"
-                    />
+                // Fallback: Professional Minimalist Avatar
+                <div className={`w-full h-full ${roundingClass} bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 flex items-center justify-center border border-blue-100 dark:border-slate-700 shadow-sm ${hoverScale ? 'fluent-image-scale' : ''}`}>
+                    <User className={`${size === 'sm' ? 'w-4 h-4' : size === 'md' ? 'w-5 h-5' : size === 'lg' ? 'w-8 h-8' : 'w-16 h-16'} text-blue-400 dark:text-blue-500/50`} />
                 </div>
             ) : (
                 <>

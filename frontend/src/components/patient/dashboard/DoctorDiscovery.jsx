@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, MapPin, Sparkles, Star, Shield, Calendar, Navigation } from 'lucide-react';
+import { Search, MapPin, Sparkles, Star, Shield, Calendar, Navigation, User } from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
 
@@ -173,11 +173,9 @@ const DoctorDiscovery = ({
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                                     />
                                 ) : (
-                                    <img
-                                        src={`https://avatar.iran.liara.run/public/${doc.gender === 'female' ? 'girl' : 'boy'}?username=${doc.name}`}
-                                        alt={doc.name}
-                                        className="w-32 h-32 md:w-48 md:h-48 object-contain opacity-90 group-hover:scale-110 transition-transform duration-700"
-                                    />
+                                    <div className="w-full h-full bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center">
+                                        <User className="w-20 h-20 md:w-24 md:h-24 text-blue-200/80 group-hover:scale-110 transition-transform duration-700" />
+                                    </div>
                                 )}
 
                                 {/* Rating Badge */}

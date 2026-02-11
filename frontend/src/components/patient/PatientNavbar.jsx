@@ -63,11 +63,9 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <img
-                          src={`https://avatar.iran.liara.run/public/boy?username=${patientName || 'Patient'}`}
-                          alt="Profile"
-                          className="w-full h-full object-cover"
-                        />
+                        <div className="w-full h-full bg-blue-50/50 flex items-center justify-center">
+                          <User className="w-5 h-5 text-blue-400" />
+                        </div>
                       )}
                     </div>
                     <div className="text-left">
@@ -183,11 +181,9 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <img
-                        src={`https://avatar.iran.liara.run/public/boy?username=${patientName || 'Patient'}`}
-                        alt="Profile"
-                        className="w-full h-full object-cover"
-                      />
+                      <div className="w-full h-full bg-blue-500/10 flex items-center justify-center">
+                        <User className="w-8 h-8 text-white" />
+                      </div>
                     )}
                   </div>
                   <div>

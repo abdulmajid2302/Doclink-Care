@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Moon, Sun } from 'lucide-react';
+import { Camera, Moon, Sun, User } from 'lucide-react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import api, { API_URL } from '../../../utils/api';
 import toast from 'react-hot-toast';
@@ -64,13 +64,17 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-xl border border-slate-50 dark:border-slate-800 max-w-4xl mx-auto">
                     <div className="text-center mb-10">
                         <div className="relative inline-block mb-6">
-                            <img
-                                src={patient.profilePic && !patient.profilePic.includes('dicebear')
-                                    ? patient.profilePic
-                                    : `https://avatar.iran.liara.run/public/${patient.gender === 'female' ? 'girl' : 'boy'}?username=${patient.name}`}
-                                alt="Profile"
-                                className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg bg-white"
-                            />
+                            {patient.profilePic && !patient.profilePic.includes('dicebear') ? (
+                                <img
+                                    src={patient.profilePic}
+                                    alt="Profile"
+                                    className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg bg-white"
+                                />
+                            ) : (
+                                <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-slate-50 shadow-lg flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50">
+                                    <User className="w-12 h-12 md:w-16 md:h-16 text-blue-200" />
+                                </div>
+                            )}
                             <button
                                 onClick={() => fileInputRef.current?.click()}
                                 className="absolute bottom-0 right-0 p-3 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-all shadow-md"
