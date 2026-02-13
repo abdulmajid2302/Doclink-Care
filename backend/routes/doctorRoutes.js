@@ -25,7 +25,9 @@ import {
   uploadProfileImage,
   deleteProfileImage,
   deleteReview,
-  getMyPatients
+  getMyPatients,
+  sendVerificationOTP,
+  verifyOTP
 } from '../Controller/doctorController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
@@ -73,6 +75,8 @@ router.delete('/reviews/:id', requireAuth, deleteReview);
 router.get('/notifications', requireAuth, getNotifications);
 router.put('/notifications/read', requireAuth, markNotificationsRead);
 router.get('/patients', requireAuth, getMyPatients);
+router.post('/send-verification-otp', requireAuth, sendVerificationOTP);
+router.post('/verify-otp', requireAuth, verifyOTP);
 router.post('/logout', requireAuth, logout);
 
 // Admin routes (commented but ready)

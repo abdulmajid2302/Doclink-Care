@@ -724,6 +724,8 @@ export const updateProfile = async (req, res) => {
     const {
       name,
       phone,
+      dob,
+      gender,
       specialization,
       experience,
       bio,
@@ -740,6 +742,8 @@ export const updateProfile = async (req, res) => {
     // Update basic info
     if (name) doctor.name = name;
     if (phone) doctor.phone = phone;
+    if (dob) doctor.dob = dob;
+    if (gender) doctor.gender = gender;
     if (specialization) doctor.specialization = specialization;
     if (experience) doctor.experience = experience;
     if (bio !== undefined) doctor.bio = bio;
@@ -1709,7 +1713,7 @@ export const deleteReview = async (req, res) => {
 // Get patients who have completed appointments with this doctor
 export const getMyPatients = async (req, res) => {
   try {
-    // DEBUG LOGGING TO FILE
+    // DEBUggggggggg
     try {
       const logMsg = `[${new Date().toISOString()}] getMyPatients called. UserID: ${req.user?._id}\n`;
       fs.appendFileSync(path.join(__dirname, '..', 'backend_debug.log'), logMsg);
@@ -1819,6 +1823,98 @@ export const getMyPatients = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch patients',
+      error: error.message
+    });
+  }
+};
+
+// Temporary OTP storage (in production, use Redis or database)
+const otpStore = new Map();
+
+export const sendVerificationOTP = async (req, res) => {
+  try {
+    const doctorId = req.user._id;
+    const { method } = req.body; // 'phone' or 'email'
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found' });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // Store OTP with expiration (10 minutes)
+    otpStore.set(doctorId.toString(), {
+      otp,
+      method,
+      expiresAt: Date.now() + 10 * 60 * 1000
+    });
+
+    // In production, send actual SMS/Email here
+    // For now, we'll just log it (you can integrate Twilio/SendGrid)
+    console.log(`OTP for doctor ${doctor.email}: ${otp} via ${method}`);
+
+    // For development, return OTP in response (remove in production!)
+    res.status(200).json({
+      success: true,
+      message: `OTP sent to your ${method}`,
+      // Remove this in production:
+      devOTP: process.env.NODE_ENV === 'development' ? otp : undefined
+    });
+
+  } catch (error) {
+    console.error('Send OTP error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to send OTP',
+      error: error.message
+    });
+  }
+};
+
+export const verifyOTP = async (req, res) => {
+  try {
+    const doctorId = req.user._id;
+    const { otp, method } = req.body;
+
+    const storedData = otpStore.get(doctorId.toString());
+
+    if (!storedData) {
+      return res.status(400).json({
+        success: false,
+        message: 'No OTP found. Please request a new one.'
+      });
+    }
+
+    if (Date.now() > storedData.expiresAt) {
+      otpStore.delete(doctorId.toString());
+      return res.status(400).json({
+        success: false,
+        message: 'OTP has expired. Please request a new one.'
+      });
+    }
+
+    if (storedData.otp !== otp || storedData.method !== method) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid OTP'
+      });
+    }
+
+    // OTP is valid, remove it from store
+    otpStore.delete(doctorId.toString());
+
+    res.status(200).json({
+      success: true,
+      message: 'Verification successful'
+    });
+
+  } catch (error) {
+    console.error('Verify OTP error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Verification failed',
       error: error.message
     });
   }

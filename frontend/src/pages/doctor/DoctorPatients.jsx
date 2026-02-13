@@ -183,7 +183,7 @@ const DoctorPatients = () => {
                             </div>
                         </div>
 
-                        {/* Error Message */} // Added for debugging
+                        {/* Error Message */}
                         {error && (
                             <div className="bg-red-50 text-red-600 p-4 rounded-xl mb-6 border border-red-100 font-bold text-center">
                                 {error}

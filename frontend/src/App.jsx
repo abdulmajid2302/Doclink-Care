@@ -39,6 +39,7 @@ const DoctorRejected = lazy(() => import('./pages/doctor/DoctorRejected'));
 const DoctorProfile = lazy(() => import('./pages/doctor/DoctorProfile'));
 const DoctorSettings = lazy(() => import('./pages/doctor/DoctorSettings'));
 const ProfileSettings = lazy(() => import('./pages/doctor/ProfileSettings'));
+const ManageClinics = lazy(() => import('./pages/doctor/ManageClinics'));
 const DoctorForgotPassword = lazy(() => import('./pages/doctor/DoctorForgotPassword'));
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
@@ -50,6 +51,7 @@ const AdminPatients = lazy(() => import('./pages/admin/AdminPatients'));
 const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const HelpCenter = lazy(() => import('./pages/legal/HelpCenter'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 function App() {
   return (
@@ -78,6 +80,7 @@ function App() {
           <Route path="/doctor/profile" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorProfile /></ProtectedRoute>} />
           <Route path="/doctor/settings" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorSettings /></ProtectedRoute>} />
           <Route path="/doctor/profile-settings" element={<ProtectedRoute allowedRoles={['doctor']}><ProfileSettings /></ProtectedRoute>} />
+          <Route path="/doctor/clinics" element={<ProtectedRoute allowedRoles={['doctor']}><ManageClinics /></ProtectedRoute>} />
           <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
 
           {/* Admin Routes */}
@@ -90,6 +93,9 @@ function App() {
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/help-center" element={<HelpCenter />} />
+
+          {/* Catch-all 404 Route */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </Router>

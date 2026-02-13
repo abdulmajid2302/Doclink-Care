@@ -131,13 +131,15 @@ const DoctorHome = () => {
     setActivePage(page);
     // Add logic to navigate to other pages if needed
     if (page === 'appointments') {
-      navigate('/doctor/appointments');
+      navigate('/doctor/appointments', { replace: false });
     } else if (page === 'patients') {
-      navigate('/doctor/patients');
+      navigate('/doctor/patients', { replace: false });
+    } else if (page === 'clinics') {
+      navigate('/doctor/clinics', { replace: false });
     } else if (page === 'settings') {
-      navigate('/doctor/settings');
+      navigate('/doctor/settings', { replace: false });
     } else if (page === 'profile') {
-      navigate('/doctor/profile');
+      navigate('/doctor/profile', { replace: false });
     }
     // For dashboard, we stay here
   };

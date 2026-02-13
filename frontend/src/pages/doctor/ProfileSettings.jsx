@@ -2,9 +2,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
-import TimingsSection from '../../components/doctor/TimingsSection';
 import DoctorAvatar from '../../components/doctor/DoctorAvatar';
-import { User, Briefcase, FileText, Save, Loader2, Clock, Camera, Trash2, X, Check } from 'lucide-react';
+import { User, Briefcase, FileText, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, Mail, Phone as PhoneIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 
@@ -20,9 +19,17 @@ const ProfileSettings = () => {
     const [selectedFile, setSelectedFile] = useState(null);
     const [previewUrl, setPreviewUrl] = useState(null);
     const [fieldErrors, setFieldErrors] = useState({});
+    const [showVerificationModal, setShowVerificationModal] = useState(false);
+    const [verificationField, setVerificationField] = useState(null);
+    const [verificationMethod, setVerificationMethod] = useState('phone');
+    const [otp, setOtp] = useState('');
+    const [otpSent, setOtpSent] = useState(false);
+    const [verifying, setVerifying] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
         phone: '',
+        dob: '',
+        gender: '',
         specialization: '',
         experience: '',
         bio: '',
@@ -43,6 +50,8 @@ const ProfileSettings = () => {
                 setFormData({
                     name: result.data.name || '',
                     phone: result.data.phone || '',
+                    dob: result.data.dob ? new Date(result.data.dob).toISOString().split('T')[0] : '',
+                    gender: result.data.gender || '',
                     specialization: result.data.specialization || '',
                     experience: result.data.experience || '',
                     bio: result.data.bio || '',
@@ -60,6 +69,14 @@ const ProfileSettings = () => {
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
+
+        // Protected fields require verification
+        if ((name === 'dob' || name === 'gender') && doctor && (doctor[name] !== value && doctor[name] !== undefined && doctor[name] !== '')) {
+            setVerificationField({ name, value });
+            setShowVerificationModal(true);
+            return;
+        }
+
         setFormData(prev => ({ ...prev, [name]: value }));
         // Clear error when user changes value
         if (fieldErrors[name]) {
@@ -68,6 +85,58 @@ const ProfileSettings = () => {
                 delete updated[name];
                 return updated;
             });
+        }
+    };
+
+    const handleSendOTP = async () => {
+        try {
+            setVerifying(true);
+            const result = await api('/api/doctor/send-verification-otp', {
+                method: 'POST',
+                body: JSON.stringify({ method: verificationMethod })
+            });
+
+            if (result.success) {
+                setOtpSent(true);
+                toast.success(`OTP sent to your ${verificationMethod}`);
+            } else {
+                toast.error(result.message || 'Failed to send OTP');
+            }
+        } catch (error) {
+            toast.error('Failed to send OTP');
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const handleVerifyOTP = async () => {
+        if (!otp || otp.length !== 6) {
+            toast.error('Please enter a valid 6-digit OTP');
+            return;
+        }
+
+        try {
+            setVerifying(true);
+            const result = await api('/api/doctor/verify-otp', {
+                method: 'POST',
+                body: JSON.stringify({ otp, method: verificationMethod })
+            });
+
+            if (result.success) {
+                // Update the field after verification
+                setFormData(prev => ({ ...prev, [verificationField.name]: verificationField.value }));
+                setShowVerificationModal(false);
+                setOtp('');
+                setOtpSent(false);
+                setVerificationField(null);
+                toast.success('Verification successful! You can now save your changes.');
+            } else {
+                toast.error(result.message || 'Invalid OTP');
+            }
+        } catch (error) {
+            toast.error('Verification failed');
+        } finally {
+            setVerifying(false);
         }
     };
 
@@ -118,11 +187,12 @@ const ProfileSettings = () => {
     };
 
     const handleNavigate = (page) => {
-        if (page === 'dashboard') navigate('/doctor/home');
-        if (page === 'appointments') navigate('/doctor/appointments');
-        if (page === 'patients') navigate('/doctor/patients');
-        if (page === 'profile') navigate('/doctor/profile');
-        if (page === 'settings') navigate('/doctor/settings');
+        if (page === 'dashboard') navigate('/doctor/home', { replace: false });
+        if (page === 'appointments') navigate('/doctor/appointments', { replace: false });
+        if (page === 'patients') navigate('/doctor/patients', { replace: false });
+        if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
+        if (page === 'profile') navigate('/doctor/profile', { replace: false });
+        if (page === 'settings') navigate('/doctor/settings', { replace: false });
     };
 
     const handleLogout = () => {
@@ -322,287 +392,404 @@ const ProfileSettings = () => {
     }
 
     return (
-        <DoctorDashboardLayout
-            doctor={doctor}
-            activePage="settings"
-            onNavigate={handleNavigate}
-            onLogout={handleLogout}
-        >
-            <div className="max-w-4xl mx-auto space-y-8 pb-12">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">Profile Settings</h1>
-                        <p className="text-gray-500 mt-1">Manage your professional information and availability.</p>
-                    </div>
-                    <button
-                        onClick={handleSubmit}
-                        disabled={saving}
-                        className="flex items-center gap-2 px-6 py-2.5 bg-[#38b6ff] text-white rounded-xl font-bold hover:bg-blue-600 transition-all shadow-lg shadow-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                        {saving ? 'Saving...' : 'Save Changes'}
-                    </button>
-                </div>
-
-                {/* Profile Image Upload Section */}
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                    <h2 className="text-lg font-bold text-gray-900 mb-6">Profile Photo</h2>
-                    <div className="flex flex-col sm:flex-row items-center gap-6">
-                        <DoctorAvatar doctor={doctor} size="xl" />
-                        <div className="flex-1 space-y-4">
-                            <p className="text-sm text-gray-600">
-                                Upload a professional photo for your profile. This will be visible to patients and will help them recognize you.
-                            </p>
-                            <div className="flex flex-wrap gap-3">
-                                <button
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={uploading}
-                                    className="flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-lg font-medium hover:bg-blue-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
-                                    {uploading ? 'Uploading...' : 'Upload Photo'}
-                                </button>
-                                {doctor?.profileImage && (
-                                    <button
-                                        onClick={handleImageDelete}
-                                        disabled={uploading}
-                                        className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-lg font-medium hover:bg-red-100 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                        Remove Photo
-                                    </button>
-                                )}
-                            </div>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept="image/*"
-                                onChange={handleImageSelect}
-                                onClick={(e) => e.target.value = null}
-                                className="hidden"
-                            />
+        <>
+            <DoctorDashboardLayout
+                doctor={doctor}
+                activePage="profile"
+                onNavigate={handleNavigate}
+                onLogout={handleLogout}
+            >
+                <div className="max-w-6xl mx-auto space-y-8 pb-12">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h1 className="text-3xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Profile Settings</h1>
+                            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Manage your professional information and availability.</p>
                         </div>
+                        <button
+                            onClick={handleSubmit}
+                            disabled={saving}
+                            className="flex items-center gap-2 px-8 py-3.5 bg-gradient-to-r from-[#38b6ff] to-blue-600 text-white rounded-2xl font-black uppercase tracking-wider hover:from-blue-600 hover:to-blue-700 transition-all shadow-xl shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+                        >
+                            {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                            {saving ? 'Saving...' : 'Save Changes'}
+                        </button>
                     </div>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    {/* Left Column: Essential Info */}
-                    <div className="md:col-span-2 space-y-6">
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
-                            <div className="flex items-center gap-3 pb-4 border-b border-gray-50">
-                                <User className="w-5 h-5 text-blue-500" />
-                                <h2 className="text-lg font-bold text-gray-800">Basic Information</h2>
+                    {/* Profile Image Upload Section */}
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border-2 border-slate-100 dark:border-slate-800 p-8">
+                        <div className="flex items-center gap-3 mb-6 pb-6 border-b-2 border-slate-100 dark:border-slate-800">
+                            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
+                                <Camera className="w-5 h-5 text-blue-500" />
                             </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-gray-700">Full Name</label>
-                                    <input
-                                        type="text"
-                                        name="name"
-                                        value={formData.name}
-                                        onChange={handleInputChange}
-                                        className="w-full px-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-100 transition-all font-medium text-gray-900"
-                                    />
+                            <h2 className="text-xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Profile Photo</h2>
+                        </div>
+                        <div className="flex flex-col sm:flex-row items-center gap-8">
+                            <DoctorAvatar doctor={doctor} size="xl" />
+                            <div className="flex-1 space-y-4">
+                                <p className="text-sm text-gray-600 dark:text-slate-400 leading-relaxed">
+                                    Upload a professional photo for your profile. This will be visible to patients and will help them recognize you.
+                                </p>
+                                <div className="flex flex-wrap gap-3">
+                                    <button
+                                        onClick={() => fileInputRef.current?.click()}
+                                        disabled={uploading}
+                                        className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl font-bold hover:bg-blue-600 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+                                    >
+                                        {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+                                        {uploading ? 'Uploading...' : 'Upload Photo'}
+                                    </button>
+                                    {doctor?.profileImage && (
+                                        <button
+                                            onClick={handleImageDelete}
+                                            disabled={uploading}
+                                            className="flex items-center gap-2 px-6 py-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl font-bold hover:bg-red-100 dark:hover:bg-red-900/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                            Remove Photo
+                                        </button>
+                                    )}
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-gray-700">Phone Number</label>
-                                    <div className="flex">
-                                        <span className="inline-flex items-center px-4 py-2 bg-gray-100 border border-r-0 border-transparent rounded-l-xl text-gray-500 font-bold text-sm">
-                                            +92
-                                        </span>
-                                        <input
-                                            type="tel"
-                                            name="phone"
-                                            value={formData.phone?.replace(/^\+92/, '') || ''}
-                                            onChange={handleInputChange}
-                                            maxLength="11"
-                                            className="flex-1 px-4 py-2.5 bg-gray-50 border-none rounded-r-xl focus:ring-2 focus:ring-blue-100 transition-all font-medium text-gray-900"
-                                            placeholder="03XXXXXXXXX"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-gray-700">Specialization</label>
-                                    <input
-                                        type="text"
-                                        name="specialization"
-                                        value={formData.specialization}
-                                        onChange={handleInputChange}
-                                        className="w-full px-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-100 transition-all font-medium text-gray-900"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-gray-700">Experience (Years)</label>
-                                    <input
-                                        type="number"
-                                        name="experience"
-                                        value={formData.experience}
-                                        onChange={handleInputChange}
-                                        className="w-full px-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-100 transition-all font-medium text-gray-900"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-bold text-gray-700">Professional Bio</label>
-                                <textarea
-                                    name="bio"
-                                    rows="4"
-                                    value={formData.bio}
-                                    onChange={handleInputChange}
-                                    className="w-full px-4 py-2.5 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-blue-100 transition-all font-medium resize-none text-gray-900"
-                                    placeholder="Tell patients about your background and expertise..."
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleImageSelect}
+                                    onClick={(e) => e.target.value = null}
+                                    className="hidden"
                                 />
                             </div>
                         </div>
-
-                        {/* Availability Section */}
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-3">
-                                <Clock className="w-5 h-5 text-blue-500" />
-                                <h2 className="text-lg font-bold text-gray-800">Working Hours</h2>
-                            </div>
-                            <TimingsSection
-                                initialTimings={formData.timings}
-                                onTimingsChange={handleTimingsChange}
-                                compact={true}
-                            />
-                        </div>
                     </div>
 
-                    {/* Right Column: Settings */}
-                    <div className="space-y-6">
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                            <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                <FileText className="w-4 h-4 text-gray-400" />
-                                Session Settings
-                            </h3>
-                            <div className="space-y-4">
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Visit Duration</label>
-                                    <div className="relative">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        {/* Left Column: Essential Info */}
+                        <div className="lg:col-span-3 space-y-8">
+                            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border-2 border-slate-100 dark:border-slate-800 p-8 space-y-8">
+                                <div className="flex items-center gap-3 pb-6 border-b-2 border-slate-100 dark:border-slate-800">
+                                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
+                                        <User className="w-5 h-5 text-blue-500" />
+                                    </div>
+                                    <h2 className="text-xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Basic Information</h2>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Full Name</label>
+                                        <input
+                                            type="text"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Phone Number</label>
+                                        <div className="flex">
+                                            <span className="inline-flex items-center px-4 py-3.5 bg-gray-100 dark:bg-slate-800 border-2 border-r-0 border-transparent rounded-l-xl text-gray-600 dark:text-slate-400 font-bold text-sm">
+                                                +92
+                                            </span>
+                                            <input
+                                                type="tel"
+                                                name="phone"
+                                                value={formData.phone?.replace(/^\+92/, '') || ''}
+                                                onChange={handleInputChange}
+                                                maxLength="11"
+                                                className="flex-1 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-r-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                                placeholder="03XXXXXXXXX"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Specialization</label>
+                                        <input
+                                            type="text"
+                                            name="specialization"
+                                            value={formData.specialization}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Experience (Years)</label>
                                         <input
                                             type="number"
-                                            name="visitDuration"
-                                            value={formData.visitDuration}
+                                            name="experience"
+                                            value={formData.experience}
                                             onChange={handleInputChange}
-                                            className={`w-full pl-4 pr-12 py-2.5 bg-gray-50 border-2 rounded-xl focus:ring-2 transition-all font-bold text-gray-900 ${fieldErrors.visitDuration ? 'border-red-500 focus:ring-red-100' : 'border-transparent focus:ring-blue-100'
-                                                }`}
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
                                         />
-                                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-gray-400">MINS</span>
                                     </div>
-                                    {fieldErrors.visitDuration && (
-                                        <p className="text-[10px] text-red-500 font-bold mt-1 animate-pulse">
-                                            {typeof fieldErrors.visitDuration === 'string' ? fieldErrors.visitDuration : 'Invalid duration.'}
-                                        </p>
-                                    )}
-                                    <p className="text-[10px] text-gray-400 font-medium">Time allotted for each patient appointment. (Minimum 10 mins)</p>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            Date of Birth
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
+                                        <input
+                                            type="date"
+                                            name="dob"
+                                            value={formData.dob}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            Gender
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
+                                        <select
+                                            name="gender"
+                                            value={formData.gender}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                        >
+                                            <option value="">Select Gender</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2 md:col-span-2">
+                                    <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Professional Bio</label>
+                                    <textarea
+                                        name="bio"
+                                        rows="4"
+                                        value={formData.bio}
+                                        onChange={handleInputChange}
+                                        className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium resize-none text-gray-900 dark:text-slate-100"
+                                        placeholder="Tell patients about your background and expertise..."
+                                    />
                                 </div>
                             </div>
-                        </div>
-
-                        <div className="bg-blue-50/50 rounded-2xl p-6 border border-blue-100/50">
-                            <h3 className="font-bold text-blue-900 text-sm mb-2">Need Help?</h3>
-                            <p className="text-blue-700/70 text-xs leading-relaxed">
-                                Updating your timings will immediately reflect for all future bookings. Existing appointments will not be affected.
-                            </p>
                         </div>
                     </div>
                 </div>
-            </div>
+            </DoctorDashboardLayout>
 
             {/* Image Preview Modal */}
-            {showPreviewModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-200">
-                        {/* Modal Header */}
-                        <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 flex items-center justify-between">
-                            <h3 className="text-lg font-bold text-white">Preview Profile Photo</h3>
-                            <button
-                                onClick={handleCancelPreview}
-                                disabled={uploading}
-                                className="text-white/80 hover:text-white transition-colors disabled:opacity-50"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        {/* Modal Body */}
-                        <div className="p-6 space-y-6">
-                            {/* Image Preview */}
-                            <div className="flex flex-col items-center gap-4">
-                                <div className="relative">
-                                    <img
-                                        src={previewUrl}
-                                        alt="Preview"
-                                        className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100"
-                                    />
-                                    <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
-                                        <Check className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="text-center">
-                                    <p className="text-sm font-bold text-gray-900">
-                                        {selectedFile?.name}
-                                    </p>
-                                    <p className="text-xs text-gray-500 mt-1">
-                                        {(selectedFile?.size / 1024).toFixed(2)} KB
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Validation Info */}
-                            <div className="bg-blue-50 rounded-xl p-4 space-y-2">
-                                <p className="text-xs font-bold text-blue-900 uppercase tracking-wider">Image Validation</p>
-                                <div className="space-y-1.5">
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                                        <span className="text-gray-700">Format: {selectedFile?.type.split('/')[1]?.toUpperCase()}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                                        <span className="text-gray-700">Size: Under 5MB</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                                        <span className="text-gray-700">Quality: Professional</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Action Buttons */}
-                            <div className="flex gap-3">
+            {
+                showPreviewModal && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
+                        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-200">
+                            {/* Modal Header */}
+                            <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 flex items-center justify-between">
+                                <h3 className="text-lg font-bold text-white">Preview Profile Photo</h3>
                                 <button
                                     onClick={handleCancelPreview}
                                     disabled={uploading}
-                                    className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="text-white/80 hover:text-white transition-colors disabled:opacity-50"
                                 >
-                                    Cancel
+                                    <X className="w-5 h-5" />
                                 </button>
-                                <button
-                                    onClick={handleConfirmUpload}
-                                    disabled={uploading}
-                                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-bold hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    {uploading ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                            Uploading...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Check className="w-4 h-4" />
-                                            Confirm & Upload
-                                        </>
-                                    )}
-                                </button>
+                            </div>
+
+                            {/* Modal Body */}
+                            <div className="p-6 space-y-6">
+                                {/* Image Preview */}
+                                <div className="flex flex-col items-center gap-4">
+                                    <div className="relative">
+                                        <img
+                                            src={previewUrl}
+                                            alt="Preview"
+                                            className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100"
+                                        />
+                                        <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
+                                            <Check className="w-5 h-5" />
+                                        </div>
+                                    </div>
+                                    <div className="text-center">
+                                        <p className="text-sm font-bold text-gray-900">
+                                            {selectedFile?.name}
+                                        </p>
+                                        <p className="text-xs text-gray-500 mt-1">
+                                            {(selectedFile?.size / 1024).toFixed(2)} KB
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Validation Info */}
+                                <div className="bg-blue-50 rounded-xl p-4 space-y-2">
+                                    <p className="text-xs font-bold text-blue-900 uppercase tracking-wider">Image Validation</p>
+                                    <div className="space-y-1.5">
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                            <span className="text-gray-700">Format: {selectedFile?.type.split('/')[1]?.toUpperCase()}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                            <span className="text-gray-700">Size: Under 5MB</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                                            <span className="text-gray-700">Quality: Professional</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Action Buttons */}
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={handleCancelPreview}
+                                        disabled={uploading}
+                                        className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleConfirmUpload}
+                                        disabled={uploading}
+                                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-bold hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {uploading ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                Uploading...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Check className="w-4 h-4" />
+                                                Confirm & Upload
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </DoctorDashboardLayout>
+                )
+            }
+
+            {/* Verification Modal */}
+            {
+                showVerificationModal && (
+                    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+                        <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                            {/* Header */}
+                            <div className="p-6 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center">
+                                            <ShieldCheck size={24} />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-xl font-black uppercase tracking-tight">Verification Required</h3>
+                                            <p className="text-blue-100 text-xs font-bold mt-1">Protect your personal information</p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={() => {
+                                            setShowVerificationModal(false);
+                                            setOtp('');
+                                            setOtpSent(false);
+                                            setVerificationField(null);
+                                        }}
+                                        className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all"
+                                    >
+                                        <X size={20} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Content */}
+                            <div className="p-6 space-y-6">
+                                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-900/30">
+                                    <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
+                                        You are trying to change a <span className="font-black text-blue-600 dark:text-blue-400">protected field</span>.
+                                        Please verify your identity via OTP to proceed.
+                                    </p>
+                                </div>
+
+                                {/* Verification Method Selection */}
+                                {!otpSent && (
+                                    <div className="space-y-3">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Choose Verification Method</label>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <button
+                                                onClick={() => setVerificationMethod('phone')}
+                                                className={`p-4 rounded-xl border-2 transition-all ${verificationMethod === 'phone'
+                                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                                    : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'
+                                                    }`}
+                                            >
+                                                <PhoneIcon className={`w-5 h-5 mx-auto mb-2 ${verificationMethod === 'phone' ? 'text-blue-500' : 'text-slate-400'}`} />
+                                                <p className={`text-xs font-bold ${verificationMethod === 'phone' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                                                    Phone
+                                                </p>
+                                            </button>
+                                            <button
+                                                onClick={() => setVerificationMethod('email')}
+                                                className={`p-4 rounded-xl border-2 transition-all ${verificationMethod === 'email'
+                                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                                    : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'
+                                                    }`}
+                                            >
+                                                <Mail className={`w-5 h-5 mx-auto mb-2 ${verificationMethod === 'email' ? 'text-blue-500' : 'text-slate-400'}`} />
+                                                <p className={`text-xs font-bold ${verificationMethod === 'email' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                                                    Email
+                                                </p>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* OTP Input */}
+                                {otpSent && (
+                                    <div className="space-y-3">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Enter 6-Digit OTP</label>
+                                        <input
+                                            type="text"
+                                            value={otp}
+                                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                            placeholder="000000"
+                                            maxLength="6"
+                                            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 focus:border-blue-500 transition-all font-bold text-center text-2xl tracking-widest text-gray-900 dark:text-slate-100"
+                                        />
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
+                                            OTP sent to your {verificationMethod}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* Action Buttons */}
+                                <div className="flex gap-3">
+                                    {!otpSent ? (
+                                        <button
+                                            onClick={handleSendOTP}
+                                            disabled={verifying}
+                                            className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg disabled:opacity-50"
+                                        >
+                                            {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                                            {verifying ? 'Sending...' : 'Send OTP'}
+                                        </button>
+                                    ) : (
+                                        <>
+                                            <button
+                                                onClick={() => {
+                                                    setOtpSent(false);
+                                                    setOtp('');
+                                                }}
+                                                className="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+                                            >
+                                                Resend
+                                            </button>
+                                            <button
+                                                onClick={handleVerifyOTP}
+                                                disabled={verifying || otp.length !== 6}
+                                                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-green-600 hover:to-green-700 transition-all shadow-lg disabled:opacity-50"
+                                            >
+                                                {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                                                {verifying ? 'Verifying...' : 'Verify'}
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+        </>
     );
 };
 

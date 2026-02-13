@@ -83,11 +83,12 @@ const DoctorProfile = () => {
     };
 
     const handleNavigate = (page) => {
-        if (page === 'dashboard') navigate('/doctor/home');
-        if (page === 'appointments') navigate('/doctor/appointments');
-        if (page === 'patients') navigate('/doctor/patients');
-        if (page === 'settings') navigate('/doctor/settings');
-        if (page === 'profile') navigate('/doctor/profile');
+        if (page === 'dashboard') navigate('/doctor/home', { replace: false });
+        if (page === 'appointments') navigate('/doctor/appointments', { replace: false });
+        if (page === 'patients') navigate('/doctor/patients', { replace: false });
+        if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
+        if (page === 'settings') navigate('/doctor/settings', { replace: false });
+        if (page === 'profile') navigate('/doctor/profile', { replace: false });
     };
 
     const handleLogout = () => {

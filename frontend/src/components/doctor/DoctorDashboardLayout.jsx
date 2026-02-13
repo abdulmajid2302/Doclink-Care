@@ -12,7 +12,8 @@ import {
     LogOut,
     Settings,
     User,
-    X
+    X,
+    Building2
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -148,6 +149,12 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             label="Patients"
                             active={activePage === 'patients'}
                             onClick={() => handleNavigate('patients')}
+                        />
+                        <SidebarItem
+                            icon={Building2}
+                            label="Clinics"
+                            active={activePage === 'clinics'}
+                            onClick={() => handleNavigate('clinics')}
                         />
                         <SidebarItem
                             icon={User}
@@ -333,7 +340,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 <main className="flex-1 min-w-0 overflow-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col">
                     <div className="p-4 lg:p-10 flex-grow flex flex-col">
                         <div className="flex-grow">
-                            {activePage !== 'dashboard' && (
+                            {activePage && activePage !== 'dashboard' && (
                                 <div className="animate-slide-in-right">
                                     <Breadcrumbs
                                         items={[{ label: activePage.charAt(0).toUpperCase() + activePage.slice(1) }]}

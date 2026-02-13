@@ -58,14 +58,19 @@ const doctorSchema = new mongoose.Schema({
   },
   gender: {
     type: String,
-    required: [true, 'Gender is required'],
+    required: function () {
+      return this.isNew; // Only required during signup
+    },
     enum: ['male', 'female']
   },
   dob: {
     type: Date,
-    required: [true, 'Date of birth is required'],
+    required: function () {
+      return this.isNew; // Only required during signup
+    },
     validate: {
       validator: function (v) {
+        if (!v) return true; // Allow empty during updates
         const age = new Date().getFullYear() - v.getFullYear();
         return age >= 23 && age <= 80;
       },

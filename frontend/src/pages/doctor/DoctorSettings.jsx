@@ -12,7 +12,9 @@ import {
     Save,
     Loader2,
     Eye,
-    EyeOff
+    EyeOff,
+    Building2,
+    ChevronRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
@@ -67,11 +69,13 @@ const DoctorSettings = () => {
     };
 
     const handleNavigate = (page) => {
-        if (page === 'dashboard') navigate('/doctor/home');
-        if (page === 'appointments') navigate('/doctor/appointments');
-        if (page === 'patients') navigate('/doctor/patients');
-        if (page === 'settings') navigate('/doctor/settings');
-        if (page === 'profile') navigate('/doctor/profile');
+        if (page === 'dashboard') navigate('/doctor/home', { replace: false });
+        if (page === 'appointments') navigate('/doctor/appointments', { replace: false });
+        if (page === 'patients') navigate('/doctor/patients', { replace: false });
+        if (page === 'settings') navigate('/doctor/settings', { replace: false });
+        if (page === 'profile') navigate('/doctor/profile', { replace: false });
+        if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
+        if (page === 'profile-settings') navigate('/doctor/profile-settings', { replace: false });
     };
 
     const handleLogout = () => {
@@ -190,6 +194,44 @@ const DoctorSettings = () => {
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Settings</h1>
                     <p className="text-gray-500 dark:text-gray-400 mt-1">Manage your account preferences and settings</p>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">Quick Actions</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button
+                            onClick={() => handleNavigate('profile-settings')}
+                            className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-xl hover:shadow-lg transition-all group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center text-white">
+                                    <User className="w-6 h-6" />
+                                </div>
+                                <div className="text-left">
+                                    <p className="font-bold text-gray-900 dark:text-gray-100">Profile Settings</p>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400">Update personal information</p>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
+                        </button>
+
+                        <button
+                            onClick={() => handleNavigate('clinics')}
+                            className="flex items-center justify-between p-4 bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-xl hover:shadow-lg transition-all group"
+                        >
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center text-white">
+                                    <Building2 className="w-6 h-6" />
+                                </div>
+                                <div className="text-left">
+                                    <p className="font-bold text-gray-900 dark:text-gray-100">Manage Clinics</p>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400">Add & configure clinic locations</p>
+                                </div>
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-green-500 group-hover:translate-x-1 transition-all" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Appearance Settings */}
