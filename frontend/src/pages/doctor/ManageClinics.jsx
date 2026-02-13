@@ -324,6 +324,17 @@ const ManageClinics = () => {
                                                 className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
                                             />
                                         </div>
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Session Duration (Mins) *</label>
+                                            <input
+                                                type="number"
+                                                name="visitDuration"
+                                                value={formData.visitDuration}
+                                                onChange={handleInputChange}
+                                                placeholder="e.g., 20"
+                                                className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
 

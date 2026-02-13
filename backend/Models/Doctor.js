@@ -196,6 +196,12 @@ const doctorSchema = new mongoose.Schema({
         saturday: { start: '10:00', end: '14:00', isAvailable: true },
         sunday: { start: '', end: '', isAvailable: false }
       }
+    },
+    visitDuration: {
+      type: Number,
+      default: 20,
+      min: [5, 'Visit duration must be at least 5 minutes'],
+      max: [60, 'Visit duration cannot exceed 60 minutes']
     }
   }],
 

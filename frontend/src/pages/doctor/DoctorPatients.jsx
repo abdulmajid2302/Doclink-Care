@@ -141,6 +141,8 @@ const DoctorPatients = () => {
             onNavigate={(page) => {
                 if (page === 'dashboard') navigate('/doctor/home');
                 else if (page === 'appointments') navigate('/doctor/appointments');
+                else if (page === 'patients') navigate('/doctor/patients'); // Self
+                else if (page === 'clinics') navigate('/doctor/clinics');
                 else if (page === 'profile') navigate('/doctor/profile');
                 else if (page === 'settings') navigate('/doctor/settings');
             }}

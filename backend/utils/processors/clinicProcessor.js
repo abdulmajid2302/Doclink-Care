@@ -6,7 +6,7 @@
 export const processSingleClinic = (data, addressData, parsedCoordinates, parsedTimings) => {
   const city = data.city ? String(data.city).trim() : '';
   const address = addressData?.address ? String(addressData.address).trim() : (data.address ? String(data.address).trim() : '');
-  
+
   return {
     clinicName: data.clinicName ? String(data.clinicName).trim() : '',
     consultationFee: parseFloat(data.consultationFee) || 0,
@@ -16,20 +16,21 @@ export const processSingleClinic = (data, addressData, parsedCoordinates, parsed
       type: 'Point',
       coordinates: parsedCoordinates || [0, 0]
     },
-    timings: parsedTimings || {}
+    timings: parsedTimings || {},
+    visitDuration: parseInt(data.visitDuration) || 20 // Default 20 mins
   };
 };
 
 export const processMultipleClinics = (clinicsData) => {
   // Parse if string
-  let clinics = typeof clinicsData === 'string' 
-    ? JSON.parse(clinicsData) 
+  let clinics = typeof clinicsData === 'string'
+    ? JSON.parse(clinicsData)
     : clinicsData;
-  
+
   if (!Array.isArray(clinics)) {
     throw new Error('Clinics data must be an array');
   }
-  
+
   // Process each clinic
   return clinics.map((clinic) => {
     // Extract coordinates
@@ -42,11 +43,11 @@ export const processMultipleClinics = (clinicsData) => {
         ];
       }
     }
-    
+
     return {
       clinicName: clinic.clinicName ? String(clinic.clinicName).trim() : '',
-      consultationFee: typeof clinic.consultationFee === 'number' 
-        ? clinic.consultationFee 
+      consultationFee: typeof clinic.consultationFee === 'number'
+        ? clinic.consultationFee
         : (parseFloat(clinic.consultationFee) || 0),
       city: clinic.city ? String(clinic.city).trim() : '',
       address: clinic.address ? String(clinic.address).trim() : '',
@@ -54,7 +55,8 @@ export const processMultipleClinics = (clinicsData) => {
         type: 'Point',
         coordinates: coordinates
       },
-      timings: clinic.timings || {}
+      timings: clinic.timings || {},
+      visitDuration: parseInt(clinic.visitDuration) || 20 // Default 20 mins
     };
   });
 };

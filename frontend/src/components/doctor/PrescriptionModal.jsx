@@ -36,7 +36,6 @@ const PrescriptionModal = ({ isOpen, onClose, onConfirm, appointment, doctor }) 
         setLoading(true);
         try {
             await onConfirm(prescription);
-            onClose();
         } catch (error) {
             console.error('Failed to save prescription:', error);
         } finally {

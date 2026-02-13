@@ -337,7 +337,8 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 </header>
 
                 {/* Content Area */}
-                <main className="flex-1 min-w-0 overflow-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+                {/* Content Area */}
+                <main className="flex-1 min-w-0 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col h-[calc(100vh-5rem)] pb-20">
                     <div className="p-4 lg:p-10 flex-grow flex flex-col">
                         <div className="flex-grow">
                             {activePage && activePage !== 'dashboard' && (

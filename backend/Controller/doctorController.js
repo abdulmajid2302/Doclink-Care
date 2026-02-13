@@ -361,7 +361,7 @@ export const signup = async (req, res) => {
     } else {
       // Process single clinic using module
       const singleClinicData = processSingleClinic(
-        { clinicName, consultationFee, city, address },
+        { clinicName, consultationFee, city, address, visitDuration: req.body.visitDuration },
         addressData,
         parsedCoordinates,
         parsedTimings
