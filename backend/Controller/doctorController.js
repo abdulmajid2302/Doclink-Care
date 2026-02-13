@@ -886,6 +886,11 @@ export const downloadLicense = async (req, res) => {
       });
     }
 
+    // If it's a Cloudinary URL, redirect to it
+    if (doctor.verificationDocument.path.startsWith('http')) {
+      return res.redirect(doctor.verificationDocument.path);
+    }
+
     const filePath = path.isAbsolute(doctor.verificationDocument.path)
       ? doctor.verificationDocument.path
       : path.join(__dirname, '..', doctor.verificationDocument.path);
@@ -1563,7 +1568,7 @@ export const markNotificationsRead = async (req, res) => {
 // Upload Profile Image
 export const uploadProfileImage = async (req, res) => {
   try {
-    if (!req.user._id) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'
@@ -1585,21 +1590,43 @@ export const uploadProfileImage = async (req, res) => {
       });
     }
 
-    // Save new profile image path
-    // If using Cloudinary, req.file.path is the full URL
-    // If using Disk, we save the relative path for the frontend to handle
-    if (req.file.path && req.file.path.startsWith('http')) {
-      doctor.profileImage = req.file.path;
-    } else {
-      doctor.profileImage = `/uploads/profiles/${req.file.filename}`;
+    // Delete old profile image if exists and it's not an external URL
+    if (doctor.profileImage && !doctor.profileImage.startsWith('http')) {
+      const oldImagePath = path.join(__dirname, '..', doctor.profileImage);
+      if (fs.existsSync(oldImagePath)) {
+        try {
+          fs.unlinkSync(oldImagePath);
+        } catch (unlinkError) {
+          console.error('Failed to delete old profile image:', unlinkError);
+        }
+      }
     }
-    await doctor.save();
+
+    const isCloudinary = (req.file.path && req.file.path.startsWith('http')) || process.env.USE_CLOUDINARY === 'true';
+    let profileImage;
+
+    if (isCloudinary && req.file.path.startsWith('http')) {
+      profileImage = req.file.path;
+    } else {
+      profileImage = `/uploads/profiles/${req.file.filename}`;
+    }
+
+    // Use findByIdAndUpdate to bypass pre-save hooks and specific validation that might crash on old data
+    const updatedDoctor = await Doctor.findByIdAndUpdate(
+      req.user._id,
+      { profileImage },
+      { new: true, runValidators: false }
+    );
+
+    if (!updatedDoctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found after update' });
+    }
 
     res.status(200).json({
       success: true,
-      message: 'Profile image uploaded successfully',
+      message: 'Profile photo updated successfully',
       data: {
-        profileImage: doctor.profileImage
+        profileImage: updatedDoctor.profileImage
       }
     });
 
@@ -1607,7 +1634,7 @@ export const uploadProfileImage = async (req, res) => {
     console.error('Upload profile image error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to upload profile image'
+      message: 'Failed to upload profile image: ' + error.message
     });
   }
 };
@@ -1615,7 +1642,7 @@ export const uploadProfileImage = async (req, res) => {
 // Delete Profile Image
 export const deleteProfileImage = async (req, res) => {
   try {
-    if (!req.user._id) {
+    if (!req.user) {
       return res.status(401).json({
         success: false,
         message: 'Authentication required'

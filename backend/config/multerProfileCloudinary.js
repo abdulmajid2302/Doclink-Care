@@ -4,19 +4,20 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
-
-dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Configure Cloudinary
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET
-});
+if (process.env.CLOUDINARY_URL) {
+    // Cloudinary SDK automatically picks up CLOUDINARY_URL from process.env
+} else {
+    cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET
+    });
+}
 
 // Determine if we should use Cloudinary or local storage
 const useCloudinary = process.env.USE_CLOUDINARY === 'true';
@@ -25,7 +26,7 @@ let storage;
 let fileFilter;
 
 if (useCloudinary) {
-    // ✅ PRODUCTION: Cloudinary Storage
+    // PRODUCTION: Cloudinary Storage
     storage = new CloudinaryStorage({
         cloudinary: cloudinary,
         params: async (req, file) => {

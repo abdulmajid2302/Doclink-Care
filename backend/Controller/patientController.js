@@ -457,15 +457,34 @@ export const uploadProfileImage = async (req, res) => {
       }
     }
 
-    // Save new profile image path (relative to backend root)
-    patient.profileImage = `/uploads/profiles/${req.file.filename}`;
-    await patient.save();
+    // Save new profile image path
+    // If using Cloudinary, req.file.path will be the full URL
+    // If using Disk, we save a relative path
+    const useCloudinary = process.env.USE_CLOUDINARY === 'true' || (req.file.path && req.file.path.startsWith('http'));
+    let profileImage;
+
+    if (useCloudinary && req.file.path.startsWith('http')) {
+      profileImage = req.file.path;
+    } else {
+      profileImage = `/uploads/profiles/${req.file.filename}`;
+    }
+
+    // Use findByIdAndUpdate to bypass pre-save hooks and complex validation for simple image update
+    const updatedPatient = await User.findByIdAndUpdate(
+      req.user._id,
+      { profileImage },
+      { new: true, runValidators: false }
+    );
+
+    if (!updatedPatient) {
+      return res.status(404).json({ success: false, message: 'Patient not found after update' });
+    }
 
     res.status(200).json({
       success: true,
       message: 'Profile image uploaded successfully',
       data: {
-        profileImage: patient.profileImage
+        profileImage: updatedPatient.profileImage
       }
     });
 

@@ -27,7 +27,7 @@ import {
   deleteReview,
   getMyPatients
 } from '../Controller/doctorController.js';
-import upload from '../config/multer.js';
+import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
 const router = express.Router();

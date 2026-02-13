@@ -44,7 +44,7 @@ const DoctorProfile = () => {
             console.error('Profile fetch error:', error);
             // 401/403 errors are handled by api utility (auto logout)
             if (!error.message.includes('Unauthorized')) {
-                toast.error('Network error or server issue.');
+                toast.error(error.message || 'Network error. Please try again.');
             }
         } finally {
             setLoading(false);

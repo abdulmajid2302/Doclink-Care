@@ -239,7 +239,8 @@ const ProfileSettings = () => {
                 toast.error(result.message || 'Failed to upload image');
             }
         } catch (error) {
-            toast.error('Network error. Please try again.');
+            console.error('Upload error details:', error);
+            toast.error(error.message || 'Network error. Please try again.');
         } finally {
             setUploading(false);
             // Reset file input

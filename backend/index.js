@@ -1,5 +1,5 @@
 import express from "express";
-import dotenv from "dotenv";
+import 'dotenv/config';
 import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import createAdmin from "./config/createAdmin.js";
@@ -18,12 +18,7 @@ import rateLimit from "express-rate-limit";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-
-dotenv.config();
-
 // Session store removed - using JWT authentication only
-
-
 const app = express();
 
 // Security middleware
@@ -34,12 +29,16 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https:", "http:"], // Added http: for localhost
+      imgSrc: ["'self'", "data:", "https:", "http:"],
       scriptSrc: ["'self'", "'unsafe-inline'"]
     }
   },
-  crossOriginResourcePolicy: { policy: "cross-origin" } // Allow images to be loaded by other origins
+  crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
+
+// Serve static files EARLY
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+console.log(`📂 Static files served from: ${path.join(__dirname, 'uploads')}`);
 
 // Rate limiting
 const signupLimiter = rateLimit({
@@ -114,8 +113,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Static files
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Routes registration starts here
 
 // Routes
 console.log('📋 Registering routes...');
@@ -147,6 +145,26 @@ app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: `Endpoint ${req.originalUrl} not found`
+  });
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error('💥 GLOBAL ERROR:', err);
+
+  // Handle Multer errors specifically
+  if (err.name === 'MulterError') {
+    return res.status(400).json({
+      success: false,
+      message: `Upload error: ${err.message}`,
+      code: err.code
+    });
+  }
+
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || 'Internal Server Error',
+    error: process.env.NODE_ENV === 'development' ? err.stack : undefined
   });
 });
 

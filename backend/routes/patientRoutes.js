@@ -21,7 +21,7 @@ import {
   deleteProfileImage
 } from '../Controller/patientController.js';
 import { getAIRecommendation } from '../Controller/aiController.js';
-import uploadProfile from '../config/multerProfile.js';
+import uploadProfile from '../config/multerProfileCloudinary.js';
 
 const router = express.Router();
 

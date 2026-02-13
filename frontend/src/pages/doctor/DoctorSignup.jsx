@@ -676,12 +676,8 @@ const DoctorSignup = () => {
         });
       } catch (networkError) {
         // Handle network errors (connection failed, CORS, etc.)
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-        throw new Error(
-          `Unable to connect to the backend server at ${API_URL}. ` +
-          `Please ensure the backend server is running. ` +
-          `Start it by running 'npm start' in the backend directory.`
-        );
+        toast.error(networkError.message || 'Network error. Please try again.');
+        throw networkError; // Re-throw to be caught by the outer catch block
       }
 
       // Check if response is ok before parsing JSON
@@ -697,9 +693,13 @@ const DoctorSignup = () => {
         }
       } catch (parseError) {
         if (response.status === 0) {
-          throw new Error('Unable to connect to the server. Please ensure the backend is running.');
+          toast.error(parseError.message || 'Network error. Please try again.');
+          throw new Error('Network error. Please try again.');
         }
-        throw new Error(`Server error: ${response.status} ${response.statusText || 'Unknown error'}`);
+        if (!parseError.message.includes('Unauthorized')) {
+          toast.error(parseError.message || 'Server error. Please try again later.');
+        }
+        throw new Error('Server error. Please try again later.');
       }
 
       if (response.ok) {
@@ -873,12 +873,9 @@ const DoctorSignup = () => {
         let errorMessage = error.message || 'Registration failed. Please try again.';
 
         // Provide more specific error messages
-        if (errorMessage.includes('Unable to connect') || errorMessage.includes('backend server')) {
-          // Keep the detailed message about starting the backend
-          errorMessage = error.message;
-        } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
-          const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-          errorMessage = `Network error: Unable to connect to the backend server at ${API_URL}. Please ensure the backend server is running. Start it by running 'npm start' in the backend directory.`;
+        if (errorMessage.includes('network') || errorMessage.includes('fetch') || errorMessage.includes('Unable to connect') || errorMessage.includes('backend server')) {
+          errorMessage = 'Network error. Please try again.';
+          toast.error(errorMessage);
         } else if (errorMessage.includes('already exists')) {
           // Keep the specific error message from backend (it's already detailed)
           // Don't override it with a generic message
