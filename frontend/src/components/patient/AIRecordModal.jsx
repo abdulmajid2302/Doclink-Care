@@ -34,7 +34,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
             recognitionRef.current.onend = () => setIsRecording(false);
             recognitionRef.current.onerror = () => {
                 setIsRecording(false);
-                toast.error('Voice recognition failed. Please try again or type manually.');
+                toast.error('We couldn\'t hear you clearly. Please try again or type it out.');
             };
         }
     }, []);
@@ -44,7 +44,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
             recognitionRef.current?.stop();
         } else {
             if (!recognitionRef.current) {
-                toast.error('Speech recognition not supported in this browser.');
+                toast.error('Voice input isn\'t supported on this browser.');
                 return;
             }
             setIsRecording(true);
@@ -54,7 +54,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
     const handleFindDoctor = async () => {
         if (!description.trim()) {
-            toast.error('Please describe your symptoms first.');
+            toast.error('Please tell us what\'s wrong first.');
             return;
         }
 
@@ -67,12 +67,12 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
             if (res.success) {
                 setRecommendations(res.data);
-                toast.success('AI Recommendation Ready!');
+                toast.success('Here are your personalized recommendations.');
             } else {
-                toast.error(res.message);
+                toast.error(res.message || "We couldn't process your request.");
             }
         } catch (error) {
-            toast.error(error.message || 'AI service is currently unavailable.');
+            toast.error('We are having trouble connecting right now. Please try again later.');
         } finally {
             setIsLoading(false);
         }
@@ -176,14 +176,22 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                         </div>
                     ) : (
                         <div className="space-y-8 animate-in slide-in-from-bottom-8 duration-700 pb-4">
-                            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 p-8 rounded-[2.5rem] border border-blue-100 dark:border-blue-800 shadow-inner">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <div className="w-8 h-8 rounded-lg bg-blue-500 text-white flex items-center justify-center">
-                                        <Activity className="w-4 h-4" />
+                            <div className="bg-white dark:bg-slate-900/60 p-6 md:p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 relative overflow-hidden shadow-sm">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+
+                                <div className="flex items-start gap-5 relative z-10">
+                                    <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-800/50">
+                                        <Sparkles className="w-6 h-6" />
                                     </div>
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-blue-500">AI Diagnostic Summary</p>
+                                    <div className="space-y-3">
+                                        <h3 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">
+                                            AI Analysis & Recommendation
+                                        </h3>
+                                        <p className="text-slate-700 dark:text-slate-200 text-base md:text-lg leading-relaxed font-medium">
+                                            {recommendations.message}
+                                        </p>
+                                    </div>
                                 </div>
-                                <p className="text-slate-700 dark:text-slate-200 font-bold leading-relaxed italic text-lg">"{recommendations.message}"</p>
                             </div>
 
                             <div className="space-y-5">

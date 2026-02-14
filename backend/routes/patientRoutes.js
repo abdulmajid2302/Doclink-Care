@@ -54,7 +54,7 @@ router.post('/appointments/book', requireAuth, bookAppointment);
 router.get('/appointments', requireAuth, getPatientAppointments);
 router.post('/appointments/review', requireAuth, submitReview);
 router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
-router.post('/ai-recommend', requireAuth, getAIRecommendation);
+router.post('/ai-recommend', getAIRecommendation);
 
 
 export default router;

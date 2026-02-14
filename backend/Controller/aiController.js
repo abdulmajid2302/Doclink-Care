@@ -5,11 +5,11 @@ export const getAIRecommendation = async (req, res) => {
     try {
         const { description } = req.body;
         if (!description) {
-            return res.status(400).json({ success: false, message: "Description is required" });
+            return res.status(400).json({ success: false, message: "Please describe your symptoms so we can help." });
         }
 
         if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'REPLACE_WITH_YOUR_GEMINI_API_KEY') {
-            return res.status(500).json({ success: false, message: "Gemini API key is not configured. Please add your API key to the backend/.env file." });
+            return res.status(500).json({ success: false, message: "Our AI service is currently undergoing maintenance. Please try again later." });
         }
 
         const apiKey = process.env.GEMINI_API_KEY.trim();
@@ -94,7 +94,7 @@ export const getAIRecommendation = async (req, res) => {
             recommendation = JSON.parse(text);
         } catch (parseError) {
             console.error("Failed to parse Gemini response:", text);
-            return res.status(500).json({ success: false, message: "Failed to parse AI recommendation" });
+            return res.status(500).json({ success: false, message: "We had trouble understanding the recommendation. Please try again." });
         }
 
         // Map the IDs back to full doctor objects
@@ -120,6 +120,6 @@ export const getAIRecommendation = async (req, res) => {
 
     } catch (error) {
         console.error("AI Recommendation Error:", error);
-        res.status(500).json({ success: false, message: "Failed to get AI recommendation" });
+        res.status(500).json({ success: false, message: "We couldn't get a recommendation right now. Please try again later." });
     }
 };

@@ -63,19 +63,18 @@ const DoctorDiscovery = ({
 
                 <button
                     onClick={onShowAIModal}
-                    className="mt-4 md:mt-8 px-6 md:px-12 py-3 md:py-6 bg-gradient-to-br from-[#38b6ff] via-[#38b6ff] to-[#0f172a] text-white rounded-2xl md:rounded-[2.5rem] font-black uppercase tracking-widest text-[9px] md:text-[11px] shadow-lg md:shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] hover:shadow-xl transform hover:-translate-y-1 active:translate-y-0 transition-all duration-500 flex items-center justify-center gap-3 md:gap-6 mx-auto group relative overflow-hidden"
+                    className="mt-6 md:mt-8 group relative inline-flex items-center gap-4 pl-3 pr-8 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full shadow-lg shadow-blue-500/5 hover:shadow-blue-500/10 hover:border-blue-500/30 transition-all duration-300 mx-auto"
                 >
-                    {/* Glossy Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-
-                    <div className="relative z-10 flex items-center gap-3 md:gap-5">
-                        <div className="w-8 h-8 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-[15deg] transition-all duration-500 border border-white/20 shadow-inner">
-                            <Sparkles className="w-4 h-4 md:w-6 md:h-6 text-white animate-pulse" />
-                        </div>
-                        <div className="text-left">
-                            <span className="block leading-none mb-0.5 md:mb-1">Describe Symptoms</span>
-                            <span className="block text-[6px] md:text-[8px] text-white/60 tracking-[0.2em] md:tracking-[0.3em] font-bold">AI SMART DIAGNOSTIC</span>
-                        </div>
+                    <div className="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[#38b6ff] to-blue-600 text-white shadow-md group-hover:scale-110 transition-transform duration-300 shrink-0">
+                        <Sparkles className="w-5 h-5 md:w-6 md:h-6" />
+                    </div>
+                    <div className="text-left flex flex-col">
+                        <span className="text-sm md:text-base font-bold text-slate-900 dark:text-white group-hover:text-[#38b6ff] transition-colors duration-300">
+                            Describe your symptoms
+                        </span>
+                        <span className="text-[10px] md:text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                            Get AI Recommendations
+                        </span>
                     </div>
                 </button>
             </div>
