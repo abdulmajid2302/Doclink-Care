@@ -43,20 +43,32 @@ console.log(`📂 Static files served from: ${path.join(__dirname, 'uploads')}`)
 // Rate limiting
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again after 15 minutes'
+  max: 500, // Increased to 500 for better dashboard experience
+  message: {
+    success: false,
+    message: 'Too many requests from this IP, please try again after 15 minutes',
+    code: 'RATE_LIMIT_EXCEEDED'
+  }
 });
 
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 15, // Limit each IP to 15 signup attempts per hour
-  message: 'Too many registration attempts, please try again after an hour'
+  max: 15,
+  message: {
+    success: false,
+    message: 'Too many registration attempts, please try again after an hour',
+    code: 'SIGNUP_LIMIT_EXCEEDED'
+  }
 });
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // Limit each IP to 20 login attempts per 15 mins
-  message: 'Too many login attempts, please try again later'
+  max: 30, // Slightly increased
+  message: {
+    success: false,
+    message: 'Too many login attempts, please try again later',
+    code: 'LOGIN_LIMIT_EXCEEDED'
+  }
 });
 
 // Apply general limiter to all routes
