@@ -202,9 +202,12 @@ const doctorSchema = new mongoose.Schema({
       default: 20,
       min: [5, 'Visit duration must be at least 5 minutes'],
       max: [60, 'Visit duration cannot exceed 60 minutes']
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false
     }
   }],
-
   // Legacy fields for backward compatibility (deprecated)
   clinicName: {
     type: String,

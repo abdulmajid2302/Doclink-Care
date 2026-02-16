@@ -784,6 +784,13 @@ export const updateProfile = async (req, res) => {
           doctor.timings = t;
           doctor.markModified('timings');
         }
+      } else {
+        // Setup when no clinics exist (or all deleted)
+        doctor.clinicName = '';
+        doctor.consultationFee = 0;
+        doctor.city = '';
+        doctor.address = '';
+        doctor.coordinates = { type: 'Point', coordinates: [0, 0] };
       }
     }
 
@@ -925,17 +932,28 @@ export const getAllApprovedDoctors = async (req, res) => {
 
     const doctors = await Doctor.find({
       isApproved: true,
-      verificationStatus: 'approved'
+      verificationStatus: 'approved',
+      clinics: { $exists: true, $not: { $size: 0 } } // Exclude doctors with no clinics
     })
       .select('-password -verificationDocument.path -registrationIP -userAgent')
       .sort({ createdAt: -1 });
 
-    console.log(`Found ${doctors.length} approved doctors`);
+    // Filter out deleted clinics from the response
+    const activeDoctors = doctors.map(doc => {
+      const activeClinics = doc.clinics.filter(c => !c.isDeleted);
+      if (activeClinics.length === 0) return null;
+
+      const docObj = doc.toObject();
+      docObj.clinics = activeClinics;
+      return docObj;
+    }).filter(Boolean); // Remove nulls (doctors with 0 active clinics)
+
+    console.log(`Found ${activeDoctors.length} approved doctors with active clinics`);
 
     res.status(200).json({
       success: true,
-      count: doctors.length,
-      data: doctors
+      count: activeDoctors.length,
+      data: activeDoctors
     });
 
   } catch (error) {

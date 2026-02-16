@@ -41,17 +41,33 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 console.log(`📂 Static files served from: ${path.join(__dirname, 'uploads')}`);
 
 // Rate limiting
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP, please try again after 15 minutes'
+});
+
 const signupLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: 'Too many registration attempts, please try again later'
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 15, // Limit each IP to 15 signup attempts per hour
+  message: 'Too many registration attempts, please try again after an hour'
 });
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // Limit each IP to 20 login attempts per 15 mins
   message: 'Too many login attempts, please try again later'
 });
+
+// Apply general limiter to all routes
+app.use("/api", generalLimiter);
+
+// Specific limiters for sensitive routes
+app.use("/api/patient/signup", signupLimiter);
+app.use("/api/patient/login", loginLimiter);
+app.use("/api/doctor/signup", signupLimiter);
+app.use("/api/doctor/login", loginLimiter);
+app.use("/api/admin/login", loginLimiter);
 
 // CORS
 const allowedOrigins = [
@@ -94,6 +110,25 @@ app.use(cors(corsOptions));
 // Middlewares
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Custom NoSQL Injection Protection (Express 5 Compatible)
+// This safely sanitizes req.body and req.params to prevent $operator injections
+app.use((req, res, next) => {
+  const sanitize = (obj) => {
+    if (obj && typeof obj === 'object') {
+      Object.keys(obj).forEach(key => {
+        if (key.startsWith('$')) {
+          delete obj[key];
+        } else if (typeof obj[key] === 'object') {
+          sanitize(obj[key]);
+        }
+      });
+    }
+  };
+  sanitize(req.body);
+  sanitize(req.params);
+  next();
+});
 
 
 // JWT Configuration

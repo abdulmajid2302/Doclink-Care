@@ -137,17 +137,27 @@ export const getPendingDoctors = async (req, res) => {
       verificationStatus: { $in: ['pending'] }
     }).select("name email phone _id specialization experience pmdcNumber bio clinics clinicName consultationFee city address coordinates timings createdAt verificationStatus verificationDocument");
 
-    // Ensure legacy single-clinic fields are populated from first clinic for admins
+    // Ensure legacy single-clinic fields are populated from first ACTIVE clinic (or first if all deleted) for admins
     const normalizedRequests = requestDocs.map(doc => {
       const doctor = doc.toObject();
       if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
-        const primary = doctor.clinics[0];
-        doctor.clinicName = primary.clinicName || doctor.clinicName || '';
-        doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
-        doctor.city = primary.city || doctor.city || '';
-        doctor.address = primary.address || doctor.address || '';
-        doctor.coordinates = primary.coordinates || doctor.coordinates;
-        doctor.timings = primary.timings || doctor.timings;
+
+        // Filter out invalid entries
+        const validClinics = doctor.clinics.filter(c => c && typeof c === 'object');
+
+        if (validClinics.length > 0) {
+          // Prefer the first non-deleted clinic for legacy display fields, fallback to first valid one
+          const primary = validClinics.find(c => !c.isDeleted) || validClinics[0];
+
+          if (primary) {
+            doctor.clinicName = primary.clinicName || doctor.clinicName || '';
+            doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
+            doctor.city = primary.city || doctor.city || '';
+            doctor.address = primary.address || doctor.address || '';
+            doctor.coordinates = primary.coordinates || doctor.coordinates;
+            doctor.timings = primary.timings || doctor.timings;
+          }
+        }
       }
       // Helper flag so frontend can decide whether to show license link
       doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');
@@ -187,13 +197,23 @@ export const getDoctorDetails = async (req, res) => {
     const doctor = doctorDoc.toObject();
 
     if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
-      const primary = doctor.clinics[0];
-      doctor.clinicName = primary.clinicName || doctor.clinicName || '';
-      doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
-      doctor.city = primary.city || doctor.city || '';
-      doctor.address = primary.address || doctor.address || '';
-      doctor.coordinates = primary.coordinates || doctor.coordinates;
-      doctor.timings = primary.timings || doctor.timings;
+
+      // Filter out invalid entries
+      const validClinics = doctor.clinics.filter(c => c && typeof c === 'object');
+
+      if (validClinics.length > 0) {
+        // Prefer the first non-deleted clinic for legacy display fields, fallback to first valid one
+        const primary = validClinics.find(c => !c.isDeleted) || validClinics[0];
+
+        if (primary) {
+          doctor.clinicName = primary.clinicName || doctor.clinicName || '';
+          doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
+          doctor.city = primary.city || doctor.city || '';
+          doctor.address = primary.address || doctor.address || '';
+          doctor.coordinates = primary.coordinates || doctor.coordinates;
+          doctor.timings = primary.timings || doctor.timings;
+        }
+      }
     }
 
     // Add helper flag so frontend can decide whether to show license document
@@ -250,13 +270,23 @@ export const getAllDoctors = async (req, res) => {
       const doctor = doc.toObject();
 
       if (Array.isArray(doctor.clinics) && doctor.clinics.length > 0) {
-        const primary = doctor.clinics[0];
-        doctor.clinicName = primary.clinicName || doctor.clinicName || '';
-        doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
-        doctor.city = primary.city || doctor.city || '';
-        doctor.address = primary.address || doctor.address || '';
-        doctor.coordinates = primary.coordinates || doctor.coordinates;
-        doctor.timings = primary.timings || doctor.timings;
+
+        // Filter out invalid entries
+        const validClinics = doctor.clinics.filter(c => c && typeof c === 'object');
+
+        if (validClinics.length > 0) {
+          // Prefer the first non-deleted clinic for legacy display fields, fallback to first valid one
+          const primary = validClinics.find(c => !c.isDeleted) || validClinics[0];
+
+          if (primary) {
+            doctor.clinicName = primary.clinicName || doctor.clinicName || '';
+            doctor.consultationFee = primary.consultationFee ?? doctor.consultationFee;
+            doctor.city = primary.city || doctor.city || '';
+            doctor.address = primary.address || doctor.address || '';
+            doctor.coordinates = primary.coordinates || doctor.coordinates;
+            doctor.timings = primary.timings || doctor.timings;
+          }
+        }
       }
 
       doctor.hasLicenseFile = !!(doctor.verificationDocument && doctor.verificationDocument.type === 'license');

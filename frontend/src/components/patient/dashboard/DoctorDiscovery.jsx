@@ -55,38 +55,38 @@ const DoctorDiscovery = ({
     });
 
     return (
-        <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+        <div className="space-y-5 md:space-y-10 animate-in fade-in slide-in-from-bottom-8 duration-700">
             {/* Simple Search Header */}
-            <div className="text-center space-y-3 mb-2">
-                <h2 className="text-2xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">Find Your <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Doctor</span></h2>
-                <p className="text-base md:text-xl text-slate-500 dark:text-slate-400 font-medium">Search by name or specialist below.</p>
+            <div className="text-center space-y-2 md:space-y-3 mb-2">
+                <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">Find Your <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Doctor</span></h2>
+                <p className="text-xs md:text-lg text-slate-500 dark:text-slate-400 font-medium">Search by name or specialist below.</p>
 
                 <button
                     onClick={onShowAIModal}
-                    className="mt-6 md:mt-8 group relative inline-flex items-center gap-4 pl-3 pr-8 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full shadow-lg shadow-blue-500/5 hover:shadow-blue-500/10 hover:border-blue-500/30 transition-all duration-300 mx-auto"
+                    className="mt-4 md:mt-7 group relative inline-flex items-center gap-2.5 md:gap-3.5 pl-2.5 md:pl-3 pr-5 md:pr-7 py-2 md:py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full shadow-lg shadow-blue-500/5 hover:shadow-blue-500/10 hover:border-blue-500/30 transition-all duration-300 mx-auto"
                 >
-                    <div className="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[#38b6ff] to-blue-600 text-white shadow-md group-hover:scale-110 transition-transform duration-300 shrink-0">
-                        <Sparkles className="w-5 h-5 md:w-6 md:h-6" />
+                    <div className="flex items-center justify-center w-9 h-9 md:w-11 md:h-11 rounded-full bg-gradient-to-br from-[#38b6ff] to-blue-600 text-white shadow-md group-hover:scale-110 transition-transform duration-300 shrink-0">
+                        <Sparkles className="w-4 h-4 md:w-5.5 md:h-5.5" />
                     </div>
                     <div className="text-left flex flex-col">
-                        <span className="text-sm md:text-base font-bold text-slate-900 dark:text-white group-hover:text-[#38b6ff] transition-colors duration-300">
+                        <span className="text-[12px] md:text-[15px] font-bold text-slate-900 dark:text-white group-hover:text-[#38b6ff] transition-colors duration-300">
                             Describe your symptoms
                         </span>
-                        <span className="text-[10px] md:text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <span className="text-[9px] md:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider leading-none">
                             Get AI Recommendations
                         </span>
                     </div>
                 </button>
             </div>
-            <div className="w-full bg-white dark:bg-slate-950 rounded-3xl md:rounded-[3rem] p-6 md:p-8 lg:p-10 shadow-xl border border-slate-100 dark:border-slate-800">
+            <div className="w-full bg-white dark:bg-slate-950 rounded-3xl md:rounded-[2.5rem] p-4 md:p-8 shadow-xl border border-slate-100 dark:border-slate-800">
                 <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-6">
                     {/* Search Input - Grows */}
                     <div className="flex-[2] relative">
-                        <Search className="absolute left-6 md:left-8 top-1/2 -translate-y-1/2 w-6 h-6 md:w-7 md:h-7 text-slate-400 dark:text-slate-500" />
+                        <Search className="absolute left-5 md:left-7 top-1/2 -translate-y-1/2 w-5 h-5 md:w-6.5 md:h-6.5 text-slate-400 dark:text-slate-500" />
                         <input
                             type="text"
                             placeholder="Search doctor..."
-                            className="w-full pl-16 md:pl-20 pr-6 md:pr-8 py-5 md:py-6 bg-slate-50 dark:bg-slate-800 rounded-3xl md:rounded-[2.5rem] text-lg md:text-xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none transition-all"
+                            className="w-full pl-14 md:pl-18 pr-5 md:pr-8 py-3.5 md:py-5.5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-sm md:text-xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none transition-all shadow-inner"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -96,7 +96,7 @@ const DoctorDiscovery = ({
                     <div className="flex flex-col md:flex-row gap-4 flex-1">
                         <div className="flex-1">
                             <select
-                                className="w-full h-full px-8 md:px-10 py-5 md:py-6 bg-slate-50 dark:bg-slate-800 rounded-3xl md:rounded-[2.5rem] text-lg md:text-xl font-bold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none"
+                                className="w-full h-full px-5 md:px-9 py-3.5 md:py-5.5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-sm md:text-xl font-bold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none shadow-inner"
                                 value={selectedSpecialty}
                                 onChange={(e) => setSelectedSpecialty(e.target.value)}
                             >
@@ -135,10 +135,10 @@ const DoctorDiscovery = ({
                                     );
                                 }
                             }}
-                            className={`flex items-center justify-center gap-3 px-8 py-4 rounded-3xl md:rounded-[2.5rem] font-black uppercase tracking-widest text-[10px] md:text-sm transition-all shadow-md active:scale-95 whitespace-nowrap ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                            className={`flex items-center justify-center gap-2.5 md:gap-3 px-5 md:px-8 py-3.5 md:py-5 rounded-2xl md:rounded-[2rem] font-black uppercase tracking-widest text-[10px] md:text-sm transition-all shadow-md active:scale-95 whitespace-nowrap ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                                 }`}
                         >
-                            <MapPin className="w-5 h-5" />
+                            <MapPin className="w-4 h-4 md:w-5 md:h-5" />
                             {showNearbyOnly ? "Nearby Active" : "Find Nearby"}
                         </button>
                     </div>

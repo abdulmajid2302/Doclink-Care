@@ -36,7 +36,10 @@ export const getAIRecommendation = async (req, res) => {
                 const model = genAI.getGenerativeModel({ model: modelName });
 
                 // Fetch all approved doctors
-                doctors = await Doctor.find({ isApproved: true }).select('name specialization experience bio clinics consultationFee city');
+                doctors = await Doctor.find({
+                    isApproved: true,
+                    clinics: { $exists: true, $not: { $size: 0 } }
+                }).select('name specialization experience bio clinics consultationFee city');
 
                 const doctorContext = doctors.map(d => ({
                     id: d._id,

@@ -20,6 +20,8 @@ const AdminDoctors = () => {
   const [licenseViewerUrl, setLicenseViewerUrl] = useState(null);
   const [licenseFileName, setLicenseFileName] = useState(null);
   const [viewingDoctorId, setViewingDoctorId] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const navigate = useNavigate();
 
   // Check if user is authenticated as admin
@@ -76,14 +78,19 @@ const AdminDoctors = () => {
   }, [adminInfo, statusFilter, searchTerm]);
 
   // Delete doctor
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to remove ${name} from the system? This action cannot be undone.`)) {
-      return;
-    }
+  // Delete doctor (initiate)
+  const handleDelete = (id, name) => {
+    setDeleteTarget({ id, name });
+    setShowDeleteModal(true);
+  };
+
+  // Confirm Delete
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
 
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/doctors/delete/${id}`, {
+      const response = await fetch(`${API_URL}/api/admin/doctors/delete/${deleteTarget.id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
@@ -101,10 +108,13 @@ const AdminDoctors = () => {
       setMessage({ type: 'success', text: 'Doctor removed successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctors();
+      setShowDeleteModal(false);
+      setDeleteTarget(null);
     } catch (error) {
       console.error(error);
       setMessage({ type: 'error', text: 'Failed to remove doctor' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+      setShowDeleteModal(false);
     }
   };
 
@@ -422,155 +432,235 @@ const AdminDoctors = () => {
 
           {/* Details Modal */}
           {showDetailsModal && selectedDoctor && (
-            <div className="fixed inset-0 bg-slate-900/30 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
-              <div className="bg-white dark:bg-slate-900 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in duration-200 text-gray-900 dark:text-white transition-colors">
-                <div className="p-6">
-                  <div className="flex justify-between items-start mb-4">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Doctor Details</h2>
-                    <button
-                      onClick={() => setShowDetailsModal(false)}
-                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                    >
-                      <XCircle className="h-6 w-6" />
-                    </button>
+            <div className="fixed inset-0 bg-slate-900/40 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200 flex flex-col">
+                {/* Modal Header */}
+                <div className="px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-700 dark:from-blue-900 dark:to-slate-900 text-white flex justify-between items-center shrink-0">
+                  <div className="flex items-center gap-3">
+                    <DoctorAvatar doctor={selectedDoctor} size="md" className="border-2 border-white/20" />
+                    <div>
+                      <h2 className="text-xl font-bold leading-tight">{selectedDoctor.name}</h2>
+                      <p className="text-blue-100 text-xs font-medium tracking-wide uppercase">{selectedDoctor.specialization} • {selectedDoctor.experience} Years Exp.</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowDetailsModal(false)}
+                    className="p-2 hover:bg-white/10 rounded-xl transition-colors"
+                  >
+                    <XCircle className="h-6 w-6 text-blue-100" />
+                  </button>
+                </div>
+
+                {/* Modal Content */}
+                <div className="p-6 overflow-y-auto space-y-8">
+
+                  {/* 1. Status & Overview */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 block">Account Status</label>
+                      <span className={`inline-flex px-3 py-1 text-sm font-bold rounded-full ${selectedDoctor.verificationStatus === 'approved'
+                        ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                        : selectedDoctor.verificationStatus === 'pending'
+                          ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+                          : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                        }`}>
+                        {selectedDoctor.verificationStatus === 'approved' && <UserCheck className="h-4 w-4 mr-1.5" />}
+                        {selectedDoctor.verificationStatus === 'pending' && <Clock className="h-4 w-4 mr-1.5" />}
+                        {selectedDoctor.verificationStatus || 'Pending'}
+                      </span>
+                    </div>
+
+                    <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 block">PMDC Number</label>
+                      <p className="text-gray-900 dark:text-white font-mono font-medium">{selectedDoctor.pmdcNumber || 'N/A'}</p>
+                    </div>
+
+                    <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 block">Contact</label>
+                      <p className="text-gray-900 dark:text-white text-sm font-medium truncate" title={selectedDoctor.email}>{selectedDoctor.email}</p>
+                      <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">{selectedDoctor.phone}</p>
+                    </div>
                   </div>
 
-                  <div className="space-y-4">
-                    <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Name</label>
-                      <p className="text-gray-900 dark:text-white">{selectedDoctor.name}</p>
+                  {/* 2. Clinics Management Section */}
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <span className="w-1 h-6 bg-blue-500 rounded-full"></span>
+                        Clinic Locations
+                      </h3>
+                      {selectedDoctor.clinics && (
+                        <div className="flex gap-2 text-xs font-medium">
+                          <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded-md dark:bg-blue-900/20 dark:text-blue-300">
+                            Total: {selectedDoctor.clinics.length}
+                          </span>
+                          <span className="px-2 py-1 bg-green-50 text-green-700 rounded-md dark:bg-green-900/20 dark:text-green-300">
+                            Active: {selectedDoctor.clinics.filter(c => !c.isDeleted).length}
+                          </span>
+                          <span className="px-2 py-1 bg-red-50 text-red-700 rounded-md dark:bg-red-900/20 dark:text-red-300">
+                            Disabled: {selectedDoctor.clinics.filter(c => c.isDeleted).length}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Email</label>
-                      <p className="text-gray-900 dark:text-white">{selectedDoctor.email}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Phone</label>
-                      <p className="text-gray-900 dark:text-white">{selectedDoctor.phone}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Specialization</label>
-                      <p className="text-gray-900 dark:text-white">{selectedDoctor.specialization}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Experience</label>
-                      <p className="text-gray-900 dark:text-white">{selectedDoctor.experience} years</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">PMDC Number</label>
-                      <p className="text-gray-900 dark:text-white">{selectedDoctor.pmdcNumber || 'N/A'}</p>
-                    </div>
-                    {/* Professional Details */}
+
                     {selectedDoctor.clinics && selectedDoctor.clinics.length > 0 ? (
-                      <div className="border-t border-gray-200 dark:border-slate-800 pt-4 mt-4">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">Clinics ({selectedDoctor.clinics.length})</h3>
-                        <div className="space-y-4">
-                          {selectedDoctor.clinics.map((clinic, index) => (
-                            <div key={index} className="bg-gray-50 dark:bg-slate-800 p-4 rounded-lg border border-gray-200 dark:border-slate-700">
-                              <h4 className="font-medium text-blue-600 dark:text-blue-400 mb-2">
-                                {clinic.clinicName || `Clinic ${index + 1}`}
-                              </h4>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-900 dark:text-white">
+                      <div className="space-y-3">
+                        {selectedDoctor.clinics.map((clinic, index) => {
+                          const isDeleted = clinic.isDeleted;
+                          return (
+                            <div
+                              key={index}
+                              className={`p-5 rounded-2xl border transition-all ${isDeleted
+                                ? 'bg-gray-50 border-gray-200 dark:bg-slate-900/50 dark:border-slate-800 opacity-70 grayscale-[0.5]'
+                                : 'bg-white border-blue-100 shadow-sm dark:bg-slate-800 dark:border-slate-700 hover:shadow-md'
+                                }`}
+                            >
+                              <div className="flex justify-between items-start mb-3">
                                 <div>
-                                  <span className="block text-gray-500 dark:text-gray-400 text-xs">Address</span>
-                                  <span className="text-gray-900 dark:text-white">{clinic.address}</span>
+                                  <h4 className={`font-bold text-base flex items-center gap-2 ${isDeleted ? 'text-gray-600 dark:text-gray-400' : 'text-blue-600 dark:text-blue-400'}`}>
+                                    {clinic.clinicName || `Clinic ${index + 1}`}
+                                    {isDeleted && (
+                                      <span className="px-2 py-0.5 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 text-[10px] uppercase font-black tracking-wider rounded-md">
+                                        Disabled
+                                      </span>
+                                    )}
+                                    {!isDeleted && (
+                                      <span className="px-2 py-0.5 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 text-[10px] uppercase font-black tracking-wider rounded-md">
+                                        Active
+                                      </span>
+                                    )}
+                                  </h4>
                                 </div>
-                                <div>
-                                  <span className="block text-gray-500 dark:text-gray-400 text-xs">City</span>
-                                  <span className="text-gray-900 dark:text-white">{clinic.city}</span>
+                                <div className="text-right">
+                                  <span className={`text-sm font-bold ${isDeleted ? 'text-gray-500' : 'text-green-600 dark:text-green-400'}`}>
+                                    PKR {clinic.consultationFee}
+                                  </span>
+                                  <span className="block text-[10px] text-gray-400 uppercase font-medium">Fee</span>
                                 </div>
-                                <div>
-                                  <span className="block text-gray-500 dark:text-gray-400 text-xs">Consultation Fee</span>
-                                  <span className="text-gray-900 dark:text-white">PKR {clinic.consultationFee}</span>
-                                </div>
-                                <div>
-                                  <span className="block text-gray-500 dark:text-gray-400 text-xs">Timings</span>
-                                  {clinic.timings && (
-                                    <div className="space-y-1 mt-1">
-                                      {Object.entries(clinic.timings).map(([day, time]) => (
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div className="space-y-3">
+                                  <div className="flex items-start gap-2">
+                                    <div className="min-w-[4rem] text-xs font-bold text-gray-400 uppercase">Address</div>
+                                    <div className="text-gray-700 dark:text-gray-300 font-medium">{clinic.address}, {clinic.city}</div>
+                                  </div>
+                                  <div className="flex items-start gap-2">
+                                    <div className="min-w-[4rem] text-xs font-bold text-gray-400 uppercase">Timings</div>
+                                    <div className="flex-1 space-y-1">
+                                      {clinic.timings ? Object.entries(clinic.timings).map(([day, time]) => (
                                         time.isAvailable && (
-                                          <div key={day} className="flex justify-between text-xs">
-                                            <span className="capitalize w-20 text-gray-500 dark:text-gray-400">{day}</span>
-                                            <span className="text-gray-900 dark:text-white">{time.start} - {time.end}</span>
+                                          <div key={day} className="flex justify-between text-xs border-b border-gray-100 dark:border-slate-700/50 last:border-0 pb-1 last:pb-0">
+                                            <span className="capitalize w-20 text-gray-500 dark:text-gray-400 font-medium">{day}</span>
+                                            <span className="text-gray-900 dark:text-white font-mono">{time.start} - {time.end}</span>
                                           </div>
                                         )
-                                      ))}
+                                      )) : <span className="text-gray-400 italic">Not Acceptable</span>}
                                     </div>
-                                  )}
+                                  </div>
                                 </div>
                               </div>
                             </div>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
                     ) : (
-                      <>
-                        {/* Legacy Single Clinic View */}
-                        <div>
-                          <label className="text-sm font-medium text-gray-500 dark:text-gray-400">City</label>
-                          <p className="text-gray-900 dark:text-white">{selectedDoctor.city}</p>
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Address</label>
-                          <p className="text-gray-900 dark:text-white">{selectedDoctor.address}</p>
-                        </div>
-                        <div>
-                          <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Consultation Fee</label>
-                          <p className="text-gray-900 dark:text-white">PKR {selectedDoctor.consultationFee}</p>
-                        </div>
-                      </>
+                      <div className="text-center py-8 bg-gray-50 dark:bg-slate-800/50 rounded-xl border-2 border-dashed border-gray-200 dark:border-slate-800">
+                        <p className="text-gray-500 dark:text-gray-400 font-medium">No clinics found for this doctor.</p>
+                      </div>
                     )}
+                  </div>
+
+                  {/* 3. Bio & Documents */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div>
-                      <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Status</label>
-                      <p className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${selectedDoctor.verificationStatus === 'approved'
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
-                        : selectedDoctor.verificationStatus === 'pending'
-                          ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'
-                          : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'
-                        }`}>
-                        {selectedDoctor.verificationStatus || 'pending'}
-                      </p>
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <span className="w-1 h-4 bg-gray-300 rounded-full"></span>
+                        Professional Bio
+                      </h3>
+                      <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl text-sm leading-relaxed text-gray-600 dark:text-gray-300 border border-gray-100 dark:border-slate-800">
+                        {selectedDoctor.bio || "No biography provided."}
+                      </div>
                     </div>
-                    {selectedDoctor.bio && (
-                      <div>
-                        <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Bio</label>
-                        <p className="text-gray-900 dark:text-white">{selectedDoctor.bio}</p>
+
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <span className="w-1 h-4 bg-gray-300 rounded-full"></span>
+                        Verification Documents
+                      </h3>
+                      <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">
+                        {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.type === 'license' ? (
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg">
+                                <FileDown className="h-5 w-5" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-gray-900 dark:text-white capitalize">Medical License</p>
+                                <p className="text-xs text-gray-500 truncate max-w-[150px]">{selectedDoctor.verificationDocument.filename}</p>
+                              </div>
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleViewLicense(selectedDoctor)}
+                                className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-gray-600 dark:text-gray-300"
+                                title="View Document"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
+                                className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-blue-600 dark:text-blue-400"
+                                title="Download"
+                              >
+                                <FileDown className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-center py-2">
+                            <p className="text-sm text-gray-500">Verified via PMDC Number</p>
+                            <p className="text-xs font-mono font-bold mt-1 text-gray-900 dark:text-gray-300">{selectedDoctor.pmdcNumber}</p>
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.path && selectedDoctor.verificationDocument.type === 'license' ? (
-                      <div>
-                        <label className="text-sm font-medium text-gray-500 dark:text-gray-400">License Document</label>
-                        <div className="flex items-center gap-2 mt-2">
-                          <button
-                            onClick={() => handleViewLicense(selectedDoctor)}
-                            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline flex items-center gap-1"
-                          >
-                            <Eye className="h-4 w-4" />
-                            View {selectedDoctor.verificationDocument.filename}
-                          </button>
-                          <span className="text-gray-400">|</span>
-                          <button
-                            onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
-                            className="text-[#38b6ff] hover:text-blue-600 dark:hover:text-blue-400 underline flex items-center gap-1"
-                          >
-                            <FileDown className="h-4 w-4" />
-                            Download
-                          </button>
-                        </div>
-                      </div>
-                    ) : selectedDoctor.pmdcNumber ? (
-                      <div>
-                        <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Verification</label>
-                        <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded">
-                          <p className="text-sm text-gray-700 dark:text-gray-300">
-                            <span className="font-medium">PMDC Number:</span> {selectedDoctor.pmdcNumber}
-                          </p>
-                          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            Verified via PMDC registration. No license file was uploaded.
-                          </p>
-                        </div>
-                      </div>
-                    ) : null}
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Delete Confirmation Modal */}
+          {showDeleteModal && (
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full shadow-2xl animate-in fade-in zoom-in duration-200 overflow-hidden transform transition-all border border-gray-100 dark:border-slate-800">
+                <div className="p-6 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30 mb-6">
+                    <Trash2 className="h-8 w-8 text-red-600 dark:text-red-500" />
+                  </div>
+
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Confirm Account Deletion</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 font-medium leading-relaxed px-4 text-center">
+                    Are you sure you want to permanently remove <span className="font-bold text-gray-800 dark:text-gray-200">{deleteTarget?.name}</span>? This process cannot be undone.
+                  </p>
+
+                  <div className="flex gap-3 justify-center">
+                    <button
+                      onClick={() => setShowDeleteModal(false)}
+                      className="px-5 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 font-semibold hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors text-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={confirmDelete}
+                      className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold shadow-lg shadow-red-200 dark:shadow-none transition-colors text-sm flex items-center gap-2"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete Permanently
+                    </button>
                   </div>
                 </div>
               </div>

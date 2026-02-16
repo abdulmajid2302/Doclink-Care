@@ -14,6 +14,8 @@ const AdminPatients = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const navigate = useNavigate();
 
   // Check if user is authenticated as admin
@@ -89,14 +91,19 @@ const AdminPatients = () => {
   }, [adminInfo, searchTerm]);
 
   // Delete patient
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to remove ${name} from the system? This action cannot be undone.`)) {
-      return;
-    }
+  // Delete patient (initiate)
+  const handleDelete = (id, name) => {
+    setDeleteTarget({ id, name });
+    setShowDeleteModal(true);
+  };
+
+  // Confirm Delete
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
 
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/patients/delete/${id}`, {
+      const response = await fetch(`${API_URL}/api/admin/patients/delete/${deleteTarget.id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
@@ -114,10 +121,13 @@ const AdminPatients = () => {
       setMessage({ type: 'success', text: 'Patient removed successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchPatients();
+      setShowDeleteModal(false);
+      setDeleteTarget(null);
     } catch (error) {
       console.error(error);
       setMessage({ type: 'error', text: 'Failed to remove patient' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+      setShowDeleteModal(false);
     }
   };
 
@@ -407,6 +417,40 @@ const AdminPatients = () => {
                         {selectedPatient.createdAt ? new Date(selectedPatient.createdAt).toLocaleString() : 'N/A'}
                       </p>
                     </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Delete Confirmation Modal */}
+          {showDeleteModal && (
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-all duration-300">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full shadow-2xl animate-in fade-in zoom-in duration-200 overflow-hidden transform transition-all border border-gray-100 dark:border-slate-800">
+                <div className="p-6 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30 mb-6">
+                    <Trash2 className="h-8 w-8 text-red-600 dark:text-red-500" />
+                  </div>
+
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Remove Patient</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 font-medium leading-relaxed px-4 text-center">
+                    Are you sure you want to remove <span className="font-bold text-gray-800 dark:text-gray-200">{deleteTarget?.name}</span>? This account and all its appointments will be permanently deleted.
+                  </p>
+
+                  <div className="flex gap-3 justify-center">
+                    <button
+                      onClick={() => setShowDeleteModal(false)}
+                      className="px-5 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 font-semibold hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors text-sm"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={confirmDelete}
+                      className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold shadow-lg shadow-red-200 dark:shadow-none transition-colors text-sm flex items-center gap-2"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Confirm Delete
+                    </button>
                   </div>
                 </div>
               </div>

@@ -78,7 +78,12 @@ const ManageClinics = () => {
         if (!confirm('Are you sure you want to delete this clinic?')) return;
 
         try {
-            const updatedClinics = clinics.filter((_, i) => i !== index);
+            const updatedClinics = [...clinics];
+            // Soft delete: Mark as deleted instead of removing
+            if (!updatedClinics[index].isDeleted) {
+                updatedClinics[index] = { ...updatedClinics[index], isDeleted: true };
+            }
+
             const result = await api('/api/doctor/profile', {
                 method: 'PUT',
                 body: JSON.stringify({ clinics: updatedClinics })
@@ -177,7 +182,7 @@ const ManageClinics = () => {
                 </div>
 
                 {/* Clinics Grid */}
-                {clinics.length === 0 ? (
+                {clinics.filter(c => !c.isDeleted).length === 0 ? (
                     <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border-2 border-slate-100 dark:border-slate-800 p-16 text-center">
                         <Building2 className="w-16 h-16 mx-auto text-slate-300 dark:text-slate-700 mb-4" />
                         <h3 className="text-xl font-bold text-gray-900 dark:text-slate-100 mb-2">No Clinics Added</h3>
@@ -192,55 +197,58 @@ const ManageClinics = () => {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {clinics.map((clinic, index) => (
-                            <div key={index} className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border-2 border-slate-100 dark:border-slate-800 p-6 hover:shadow-2xl transition-all">
-                                <div className="flex items-start justify-between mb-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
-                                            <Building2 className="w-6 h-6 text-blue-500" />
-                                        </div>
-                                        <div>
-                                            <h3 className="font-black text-gray-900 dark:text-slate-100 text-lg">{clinic.clinicName}</h3>
-                                            <p className="text-sm text-slate-500 dark:text-slate-400">{clinic.city}</p>
+                        {clinics.map((clinic, index) => {
+                            if (clinic.isDeleted) return null;
+                            return (
+                                <div key={index} className="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border-2 border-slate-100 dark:border-slate-800 p-6 hover:shadow-2xl transition-all">
+                                    <div className="flex items-start justify-between mb-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
+                                                <Building2 className="w-6 h-6 text-blue-500" />
+                                            </div>
+                                            <div>
+                                                <h3 className="font-black text-gray-900 dark:text-slate-100 text-lg">{clinic.clinicName}</h3>
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">{clinic.city}</p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="space-y-3 mb-6">
-                                    <div className="flex items-start gap-2 text-sm">
-                                        <MapPin className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
-                                        <p className="text-slate-600 dark:text-slate-400">{clinic.address}</p>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <DollarSign className="w-4 h-4 text-green-500" />
-                                        <p className="text-slate-600 dark:text-slate-400 font-bold">Rs. {clinic.consultationFee}</p>
-                                    </div>
-                                    {clinic.timings && Object.keys(clinic.timings).length > 0 && (
+                                    <div className="space-y-3 mb-6">
+                                        <div className="flex items-start gap-2 text-sm">
+                                            <MapPin className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+                                            <p className="text-slate-600 dark:text-slate-400">{clinic.address}</p>
+                                        </div>
                                         <div className="flex items-center gap-2 text-sm">
-                                            <Clock className="w-4 h-4 text-blue-500" />
-                                            <p className="text-slate-600 dark:text-slate-400">Timings configured</p>
+                                            <DollarSign className="w-4 h-4 text-green-500" />
+                                            <p className="text-slate-600 dark:text-slate-400 font-bold">Rs. {clinic.consultationFee}</p>
                                         </div>
-                                    )}
-                                </div>
+                                        {clinic.timings && Object.keys(clinic.timings).length > 0 && (
+                                            <div className="flex items-center gap-2 text-sm">
+                                                <Clock className="w-4 h-4 text-blue-500" />
+                                                <p className="text-slate-600 dark:text-slate-400">Timings configured</p>
+                                            </div>
+                                        )}
+                                    </div>
 
-                                <div className="flex gap-2 pt-4 border-t-2 border-slate-100 dark:border-slate-800">
-                                    <button
-                                        onClick={() => handleEditClinic(clinic, index)}
-                                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl font-bold hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-all"
-                                    >
-                                        <Edit2 className="w-4 h-4" />
-                                        Edit
-                                    </button>
-                                    <button
-                                        onClick={() => handleDeleteClinic(index)}
-                                        className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl font-bold hover:bg-red-100 dark:hover:bg-red-900/30 transition-all"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                        Delete
-                                    </button>
+                                    <div className="flex gap-2 pt-4 border-t-2 border-slate-100 dark:border-slate-800">
+                                        <button
+                                            onClick={() => handleEditClinic(clinic, index)}
+                                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl font-bold hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-all"
+                                        >
+                                            <Edit2 className="w-4 h-4" />
+                                            Edit
+                                        </button>
+                                        <button
+                                            onClick={() => handleDeleteClinic(index)}
+                                            className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl font-bold hover:bg-red-100 dark:hover:bg-red-900/30 transition-all"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                            Delete
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
 
