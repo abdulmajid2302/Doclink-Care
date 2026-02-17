@@ -16,6 +16,8 @@ const __dirname = path.dirname(__filename);
 
 
 import generateToken from '../utils/generateToken.js';
+import { cacheWrap } from '../utils/redis.js';
+import redisClient from '../utils/redis.js';
 
 export const signup = async (req, res) => {
 
@@ -928,32 +930,31 @@ export const downloadLicense = async (req, res) => {
 // Get all approved doctors (public endpoint for patients)
 export const getAllApprovedDoctors = async (req, res) => {
   try {
-    console.log('Fetching approved doctors...');
+    const cacheKey = 'approved_doctors_list';
+    const result = await cacheWrap(cacheKey, async () => {
+      console.log('🔄 Cache miss: Fetching approved doctors from DB...');
+      const doctors = await Doctor.find({
+        isApproved: true,
+        verificationStatus: 'approved',
+        clinics: { $exists: true, $not: { $size: 0 } }
+      })
+        .select('-password -verificationDocument.path -registrationIP -userAgent')
+        .sort({ createdAt: -1 });
 
-    const doctors = await Doctor.find({
-      isApproved: true,
-      verificationStatus: 'approved',
-      clinics: { $exists: true, $not: { $size: 0 } } // Exclude doctors with no clinics
-    })
-      .select('-password -verificationDocument.path -registrationIP -userAgent')
-      .sort({ createdAt: -1 });
+      return doctors.map(doc => {
+        const activeClinics = doc.clinics.filter(c => !c.isDeleted);
+        if (activeClinics.length === 0) return null;
 
-    // Filter out deleted clinics from the response
-    const activeDoctors = doctors.map(doc => {
-      const activeClinics = doc.clinics.filter(c => !c.isDeleted);
-      if (activeClinics.length === 0) return null;
-
-      const docObj = doc.toObject();
-      docObj.clinics = activeClinics;
-      return docObj;
-    }).filter(Boolean); // Remove nulls (doctors with 0 active clinics)
-
-    console.log(`Found ${activeDoctors.length} approved doctors with active clinics`);
+        const docObj = doc.toObject();
+        docObj.clinics = activeClinics;
+        return docObj;
+      }).filter(Boolean);
+    }, 1800); // 30 minutes cache
 
     res.status(200).json({
       success: true,
-      count: activeDoctors.length,
-      data: activeDoctors
+      count: result.length,
+      data: result
     });
 
   } catch (error) {
@@ -1012,6 +1013,16 @@ export const updateApprovalStatus = async (req, res) => {
     }
 
     await doctor.save();
+
+    // Invalidate the approved doctors cache
+    try {
+      if (redisClient.isOpen) {
+        await redisClient.del('approved_doctors_list');
+        console.log('🗑️ Cache Invalidated: approved_doctors_list');
+      }
+    } catch (cacheErr) {
+      console.error('Failed to invalidate cache:', cacheErr);
+    }
 
     res.status(200).json({
       success: true,

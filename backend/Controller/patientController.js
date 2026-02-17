@@ -36,8 +36,24 @@ export const patientSignup = async (req, res) => {
     ] = await Promise.all([
       User.findOne({ email: cleanedEmail }),
       Doctor.findOne({ email: cleanedEmail }),
-      User.findOne({ phone: cleanedPhone }),
-      Doctor.findOne({ phone: cleanedPhone })
+      User.findOne({
+        $or: [
+          { phone: cleanedPhone },
+          { phone: cleanedPhone.replace(/^\+920?/, '0') },
+          { phone: '0' + cleanedPhone.replace(/^\+92/, '') },
+          { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone.substring(1) : cleanedPhone },
+          { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone : cleanedPhone }
+        ]
+      }),
+      Doctor.findOne({
+        $or: [
+          { phone: cleanedPhone },
+          { phone: cleanedPhone.replace(/^\+920?/, '0') },
+          { phone: '0' + cleanedPhone.replace(/^\+92/, '') },
+          { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone.substring(1) : cleanedPhone },
+          { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone : cleanedPhone }
+        ]
+      })
     ]);
 
     if (userByEmail || doctorByEmail) {
@@ -65,11 +81,15 @@ export const patientSignup = async (req, res) => {
       });
     }
 
-    const phoneRegex = /^0\d{10}$/;
-    if (!phoneRegex.test(phone.trim())) {
+    // Flexible phone validation for Pakistan (03... or +92...)
+    const phoneTrimmed = phone.trim().replace(/\s/g, '');
+    const pkLocalRegex = /^0\d{10}$/;
+    const pkIntlRegex = /^\+920?\d{10}$/; // Allows +9203... or +923...
+
+    if (!(pkLocalRegex.test(phoneTrimmed) || pkIntlRegex.test(phoneTrimmed))) {
       return res.status(400).json({
         success: false,
-        message: 'Please enter a valid 11-digit phone number'
+        message: 'Please enter a valid Pakistani phone number (e.g. 03001234567 or +9203001234567)'
       });
     }
 

@@ -56,8 +56,15 @@ const PatientSignup = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
 
+    // Numeric only for phone
+    if (name === 'phone') {
+      const numericValue = value.replace(/\D/g, '');
+      setFormData(prev => ({ ...prev, [name]: numericValue }));
+      return;
+    }
+
+    setFormData(prev => ({ ...prev, [name]: value }));
     if (name === 'password') {
       setPasswordStrength(calculateStrength(value));
     }
@@ -87,8 +94,10 @@ const PatientSignup = () => {
       toast.error('Please enter a valid email address');
       return false;
     }
-    if (!/^0\d{10}$/.test(formData.phone.trim())) {
-      toast.error('Please enter a valid 11-digit phone number');
+    const cleanPhone = formData.phone.trim();
+    // Strictly 11 digits starting with 0
+    if (!/^0\d{10}$/.test(cleanPhone)) {
+      toast.error('Please enter a valid 11-digit phone number starting with 0');
       return false;
     }
     if (formData.password.length < 8) {
@@ -138,7 +147,7 @@ const PatientSignup = () => {
         body: JSON.stringify({
           name: formData.name.trim(),
           email: formData.email.toLowerCase().trim(),
-          phone: '+92' + formData.phone.trim(),
+          phone: formData.phone.trim(),
           password: formData.password,
           dateOfBirth: formData.dateOfBirth,
           gender: formData.gender,
@@ -193,7 +202,7 @@ const PatientSignup = () => {
             <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">Create your healthcare profile</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Name */}
               <div className="space-y-1.5">
@@ -262,28 +271,22 @@ const PatientSignup = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Phone */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Phone</label>
-                <div className="flex">
-                  <div className="inline-flex items-center px-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-r-0 border-gray-100 dark:border-slate-700 rounded-l-xl text-gray-400 font-black text-xs">
-                    +92
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Phone (11 Digits)</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                   </div>
-                  <div className="relative flex-1 group">
-                    <div className="absolute inset-y-0 left-0 pl-10 flex items-center pointer-events-none">
-                      <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors hidden" />
-                    </div>
-                    <input
-                      type="tel"
-                      name="phone"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      maxLength="11"
-                      className="w-full pl-4 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-r-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] dark:text-slate-200 font-medium"
-                      placeholder="03XXXXXXXXX"
-                      pattern="0\d{10}"
-                      title="Please enter a valid 11-digit phone number"
-                      required
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    inputMode="numeric"
+                    maxLength="11"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] dark:text-slate-200 font-medium"
+                    placeholder="03XXXXXXXXX"
+                    required
+                  />
                 </div>
               </div>
 
@@ -475,8 +478,8 @@ const PatientSignup = () => {
             </p>
           </div>
         </div>
-      </div>
-    </div>
+      </div >
+    </div >
   );
 };
 

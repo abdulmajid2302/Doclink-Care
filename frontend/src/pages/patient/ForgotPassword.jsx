@@ -163,11 +163,16 @@ const ForgotPassword = () => {
                                         <Phone className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
                                     </div>
                                     <input
-                                        type="tel"
+                                        type="text"
                                         name="phone"
                                         required
+                                        maxLength="11"
+                                        inputMode="numeric"
                                         value={formData.phone}
-                                        onChange={handleChange}
+                                        onChange={(e) => {
+                                            const val = e.target.value.replace(/\D/g, '');
+                                            setFormData({ ...formData, phone: val });
+                                        }}
                                         className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400"
                                         placeholder="03XXXXXXXXX"
                                     />
