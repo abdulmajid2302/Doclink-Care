@@ -2,7 +2,6 @@ import express from "express";
 import 'dotenv/config';
 import mongoose from "mongoose";
 import connectDB from "./config/db.js";
-import { connectRedis } from "./utils/redis.js";
 import createAdmin from "./config/createAdmin.js";
 import cors from "cors";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -12,28 +11,11 @@ import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import RedisStore from "rate-limit-redis";
-import redisClient from "./utils/redis.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-
-// 1. Initialize Redis in background (Non-blocking)
-connectRedis().catch(err => console.error("Redis background connection failed:", err.message));
-
-// 2. Define a helper to get the best available store
-const getRateLimitStore = (prefix) => {
-  if (redisClient.isOpen && redisClient.isReady) {
-    return new RedisStore({
-      sendCommand: (...args) => redisClient.sendCommand(args),
-      prefix: prefix,
-    });
-  }
-  console.warn(`[LIMITER] Using MemoryStore for ${prefix} (Redis not available)`);
-  return undefined; // express-rate-limit defaults to MemoryStore
-};
 
 // Security middleware
 app.use(helmet({
@@ -51,26 +33,23 @@ app.use(helmet({
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Rate limiting configurations
+// Rate limiting configurations (Using Memory Store by default)
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
-  message: { success: false, message: 'Too many requests, please try again after 15 minutes' },
-  store: getRateLimitStore("rl:general:"),
+  message: { success: false, message: 'Too many requests, please try again after 15 minutes' }
 });
 
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 15,
-  message: { success: false, message: 'Too many registration attempts, please try again after an hour' },
-  store: getRateLimitStore("rl:signup:"),
+  message: { success: false, message: 'Too many registration attempts, please try again after an hour' }
 });
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  message: { success: false, message: 'Too many login attempts, please try again later' },
-  store: getRateLimitStore("rl:login:"),
+  message: { success: false, message: 'Too many login attempts, please try again later' }
 });
 
 // Apply limiters
@@ -82,18 +61,9 @@ app.use("/api/doctor/login", loginLimiter);
 app.use("/api/admin/login", loginLimiter);
 
 // CORS Configuration
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  "http://localhost:5173",
-  "https://doc-link-gamma.vercel.app",
-  "https://doclinkk.vercel.app"
-].filter(Boolean);
-
 app.use(cors({
   origin: (origin, callback) => {
-    // During development, we allow all origins to ensure connectivity
-    // You can tighten this in production by setting the FRONTEND_URL environment variable
-    callback(null, true);
+    callback(null, true); // Allow all origins for local development and simplified connectivity
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
