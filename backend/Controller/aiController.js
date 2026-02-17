@@ -22,11 +22,8 @@ export const getAIRecommendation = async (req, res) => {
 
             const modelNames = [
                 "gemini-1.5-flash",
-                "models/gemini-1.5-flash",
-                "gemini-2.0-flash",
-                "models/gemini-2.0-flash",
-                "gemini-pro",
-                "models/gemini-pro"
+                "gemini-1.5-pro",
+                "gemini-2.0-flash-exp"
             ];
 
             let result;
