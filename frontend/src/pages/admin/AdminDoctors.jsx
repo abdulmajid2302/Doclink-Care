@@ -6,6 +6,7 @@ import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
+import api, { API_URL } from "../../utils/api";
 
 const AdminDoctors = () => {
   const [doctors, setDoctors] = useState([]);
@@ -46,25 +47,16 @@ const AdminDoctors = () => {
   const fetchDoctors = async () => {
     setLoading(true);
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/doctors/all?status=${statusFilter === 'all' ? '' : statusFilter}&search=${searchTerm}`, {
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
-      });
-
-      if (response.status === 401 || response.status === 403) {
-        localStorage.removeItem("adminData");
-        navigate("/admin/login");
-        return;
-      }
-
-      if (!response.ok) throw new Error("Failed to fetch doctors");
-
-      const data = await response.json();
+      const data = await api(`/api/admin/doctors/all?status=${statusFilter === 'all' ? '' : statusFilter}&search=${searchTerm}`);
       setDoctors(data.data || []);
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Failed to load doctors' });
+      setMessage({ type: 'error', text: error.message || 'Failed to load doctors' });
+
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate("/admin/login");
+      }
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     } finally {
       setLoading(false);
@@ -89,21 +81,9 @@ const AdminDoctors = () => {
     if (!deleteTarget) return;
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/doctors/delete/${deleteTarget.id}`, {
-        method: "DELETE",
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
+      await api(`/api/admin/doctors/delete/${deleteTarget.id}`, {
+        method: "DELETE"
       });
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          localStorage.removeItem("adminData");
-          navigate("/admin/login");
-          return;
-        }
-        throw new Error("Failed to delete doctor");
-      }
 
       setMessage({ type: 'success', text: 'Doctor removed successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
@@ -112,7 +92,13 @@ const AdminDoctors = () => {
       setDeleteTarget(null);
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Failed to remove doctor' });
+      setMessage({ type: 'error', text: error.message || 'Failed to remove doctor' });
+
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate("/admin/login");
+      }
+
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       setShowDeleteModal(false);
     }
@@ -127,7 +113,6 @@ const AdminDoctors = () => {
     }
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const viewUrl = `${API_URL}/api/admin/doctors/license/${doctor._id}/view`;
 
       // Fetch the file with credentials to get the blob
@@ -159,7 +144,6 @@ const AdminDoctors = () => {
   // Download license
   const handleDownloadLicense = async (id, filename = 'license') => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const response = await fetch(`${API_URL}/api/admin/doctors/license/${id}`, {
         method: "GET",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
@@ -187,27 +171,18 @@ const AdminDoctors = () => {
   // View doctor details
   const handleViewDetails = async (id) => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/doctors/${id}`, {
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
-      });
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          localStorage.removeItem("adminData");
-          navigate("/admin/login");
-          return;
-        }
-        throw new Error("Failed to fetch doctor details");
-      }
-
-      const data = await response.json();
+      const data = await api(`/api/admin/doctors/${id}`);
       setSelectedDoctor(data.data);
       setShowDetailsModal(true);
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Failed to load doctor details' });
+      setMessage({ type: 'error', text: error.message || 'Failed to load doctor details' });
+
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate("/admin/login");
+      }
+
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
@@ -253,17 +228,15 @@ const AdminDoctors = () => {
 
   const performLogout = async () => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      await fetch(`${API_URL}/api/admin/logout`, {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
+      await api(`/api/admin/logout`, {
+        method: "POST"
       });
     } catch (error) {
       console.error("Logout error:", error);
     }
 
     localStorage.removeItem("adminData");
+    localStorage.removeItem("token");
     toast.success('Admin logged out');
     navigate("/admin/login");
   };
@@ -678,7 +651,6 @@ const AdminDoctors = () => {
                       onClick={async () => {
                         if (!viewingDoctorId) return;
                         try {
-                          const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
                           const response = await fetch(`${API_URL}/api/admin/doctors/license/${viewingDoctorId}`, {
                             method: 'GET',
                             headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },

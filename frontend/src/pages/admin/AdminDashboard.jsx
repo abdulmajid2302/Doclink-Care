@@ -19,6 +19,12 @@ const AdminDashboard = () => {
   const [licenseViewerUrl, setLicenseViewerUrl] = useState(null);
   const [licenseFileName, setLicenseFileName] = useState(null);
   const [viewingDoctorId, setViewingDoctorId] = useState(null);
+  const [stats, setStats] = useState({
+    totalDoctors: 0,
+    pendingDoctors: 0,
+    verifiedDoctors: 0,
+    totalPatients: 0
+  });
   const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
 
@@ -39,6 +45,18 @@ const AdminDashboard = () => {
 
     setAdminInfo(parsedData);
   }, [navigate]);
+
+  // Fetch dashboard statistics
+  const fetchStats = async () => {
+    try {
+      const data = await api("/api/admin/dashboard/stats");
+      if (data.success) {
+        setStats(data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch stats:", error);
+    }
+  };
 
   // Fetch doctor verification requests
   const fetchDoctorRequests = async () => {
@@ -62,6 +80,7 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     if (adminInfo) {
+      fetchStats();
       fetchDoctorRequests();
     }
   }, [adminInfo]);
@@ -354,6 +373,82 @@ const AdminDashboard = () => {
             <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-2 px-1">System Control & Management Center</p>
           </div>
 
+          {/* Statistics Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 mt-4">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-[#38b6ff]/10 rounded-2xl group-hover:bg-[#38b6ff]/20 transition-colors">
+                  <Stethoscope className="h-6 w-6 text-[#38b6ff]" />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Total Doctors</p>
+                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.totalDoctors}</h3>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group border-l-4 border-l-[#7ed957]">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-[#7ed957]/10 rounded-2xl group-hover:bg-[#7ed957]/20 transition-colors">
+                  <Clock className="h-6 w-6 text-[#7ed957]" />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Pending Requests</p>
+                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.pendingDoctors}</h3>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-[#38b6ff]/10 rounded-2xl group-hover:bg-[#38b6ff]/20 transition-colors">
+                  <Users className="h-6 w-6 text-[#38b6ff]" />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Total Patients</p>
+                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.totalPatients}</h3>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-indigo-500/10 rounded-2xl group-hover:bg-indigo-500/20 transition-colors">
+                  <CheckCircle2 className="h-6 w-6 text-indigo-500" />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Verified Doctors</p>
+                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.verifiedDoctors}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Management Section */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <button
+              onClick={() => navigate('/admin/doctors')}
+              className="flex items-center justify-between p-6 bg-gradient-to-r from-[#38b6ff] to-[#3888ff] rounded-3xl text-white shadow-xl shadow-blue-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+            >
+              <div>
+                <h3 className="text-lg font-black uppercase tracking-tighter">Manage Registered Doctors</h3>
+                <p className="text-xs font-bold text-white/80">View, search, and delete verified practitioners</p>
+              </div>
+              <Stethoscope className="h-10 w-10 opacity-40" />
+            </button>
+
+            <button
+              onClick={() => navigate('/admin/patients')}
+              className="flex items-center justify-between p-6 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-3xl text-white shadow-xl shadow-green-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+            >
+              <div>
+                <h3 className="text-lg font-black uppercase tracking-tighter">Manage Patients</h3>
+                <p className="text-xs font-bold text-white/80">Monitor registered patients and system usage</p>
+              </div>
+              <Users className="h-10 w-10 opacity-40" />
+            </button>
+          </div>
+
 
           {/* Doctor Requests Section */}
           <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 overflow-hidden transition-all duration-500 animate-slide-in-bottom [animation-delay:200ms]">
@@ -378,9 +473,10 @@ const AdminDashboard = () => {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="bg-[#0f172a] dark:bg-slate-800">
-                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tl-2xl">Name</th>
-                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Email</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tl-2xl">Medical Professional</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Specialization</th>
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">PMDC #</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Location</th>
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">License</th>
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tr-2xl text-center">Actions</th>
                     </tr>
@@ -392,9 +488,20 @@ const AdminDashboard = () => {
                         className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-all duration-300 animate-slide-in-right"
                         style={{ animationDelay: `${(index + 1) * 100}ms` }}
                       >
-                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-bold">{doc.name}</td>
-                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300">{doc.email}</td>
-                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-mono text-sm uppercase tracking-tighter">{doc.pmdcNumber || '—'}</td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4">
+                          <div className="text-gray-900 dark:text-white font-bold">{doc.name}</div>
+                          <div className="text-[10px] text-gray-500 font-medium">{doc.email}</div>
+                        </td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4">
+                          <span className="px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] text-[10px] font-black uppercase rounded-md border border-blue-100 dark:border-blue-900/30">
+                            {doc.specialization || 'General'}
+                          </span>
+                        </td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-mono text-sm uppercase tracking-tighter font-bold">{doc.pmdcNumber || '—'}</td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4">
+                          <div className="text-gray-900 dark:text-white text-xs font-bold">{doc.clinicName || 'Not Set'}</div>
+                          <div className="text-[10px] text-gray-400 font-medium">{doc.city || 'Unknown City'}</div>
+                        </td>
                         <td className="border border-gray-200 dark:border-slate-700 p-4">
                           {doc.verificationDocument && doc.verificationDocument.path && doc.verificationDocument.type === 'license' ? (
                             <div className="flex gap-2 items-center">
