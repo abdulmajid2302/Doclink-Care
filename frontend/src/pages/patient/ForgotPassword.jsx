@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 
 const ForgotPassword = () => {
     const navigate = useNavigate();
-    const [step, setStep] = useState(1); // 1: Find Account, 2: Confirm & Send OTP, 3: Verify OTP, 4: Reset
+    const [step, setStep] = useState(1); // 1: Find & Send OTP, 2: Verify OTP, 3: Confirm Account, 4: Reset
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [accountInfo, setAccountInfo] = useState(null);
@@ -22,8 +22,8 @@ const ForgotPassword = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    // Step 1: Find Account
-    const handleFindAccount = async (e) => {
+    // Step 1: Find Account & Send OTP
+    const handleFindAndSendOTP = async (e) => {
         e.preventDefault();
         if (!/^0\d{10}$/.test(formData.phone)) {
             toast.error('Please enter a valid 11-digit phone number');
@@ -31,15 +31,22 @@ const ForgotPassword = () => {
         }
 
         setLoading(true);
-        const loadingToast = toast.loading('Finding your account...');
+        const loadingToast = toast.loading('Locating account & sending code...');
 
         try {
-            const response = await api('/api/patient/find-account', {
+            // First find account (doesn't return details anymore)
+            await api('/api/patient/find-account', {
                 method: 'POST',
                 body: JSON.stringify({ phone: formData.phone }),
             });
-            setAccountInfo(response.data);
-            toast.success('Account found!', { id: loadingToast });
+
+            // If found, send OTP
+            await api('/api/patient/send-otp', {
+                method: 'POST',
+                body: JSON.stringify({ phone: formData.phone }),
+            });
+
+            toast.success('Account verified! OTP sent to your phone.', { id: loadingToast });
             setStep(2);
         } catch (error) {
             toast.error(error.message || 'Account not found', { id: loadingToast });
@@ -67,7 +74,7 @@ const ForgotPassword = () => {
         }
     };
 
-    // Step 3: Verify OTP
+    // Step 2: Verify OTP
     const handleVerifyOTP = async (e) => {
         e.preventDefault();
         if (formData.otp.length !== 6) {
@@ -76,15 +83,17 @@ const ForgotPassword = () => {
         }
 
         setLoading(true);
-        const loadingToast = toast.loading('Verifying OTP...');
+        const loadingToast = toast.loading('Verifying security code...');
 
         try {
-            await api('/api/patient/verify-otp', {
+            const response = await api('/api/patient/verify-otp', {
                 method: 'POST',
                 body: JSON.stringify({ phone: formData.phone, otp: formData.otp }),
             });
-            toast.success('OTP verified!', { id: loadingToast });
-            setStep(4);
+            // RECEIVE ACCOUNT INFO HERE SECURELY
+            setAccountInfo(response.data);
+            toast.success('Identity verified!', { id: loadingToast });
+            setStep(3);
         } catch (error) {
             toast.error(error.message || 'Invalid or expired OTP', { id: loadingToast });
         } finally {
@@ -128,39 +137,39 @@ const ForgotPassword = () => {
             <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-100 rounded-full blur-[100px] opacity-50"></div>
 
             <div className="max-w-[450px] w-full z-10">
-                <div className="bg-white/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/20">
+                <div className="bg-white dark:bg-[#0f172a] p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-black/50 border border-white/20 dark:border-blue-900/30">
                     <div className="text-center mb-8">
                         <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
                             <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
                         </div>
                         <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                            {step === 1 ? 'Find Your Account' :
-                                step === 2 ? 'Confirm Account' :
-                                    step === 3 ? 'Verify Security Code' : 'Reset Password'}
+                            {step === 1 ? 'Recover Account' :
+                                step === 2 ? 'Verify Code' :
+                                    step === 3 ? 'Confirm Identity' : 'Secure Account'}
                         </h1>
                         <p className="text-gray-500 font-medium text-sm">
                             {step === 1 ? 'Enter your registered phone number' :
-                                step === 2 ? 'Is this you?' :
-                                    step === 3 ? `Enter the 6-digit code sent to ${formData.phone}` : 'Create a new secure password'}
+                                step === 2 ? `Enter the 6-digit code sent to ${formData.phone}` :
+                                    step === 3 ? 'Does this look like your account?' : 'Create a new secure password'}
                         </p>
                     </div>
 
                     {/* Progress Dots */}
                     <div className="flex justify-center mb-8 gap-2">
                         {[1, 2, 3, 4].map((s) => (
-                            <div key={s} className={`h-1.5 rounded-full transition-all duration-300 ${s === step ? 'w-8 bg-blue-600' :
+                            <div key={s} className={`h-1.5 rounded-full transition-all duration-300 ${s === step ? 'w-8 bg-[#38b6ff]' :
                                 s < step ? 'w-4 bg-green-500' : 'w-4 bg-gray-200'
                                 }`}></div>
                         ))}
                     </div>
 
                     {step === 1 && (
-                        <form onSubmit={handleFindAccount} className="space-y-6">
+                        <form onSubmit={handleFindAndSendOTP} className="space-y-6">
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-700 ml-1">Phone Number</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <Phone className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                                        <Phone className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
                                     </div>
                                     <input
                                         type="text"
@@ -173,7 +182,7 @@ const ForgotPassword = () => {
                                             const val = e.target.value.replace(/\D/g, '');
                                             setFormData({ ...formData, phone: val });
                                         }}
-                                        className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400"
+                                        className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 dark:border-[#38b6ff]/20 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] outline-none transition-all placeholder:text-gray-400 shadow-sm"
                                         placeholder="03XXXXXXXXX"
                                     />
                                 </div>
@@ -181,49 +190,20 @@ const ForgotPassword = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-4 rounded-2xl shadow-lg transform hover:translate-y-[-2px] transition-all disabled:opacity-70 flex items-center justify-center gap-2 group"
+                                className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all disabled:opacity-70 flex items-center justify-center gap-2 group"
                             >
-                                Find My Account <Search className="h-5 w-5 group-hover:scale-110 transition-transform" />
+                                Send Security Code <MessageSquare className="h-5 w-5 group-hover:scale-110 transition-transform" />
                             </button>
                         </form>
                     )}
 
-                    {step === 2 && accountInfo && (
-                        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
-                            <div className="bg-blue-50/50 border border-blue-100 p-6 rounded-3xl text-center space-y-3">
-                                <div className="w-16 h-16 bg-blue-600/10 rounded-full flex items-center justify-center mx-auto">
-                                    <User className="h-8 w-8 text-blue-600" />
-                                </div>
-                                <div className="space-y-1">
-                                    <h3 className="font-bold text-gray-900 text-lg uppercase tracking-tight">{accountInfo.name}</h3>
-                                    <p className="text-sm text-gray-500">{accountInfo.email}</p>
-                                </div>
-                            </div>
-                            <div className="space-y-3">
-                                <button
-                                    onClick={handleSendOTP}
-                                    disabled={loading}
-                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
-                                >
-                                    Yes, Send OTP Code <MessageSquare className="h-5 w-5" />
-                                </button>
-                                <button
-                                    onClick={() => setStep(1)}
-                                    className="w-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-3 rounded-2xl transition-all"
-                                >
-                                    Not My Account?
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    {step === 3 && (
+                    {step === 2 && (
                         <form onSubmit={handleVerifyOTP} className="space-y-6">
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-700 ml-1">6-Digit OTP</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <ShieldCheck className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                                        <ShieldCheck className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
                                     </div>
                                     <input
                                         type="text"
@@ -232,27 +212,59 @@ const ForgotPassword = () => {
                                         maxLength={6}
                                         value={formData.otp}
                                         onChange={handleChange}
-                                        className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-center text-2xl font-bold tracking-[0.5em] placeholder:tracking-normal placeholder:text-gray-300"
+                                        className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 dark:border-[#38b6ff]/20 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] outline-none transition-all text-center text-2xl font-bold tracking-[0.5em] placeholder:tracking-normal placeholder:text-gray-300 shadow-sm"
                                         placeholder="000000"
                                     />
                                 </div>
-                                <p className="text-center text-xs text-gray-400 font-medium">OTP is valid for 10 minutes</p>
+                                <p className="text-center text-xs text-gray-400 font-medium mt-2">The code expires in 10 minutes</p>
                             </div>
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
+                                className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
                             >
-                                Verify Code <CheckCircle2 className="h-5 w-5" />
+                                Verify Identity <CheckCircle2 className="h-5 w-5" />
                             </button>
                             <button
                                 type="button"
                                 onClick={handleSendOTP}
-                                className="w-full text-blue-600 text-sm font-bold hover:underline"
+                                className="w-full text-[#38b6ff] text-sm font-bold hover:text-[#2a9bdb] transition-colors"
                             >
-                                Resend OTP
+                                Did not get the code? Resend
                             </button>
                         </form>
+                    )}
+
+                    {step === 3 && accountInfo && (
+                        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                            <div className="bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 border border-[#38b6ff]/20 p-8 rounded-3xl text-center space-y-4 shadow-inner">
+                                <div className="w-20 h-20 bg-[#38b6ff]/10 rounded-full flex items-center justify-center mx-auto ring-8 ring-[#38b6ff]/5">
+                                    <User className="h-10 w-10 text-[#38b6ff]" />
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-xs font-black text-[#38b6ff] uppercase tracking-widest mb-1">Account Found</p>
+                                    <h3 className="font-black text-gray-900 dark:text-white text-xl tracking-tight uppercase">{accountInfo.name}</h3>
+                                    <p className="text-sm font-medium text-gray-500">{accountInfo.email}</p>
+                                </div>
+                            </div>
+                            <div className="space-y-3">
+                                <div className="flex gap-4">
+                                    <button
+                                        onClick={() => setStep(1)}
+                                        className="flex-1 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 font-bold py-4 rounded-2xl transition-all"
+                                    >
+                                        Try Again
+                                    </button>
+                                    <button
+                                        onClick={() => setStep(4)}
+                                        disabled={loading}
+                                        className="flex-[2] bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
+                                    >
+                                        Yes, It's Me <ArrowRight className="h-5 w-5" />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     )}
 
                     {step === 4 && (
@@ -269,16 +281,13 @@ const ForgotPassword = () => {
                                         required
                                         value={formData.newPassword}
                                         onChange={handleChange}
-                                        className="w-full pl-12 pr-12 py-4 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                                        className="w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-blue-900/10 border border-gray-100 dark:border-blue-900/30 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all dark:text-blue-50"
                                         placeholder="••••••••"
                                     />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600"
+                                    <div className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors"
                                     >
                                         {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                                    </button>
+                                    </div>
                                 </div>
                             </div>
                             <div className="space-y-2">
@@ -288,12 +297,12 @@ const ForgotPassword = () => {
                                         <ShieldCheck className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-all" />
                                     </div>
                                     <input
-                                        type="password"
+                                        type={showPassword ? "text" : "password"}
                                         name="confirmPassword"
                                         required
                                         value={formData.confirmPassword}
                                         onChange={handleChange}
-                                        className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all"
+                                        className="w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-blue-900/10 border border-gray-100 dark:border-blue-900/30 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all dark:text-blue-50"
                                         placeholder="Repeat password"
                                     />
                                 </div>
@@ -301,7 +310,7 @@ const ForgotPassword = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-2xl shadow-lg transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
+                                className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
                             >
                                 Reset Password <CheckCircle2 className="h-5 w-5" />
                             </button>

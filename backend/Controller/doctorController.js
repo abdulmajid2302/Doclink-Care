@@ -1356,12 +1356,7 @@ export const findDoctorByPhone = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: {
-        name: doctor.name,
-        email: maskedEmail,
-        phone: maskedPhone,
-        pmdcNumber: doctor.pmdcNumber
-      }
+      message: 'Account found. Please proceed to receive your security code.'
     });
 
   } catch (error) {
@@ -1430,7 +1425,11 @@ export const verifyDoctorOTP = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'OTP verified successfully'
+      message: 'OTP verified successfully',
+      data: {
+        name: doctor.name,
+        email: doctor.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length))
+      }
     });
 
   } catch (error) {
