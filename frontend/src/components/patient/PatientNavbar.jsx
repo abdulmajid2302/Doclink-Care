@@ -137,7 +137,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => navigate('/patient/login')}
-                  className="px-4 py-2 text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors"
+                  className="px-4 py-2 text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300"
                 >
                   Sign In
                 </button>

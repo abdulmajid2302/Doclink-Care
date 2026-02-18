@@ -6,6 +6,9 @@ import ClinicSelection from '../../components/doctor/ClinicSelection';
 import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
 import TimingsSection from '../../components/doctor/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Mail, X } from 'lucide-react';
+import api from '../../utils/api';
+import toast from 'react-hot-toast';
+
 
 
 const DoctorSignup = () => {
@@ -24,13 +27,44 @@ const DoctorSignup = () => {
   const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
   const [emailValue, setEmailValue] = useState('');
   const [doctorName, setDoctorName] = useState('');
+  const [phoneValue, setPhoneValue] = useState('');
+
+  // Handle phone change with strict Pakistani format rules
+  const handlePhoneChange = (e) => {
+    const value = e.target.value;
+
+    // 1. Block + or +92
+    if (value.includes('+')) {
+      toast.error('Format Error: Use local format (03XXXXXXXXX) instead of +92');
+      return;
+    }
+
+    // 2. Block 92 at start
+    if (value.startsWith('92')) {
+      toast.error('Format Error: Do not start with 92. Use the 11-digit format starting with 0');
+      return;
+    }
+
+    // 3. Only digits allowed
+    const numericValue = value.replace(/\D/g, '');
+
+    // 4. Force leading zero
+    if (numericValue.length > 0 && numericValue[0] !== '0') {
+      toast.error('Invalid Start: Phone number must start with 0');
+      // If they type '3' instead of '03', don't set the value
+      return;
+    }
+
+    setPhoneValue(numericValue);
+    setValidationErrors(prev => ({ ...prev, phone: undefined }));
+  };
+
 
   // Handle name change for email suggestions
   const handleNameChange = (e) => {
     const value = e.target.value;
     setDoctorName(value);
     setValidationErrors(prev => ({ ...prev, name: undefined }));
-
     // Generate suggestions if email is empty or looks like a suggestion
     if (!emailValue || emailSuggestions.some(s => s === emailValue)) {
       const cleanName = value.toLowerCase().replace(/\s+/g, '').replace(/dr\./g, '').trim();
@@ -46,18 +80,15 @@ const DoctorSignup = () => {
       }
     }
   };
-
   const applyEmailSuggestion = (suggestion) => {
     setEmailValue(suggestion);
     setShowEmailSuggestions(false);
     // Also update the hidden/real input if needed, but since we'll use state for the input value now
     setValidationErrors(prev => ({ ...prev, email: undefined }));
   };
-
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
     setAddressData(data);
-
     // Auto-fill city field if city is available in address data
     if (data.city && formRef.current) {
       const cityField = formRef.current.querySelector('[name="city"]');
@@ -118,11 +149,18 @@ const DoctorSignup = () => {
         }
 
         // Pakistan phone validation - must be 11 digits starting with 0
-        const cleanedPhone = phone ? phone.replace(/\s/g, '') : '';
+        const cleanedPhone = phoneValue || (phone ? phone.replace(/\s/g, '') : '');
         const pkLocalRegex = /^0\d{10}$/;
-        if (!cleanedPhone || !pkLocalRegex.test(cleanedPhone)) {
-          errors.phone = 'Please enter a valid 11-digit phone number starting with 0 (e.g. 03001234567)';
+        if (!cleanedPhone) {
+          errors.phone = 'Phone number is required';
+        } else if (!cleanedPhone.startsWith('0')) {
+          errors.phone = 'Phone number must start with 0';
+        } else if (cleanedPhone.length !== 11) {
+          errors.phone = 'Please enter a complete 11-digit phone number';
+        } else if (!pkLocalRegex.test(cleanedPhone)) {
+          errors.phone = 'Please enter a valid 11-digit Pakistani phone number';
         }
+
 
         if (!password || password.length < 8) {
           errors.password = 'Password must be at least 8 characters';
@@ -241,6 +279,8 @@ const DoctorSignup = () => {
         if (clinicTypeForTimings === 'single') {
           // Timings validation for single clinic is handled in TimingsSection
         }
+
+        // ONLY validate terms on Step 5
         const termsCheckbox = formRef.current.querySelector('[name="terms"]');
         if (!termsCheckbox || !termsCheckbox.checked) {
           errors.terms = 'You must accept the terms and conditions';
@@ -248,17 +288,19 @@ const DoctorSignup = () => {
         break;
     }
 
+
     return errors;
   };
 
   // Handle step navigation
   const goToStep = async (step) => {
     const maxSteps = 5;
-    if (step < 1 || step > maxSteps) return;
+    if (step < 1 || step > maxSteps || loading) return;
 
     // Validate current step before moving forward
     if (step > currentStep) {
       const errors = validateStep(currentStep);
+
 
       // Perform real-time backend validation for critical fields
       if (currentStep === 1) {
@@ -269,12 +311,12 @@ const DoctorSignup = () => {
           const phone = formData.get('phone');
 
           const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-          const response = await fetch(`${API_URL}/api/doctor/validate?email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}`);
-          const data = await response.json();
+          const data = await api(`/api/doctor/validate?email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}`);
 
           if (data.success && !data.valid) {
             Object.assign(errors, data.errors);
           }
+
         } catch (error) {
           console.error('Real-time validation error:', error);
           // Don't block navigation on network error here, but log it
@@ -287,13 +329,12 @@ const DoctorSignup = () => {
           const formData = new FormData(formRef.current);
           const pmdcNumber = formData.get('pmdcNumber');
           if (pmdcNumber && pmdcNumber.trim().length >= 6) {
-            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-            const response = await fetch(`${API_URL}/api/doctor/validate?pmdcNumber=${encodeURIComponent(pmdcNumber)}`);
-            const data = await response.json();
+            const data = await api(`/api/doctor/validate?pmdcNumber=${encodeURIComponent(pmdcNumber)}`);
             if (data.success && !data.valid) {
               Object.assign(errors, data.errors);
             }
           }
+
         } catch (error) {
           console.error('Real-time validation error:', error);
         } finally {
@@ -332,56 +373,43 @@ const DoctorSignup = () => {
         console.log(`${key}: ${value}`);
       }
 
-      // Ensure user is on final step before allowing submission
       const finalStep = 5;
       if (currentStep !== finalStep) {
         // If user triggers submit (e.g. pressing Enter) on intermediate step, just move to next
-        goToStep(currentStep + 1);
+        await goToStep(currentStep + 1);
         setLoading(false);
         return;
       }
 
       // Perform validation for ALL steps on final submission
       const allErrors = {};
-      let hasErrors = false;
 
       // Validate all steps from 1 to 5
       const stepErrors1 = validateStep(1);
       const stepErrors2 = validateStep(2);
+      const stepErrors3 = validateStep(3);
       const stepErrors4 = validateStep(4);
       const stepErrors5 = validateStep(5);
 
-      if (Object.keys(stepErrors1).length > 0) {
-        Object.assign(allErrors, stepErrors1);
-        hasErrors = true;
-      }
-      if (Object.keys(stepErrors2).length > 0) {
-        Object.assign(allErrors, stepErrors2);
-        hasErrors = true;
-      }
-      if (Object.keys(stepErrors4).length > 0) {
-        Object.assign(allErrors, stepErrors4);
-        hasErrors = true;
-      }
-      if (Object.keys(stepErrors5).length > 0) {
-        Object.assign(allErrors, stepErrors5);
-        hasErrors = true;
-      }
+      if (Object.keys(stepErrors1).length > 0) Object.assign(allErrors, stepErrors1);
+      if (Object.keys(stepErrors2).length > 0) Object.assign(allErrors, stepErrors2);
+      if (Object.keys(stepErrors3).length > 0) Object.assign(allErrors, stepErrors3);
+      if (Object.keys(stepErrors4).length > 0) Object.assign(allErrors, stepErrors4);
+      if (Object.keys(stepErrors5).length > 0) Object.assign(allErrors, stepErrors5);
+
+      const hasErrors = Object.keys(allErrors).length > 0;
 
       if (hasErrors) {
         setValidationErrors(allErrors);
 
         // Find the earliest step with errors
-        let earliestErrorStep = 1;
-        if (Object.keys(stepErrors1).length > 0) {
-          earliestErrorStep = 1;
-        } else if (Object.keys(stepErrors2).length > 0) {
-          earliestErrorStep = 2;
-        } else if (Object.keys(stepErrors4).length > 0) {
-          earliestErrorStep = 4;
-        } else if (Object.keys(stepErrors5).length > 0) {
-          earliestErrorStep = 5;
-        }
+        let earliestErrorStep = currentStep;
+        if (Object.keys(stepErrors1).length > 0) earliestErrorStep = 1;
+        else if (Object.keys(stepErrors2).length > 0) earliestErrorStep = 2;
+        else if (Object.keys(stepErrors3).length > 0) earliestErrorStep = 3;
+        else if (Object.keys(stepErrors4).length > 0) earliestErrorStep = 4;
+        else if (Object.keys(stepErrors5).length > 0) earliestErrorStep = 5;
+
 
         // Navigate to the step with errors
         if (earliestErrorStep !== currentStep) {
@@ -389,8 +417,17 @@ const DoctorSignup = () => {
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // If it's just errors on the current step (like terms), 
+        // don't show the big error banner yet, just let the field errors show.
+        if (earliestErrorStep === currentStep) {
+          setLoading(false);
+          return;
+        }
+
         throw new Error(`Please fix the form errors in Step ${earliestErrorStep}`);
       }
+
 
       // Create FormData and ensure all values are current
       const formData = new FormData(formRef.current);
@@ -408,11 +445,12 @@ const DoctorSignup = () => {
       console.log('addressData state:', addressData);
       console.log('===========================');
 
-      // Prepend +92 to phone number
+      // Phone number cleanup
       const rawPhone = formData.get('phone');
       if (rawPhone) {
-        formData.set('phone', '+92' + rawPhone.trim());
+        formData.set('phone', rawPhone.trim());
       }
+
 
       // Clean PMDC number
       const pmdcNumber = formData.get('pmdcNumber');
@@ -663,46 +701,28 @@ const DoctorSignup = () => {
         console.log(`${key}: ${value}`);
       }
 
-      // Get API URL with fallback
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
-      // Submit to API
-      let response;
-      try {
-        response = await fetch(`${API_URL}/api/doctor/signup`, {
-          method: 'POST',
-          credentials: 'include',
-          body: formData,
-        });
-      } catch (networkError) {
-        // Handle network errors (connection failed, CORS, etc.)
-        toast.error(networkError.message || 'Network error. Please try again.');
-        throw networkError; // Re-throw to be caught by the outer catch block
-      }
-
-      // Check if response is ok before parsing JSON
+      // Submit to API using the central utility
       let data;
       try {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          data = await response.json();
-        } else {
-          // If response is not JSON, get text
-          const text = await response.text();
-          throw new Error(text || `Server returned an error (${response.status})`);
+        data = await api('/api/doctor/signup', {
+          method: 'POST',
+          body: formData,
+        });
+      } catch (err) {
+        // The api utility already throws errors with data and status
+        data = err.data;
+        console.error('Submission failed:', err);
+
+        // Handle specific network errors if any
+        if (!data) {
+          toast.error(err.message || 'Network error. Please try again.');
+          setLoading(false);
+          return;
         }
-      } catch (parseError) {
-        if (response.status === 0) {
-          toast.error(parseError.message || 'Network error. Please try again.');
-          throw new Error('Network error. Please try again.');
-        }
-        if (!parseError.message.includes('Unauthorized')) {
-          toast.error(parseError.message || 'Server error. Please try again later.');
-        }
-        throw new Error('Server error. Please try again later.');
       }
 
-      if (response.ok) {
+      if (data && (data.success || data.id)) {
+
         // Clear local storage
         localStorage.removeItem('doctorSignupDraft');
 
@@ -716,15 +736,16 @@ const DoctorSignup = () => {
         });
       } else {
         // Handle different error types from backend
-        const errorMessage = data?.message || data?.error || `Registration failed (${response.status})`;
+        const errorMessage = data?.message || data?.error || 'Registration failed';
+
         const fieldError = data?.field;
         const fieldErrors = data?.fieldErrors || {};
         const timingConflicts = data?.timingConflicts || [];
 
         // Debug logging
         console.log('Backend error response:', {
-          status: response.status,
           message: errorMessage,
+
           fieldError,
           fieldErrors,
           timingConflicts,
@@ -1323,18 +1344,16 @@ const DoctorSignup = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Phone Number *
                   </label>
-                  <div className="flex">
-                    <span className="inline-flex items-center px-4 py-3 rounded-l-lg border border-r-0 border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-500 dark:text-slate-400 font-bold">
-                      +92
-                    </span>
+                  <div>
                     <input
                       type="tel"
                       name="phone"
+                      value={phoneValue}
                       required
                       maxLength="11"
-                      className={`flex-1 px-4 py-3 rounded-r-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+                      className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                       placeholder="03XXXXXXXXX"
-                      onChange={() => setValidationErrors(prev => ({ ...prev, phone: undefined }))}
+                      onChange={handlePhoneChange}
                     />
                   </div>
                   {validationErrors.phone && (

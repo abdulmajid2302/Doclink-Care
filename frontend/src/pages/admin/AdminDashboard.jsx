@@ -5,6 +5,8 @@ import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCi
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
+import api from "../../utils/api";
+
 
 const AdminDashboard = () => {
   const [doctorRequests, setDoctorRequests] = useState([]);
@@ -42,28 +44,21 @@ const AdminDashboard = () => {
   const fetchDoctorRequests = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/pending`, {
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
-      });
-
-      if (response.status === 401 || response.status === 403) {
-        localStorage.removeItem("adminData");
-        navigate("/admin/login");
-        return;
-      }
-
-      if (!response.ok) throw new Error("Failed to fetch doctor requests");
-
-      const data = await response.json();
+      const data = await api("/api/admin/doctors/pending");
       setDoctorRequests(data.data || []);
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Failed to load doctor requests' });
+      setMessage({ type: 'error', text: error.message || 'Failed to load doctor requests' });
+
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate("/admin/login");
+      }
     } finally {
       setLoading(false);
     }
   };
+
 
   useEffect(() => {
     if (adminInfo) {
@@ -74,61 +69,48 @@ const AdminDashboard = () => {
   // Approve doctor
   const handleVerify = async (id) => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/verify/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem("token")}`
-        },
-        body: JSON.stringify({}),
-        credentials: "include"
+      await api(`/api/admin/doctors/verify/${id}`, {
+        method: "PUT"
       });
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          localStorage.removeItem("adminData");
-          navigate("/admin/login");
-          return;
-        }
-        throw new Error("Failed to verify doctor");
-      }
 
       setMessage({ type: 'success', text: 'Doctor verified successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctorRequests();
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Verification failed' });
+
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate("/admin/login");
+        return;
+      }
+
+      setMessage({ type: 'error', text: error.message || 'Verification failed' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
+
 
   // View doctor details
   const handleViewDetails = async (id) => {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/${id}`, {
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
-      });
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          localStorage.removeItem("adminData");
-          navigate("/admin/login");
-          return;
-        }
-        throw new Error("Failed to fetch doctor details");
-      }
-
-      const data = await response.json();
+      const data = await api(`/api/admin/doctors/${id}`);
       setSelectedDoctor(data.data);
       setShowDetailsModal(true);
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Failed to load doctor details' });
+
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate("/admin/login");
+        return;
+      }
+
+      setMessage({ type: 'error', text: error.message || 'Failed to load doctor details' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
+
 
   // Reject doctor
   const handleReject = async (id) => {
@@ -162,36 +144,29 @@ const AdminDashboard = () => {
   };
 
   const performReject = async (id, rejectionReason) => {
-
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/reject/${id}`, {
+      await api(`/api/admin/doctors/reject/${id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem("token")}`
-        },
-        body: JSON.stringify({ rejectionReason: rejectionReason || "Rejected by admin" }),
-        credentials: "include"
+        body: JSON.stringify({ rejectionReason: rejectionReason || "Rejected by admin" })
       });
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          localStorage.removeItem("adminData");
-          navigate("/admin/login");
-          return;
-        }
-        throw new Error("Failed to reject doctor");
-      }
 
       setMessage({ type: 'success', text: 'Doctor rejected! Email notification sent.' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       fetchDoctorRequests();
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Rejection failed' });
+
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate("/admin/login");
+        return;
+      }
+
+      setMessage({ type: 'error', text: error.message || 'Rejection failed' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
+
 
   // View license (opens in modal)
   const handleViewLicense = async (doctor) => {
@@ -207,24 +182,18 @@ const AdminDashboard = () => {
 
       console.log('Fetching license from:', viewUrl);
 
-      // Fetch the file with credentials to get the blob
+      // Fetch the file via api utility
       const response = await fetch(viewUrl, {
         method: 'GET',
-        credentials: 'include',
         headers: {
-          'Accept': '*/*',
           "Authorization": `Bearer ${localStorage.getItem("token")}`
-        }
-      });
-
-      console.log('License fetch response:', {
-        status: response.status,
-        statusText: response.statusText,
-        contentType: response.headers.get('content-type'),
-        ok: response.ok
+        },
+        credentials: "include"
       });
 
       if (!response.ok) {
+        // ... (existing logic for non-ok response)
+
         const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
         console.error('License fetch error:', errorData);
         throw new Error(errorData.message || `Failed to load license file (${response.status})`);

@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { normalizePhone } from "../utils/phoneNormalization.js";
+
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -154,7 +156,13 @@ const userSchema = new mongoose.Schema({
 });
 // Pre-save middleware - combined password hashing and timestamp update
 userSchema.pre("save", async function () {
+  // Normalize phone number
+  if (this.phone) {
+    this.phone = normalizePhone(this.phone);
+  }
+
   // Always update updatedAt
+
   this.updatedAt = Date.now();
 
   // Only hash password if it's modified

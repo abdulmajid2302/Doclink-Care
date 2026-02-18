@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { normalizePhone } from '../utils/phoneNormalization.js';
+
 
 const normalizeTimings = (t) => {
   if (!t) return {};
@@ -341,7 +343,13 @@ doctorSchema.virtual('fullName').get(function () {
 
 // Pre-save middleware - combined password hashing and data cleaning
 doctorSchema.pre('save', async function () {
+  // Normalize phone number
+  if (this.phone) {
+    this.phone = normalizePhone(this.phone);
+  }
+
   // Clean and format data
+
   if (this.pmdcNumber) {
     this.pmdcNumber = this.pmdcNumber.trim().toUpperCase();
   }

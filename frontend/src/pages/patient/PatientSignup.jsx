@@ -57,12 +57,32 @@ const PatientSignup = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    // Numeric only for phone
+    // Numeric only for phone with strict Pakistani format rules
     if (name === 'phone') {
+      // 1. Block + or +92
+      if (value.includes('+')) {
+        toast.error('Format Error: Use local format (03XXXXXXXXX) instead of +92');
+        return;
+      }
+
+      // 2. Block 92 at start
+      if (value.startsWith('92')) {
+        toast.error('Format Error: Do not start with 92. Use the 11-digit format starting with 0');
+        return;
+      }
+
       const numericValue = value.replace(/\D/g, '');
+
+      // 3. Force leading zero
+      if (numericValue.length > 0 && numericValue[0] !== '0') {
+        toast.error('Invalid Start: Phone number must start with 0');
+        return;
+      }
+
       setFormData(prev => ({ ...prev, [name]: numericValue }));
       return;
     }
+
 
     setFormData(prev => ({ ...prev, [name]: value }));
     if (name === 'password') {
@@ -95,11 +115,24 @@ const PatientSignup = () => {
       return false;
     }
     const cleanPhone = formData.phone.trim();
-    // Strictly 11 digits starting with 0
-    if (!/^0\d{10}$/.test(cleanPhone)) {
-      toast.error('Please enter a valid 11-digit phone number starting with 0');
+    if (!cleanPhone) {
+      toast.error('Phone number is required');
       return false;
     }
+    if (!cleanPhone.startsWith('0')) {
+      toast.error('Phone number must start with 0');
+      return false;
+    }
+    if (cleanPhone.length !== 11) {
+      toast.error('Please enter a complete 11-digit phone number');
+      return false;
+    }
+    // Final regex check
+    if (!/^0\d{10}$/.test(cleanPhone)) {
+      toast.error('Please enter a valid Pakistani phone number');
+      return false;
+    }
+
     if (formData.password.length < 8) {
       toast.error('Password must be at least 8 characters long');
       return false;

@@ -10,6 +10,8 @@ import { validatePersonalDetails } from '../utils/validation/personalDetailsVali
 import { validateProfessionalDetails } from '../utils/validation/professionalDetailsValidator.js';
 import { validateSingleClinic, validateMultipleClinics } from '../utils/validation/clinicValidator.js';
 import { processSingleClinic, processMultipleClinics } from '../utils/processors/clinicProcessor.js';
+import { normalizePhone } from '../utils/phoneNormalization.js';
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -100,7 +102,8 @@ export const signup = async (req, res) => {
     // Check if doctor already exists (cross-collection check)
     const cleanedEmail = email?.toLowerCase().trim();
     const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
-    const cleanedPhone = phone?.trim();
+    const cleanedPhone = normalizePhone(phone);
+
 
     const [
       doctorByEmail, userByEmail,
@@ -621,11 +624,12 @@ export const validateDoctor = async (req, res) => {
     }
 
     if (phone) {
-      const cleanedPhone = phone.trim();
+      const cleanedPhone = normalizePhone(phone);
       const [existingDoctor, existingUser] = await Promise.all([
         Doctor.findOne({ phone: cleanedPhone }),
         User.findOne({ phone: cleanedPhone })
       ]);
+
       if (existingDoctor || existingUser) {
         const p = (existingDoctor || existingUser).phone;
         const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);

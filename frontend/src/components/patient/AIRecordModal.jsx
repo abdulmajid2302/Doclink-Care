@@ -96,14 +96,14 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center overflow-hidden">
+        <div className="fixed inset-0 z-[100]  flex items-end sm:items-center justify-center overflow-hidden">
             {/* Professional Backdrop */}
             <div
                 className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
                 onClick={onClose}
             ></div>
 
-            <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl h-[95vh] sm:h-auto sm:max-h-[85vh] rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-full sm:zoom-in-95">
+            <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl h-[95vh] sm:h-auto sm:max-h-[85vh] rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-full sm:zoom-in-95 overflow-hidden">
 
                 {/* Visual indicator for mobile drag/swipe */}
                 <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full mx-auto my-3 sm:hidden"></div>
