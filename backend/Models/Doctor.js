@@ -13,14 +13,55 @@ const normalizeTimings = (t) => {
     t = latestValid || {};
   }
 
+  let parsed = {};
   if (typeof t === 'string' && t.trim().startsWith('{')) {
     try {
-      return JSON.parse(t);
+      parsed = JSON.parse(t);
     } catch (e) {
-      return {};
+      parsed = {};
     }
+  } else {
+    parsed = (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
   }
-  return (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
+
+  // Ensure all days are present with at least defaults
+  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const defaults = {
+    monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+    tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+    wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+    thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+    friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+    saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+    sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
+  };
+
+  days.forEach(day => {
+    // Check both lowercase and first-letter uppercase keys
+    const capitalizedDay = day.charAt(0).toUpperCase() + day.slice(1);
+    const dayKey = parsed[day] ? day : (parsed[capitalizedDay] ? capitalizedDay : null);
+
+    if (!dayKey || !parsed[dayKey] || typeof parsed[dayKey] !== 'object') {
+      parsed[day] = { ...defaults[day] };
+    } else {
+      // Ensure all required fields exist in existing day object
+      const timing = parsed[dayKey];
+      if (!timing.hasOwnProperty('start')) timing.start = defaults[day].start;
+      if (!timing.hasOwnProperty('end')) timing.end = defaults[day].end;
+      if (!timing.hasOwnProperty('isAvailable')) timing.isAvailable = defaults[day].isAvailable;
+      if (!timing.hasOwnProperty('slotLimit') || timing.slotLimit === '' || timing.slotLimit === null) {
+        timing.slotLimit = 30;
+      }
+
+      // If we used a capitalized key, maybe normalize it to lowercase
+      if (dayKey === capitalizedDay) {
+        parsed[day] = timing;
+        delete parsed[capitalizedDay];
+      }
+    }
+  });
+
+  return parsed;
 };
 
 const doctorSchema = new mongoose.Schema({
@@ -190,13 +231,13 @@ const doctorSchema = new mongoose.Schema({
     timings: {
       type: Object,
       default: {
-        monday: { start: '09:00', end: '17:00', isAvailable: true },
-        tuesday: { start: '09:00', end: '17:00', isAvailable: true },
-        wednesday: { start: '09:00', end: '17:00', isAvailable: true },
-        thursday: { start: '09:00', end: '17:00', isAvailable: true },
-        friday: { start: '09:00', end: '17:00', isAvailable: true },
-        saturday: { start: '10:00', end: '14:00', isAvailable: true },
-        sunday: { start: '', end: '', isAvailable: false }
+        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+        sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
       }
     },
     visitDuration: {
@@ -262,13 +303,13 @@ const doctorSchema = new mongoose.Schema({
   timings: {
     type: Object,
     default: {
-      monday: { start: '09:00', end: '17:00', isAvailable: true },
-      tuesday: { start: '09:00', end: '17:00', isAvailable: true },
-      wednesday: { start: '09:00', end: '17:00', isAvailable: true },
-      thursday: { start: '09:00', end: '17:00', isAvailable: true },
-      friday: { start: '09:00', end: '17:00', isAvailable: true },
-      saturday: { start: '10:00', end: '14:00', isAvailable: true },
-      sunday: { start: '', end: '', isAvailable: false }
+      monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+      tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+      wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+      thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+      friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+      saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+      sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
     }
   },
 
@@ -317,6 +358,11 @@ const doctorSchema = new mongoose.Schema({
     virtuals: true,
     transform: function (doc, ret) {
       if (ret.timings) ret.timings = normalizeTimings(ret.timings);
+      if (ret.clinics && Array.isArray(ret.clinics)) {
+        ret.clinics.forEach(clinic => {
+          if (clinic.timings) clinic.timings = normalizeTimings(clinic.timings);
+        });
+      }
       return ret;
     }
   },
@@ -324,6 +370,11 @@ const doctorSchema = new mongoose.Schema({
     virtuals: true,
     transform: function (doc, ret) {
       if (ret.timings) ret.timings = normalizeTimings(ret.timings);
+      if (ret.clinics && Array.isArray(ret.clinics)) {
+        ret.clinics.forEach(clinic => {
+          if (clinic.timings) clinic.timings = normalizeTimings(clinic.timings);
+        });
+      }
       return ret;
     }
   }

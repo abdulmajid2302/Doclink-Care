@@ -67,14 +67,14 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow border border-transparent dark:border-slate-800 mb-6 transition-colors duration-300">
-      <div className="flex items-center mb-8 pb-4 border-b border-gray-50 dark:border-slate-800">
-        <div className="w-10 h-10 rounded-2xl bg-[#38b6ff] flex items-center justify-center mr-4 shadow-lg shadow-blue-500/10">
-          <Award className="w-5 h-5 text-white" />
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 shadow border border-transparent dark:border-slate-800 mb-6 transition-colors duration-300">
+      <div className="flex items-center mb-6 sm:mb-8 pb-4 border-b border-gray-50 dark:border-slate-800">
+        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-[#38b6ff] flex items-center justify-center mr-3 sm:mr-4 shadow-lg shadow-blue-500/10 text-white">
+          <Award className="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
         <div>
-          <h2 className="text-xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight">Professional Details</h2>
-          <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">Medical Credentials & Expertise</p>
+          <h2 className="text-lg sm:text-xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight">Professional Details</h2>
+          <p className="text-[9px] sm:text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">Medical Credentials & Expertise</p>
         </div>
       </div>
 
@@ -129,17 +129,17 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
             <input
               type="text"
               name="pmdcNumber"
-              className={`pl-10 w-full px-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 ${allErrors.pmdcNumber || allErrors.verification
+              className={`pl-10 w-full px-4 py-3 sm:py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 ${allErrors.pmdcNumber || allErrors.verification
                 ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
                 : 'border-gray-100 dark:border-slate-700 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff]'
                 }`}
-              placeholder="PMDC-12345 (Minimum 6 characters)"
+              placeholder="e.g. 12345-P"
               maxLength="50"
             />
           </div>
           {allErrors.pmdcNumber && (
-            <p className="mt-1 text-sm text-red-600 flex items-center">
-              <AlertCircle className="w-4 h-4 mr-1" />{allErrors.pmdcNumber}
+            <p className="mt-1 text-xs sm:text-sm text-red-600 flex items-center">
+              <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />{allErrors.pmdcNumber}
             </p>
           )}
           {allErrors.verification && (
@@ -171,7 +171,7 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
             Medical License Certificate <span className="text-orange-500 text-xs">(Required if no PMDC)</span>
           </label>
 
-          <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-300 ${allErrors.licenseFile || allErrors.verification ? 'border-red-300 bg-red-50 dark:bg-red-900/10' : 'border-gray-100 dark:border-slate-700 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 dark:hover:bg-[#38b6ff]/10'}`}>
+          <div className={`border-2 border-dashed rounded-2xl p-4 sm:p-8 text-center transition-all duration-300 ${allErrors.licenseFile || allErrors.verification ? 'border-red-300 bg-red-50 dark:bg-red-900/10' : 'border-gray-100 dark:border-slate-700 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 dark:hover:bg-[#38b6ff]/10'}`}>
             <input
               type="file"
               id="license-upload"
@@ -186,26 +186,26 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
                 <img
                   src={licensePreview}
                   alt="License preview"
-                  className="h-40 rounded-lg mb-4 border border-gray-300"
+                  className="h-32 sm:h-40 rounded-lg mb-4 border border-gray-300"
                 />
                 <button
                   type="button"
                   onClick={() => document.getElementById('license-upload').click()}
-                  className="text-[#38b6ff] hover:text-[#7ed957] font-medium"
+                  className="text-[#38b6ff] hover:text-[#7ed957] text-xs sm:text-base font-medium"
                 >
                   Change File
                 </button>
               </div>
             ) : (
               <div className="flex flex-col items-center">
-                <Upload className="w-12 h-12 mx-auto text-gray-400 mb-3" />
-                <label htmlFor="license-upload" className="cursor-pointer">
+                <Upload className="w-8 h-8 sm:w-12 sm:h-12 mx-auto text-gray-400 mb-2 sm:mb-3" />
+                <label htmlFor="license-upload" className="cursor-pointer text-xs sm:text-base">
                   <span className="text-[#38b6ff] hover:text-[#7ed957] font-medium">
                     Click to upload
                   </span>
                   <span className="text-gray-500 dark:text-slate-400 ml-1">or drag and drop</span>
                 </label>
-                <p className="text-sm text-gray-500 dark:text-slate-400 mt-2">
+                <p className="text-[10px] sm:text-sm text-gray-500 dark:text-slate-400 mt-1 sm:mt-2">
                   JPG, PNG or PDF (Max 5MB)
                 </p>
               </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, MapPin, Sparkles, Star, Shield, Calendar, Navigation, User } from 'lucide-react';
+import { Search, MapPin, Sparkles, Star, Shield, Calendar, Navigation, User, ChevronDown } from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
 
@@ -26,8 +26,16 @@ const DoctorDiscovery = ({
     const currentSpecialties = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
 
     const filtered = doctors.filter(d => {
-        const s = searchTerm.toLowerCase();
-        const textMatch = (d.name.toLowerCase().includes(s) || d.specialty.toLowerCase().includes(s));
+        const s = searchTerm.toLowerCase().trim();
+        const docName = d.name.toLowerCase();
+        // Create a searchable version that always includes the "Dr." prefix for matching
+        const searchableFullName = `dr. ${docName.replace(/^(dr\.|dr)\s*/i, '')}`;
+
+        const textMatch = (
+            docName.includes(s) ||
+            searchableFullName.includes(s) ||
+            d.specialty.toLowerCase().includes(s)
+        );
         const specialtyMatch = (selectedSpecialty === 'all' || d.specialty.toLowerCase() === selectedSpecialty.toLowerCase());
 
         let locationMatch = true;
@@ -50,97 +58,142 @@ const DoctorDiscovery = ({
                 locationMatch = false;
             }
         }
-
         return textMatch && specialtyMatch && locationMatch;
     });
-
     return (
         <div className="space-y-5 md:space-y-10 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            {/* Simple Search Header */}
-            <div className="text-center space-y-2 md:space-y-3 mb-2">
-                <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">Find Your <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Doctor</span></h2>
-                <p className="text-xs md:text-lg text-slate-500 dark:text-slate-400 font-medium">Search by name or specialist below.</p>
+            {/* UI Redesign: Premium AI Assistant Hero */}
+            <div className="relative mb-48 md:mb-52">
+                {/* Main Hero Card */}
+                <div className="relative overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a] rounded-[2.5rem] md:rounded-[4rem] p-6 md:p-12 text-white shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/5">
+                    {/* Decorative Background Effects */}
+                    <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/20 blur-[120px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-indigo-600/20 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2 pointer-events-none" />
 
-                <button
-                    onClick={onShowAIModal}
-                    className="mt-4 md:mt-7 group relative inline-flex items-center gap-2.5 md:gap-3.5 pl-2.5 md:pl-3 pr-5 md:pr-7 py-2 md:py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full shadow-lg shadow-blue-500/5 hover:shadow-blue-500/10 hover:border-blue-500/30 transition-all duration-300 mx-auto"
-                >
-                    <div className="flex items-center justify-center w-9 h-9 md:w-11 md:h-11 rounded-full bg-gradient-to-br from-[#38b6ff] to-blue-600 text-white shadow-md group-hover:scale-110 transition-transform duration-300 shrink-0">
-                        <Sparkles className="w-4 h-4 md:w-5.5 md:h-5.5" />
-                    </div>
-                    <div className="text-left flex flex-col">
-                        <span className="text-[12px] md:text-[15px] font-bold text-slate-900 dark:text-white group-hover:text-[#38b6ff] transition-colors duration-300">
-                            Describe your symptoms
-                        </span>
-                        <span className="text-[9px] md:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider leading-none">
-                            Get AI Recommendations
-                        </span>
-                    </div>
-                </button>
-            </div>
-            <div className="w-full bg-white dark:bg-slate-950 rounded-3xl md:rounded-[2.5rem] p-4 md:p-8 shadow-xl border border-slate-100 dark:border-slate-800">
-                <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-6">
-                    {/* Search Input - Grows */}
-                    <div className="flex-[2] relative">
-                        <Search className="absolute left-5 md:left-7 top-1/2 -translate-y-1/2 w-5 h-5 md:w-6.5 md:h-6.5 text-slate-400 dark:text-slate-500" />
-                        <input
-                            type="text"
-                            placeholder="Search doctor..."
-                            className="w-full pl-14 md:pl-18 pr-5 md:pr-8 py-3.5 md:py-5.5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-sm md:text-xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none transition-all shadow-inner"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
+                    {/* Mesh Pattern Overlay */}
+                    <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
 
-                    {/* Filters Group */}
-                    <div className="flex flex-col md:flex-row gap-4 flex-1">
-                        <div className="flex-1">
-                            <select
-                                className="w-full h-full px-5 md:px-9 py-3.5 md:py-5.5 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-[2rem] text-sm md:text-xl font-bold text-slate-600 dark:text-slate-300 focus:outline-none cursor-pointer appearance-none shadow-inner"
-                                value={selectedSpecialty}
-                                onChange={(e) => setSelectedSpecialty(e.target.value)}
-                            >
-                                {currentSpecialties.map(s => <option key={s} value={s === 'All Specialties' ? 'all' : s.toLowerCase()}>{s}</option>)}
-                            </select>
+                    <div className="relative z-10 flex flex-col items-center md:items-start text-center md:text-left gap-4 md:gap-6 pb-4 md:pb-0">
+                        {/* Status Badge */}
+                        <div className="inline-flex items-center gap-3 bg-white/5 border border-white/10 px-5 py-2.5 rounded-full backdrop-blur-xl shadow-inner">
+                            <div className="relative flex h-2.5 w-2.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#38b6ff] opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#38b6ff] shadow-[0_0_10px_#38b6ff]"></span>
+                            </div>
+                            <span className="text-[10px] md:text-xs font-black uppercase tracking-[0.25em] text-[#38b6ff]">Smart AI Assistant Active</span>
                         </div>
 
-                        {/* Nearby Toggle */}
-                        <button
-                            onClick={() => {
-                                if (showNearbyOnly) {
-                                    setShowNearbyOnly(false);
-                                    toast.success("Nearby filter cleared");
-                                } else {
-                                    if (!navigator.geolocation) {
-                                        toast.error("Geolocation is not supported by your browser");
-                                        return;
+                        {/* High-Impact Headline */}
+                        {/* Ultra-Compact Headline */}
+                        <div className="max-w-4xl space-y-2 md:space-y-3">
+                            <h2 className="text-2xl md:text-5xl font-black tracking-tighter leading-[0.95] md:leading-[1]">
+                                Not sure which <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-blue-300">Doctor</span> to visit?
+                            </h2>
+                            <p className="text-xs md:text-lg text-slate-400 font-medium leading-relaxed max-w-2xl mx-auto md:mx-0">
+                                Describe your symptoms. Our AI will find the right specialist instantly.
+                            </p>
+                        </div>
+
+                        {/* AI Input Area */}
+                        <div className="w-full max-w-4xl pt-4">
+                            <div
+                                onClick={onShowAIModal}
+                                className="group relative cursor-pointer bg-slate-900/60 hover:bg-slate-900/80 border border-white/10 hover:border-[#38b6ff]/50 rounded-[2rem] md:rounded-[3.5rem] p-3 md:p-5 transition-all duration-500 shadow-2xl backdrop-blur-md"
+                            >
+                                <div className="flex flex-col md:flex-row items-center gap-6">
+                                    <div className="flex-1 px-4 md:px-10 text-center md:text-left py-4 md:py-0">
+                                        <span className="text-xl md:text-3xl font-bold text-slate-500 group-hover:text-slate-200 transition-colors block md:inline mb-1">
+                                            Describe your symptoms...
+                                        </span>
+                                        <span className="hidden md:block text-xs text-slate-600 font-bold uppercase tracking-[0.3em] mt-2 group-hover:text-[#38b6ff]/60 transition-colors">
+                                            Instant expert recommendations
+                                        </span>
+                                    </div>
+
+                                    <button className="w-full md:w-auto flex items-center justify-center gap-3 bg-[#38b6ff] hover:bg-[#2a9bdb] px-8 md:px-12 py-4 md:py-5 rounded-xl md:rounded-[2rem] text-white font-black uppercase tracking-[0.1em] text-sm md:text-lg shadow-[0_10px_30px_rgba(56,182,255,0.3)] group-hover:scale-105 active:scale-95 transition-all">
+                                        <Sparkles className="w-6 h-6 md:w-7 md:h-7" />
+                                        Analyze Now
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* The Floating Search Bridge - Further Downside Alignment */}
+                <div className="absolute left-1/2 -translate-x-1/2 -bottom-36 md:-bottom-28 w-[92%] md:w-[85%] z-30">
+                    <div className="bg-white dark:bg-[#1e293b] p-4 md:p-6 rounded-[2rem] md:rounded-[2.5rem] shadow-[0_30px_60px_rgba(0,0,0,0.15)] border border-slate-100 dark:border-white/5 flex flex-col md:flex-row items-center gap-5">
+                        {/* Manual Search */}
+                        <div className="flex-1 relative w-full">
+                            <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-300 dark:text-slate-500" />
+                            <input
+                                type="text"
+                                placeholder="Search Doctor by name/specialty manually..."
+                                className="w-full pl-16 pr-6 py-4 md:py-5 bg-slate-50 dark:bg-slate-900/50 rounded-2xl md:rounded-3xl text-sm md:text-lg font-bold text-slate-800 dark:text-slate-200 outline-none border border-transparent focus:border-[#38b6ff]/40 transition-all shadow-inner"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-4 w-full md:w-auto">
+                            <div className="relative flex-1 md:w-64">
+                                <select
+                                    className="w-full pl-6 pr-12 py-4 md:py-5 bg-slate-50 dark:bg-slate-900/50 rounded-2xl md:rounded-3xl text-xs md:text-sm font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 outline-none border border-transparent focus:border-[#38b6ff]/40 cursor-pointer appearance-none shadow-inner hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
+                                    value={selectedSpecialty}
+                                    onChange={(e) => setSelectedSpecialty(e.target.value)}
+                                >
+                                    {currentSpecialties.map(s => <option key={s} value={s === 'All Specialties' ? 'all' : s.toLowerCase()}>{s}</option>)}
+                                </select>
+                                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                            </div>
+
+                            <button
+                                onClick={() => {
+                                    if (showNearbyOnly) {
+                                        setShowNearbyOnly(false);
+                                    } else {
+                                        if (!navigator.geolocation) {
+                                            toast.error("Geolocation is not supported");
+                                            return;
+                                        }
+                                        const loadingId = toast.loading("Locating...");
+                                        navigator.geolocation.getCurrentPosition(
+                                            (position) => {
+                                                setUserCoords({
+                                                    lat: position.coords.latitude,
+                                                    lng: position.coords.longitude
+                                                });
+                                                setShowNearbyOnly(true);
+                                                toast.dismiss(loadingId);
+                                                toast.success("Nearby Experts Found");
+                                            },
+                                            () => {
+                                                toast.dismiss(loadingId);
+                                                toast.error("Location denied");
+                                            },
+                                            { enableHighAccuracy: true }
+                                        );
                                     }
-                                    const loadingToast = toast.loading("Locating nearby experts...");
-                                    navigator.geolocation.getCurrentPosition(
-                                        (position) => {
-                                            setUserCoords({
-                                                lat: position.coords.latitude,
-                                                lng: position.coords.longitude
-                                            });
-                                            setShowNearbyOnly(true);
-                                            toast.dismiss(loadingToast);
-                                            toast.success("Found experts within 10km");
-                                        },
-                                        (error) => {
-                                            console.error(error);
-                                            toast.dismiss(loadingToast);
-                                            toast.error("Location access denied. Please enable permissions.");
-                                        },
-                                        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-                                    );
-                                }
-                            }}
-                            className={`flex items-center justify-center gap-2.5 md:gap-3 px-5 md:px-8 py-3.5 md:py-5 rounded-2xl md:rounded-[2rem] font-black uppercase tracking-widest text-[10px] md:text-sm transition-all shadow-md active:scale-95 whitespace-nowrap ${showNearbyOnly ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                }`}
-                        >
-                            <MapPin className="w-4 h-4 md:w-5 md:h-5" />
-                            {showNearbyOnly ? "Nearby Active" : "Find Nearby"}
-                        </button>
+                                }}
+                                className={`flex items-center gap-3 px-6 md:px-8 py-4 md:py-5 rounded-2xl md:rounded-3xl transition-all shadow-lg active:scale-95 group whitespace-nowrap ${showNearbyOnly ? 'bg-[#38b6ff] text-white shadow-[#38b6ff]/40' : 'bg-blue-50/50 dark:bg-[#38b6ff]/10 text-[#38b6ff] border border-blue-100/50 dark:border-[#38b6ff]/20 hover:bg-blue-100/50 dark:hover:bg-[#38b6ff]/20'}
+                                `}
+                            >
+                                {showNearbyOnly ? (
+                                    <div className="relative flex h-2.5 w-2.5">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+                                    </div>
+                                ) : (
+                                    <div className="relative">
+                                        <div className="absolute inset-0 bg-[#38b6ff] blur-md opacity-0 group-hover:opacity-40 transition-opacity rounded-full" />
+                                        <Navigation className="relative w-5 h-5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                                    </div>
+                                )}
+                                <span className="font-black uppercase tracking-widest text-[10px] md:text-xs">
+                                    {showNearbyOnly ? 'Nearby Active' : 'Doctors Near Me'}
+                                </span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -280,7 +333,7 @@ const DoctorDiscovery = ({
                     ))
                 )}
             </div>
-        </div >
+        </div>
     );
 };
 

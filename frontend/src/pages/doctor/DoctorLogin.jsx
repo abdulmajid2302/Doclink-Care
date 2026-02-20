@@ -4,7 +4,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity, ShieldCheck } from 'luci
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
-import logo from '../../assets/logo.jpg';
+import logo from '../../assets/logo.png';
 
 const DoctorLogin = () => {
   const navigate = useNavigate();

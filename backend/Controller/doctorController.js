@@ -11,14 +11,9 @@ import { validateProfessionalDetails } from '../utils/validation/professionalDet
 import { validateSingleClinic, validateMultipleClinics } from '../utils/validation/clinicValidator.js';
 import { processSingleClinic, processMultipleClinics } from '../utils/processors/clinicProcessor.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
-
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-
 import generateToken from '../utils/generateToken.js';
-
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -236,36 +231,37 @@ export const signup = async (req, res) => {
         const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
         days.forEach(day => {
           if (!parsedTimings[day] || typeof parsedTimings[day] !== 'object') {
-            parsedTimings[day] = { start: '', end: '', isAvailable: false };
+            parsedTimings[day] = { start: '', end: '', isAvailable: false, slotLimit: 30 };
           } else {
             // Ensure all required fields exist
             if (!parsedTimings[day].hasOwnProperty('start')) parsedTimings[day].start = '';
             if (!parsedTimings[day].hasOwnProperty('end')) parsedTimings[day].end = '';
             if (!parsedTimings[day].hasOwnProperty('isAvailable')) parsedTimings[day].isAvailable = false;
+            if (!parsedTimings[day].hasOwnProperty('slotLimit')) parsedTimings[day].slotLimit = 30;
           }
         });
       } catch (error) {
         // Use default timings if parsing fails
         parsedTimings = {
-          monday: { start: '09:00', end: '17:00', isAvailable: true },
-          tuesday: { start: '09:00', end: '17:00', isAvailable: true },
-          wednesday: { start: '09:00', end: '17:00', isAvailable: true },
-          thursday: { start: '09:00', end: '17:00', isAvailable: true },
-          friday: { start: '09:00', end: '17:00', isAvailable: true },
-          saturday: { start: '10:00', end: '14:00', isAvailable: true },
-          sunday: { start: '', end: '', isAvailable: false }
+          monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+          tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+          wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+          thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+          friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+          saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+          sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
         };
       }
     } else {
       // No timings provided, use defaults
       parsedTimings = {
-        monday: { start: '09:00', end: '17:00', isAvailable: true },
-        tuesday: { start: '09:00', end: '17:00', isAvailable: true },
-        wednesday: { start: '09:00', end: '17:00', isAvailable: true },
-        thursday: { start: '09:00', end: '17:00', isAvailable: true },
-        friday: { start: '09:00', end: '17:00', isAvailable: true },
-        saturday: { start: '10:00', end: '14:00', isAvailable: true },
-        sunday: { start: '', end: '', isAvailable: false }
+        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+        sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
       };
     }
 
@@ -909,16 +905,13 @@ export const downloadLicense = async (req, res) => {
     const filePath = path.isAbsolute(doctor.verificationDocument.path)
       ? doctor.verificationDocument.path
       : path.join(__dirname, '..', doctor.verificationDocument.path);
-
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({
         success: false,
         message: 'License file not found on server'
       });
     }
-
     res.download(filePath, doctor.verificationDocument.filename);
-
   } catch (error) {
     console.error('Download license error:', error);
     res.status(500).json({
@@ -928,7 +921,6 @@ export const downloadLicense = async (req, res) => {
     });
   }
 };
-
 // Get all approved doctors (public endpoint for patients)
 export const getAllApprovedDoctors = async (req, res) => {
   try {
@@ -1890,7 +1882,6 @@ export const sendVerificationOTP = async (req, res) => {
     });
   }
 };
-
 export const verifyOTP = async (req, res) => {
   try {
     const doctorId = req.user._id;
@@ -1912,22 +1903,18 @@ export const verifyOTP = async (req, res) => {
         message: 'OTP has expired. Please request a new one.'
       });
     }
-
     if (storedData.otp !== otp || storedData.method !== method) {
       return res.status(400).json({
         success: false,
         message: 'Invalid OTP'
       });
     }
-
     // OTP is valid, remove it from store
     otpStore.delete(doctorId.toString());
-
     res.status(200).json({
       success: true,
       message: 'Verification successful'
     });
-
   } catch (error) {
     console.error('Verify OTP error:', error);
     res.status(500).json({
@@ -1937,4 +1924,3 @@ export const verifyOTP = async (req, res) => {
     });
   }
 };
-

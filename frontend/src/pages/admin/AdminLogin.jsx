@@ -4,7 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, LayoutDashboard, Database, Sun, Moon } from 'lucide-react';
 import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/api";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/logo.png";
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");

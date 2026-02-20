@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, ShieldCheck, MapPin, Droplet, ChevronDown, X } from 'lucide-react';
-import logo from '../../assets/logo.jpg';
+import logo from '../../assets/logo.png';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
@@ -35,24 +35,9 @@ const PatientSignup = () => {
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
 
-  const [emailSuggestions, setEmailSuggestions] = useState([]);
-  const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
   const [dob, setDob] = useState({ day: '', month: '', year: '' });
 
-  // Handle email suggestions based on name
-  React.useEffect(() => {
-    if (formData.name.length >= 2 && (!formData.email || emailSuggestions.some(s => s === formData.email))) {
-      const cleanName = formData.name.toLowerCase().replace(/\s+/g, '').trim();
-      const suggestions = [
-        `${cleanName}@gmail.com`,
-        `${cleanName}${Math.floor(Math.random() * 90) + 10}@gmail.com`,
-        `${cleanName}.doclink@gmail.com`
-      ];
-      setEmailSuggestions(suggestions);
-    } else if (formData.name.length < 2) {
-      setEmailSuggestions([]);
-    }
-  }, [formData.name]);
+
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -100,10 +85,7 @@ const PatientSignup = () => {
     }
   };
 
-  const applyEmailSuggestion = (suggestion) => {
-    setFormData(prev => ({ ...prev, email: suggestion }));
-    setShowEmailSuggestions(false);
-  };
+
 
   const validate = () => {
     if (formData.name.trim().length < 2) {
@@ -268,35 +250,11 @@ const PatientSignup = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    onFocus={() => setShowEmailSuggestions(true)}
                     className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                     placeholder="email@example.com"
                     autoComplete="off"
                     required
                   />
-                  {showEmailSuggestions && emailSuggestions.length > 0 && (
-                    <div className="absolute z-50 left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in duration-200">
-                      <div className="p-2 border-b border-gray-50 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/50 flex items-center justify-between">
-                        <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest px-2">Suggestions</span>
-                        <button type="button" onClick={() => setShowEmailSuggestions(false)} className="text-gray-400 hover:text-gray-600 px-1">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                      <div className="max-h-[200px] overflow-y-auto">
-                        {emailSuggestions.map((suggestion, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => applyEmailSuggestion(suggestion)}
-                            className="w-full text-left px-4 py-3 text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2 border-b last:border-0 border-gray-50 dark:border-slate-800"
-                          >
-                            <Mail className="w-3.5 h-3.5 opacity-40" />
-                            {suggestion}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

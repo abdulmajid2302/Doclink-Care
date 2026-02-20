@@ -6,8 +6,6 @@ import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 import api from "../../utils/api";
-
-
 const AdminDashboard = () => {
   const [doctorRequests, setDoctorRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +25,6 @@ const AdminDashboard = () => {
   });
   const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
-
   // Check if user is authenticated as admin
   useEffect(() => {
     const adminData = localStorage.getItem("adminData");
@@ -35,14 +32,12 @@ const AdminDashboard = () => {
       navigate("/admin/login");
       return;
     }
-
     const parsedData = JSON.parse(adminData);
     if (parsedData.role !== "admin") {
       localStorage.removeItem("adminData");
       navigate("/admin/login");
       return;
     }
-
     setAdminInfo(parsedData);
   }, [navigate]);
 

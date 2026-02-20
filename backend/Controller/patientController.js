@@ -963,7 +963,7 @@ export const getDoctorSlots = async (req, res) => {
           continue;
         }
 
-        const maxAppointmentsPerSlot = parseInt(dayTiming.slotLimit) || 10;
+        const maxAppointmentsPerSlot = parseInt(dayTiming.slotLimit) || 30;
 
         while (currentSlotTime < endTime) {
           const time24 = formatTime(currentSlotTime); // "09:00"

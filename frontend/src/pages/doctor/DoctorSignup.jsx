@@ -23,11 +23,10 @@ const DoctorSignup = () => {
   const [clinicType, setClinicType] = useState('single'); // 'single' or 'multiple'
   const [multipleClinics, setMultipleClinics] = useState([]);
   const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
-  const [emailSuggestions, setEmailSuggestions] = useState([]);
-  const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
   const [emailValue, setEmailValue] = useState('');
   const [doctorName, setDoctorName] = useState('');
   const [phoneValue, setPhoneValue] = useState('');
+  const [singleTimings, setSingleTimings] = useState({});
 
   // Handle phone change with strict Pakistani format rules
   const handlePhoneChange = (e) => {
@@ -38,16 +37,13 @@ const DoctorSignup = () => {
       toast.error('Format Error: Use local format (03XXXXXXXXX) instead of +92');
       return;
     }
-
     // 2. Block 92 at start
     if (value.startsWith('92')) {
       toast.error('Format Error: Do not start with 92. Use the 11-digit format starting with 0');
       return;
     }
-
     // 3. Only digits allowed
     const numericValue = value.replace(/\D/g, '');
-
     // 4. Force leading zero
     if (numericValue.length > 0 && numericValue[0] !== '0') {
       toast.error('Invalid Start: Phone number must start with 0');
@@ -58,33 +54,11 @@ const DoctorSignup = () => {
     setPhoneValue(numericValue);
     setValidationErrors(prev => ({ ...prev, phone: undefined }));
   };
-
-
-  // Handle name change for email suggestions
+  // Handle name change
   const handleNameChange = (e) => {
     const value = e.target.value;
     setDoctorName(value);
     setValidationErrors(prev => ({ ...prev, name: undefined }));
-    // Generate suggestions if email is empty or looks like a suggestion
-    if (!emailValue || emailSuggestions.some(s => s === emailValue)) {
-      const cleanName = value.toLowerCase().replace(/\s+/g, '').replace(/dr\./g, '').trim();
-      if (cleanName.length >= 2) {
-        const suggestions = [
-          `${cleanName}@gmail.com`,
-          `${cleanName}.doclink@gmail.com`,
-          `${cleanName}@doclink.pk`
-        ];
-        setEmailSuggestions(suggestions);
-      } else {
-        setEmailSuggestions([]);
-      }
-    }
-  };
-  const applyEmailSuggestion = (suggestion) => {
-    setEmailValue(suggestion);
-    setShowEmailSuggestions(false);
-    // Also update the hidden/real input if needed, but since we'll use state for the input value now
-    setValidationErrors(prev => ({ ...prev, email: undefined }));
   };
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
@@ -568,28 +542,10 @@ const DoctorSignup = () => {
           formData.set('clinicName', '');
         }
 
-        // Add timings data for single clinic
-        const hiddenTimingsInput = formRef.current.querySelector('input[name="timings"][type="hidden"]');
-        let timingsValue;
-
-        if (hiddenTimingsInput && hiddenTimingsInput.value) {
-          timingsValue = hiddenTimingsInput.value;
-        } else {
-          const timingsData = {};
-          const timingsInputs = formRef.current.querySelectorAll('input[name^="timings."]');
-          timingsInputs.forEach(input => {
-            const nameParts = input.name.split('.');
-            if (nameParts.length === 3) {
-              const [_, day, field] = nameParts;
-              if (!timingsData[day]) timingsData[day] = { start: '', end: '', isAvailable: false };
-              timingsData[day][field] = input.value;
-              if (field === 'start' || field === 'end') {
-                timingsData[day].isAvailable = !!(timingsData[day].start && timingsData[day].end);
-              }
-            }
-          });
-          timingsValue = JSON.stringify(timingsData);
-        }
+        // Use state for timings if available, else fall back to DOM
+        const timingsValue = (singleTimings && Object.keys(singleTimings).length > 0)
+          ? JSON.stringify(singleTimings)
+          : (formRef.current.querySelector('input[name="timings"][type="hidden"]')?.value || '{}');
 
         formData.append('timings', timingsValue);
       } else if (selectedClinicType === 'multiple') {
@@ -1122,23 +1078,22 @@ const DoctorSignup = () => {
   const currentStepErrors = getCurrentStepErrors();
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 py-12 px-4 transition-colors duration-300 relative">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex items-center justify-center p-2 sm:p-4 py-8 sm:py-12 relative overflow-hidden transition-colors duration-300">
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 dark:bg-blue-900/20 rounded-full blur-[100px] opacity-50"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-green-100 dark:bg-green-900/20 rounded-full blur-[100px] opacity-50"></div>
 
-
-      <div className="max-w-[1000px] mx-auto animate-in fade-in slide-in-from-top-4 duration-500">
-        {/* Header */}
-        <div className="text-center mb-10">
-          <h1 className="text-4xl font-black tracking-tight text-[#7ed957] mb-2">
+      <div className="max-w-4xl w-full z-10 px-0 sm:px-4">
+        {/* Header - Improved for mobile */}
+        <div className="text-center mb-6 sm:mb-10 px-4">
+          <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-[#7ed957] mb-2">
             Doc<span className="text-[#38b6ff]">Link</span> <span className="text-[#0f172a] dark:text-slate-100">Registration</span>
           </h1>
-          <p className="text-[#38b6ff] font-black uppercase tracking-[0.2em] text-[10px] drop-shadow-sm">Join our verified medical network</p>
+          <p className="text-[#38b6ff] font-black uppercase tracking-[0.2em] text-[8px] sm:text-[10px] drop-shadow-sm">Join our verified medical network</p>
         </div>
 
-        {/* Instructions Banner - removed as per request */}
-
-        {/* Progress Bar */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
+        {/* Improved Vertical/Horizontal Stepper for Mobile */}
+        <div className="mb-6 sm:mb-12 px-2 sm:px-6">
+          <div className="flex justify-between relative overflow-x-auto pb-4 sm:pb-0 scrollbar-hide gap-2 sm:gap-0">
             {steps.map((step, index) => {
               const isActive = currentStep === step.number;
               const isCompleted = completedSteps.has(step.number);
@@ -1150,21 +1105,21 @@ const DoctorSignup = () => {
                   type="button"
                   onClick={() => canClick && goToStep(step.number)}
                   disabled={!canClick}
-                  className={`flex flex-col items-center flex-1 transition-all duration-500 ${!canClick ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer group'}`}
+                  className={`flex flex-col items-center flex-1 min-w-[70px] sm:min-w-0 transition-all duration-500 ${!canClick ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer group'}`}
                 >
                   <div className={`
-                    w-12 h-12 rounded-2xl flex items-center justify-center mb-3 transition-all duration-500
+                    w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center mb-2 sm:mb-3 transition-all duration-500
                     ${isCompleted ? 'bg-[#7ed957] text-white shadow-lg shadow-green-500/20' :
-                      isActive ? 'bg-[#38b6ff] text-white shadow-xl shadow-blue-500/20 scale-110' :
+                      isActive ? 'bg-[#38b6ff] text-white shadow-xl shadow-blue-500/20 scale-105 sm:scale-110' :
                         'bg-white dark:bg-slate-800 border-2 border-gray-100 dark:border-slate-700 text-gray-400 dark:text-slate-500'}
                   `}>
                     {isCompleted ? (
-                      <CheckCircle className="w-6 h-6" />
+                      <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6" />
                     ) : (
-                      <span className="font-black">{step.number}</span>
+                      <span className="font-black text-sm sm:text-base">{step.number}</span>
                     )}
                   </div>
-                  <span className={`text-[10px] font-black uppercase tracking-widest transition-colors duration-500
+                  <span className={`text-[8px] sm:text-[10px] font-black uppercase tracking-widest transition-colors duration-500 text-center
                     ${isActive ? 'text-[#0f172a] dark:text-slate-200' :
                       isCompleted ? 'text-[#7ed957]' :
                         'text-gray-400 dark:text-slate-500'}
@@ -1311,31 +1266,7 @@ const DoctorSignup = () => {
                       setEmailValue(e.target.value);
                       setValidationErrors(prev => ({ ...prev, email: undefined }));
                     }}
-                    onFocus={() => setShowEmailSuggestions(true)}
                   />
-                  {showEmailSuggestions && emailSuggestions.length > 0 && (
-                    <div className="absolute z-50 left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in duration-200">
-                      <div className="p-2 border-b border-gray-50 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-800/50 flex items-center justify-between">
-                        <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest px-2">Suggestions</span>
-                        <button type="button" onClick={() => setShowEmailSuggestions(false)} className="text-gray-400 hover:text-gray-600 px-1">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                      <div className="max-h-[200px] overflow-y-auto">
-                        {emailSuggestions.map((suggestion, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => applyEmailSuggestion(suggestion)}
-                            className="w-full text-left px-4 py-3 text-xs font-bold text-gray-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 dark:hover:text-blue-400 transition-colors flex items-center gap-2 border-b last:border-0 border-gray-50 dark:border-slate-800"
-                          >
-                            <Mail className="w-3.5 h-3.5 opacity-40" />
-                            {suggestion}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                   {validationErrors.email && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.email}</p>
                   )}
@@ -1467,7 +1398,10 @@ const DoctorSignup = () => {
           {/* Step 5: Timings (single only) & Terms - Always render but hide when not active */}
           <div className={currentStep === 5 ? '' : 'hidden'}>
             {clinicType === 'single' && (
-              <TimingsSection />
+              <TimingsSection
+                initialTimings={singleTimings}
+                onTimingsChange={setSingleTimings}
+              />
             )}
 
             {/* Terms and Conditions */}
@@ -1511,13 +1445,13 @@ const DoctorSignup = () => {
           </div>
 
           {/* Navigation Buttons */}
-          <div className="flex justify-between pt-10 border-t border-gray-100">
-            <div>
+          <div className="flex flex-col sm:flex-row justify-between gap-4 pt-6 sm:pt-10 border-t border-gray-100 dark:border-slate-800">
+            <div className="order-2 sm:order-1">
               {currentStep > 1 && (
                 <button
                   type="button"
                   onClick={() => goToStep(currentStep - 1)}
-                  className="group flex items-center px-6 py-3.5 border border-gray-200 dark:border-slate-800 text-[#0f172a]/60 dark:text-slate-400 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-[#0f172a] dark:hover:text-slate-200 hover:border-gray-300 transition-all duration-300 active:scale-95"
+                  className="w-full sm:w-auto group flex items-center justify-center px-6 py-3.5 border border-gray-200 dark:border-slate-800 text-[#0f172a]/60 dark:text-slate-400 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-[#0f172a] dark:hover:text-slate-200 hover:border-gray-300 transition-all duration-300 active:scale-95"
                 >
                   <ChevronLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
                   Previous
@@ -1525,20 +1459,20 @@ const DoctorSignup = () => {
               )}
             </div>
 
-            <div className="flex items-center space-x-4">
+            <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 order-1 sm:order-2">
               <button
                 type="button"
                 onClick={() => navigate('/role-selection')}
-                className="px-6 py-3.5 text-[#0f172a]/40 dark:text-slate-500 font-bold text-xs uppercase tracking-widest hover:text-red-500 transition-colors"
+                className="w-full sm:w-auto px-6 py-2 text-[#0f172a]/40 dark:text-slate-500 font-bold text-[10px] uppercase tracking-widest hover:text-red-500 transition-colors"
               >
-                Cancel
+                Cancel Registration
               </button>
 
               {currentStep < 5 ? (
                 <button
                   type="button"
                   onClick={() => goToStep(currentStep + 1)}
-                  className="relative group overflow-hidden bg-[#0f172a] text-white px-10 py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-xl shadow-blue-500/5 hover:shadow-2xl hover:shadow-blue-500/10"
+                  className="w-full sm:w-auto relative group overflow-hidden bg-[#0f172a] text-white px-8 sm:px-10 py-3.5 sm:py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-xl shadow-blue-500/5 hover:shadow-2xl hover:shadow-blue-500/10"
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] to-[#2a9bdb] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
                   <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
@@ -1550,7 +1484,7 @@ const DoctorSignup = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="relative group overflow-hidden bg-[#0f172a] text-white px-10 py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-2xl shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto relative group overflow-hidden bg-[#0f172a] text-white px-8 sm:px-10 py-3.5 sm:py-4 rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] transition-all active:scale-95 border border-white/10 shadow-2xl shadow-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] to-[#2a9bdb] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
                   <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">

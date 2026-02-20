@@ -44,12 +44,12 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow border border-transparent dark:border-slate-800 mb-6 transition-colors duration-300">
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 shadow border border-transparent dark:border-slate-800 mb-6 transition-colors duration-300">
       <div className="flex items-center mb-6">
-        <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
-          <Building className="w-4 h-4 text-white" />
+        <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3 text-white">
+          <Building className="w-4 h-4" />
         </div>
-        <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">Clinic Information</h2>
+        <h2 className="text-lg sm:text-xl font-semibold text-gray-800 dark:text-slate-100">Clinic Information</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

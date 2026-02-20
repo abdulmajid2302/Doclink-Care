@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import { useState, useRef, useEffect } from 'react';
-import logo from '../../assets/logo.jpg';
+import logo from '../../assets/logo.png';
 
 const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const navigate = useNavigate();

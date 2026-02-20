@@ -10,7 +10,7 @@ import {
 import PatientNavbar from '../../components/patient/PatientNavbar';
 import Footer from '../../components/common/Footer';
 import { useNavigate } from 'react-router-dom';
-import logo from '../../assets/logo.jpg';
+import logo from '../../assets/logo.png';
 
 const HelpCenter = () => {
     const navigate = useNavigate();

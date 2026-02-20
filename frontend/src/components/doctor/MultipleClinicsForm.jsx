@@ -14,13 +14,13 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
       address: '',
       coordinates: null,
       timings: {
-        monday: { start: '09:00', end: '17:00', isAvailable: true },
-        tuesday: { start: '09:00', end: '17:00', isAvailable: true },
-        wednesday: { start: '09:00', end: '17:00', isAvailable: true },
-        thursday: { start: '09:00', end: '17:00', isAvailable: true },
-        friday: { start: '09:00', end: '17:00', isAvailable: true },
-        saturday: { start: '10:00', end: '14:00', isAvailable: true },
-        sunday: { start: '', end: '', isAvailable: false }
+        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+        sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
       }
     }
   ]);
@@ -34,13 +34,13 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
       address: '',
       coordinates: null,
       timings: {
-        monday: { start: '09:00', end: '17:00', isAvailable: true },
-        tuesday: { start: '09:00', end: '17:00', isAvailable: true },
-        wednesday: { start: '09:00', end: '17:00', isAvailable: true },
-        thursday: { start: '09:00', end: '17:00', isAvailable: true },
-        friday: { start: '09:00', end: '17:00', isAvailable: true },
-        saturday: { start: '10:00', end: '14:00', isAvailable: true },
-        sunday: { start: '', end: '', isAvailable: false }
+        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+        sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
       }
     };
     setClinics([...clinics, newClinic]);
@@ -296,13 +296,13 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   return (
     <div className="space-y-6" data-multiple-clinics-form="true">
       {clinics.map((clinic, index) => (
-        <div key={clinic.id} className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow border border-gray-200 dark:border-slate-800 transition-colors duration-300">
-          <div className="flex items-center justify-between mb-6">
+        <div key={clinic.id} className="bg-white dark:bg-slate-900 rounded-xl p-4 sm:p-6 shadow border border-gray-200 dark:border-slate-800 transition-colors duration-300">
+          <div className="flex items-center justify-between mb-4 sm:mb-6">
             <div className="flex items-center">
-              <div className="w-8 h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-3">
-                <Building className="w-4 h-4 text-white" />
+              <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-[#38b6ff] flex items-center justify-center mr-2 sm:mr-3">
+                <Building className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-100">
+              <h3 className="text-base sm:text-lg font-semibold text-gray-800 dark:text-slate-100">
                 Clinic {index + 1}
               </h3>
             </div>
@@ -310,10 +310,11 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
               <button
                 type="button"
                 onClick={() => removeClinic(clinic.id)}
-                className="text-red-600 hover:text-red-800 flex items-center gap-2 px-3 py-1 rounded-lg hover:bg-red-50 transition-colors"
+                className="text-red-600 hover:text-red-800 flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-xs sm:text-sm font-bold"
               >
-                <Trash2 className="w-4 h-4" />
-                Remove
+                <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">Remove Clinic</span>
+                <span className="sm:hidden">Remove</span>
               </button>
             )}
           </div>
@@ -334,8 +335,8 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   value={clinic.clinicName}
                   onChange={(e) => updateClinic(clinic.id, 'clinicName', e.target.value)}
                   className={`pl-10 w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_name`]
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
-                      : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+                    : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
                     } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
                   placeholder="City Hospital"
                   required
@@ -391,8 +392,8 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                     }, 0);
                   }}
                   className={`pl-10 w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_fee`]
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
-                      : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+                    : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
                     } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
                   placeholder="2000"
                   min="0"
@@ -448,8 +449,8 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   }, 0);
                 }}
                 className={`w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_city`]
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
-                    : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
+                  ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
+                  : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
                   } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
                 placeholder="Karachi"
                 required

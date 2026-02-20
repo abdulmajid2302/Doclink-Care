@@ -55,6 +55,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                     <div className="flex flex-col md:flex-row items-center md:items-center -mt-12 md:-mt-20 mb-6 md:mb-8 gap-4 md:gap-8">
                         <div className="relative rounded-[2rem] p-2 bg-white dark:bg-slate-800 shadow-2xl">
                             <DoctorAvatar
+                    
                                 doctor={doctor}
                                 size="xl"
                                 className="w-24 h-24 md:w-36 md:h-36 rounded-[1.5rem] md:rounded-[1.75rem] object-cover"
