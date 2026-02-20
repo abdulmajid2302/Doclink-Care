@@ -1,10 +1,50 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, CheckCircle, FileText } from 'lucide-react';
+import { Calendar, Clock, CheckCircle, FileText, XCircle, AlertCircle, Trash2 } from 'lucide-react';
 import { AppointmentCardSkeleton } from '../SkeletonLoaders';
 import PrescriptionView from '../../doctor/PrescriptionView';
+import api from '../../../utils/api';
+import toast from 'react-hot-toast';
 
-const MyAppointments = ({ appointments, loading, onSwitchToDoctors }) => {
+const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh }) => {
     const [viewingPrescription, setViewingPrescription] = useState(null);
+    const [cancellingId, setCancellingId] = useState(null);
+
+    const handleCancel = async (appointmentId) => {
+        setCancellingId(appointmentId);
+        try {
+            const result = await api(`/api/patient/appointments/${appointmentId}/cancel`, {
+                method: 'PUT',
+                body: JSON.stringify({ cancellationReason: 'Cancelled by patient' })
+            });
+
+            if (result.success) {
+                toast.success('Appointment cancelled successfully');
+                if (onRefresh) onRefresh();
+            } else {
+                toast.error(result.message || 'Failed to cancel appointment');
+            }
+        } catch (error) {
+            toast.error('Network error during cancellation');
+        } finally {
+            setCancellingId(null);
+        }
+    };
+
+    const confirmCancel = (appId) => {
+        toast((t) => (
+            <div className="flex flex-col gap-3 p-1">
+                <div className="flex items-center gap-2 text-red-500">
+                    <AlertCircle className="w-5 h-5 font-black uppercase" />
+                    <p className="font-black uppercase tracking-widest text-xs">Confirm Cancellation?</p>
+                </div>
+                <p className="text-xs text-slate-500 font-medium">This action notifies the doctor and releases your slot.</p>
+                <div className="flex gap-2 justify-end">
+                    <button onClick={() => toast.dismiss(t.id)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">Keep Slot</button>
+                    <button onClick={() => { toast.dismiss(t.id); handleCancel(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 rounded-lg shadow-lg shadow-red-500/30 transition-all">Cancel Now</button>
+                </div>
+            </div>
+        ), { duration: 5000, position: 'top-center' });
+    };
 
     return (
         <>
@@ -83,11 +123,23 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors }) => {
                                             </button>
                                         </div>
                                     ) : (
-                                        <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl">
-                                            <div className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
-                                            <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                                                {app.status === 'cancelled' ? 'Session Terminated' : 'Awaiting Physician Input'}
-                                            </span>
+                                        <div className="space-y-4">
+                                            <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl">
+                                                <div className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
+                                                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                                                    {app.status === 'cancelled' ? 'Session Terminated' : 'Awaiting Physician Input'}
+                                                </span>
+                                            </div>
+                                            {(app.status === 'pending' || app.status === 'confirmed') && (
+                                                <button
+                                                    onClick={() => confirmCancel(app._id)}
+                                                    disabled={cancellingId === app._id}
+                                                    className="w-full py-3.5 border border-red-500/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                                >
+                                                    <XCircle className="w-3.5 h-3.5" />
+                                                    Cancel Appointment
+                                                </button>
+                                            )}
                                         </div>
                                     )}
                                 </div>

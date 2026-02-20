@@ -178,7 +178,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription }) => 
                                                 </>
                                             )}
 
-                                            {/* Confirmed: Show Mark Complete (only on appointment day) OR Cancel (only after appointment day) */}
+                                            {/* Confirmed: Show Mark Complete OR Cancel (now always available for emergencies) */}
                                             {apt.status === 'confirmed' && (
                                                 <>
                                                     {isToday && (
@@ -191,19 +191,14 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription }) => 
                                                             Complete
                                                         </button>
                                                     )}
-                                                    {isPastDay && (
-                                                        <button
-                                                            onClick={() => handleCancel(apt._id)}
-                                                            disabled={isLoading}
-                                                            className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
-                                                            title="Cancel (patient didn't show)"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" strokeWidth={2.5} />
-                                                        </button>
-                                                    )}
-                                                    {!isToday && !isPastDay && (
-                                                        <span className="text-xs text-gray-400 italic">Upcoming</span>
-                                                    )}
+                                                    <button
+                                                        onClick={() => handleCancel(apt._id)}
+                                                        disabled={isLoading}
+                                                        className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
+                                                        title={isPastDay ? "Cancel (patient didn't show)" : "Cancel Appointment"}
+                                                    >
+                                                        <XCircle className="w-4 h-4" strokeWidth={2.5} />
+                                                    </button>
                                                 </>
                                             )}
 

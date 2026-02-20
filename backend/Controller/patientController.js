@@ -12,6 +12,7 @@ const __dirname = path.dirname(__filename);
 // Patient Signup
 
 import generateToken from '../utils/generateToken.js';
+import { sendCancellationEmail } from '../config/emailService.js';
 
 export const patientSignup = async (req, res) => {
 
@@ -805,6 +806,79 @@ export const getPatientAppointments = async (req, res) => {
       message: 'Failed to fetch appointments',
       error: process.env.NODE_ENV === 'development' ? error.stack : undefined
     });
+  }
+};
+
+// Cancel Appointment (Patient)
+export const cancelAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { cancellationReason } = req.body;
+    const patientId = req.user._id;
+
+    const appointment = await Appointment.findById(id);
+
+    if (!appointment) {
+      return res.status(404).json({ success: false, message: 'Appointment not found' });
+    }
+
+    if (appointment.patientId.toString() !== patientId.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to cancel this appointment' });
+    }
+
+    if (appointment.status === 'completed') {
+      return res.status(400).json({ success: false, message: 'Cannot cancel a completed appointment' });
+    }
+
+    if (appointment.status === 'cancelled') {
+      return res.status(400).json({ success: false, message: 'Appointment is already cancelled' });
+    }
+
+    appointment.status = 'cancelled';
+    appointment.cancelledBy = 'patient';
+    appointment.cancellationReason = cancellationReason || 'Cancelled by patient';
+    appointment.cancelledAt = new Date();
+
+    await appointment.save();
+
+    // Notify Patient
+    sendCancellationEmail(
+      appointment.patientEmail,
+      appointment.patientName,
+      `Dr. ${appointment.doctorName}`,
+      appointment.appointmentDate || appointment.preferredDate,
+      appointment.appointmentTime || appointment.preferredTime,
+      'patient',
+      appointment.cancellationReason
+    ).catch(err => console.error('Error sending cancellation email to patient:', err));
+
+    // Notify Doctor
+    try {
+      const doctor = await Doctor.findById(appointment.doctorId);
+      if (doctor && doctor.email) {
+        sendCancellationEmail(
+          doctor.email,
+          doctor.name,
+          appointment.patientName,
+          appointment.appointmentDate || appointment.preferredDate,
+          appointment.appointmentTime || appointment.preferredTime,
+          'patient',
+          appointment.cancellationReason
+        ).catch(err => console.error('Error sending cancellation email to doctor:', err));
+      }
+    } catch (err) {
+      console.error('Failed to notify doctor of cancellation:', err);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Appointment cancelled successfully',
+      data: appointment
+    });
+
+  } catch (error) {
+    console.error('Cancel appointment error:', error);
+    res.status(500).json({ success: false, message: 'Failed to cancel appointment' });
   }
 };
 

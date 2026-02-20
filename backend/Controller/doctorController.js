@@ -14,6 +14,7 @@ import { normalizePhone } from '../utils/phoneNormalization.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
+import { sendAppointmentConfirmationEmail, sendCancellationEmail } from '../config/emailService.js';
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -1250,12 +1251,35 @@ export const handleAppointment = async (req, res) => {
       appointment.cancellationReason = cancellationReason || 'Doctor unavailable';
       appointment.cancelledAt = new Date();
 
+      // Notify patient of rejection/cancellation
+      sendCancellationEmail(
+        appointment.patientEmail,
+        appointment.patientName,
+        `Dr. ${req.user.name}`,
+        appointment.appointmentDate || appointment.preferredDate,
+        appointment.appointmentTime || appointment.preferredTime,
+        'doctor',
+        appointment.cancellationReason
+      ).catch(err => console.error('Error sending cancellation email:', err));
+
     } else if (status === 'cancelled') {
-      // Direct cancellation (e.g., patient didn't show up)
+      // Direct cancellation (e.g., patient didn't show up or doctor had an emergency)
+      const wasConfirmed = appointment.status === 'confirmed';
       appointment.status = 'cancelled';
       appointment.cancelledBy = 'doctor';
-      appointment.cancellationReason = cancellationReason || 'Patient did not show up';
+      appointment.cancellationReason = cancellationReason || (wasConfirmed ? 'Doctor unavailability' : 'Patient did not show up');
       appointment.cancelledAt = new Date();
+
+      // Notify patient of cancellation
+      sendCancellationEmail(
+        appointment.patientEmail,
+        appointment.patientName,
+        `Dr. ${req.user.name}`,
+        appointment.appointmentDate || appointment.preferredDate,
+        appointment.appointmentTime || appointment.preferredTime,
+        'doctor',
+        appointment.cancellationReason
+      ).catch(err => console.error('Error sending cancellation email:', err));
 
     } else if (status === 'confirmed') {
       appointment.status = 'confirmed';
@@ -1267,6 +1291,17 @@ export const handleAppointment = async (req, res) => {
         appointment.appointmentTime = appointment.preferredTime;
       }
       appointment.confirmedAt = new Date();
+
+      // Send confirmation email to patient
+      sendAppointmentConfirmationEmail(
+        appointment.patientEmail,
+        appointment.patientName,
+        req.user.name,
+        req.user.experience,
+        req.user.specialization,
+        appointment.appointmentDate,
+        appointment.appointmentTime
+      ).catch(err => console.error('Error sending confirmation email:', err));
     } else if (status === 'completed') {
       appointment.status = 'completed';
       if (req.body.prescription && !req.body.prescription.skipped) {

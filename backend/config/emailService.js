@@ -17,14 +17,12 @@ if (process.env.EMAIL_PASSWORD) {
 } else {
   console.warn('⚠️  EMAIL_PASSWORD not set in .env file. Email notifications will be disabled.');
 }
-
 // Send approval email to doctor
 export const sendApprovalEmail = async (doctorEmail, doctorName) => {
   if (!transporter) {
     console.warn('Email service not configured. Skipping approval email.');
     return { success: false, error: 'Email service not configured' };
   }
-
   try {
     const mailOptions = {
       from: process.env.EMAIL_USER,
@@ -47,7 +45,6 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
         </div>
       `
     };
-
     const info = await transporter.sendMail(mailOptions);
     console.log('Approval email sent:', info.messageId);
     return { success: true, messageId: info.messageId };
@@ -56,14 +53,12 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
     return { success: false, error: error.message };
   }
 };
-
 // Send rejection email to doctor
 export const sendRejectionEmail = async (doctorEmail, doctorName, rejectionReason) => {
   if (!transporter) {
     console.warn('Email service not configured. Skipping rejection email.');
     return { success: false, error: 'Email service not configured' };
   }
-
   try {
     const mailOptions = {
       from: process.env.EMAIL_USER,
@@ -88,6 +83,130 @@ export const sendRejectionEmail = async (doctorEmail, doctorName, rejectionReaso
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error('Error sending rejection email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Send appointment confirmation email to patient
+export const sendAppointmentConfirmationEmail = async (patientEmail, patientName, doctorName, doctorExperience, doctorSpecialization, appointmentDate, appointmentTime) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Skipping confirmation email.');
+    return { success: false, error: 'Email service not configured' };
+  }
+
+  try {
+    const formattedDate = new Date(appointmentDate).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: patientEmail,
+      subject: 'Appointment Confirmed - DocLink',
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 24px;">Appointment Confirmed!</h1>
+          </div>
+          <div style="padding: 30px; background-color: #ffffff;">
+            <p style="font-size: 16px; color: #475569;">Hello <strong>${patientName}</strong>,</p>
+            <p style="font-size: 16px; color: #475569; line-height: 1.6;">
+              Great news! Your appointment with <strong>Dr. ${doctorName}</strong> has been confirmed. Below are your appointment and doctor details:
+            </p>
+
+            <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; margin: 25px 0;">
+              <h3 style="color: #38b6ff; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">Doctor Information</h3>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Doctor:</strong> Dr. ${doctorName}</p>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Specialization:</strong> ${doctorSpecialization}</p>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Experience:</strong> ${doctorExperience} Years</p>
+            </div>
+
+            <div style="background-color: #f0f9ff; border-radius: 8px; padding: 20px; margin: 25px 0; border: 1px solid #bae6fd;">
+              <h3 style="color: #0369a1; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid #bae6fd; padding-bottom: 10px;">Appointment Details</h3>
+              <p style="margin: 5px 0; color: #0c4a6e;"><strong>Date:</strong> ${formattedDate}</p>
+              <p style="margin: 5px 0; color: #0c4a6e;"><strong>Time:</strong> ${appointmentTime}</p>
+            </div>
+
+            <p style="font-size: 14px; color: #64748b; font-style: italic; margin-top: 25px;">
+              Please make sure to arrive at least 15 minutes before your scheduled time. If you need to cancel or reschedule, please do so through your patient dashboard.
+            </p>
+          </div>
+          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Appointment confirmation email sent:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending appointment confirmation email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Send appointment cancellation email
+export const sendCancellationEmail = async (toEmail, toName, otherPartyName, appointmentDate, appointmentTime, cancelledBy, reason) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Skipping cancellation email.');
+    return { success: false, error: 'Email service not configured' };
+  }
+
+  try {
+    const formattedDate = new Date(appointmentDate).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: toEmail,
+      subject: 'Appointment Cancelled - DocLink',
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #ef4444; padding: 30px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 24px;">Appointment Cancelled</h1>
+          </div>
+          <div style="padding: 30px; background-color: #ffffff;">
+            <p style="font-size: 16px; color: #475569;">Hello <strong>${toName}</strong>,</p>
+            <p style="font-size: 16px; color: #475569; line-height: 1.6;">
+              We are reaching out to inform you that your appointment with <strong>${otherPartyName}</strong> has been <strong>cancelled</strong> by the ${cancelledBy}.
+            </p>
+
+            <div style="background-color: #fef2f2; border-radius: 8px; padding: 20px; margin: 25px 0; border: 1px solid #fee2e2;">
+              <h3 style="color: #991b1b; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid #fee2e2; padding-bottom: 10px;">Cancellation Details</h3>
+              <p style="margin: 5px 0; color: #7f1d1d;"><strong>Date:</strong> ${formattedDate}</p>
+              <p style="margin: 5px 0; color: #7f1d1d;"><strong>Time:</strong> ${appointmentTime}</p>
+              <p style="margin: 15px 0 5px 0; color: #7f1d1d;"><strong>Reason:</strong> ${reason || 'Not provided'}</p>
+            </div>
+
+            <p style="font-size: 14px; color: #64748b; margin-top: 25px;">
+              If you have any questions or would like to book a new appointment, please visit your dashboard.
+            </p>
+          </div>
+          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Cancellation email sent:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending cancellation email:', error);
     return { success: false, error: error.message };
   }
 };

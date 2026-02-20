@@ -210,12 +210,21 @@ const DoctorAppointments = () => {
                                         </div>
                                     )}
                                     {apt.status === 'confirmed' && (
-                                        <button
-                                            onClick={() => handleStatusUpdate(apt._id, 'completed')}
-                                            className="ml-auto px-3 py-1 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition shadow-sm"
-                                        >
-                                            Mark Complete
-                                        </button>
+                                        <div className="flex justify-end gap-2">
+                                            <button
+                                                onClick={() => handleStatusUpdate(apt._id, 'completed')}
+                                                className="px-3 py-1 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 transition shadow-sm"
+                                            >
+                                                Mark Complete
+                                            </button>
+                                            <button
+                                                onClick={() => handleStatusUpdate(apt._id, 'cancelled')}
+                                                className="p-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                title="Cancel Appointment"
+                                            >
+                                                <XCircle className="w-5 h-5" />
+                                            </button>
+                                        </div>
                                     )}
                                     {apt.status === 'completed' && apt.prescription && (
                                         <div className="flex justify-end gap-2">

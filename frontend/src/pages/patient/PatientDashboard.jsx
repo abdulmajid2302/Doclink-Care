@@ -409,6 +409,7 @@ const PatientDashboard = () => {
               appointments={myAppointments}
               loading={myAppointmentsLoading}
               onSwitchToDoctors={handleSwitchToDoctors}
+              onRefresh={fetchAppointments}
             />
           )}
 

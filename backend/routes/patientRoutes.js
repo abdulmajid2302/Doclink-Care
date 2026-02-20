@@ -18,7 +18,8 @@ import {
   verifyOTP,
   updatePatientProfile,
   uploadProfileImage,
-  deleteProfileImage
+  deleteProfileImage,
+  cancelAppointment
 } from '../Controller/patientController.js';
 import { getAIRecommendation } from '../Controller/aiController.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
@@ -52,6 +53,7 @@ router.delete('/profile/delete-image', requireAuth, deleteProfileImage);
 router.get('/appointments/check', requireAuth, checkAppointments);
 router.post('/appointments/book', requireAuth, bookAppointment);
 router.get('/appointments', requireAuth, getPatientAppointments);
+router.put('/appointments/:id/cancel', requireAuth, cancelAppointment);
 router.post('/appointments/review', requireAuth, submitReview);
 router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
 router.post('/ai-recommend', getAIRecommendation);
