@@ -169,8 +169,8 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     <button
                                         onClick={toggleRecording}
                                         className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-black text-[10px] sm:text-xs uppercase tracking-widest transition-all ${isRecording
-                                                ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
-                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95'
+                                            ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
+                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95'
                                             }`}
                                     >
                                         <Mic className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isRecording ? 'animate-bounce' : ''}`} />
@@ -233,11 +233,17 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                         >
                                             <div className="flex flex-col sm:flex-row gap-5">
                                                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 shrink-0 border border-slate-200 dark:border-slate-700 shadow-sm">
-                                                    <img
-                                                        src={doc.profileImage ? (doc.profileImage.startsWith('http') ? doc.profileImage : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "")}/${doc.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`) : `https://api.dicebear.com/7.x/avataaars/svg?seed=${doc.name}`}
-                                                        alt={doc.name}
-                                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                                    />
+                                                    {doc.profileImage ? (
+                                                        <img
+                                                            src={doc.profileImage.startsWith('http') ? doc.profileImage : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "")}/${doc.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`}
+                                                            alt={doc.name}
+                                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                        />
+                                                    ) : (
+                                                        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 flex items-center justify-center">
+                                                            <User className="w-8 h-8 sm:w-10 sm:h-10 text-blue-400/60 group-hover:scale-110 transition-transform duration-500" />
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 <div className="flex-1 min-w-0 flex flex-col">
                                                     <div className="flex justify-between items-start mb-2">

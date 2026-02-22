@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
+
 // Standard Imports for sensitive routes to prevent chunk loading issues
 import DoctorLogin from './pages/doctor/DoctorLogin';
 
@@ -53,9 +54,11 @@ const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const HelpCenter = lazy(() => import('./pages/legal/HelpCenter'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
-function App() {
+
+
+function AppContent() {
   return (
-    <Router>
+    <>
       <Toaster position="top-right" reverseOrder={false} />
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -98,6 +101,14 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <AppContent />
     </Router>
   );
 }

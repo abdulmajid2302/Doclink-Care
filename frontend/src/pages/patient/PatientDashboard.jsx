@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
 import {
@@ -17,6 +17,7 @@ import Footer from "../../components/common/Footer";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
+import GoogleTranslate from "../../components/common/GoogleTranslate";
 
 import toast from 'react-hot-toast';
 
@@ -53,7 +54,7 @@ const PatientDashboard = () => {
       location: "",
       gender: "male",
       bloodGroup: "",
-      profilePic: "https://api.dicebear.com/7.x/avataaars/svg?seed=Patient",
+      profilePic: null,
       upcomingAppointments: 0,
       lastVisit: null
     };
@@ -103,7 +104,7 @@ const PatientDashboard = () => {
               const p = res.data;
               const formattedPic = p.profileImage
                 ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL.replace(/\/$/, "")}/${p.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
-                : "https://api.dicebear.com/7.x/avataaars/svg?seed=" + (p.name || "Patient");
+                : null;
 
               const profileUpdate = {
                 name: p.name || parsed.name,
@@ -341,15 +342,17 @@ const PatientDashboard = () => {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 md:gap-6">
 
               {/* Greeting Group */}
-              <div className="flex items-center gap-3 md:gap-4 animate-in fade-in slide-in-from-left-4 duration-700">
-                <div className="hidden sm:flex h-9 w-9 md:h-13 md:w-13 rounded-lg md:rounded-2xl bg-blue-50 dark:bg-blue-950 items-center justify-center text-blue-500 dark:text-blue-400 shadow-sm border border-blue-100 dark:border-blue-900">
-                  <Activity className="w-4.5 h-4.5 md:w-6.5 md:h-6.5" />
-                </div>
-                <div>
-                  <h1 className="text-lg md:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                    Hi, <span className="text-[#38b6ff] dark:text-[#5cc4ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
-                  </h1>
-                  <p className="text-slate-500 dark:text-slate-400 font-bold text-[10px] md:text-sm hidden xs:block">Your Health Control Center</p>
+              <div className="flex items-center justify-between w-full lg:w-auto animate-in fade-in slide-in-from-left-4 duration-700">
+                <div className="flex items-center gap-3 md:gap-4 flex-1">
+                  <div className="hidden sm:flex h-9 w-9 md:h-13 md:w-13 rounded-lg md:rounded-2xl bg-blue-50 dark:bg-blue-950 items-center justify-center text-blue-500 dark:text-blue-400 shadow-sm border border-blue-100 dark:border-blue-900">
+                    <Activity className="w-4.5 h-4.5 md:w-6.5 md:h-6.5" />
+                  </div>
+                  <div className="flex-1">
+                    <h1 className="text-lg md:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                      Hi, <span className="text-[#38b6ff] dark:text-[#5cc4ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
+                    </h1>
+                    <p className="text-slate-500 dark:text-slate-400 font-bold text-[10px] md:text-sm hidden xs:block">Your Health Control Center</p>
+                  </div>
                 </div>
               </div>
 

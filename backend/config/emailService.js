@@ -211,5 +211,64 @@ export const sendCancellationEmail = async (toEmail, toName, otherPartyName, app
   }
 };
 
+// Send appointment request notification to patient
+export const sendAppointmentRequestEmail = async (patientEmail, patientName, doctorName, appointmentDate, appointmentTime) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Skipping request email.');
+    return { success: false, error: 'Email service not configured' };
+  }
+
+  try {
+    const formattedDate = appointmentDate ? new Date(appointmentDate).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    }) : 'Pending Verification';
+
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: patientEmail,
+      subject: 'Appointment Request Submitted - DocLink',
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 24px;">Request Received Successfully!</h1>
+          </div>
+          <div style="padding: 30px; background-color: #ffffff;">
+            <p style="font-size: 16px; color: #475569;">Hello <strong>${patientName}</strong>,</p>
+            <p style="font-size: 16px; color: #475569; line-height: 1.6;">
+              Your appointment request for <strong>Dr. ${doctorName}</strong> has been successfully received. The doctor will review your request and confirm your session shortly.
+            </p>
+
+            <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; margin: 25px 0;">
+              <h3 style="color: #38b6ff; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">Request Summary</h3>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Doctor:</strong> Dr. ${doctorName}</p>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Requested Date:</strong> ${formattedDate}</p>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Requested Time:</strong> ${appointmentTime || 'To be confirmed'}</p>
+            </div>
+
+            <p style="font-size: 14px; color: #64748b; margin-top: 25px;">
+              You will receive a confirmation email once the doctor approves this request. You can also view the status of this request in your "My Appointments" section.
+            </p>
+          </div>
+          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Appointment request email sent:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending appointment request email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 export default transporter;
 

@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 import logo from '../../assets/logo.png';
 
+
 const DoctorLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -166,6 +167,8 @@ const DoctorLogin = () => {
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-50 dark:bg-blue-900/10 rounded-full blur-[100px] opacity-50 pointer-events-none" style={{ animationDelay: '2s' }}></div>
 
 
+
+
       <div className="max-w-[450px] w-full z-10">
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
           {/* Header */}
@@ -270,7 +273,7 @@ const DoctorLogin = () => {
           {/* Footer */}
           <div className="mt-10 text-center">
             <p className="text-gray-500 dark:text-slate-400 font-medium">
-              Want to join our network?{' '}
+              Don't have an account?{' '}
               <Link to="/doctor/signup" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Register Here</Link>
             </p>
           </div>

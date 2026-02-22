@@ -2,13 +2,16 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
+import GoogleTranslate from '../common/GoogleTranslate';
 import { useState, useRef, useEffect } from 'react';
 import logo from '../../assets/logo.png';
+
 
 const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(window.innerWidth < 640);
   const dropdownRef = useRef(null);
 
   const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
@@ -20,13 +23,19 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
   // Close dropdown when clicking outside
   useEffect(() => {
+    const handleResize = () => setIsMobileView(window.innerWidth < 640);
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsProfileOpen(false);
       }
     };
+
+    window.addEventListener('resize', handleResize);
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
   return (
@@ -41,21 +50,23 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
             <img
               src={logo}
               alt="DocLink Logo"
-              className="h-10 w-10 mr-3 rounded-xl object-cover shadow-sm group-hover:scale-105 transition-transform"
+              className="h-8 w-8 sm:h-10 sm:w-10 mr-1.5 sm:mr-3 rounded-lg sm:rounded-xl object-cover shadow-sm group-hover:scale-105 transition-transform"
             />
-            <span className="text-2xl font-black tracking-tight text-[#7ed957] leading-none">
+            <span className="text-xl sm:text-2xl font-black tracking-tight text-[#7ed957] leading-none">
               Doc<span className="text-[#38b6ff]">Link</span>
             </span>
           </div>
 
           {/* Navigation Items */}
-          {/* Desktop & Mobile Navigation */}
           <div className="flex items-center space-x-4">
             {isLoggedIn ? (
               <>
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
+                <div className="flex items-center">
+                  <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1 sm:mr-4" />
+                </div>
                 {/* Desktop Profile Dropdown */}
                 <div className="hidden md:block relative" ref={dropdownRef}>
                   <button
@@ -134,16 +145,17 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
               </>
             ) : (
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-1 sm:space-x-3">
+                <GoogleTranslate className="scale-75 sm:scale-100 origin-right" />
                 <button
                   onClick={() => navigate('/patient/login')}
-                  className="px-4 py-2 text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300"
+                  className="px-2 sm:px-4 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300 whitespace-nowrap"
                 >
                   Sign In
                 </button>
                 <button
                   onClick={() => navigate('/patient/signup')}
-                  className="px-5 py-2.5 bg-[#38b6ff] text-white text-sm font-bold rounded-xl hover:bg-[#38b6ff]/90 transition-all shadow-lg shadow-blue-100 active:scale-95"
+                  className="px-3 sm:px-5 py-2 sm:py-2.5 bg-[#38b6ff] text-white text-[10px] sm:text-sm font-bold rounded-lg sm:rounded-xl hover:bg-[#38b6ff]/90 transition-all shadow-lg shadow-blue-100 active:scale-95 whitespace-nowrap"
                 >
                   Sign Up
                 </button>
@@ -226,10 +238,15 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
 
-                {/* Theme Toggle in Mobile */}
+
                 <div className="px-4 py-3">
                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Appearance</p>
                   <ThemeToggle className="w-full" />
+                </div>
+
+                <div className="px-4 py-3 border-t border-gray-50 dark:border-slate-800">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Language</p>
+                  <GoogleTranslate className="w-full justify-start" />
                 </div>
               </div>
 

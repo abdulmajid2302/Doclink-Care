@@ -3,6 +3,7 @@ import logoVideo from "../assets/logo.mp4";
 import { useNavigate } from "react-router-dom";
 
 
+
 const WelcomePage = () => {
   const [showContent, setShowContent] = useState(false);
   const [videoEnded, setVideoEnded] = useState(false);
@@ -39,6 +40,7 @@ const WelcomePage = () => {
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
+
 
       {/* Logo Video Container with smooth upward transition */}
       <div
@@ -90,8 +92,7 @@ const WelcomePage = () => {
             {/* Subtitle */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
               <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 dark:text-slate-400 leading-relaxed px-2 md:px-4 font-medium">
-                Book appointments easily and <br className="hidden xs:block" />
-                connect with doctors instantly.
+                Book appointments easily and connect with doctors instantly.
               </p>
             </div>
 

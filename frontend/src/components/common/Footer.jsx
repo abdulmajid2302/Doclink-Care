@@ -1,4 +1,4 @@
-import { Mail, Phone, Facebook, Twitter, Instagram, Linkedin, Heart, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
+﻿import { Mail, Phone, Facebook, Twitter, Instagram, Linkedin, Heart, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const Footer = ({ role }) => {
@@ -53,10 +53,10 @@ const Footer = ({ role }) => {
                         </Link>
                         <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed max-w-xs transition-all duration-500">
                             {role === 'doctor'
-                                ? "Dedicated tools for modern practices. Manage your appointments and grow your professional presence."
+                                ? 'Dedicated tools for modern practices. Manage your appointments and grow your professional presence.'
                                 : role === 'admin'
-                                    ? "Central command for DocLink Marketplace. Ensuring quality, security, and professional standards across the platform."
-                                    : "Connecting patients with the best healthcare professionals instantly. Your health, our priority."}
+                                    ? 'Central command for DocLink Marketplace. Ensuring quality, security, and professional standards across the platform.'
+                                    : 'Connecting patients with the best healthcare professionals instantly. Your health, our priority.'}
                         </p>
                         <div className="flex space-x-4">
                             {[Facebook, Twitter, Instagram, Linkedin].map((Icon, index) => (

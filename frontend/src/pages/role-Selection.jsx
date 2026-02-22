@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Stethoscope, User, ChevronLeft } from "lucide-react";
 
 
+
 const RoleSelectionPage = () => {
   const navigate = useNavigate();
   // If doctor already logged in, skip role selection
@@ -24,6 +25,8 @@ const RoleSelectionPage = () => {
           <ChevronLeft size={26} />
         </button>
       </div>
+
+
 
       {/* Center Content */}
       <div className="min-h-screen flex items-center justify-center">

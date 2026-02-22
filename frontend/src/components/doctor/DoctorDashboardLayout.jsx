@@ -21,7 +21,9 @@ import logo from '../../assets/logo.png';
 import DoctorAvatar from './DoctorAvatar';
 import Breadcrumbs from '../Breadcrumbs';
 import Footer from '../common/Footer';
+import GoogleTranslate from '../common/GoogleTranslate';
 import api from '../../utils/api';
+
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
     <button
@@ -78,7 +80,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
         return () => clearInterval(interval);
     }, []);
 
-    // Close dropdowns when clicking outside
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -116,15 +117,15 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 <div className="flex flex-col h-full">
                     {/* Sidebar Header */}
                     <div className="p-8">
-                        <div className="flex items-center space-x-3 group cursor-pointer" onClick={() => handleNavigate('dashboard')}>
-                            <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-500 border border-gray-50 dark:border-slate-700">
-                                <img src={logo} alt="DocLink" className="w-10 h-10 object-cover rounded-xl" />
+                        <div className="flex items-center space-x-2 group cursor-pointer" onClick={() => handleNavigate('dashboard')}>
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-500 border border-gray-50 dark:border-slate-700">
+                                <img src={logo} alt="DocLink" className="w-8 h-8 object-cover rounded-lg" />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-black tracking-tight text-[#7ed957] leading-none">
+                                <h1 className="text-xl font-black tracking-tight text-[#7ed957] leading-none">
                                     Doc<span className="text-[#38b6ff]">Link</span>
                                 </h1>
-                                <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest mt-1 opacity-60">Medical Portal</p>
+                                <p className="text-[9px] font-black text-[#38b6ff] uppercase tracking-widest mt-1 opacity-60">Medical Portal</p>
                             </div>
                         </div>
                     </div>
@@ -200,8 +201,8 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 {/* Top Navbar */}
                 <header className="h-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-40 transition-colors duration-300">
-                    <div className="h-full px-8 flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
+                    <div className="h-full px-4 sm:px-8 flex items-center justify-between">
+                        <div className="flex items-center space-x-2 sm:space-x-4">
                             <button
                                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                                 className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all lg:hidden text-gray-600 dark:text-slate-400"
@@ -210,7 +211,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             </button>
                         </div>
 
-                        <div className="flex items-center space-x-6">
+                        <div className="flex items-center space-x-2 sm:space-x-6">
                             {/* Search */}
                             <div className="hidden md:flex relative group">
                                 <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
@@ -240,7 +241,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 </button>
 
                                 {isNotificationOpen && (
-                                    <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 animate-in fade-in zoom-in duration-200 z-[100] max-h-96 overflow-y-auto">
+                                    <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 mt-2 sm:w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 animate-in fade-in zoom-in duration-200 z-[100] max-h-[70vh] sm:max-h-96 overflow-y-auto">
                                         <div className="px-4 py-3 border-b border-gray-50 dark:border-slate-800">
                                             <p className="text-xs font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Notifications</p>
                                         </div>
@@ -285,16 +286,18 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 )}
                             </div>
 
+                            <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1" />
+
                             <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-1"></div>
 
                             {/* Profile Dropdown */}
                             <div className="relative" ref={dropdownRef}>
                                 <button
                                     onClick={() => setIsProfileOpen(!isProfileOpen)}
-                                    className="flex items-center space-x-3 p-1 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl transition-all"
+                                    className="flex items-center space-x-1.5 sm:space-x-3 p-1 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl transition-all"
                                 >
                                     <DoctorAvatar doctor={doctor} size="sm" />
-                                    <ChevronDown className={`w-4 h-4 text-gray-400 dark:text-slate-500 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                                    <ChevronDown className={`w-3.5 h-3.5 text-gray-400 dark:text-slate-500 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
                                 </button>
 
                                 {isProfileOpen && (

@@ -288,17 +288,17 @@ const AdminPatients = () => {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
                             <div className="flex-shrink-0 h-10 w-10">
-                              <img
-                                className="h-10 w-10 rounded-full object-cover border border-gray-200 dark:border-slate-700"
-                                src={patient.profileImage
-                                  ? (patient.profileImage.startsWith('http') ? patient.profileImage : `http://localhost:5000${patient.profileImage}`)
-                                  : `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`}
-                                alt=""
-                                onError={(e) => {
-                                  e.target.onerror = null;
-                                  e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${patient.name || 'Patient'}`;
-                                }}
-                              />
+                              {patient.profileImage ? (
+                                <img
+                                  className="h-10 w-10 rounded-full object-cover border border-gray-200 dark:border-slate-700"
+                                  src={patient.profileImage.startsWith('http') ? patient.profileImage : `http://localhost:5000${patient.profileImage}`}
+                                  alt=""
+                                />
+                              ) : (
+                                <div className="h-10 w-10 rounded-full border border-gray-200 dark:border-slate-700 bg-gray-50 flex items-center justify-center">
+                                  <Users className="h-5 w-5 text-gray-400" />
+                                </div>
+                              )}
                             </div>
                             <div className="ml-4">
                               <div className="text-sm font-medium text-gray-900 dark:text-white">{patient.name}</div>
@@ -364,17 +364,17 @@ const AdminPatients = () => {
 
                   <div className="flex flex-col items-center mb-6">
                     <div className="h-24 w-24 rounded-full border-4 border-blue-50 dark:border-blue-900/20 overflow-hidden shadow-sm mb-3">
-                      <img
-                        className="h-full w-full object-cover"
-                        src={selectedPatient.profileImage
-                          ? (selectedPatient.profileImage.startsWith('http') ? selectedPatient.profileImage : `http://localhost:5000${selectedPatient.profileImage}`)
-                          : `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`}
-                        alt={selectedPatient.name}
-                        onError={(e) => {
-                          e.target.onerror = null;
-                          e.target.src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedPatient.name || 'Patient'}`;
-                        }}
-                      />
+                      {selectedPatient.profileImage ? (
+                        <img
+                          className="h-full w-full object-cover"
+                          src={selectedPatient.profileImage.startsWith('http') ? selectedPatient.profileImage : `http://localhost:5000${selectedPatient.profileImage}`}
+                          alt={selectedPatient.name}
+                        />
+                      ) : (
+                        <div className="h-full w-full bg-gray-50 flex items-center justify-center">
+                          <Users className="h-10 w-10 text-gray-400" />
+                        </div>
+                      )}
                     </div>
                     <h3 className="text-xl font-bold text-gray-900 dark:text-white">{selectedPatient.name}</h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400">{selectedPatient.email}</p>

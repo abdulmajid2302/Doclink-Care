@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *));
 
@@ -126,9 +126,11 @@ html:not(.dark) {
   0% {
     box-shadow: 0 0 0 0 rgba(56, 182, 255, 0.4);
   }
+
   70% {
     box-shadow: 0 0 0 15px rgba(56, 182, 255, 0);
   }
+
   100% {
     box-shadow: 0 0 0 0 rgba(56, 182, 255, 0);
   }
@@ -235,8 +237,183 @@ body {
   box-shadow: 0 40px 80px -20px rgba(56, 182, 255, 0.15);
 }
 
-.overflow-hidden-fix {
-  mask-image: -webkit-radial-gradient(white, black);
-  /* Fix for rounded corner overflow on safari/some WebKit */
-  overflow: hidden;
+/* Smooth font transitions */
+html {
+  transition: font-size 0.3s ease;
+}
+
+/* Google Translate Custom Styling - Compact Integration */
+.goog-te-gadget {
+  font-family: 'Inter', sans-serif !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.goog-te-gadget-simple {
+  background-color: #ffffff !important;
+  border: 2px solid #38b6ff !important;
+  /* Slightly thicker border */
+  padding: 6px 14px !important;
+  border-radius: 14px !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  height: 38px !important;
+  animation: pulse-border 3s infinite;
+  /* Gentle pulse to draw attention */
+}
+
+@keyframes pulse-border {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 182, 255, 0.4);
+  }
+
+  70% {
+    box-shadow: 0 0 0 10px rgba(56, 182, 255, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 182, 255, 0);
+  }
+}
+
+.goog-te-gadget-simple:hover {
+  background-color: #ffffff !important;
+  border-color: #7ed957 !important;
+  /* Changes to green on hover */
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 20px rgba(56, 182, 255, 0.2) !important;
+  animation: none;
+}
+
+.goog-te-gadget-simple img {
+  display: none !important;
+}
+
+.goog-te-menu-value {
+  color: #0f172a !important;
+  font-weight: 900 !important;
+  font-size: 11px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* Hide the default "Select Language" text produced by Google */
+.goog-te-menu-value span:first-child {
+  display: none !important;
+}
+
+/* Inject Bilingual Label: Language / زبان / سنڌي */
+.goog-te-menu-value::before {
+  content: 'Language / زبان / سنڌي' !important;
+  margin-right: 4px;
+  font-family: 'Inter', sans-serif !important;
+  color: #0f172a !important;
+  white-space: nowrap;
+}
+
+.goog-te-menu-value span {
+  color: #0f172a !important;
+}
+
+.dark .goog-te-menu-value span {
+  color: #0f172a !important;
+}
+
+/* Add a globe icon before the text via CSS */
+.goog-te-gadget-simple::before {
+  content: '🌐';
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+/* Google Translate - THE NUCLEAR OPTION (Hides all Google UI) */
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+.goog-te-banner,
+.goog-te-menu-frame,
+#goog-gt-tt,
+.goog-tooltip,
+.goog-tooltip:hover,
+.goog-text-highlight,
+.goog-logo-link,
+.goog-te-gadget-icon,
+.VIpgJd-ZVi9nd-ORHb-nS1RWf,
+#google_compute_element,
+.skiptranslate[style*="top: 0"],
+iframe[id*="google_translate"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Force Body/HTML reset */
+html {
+  top: 0 !important;
+}
+
+body {
+  top: 0 !important;
+  position: static !important;
+  margin-top: 0 !important;
+}
+
+/* Responsive Language Button for Mobile - Super Compact */
+@media (max-width: 540px) {
+  .goog-te-menu-value::before {
+    content: '🌐' !important;
+    font-size: 16px !important;
+    margin-right: 0 !important;
+  }
+
+  .goog-te-menu-value span:not(:first-child) {
+    display: none !important;
+  }
+
+  .goog-te-gadget-simple {
+    padding: 2px 6px !important;
+    border-radius: 8px !important;
+    height: 32px !important;
+    min-width: 40px !important;
+    justify-content: center !important;
+  }
+
+  .goog-te-gadget-simple::before {
+    display: none !important;
+  }
+}
+
+/* Hide the "Powered by" text if it appears */
+.goog-te-gadget {
+  font-size: 0 !important;
+}
+
+.goog-te-gadget .goog-te-combo {
+  display: none !important;
+}
+
+/* Fix body shifting */
+body {
+  top: 0 !important;
+  position: static !important;
+  margin-top: 0 !important;
+}
+
+iframe.goog-te-banner-frame {
+  display: none !important;
+}
+
+.goog-tooltip,
+.goog-tooltip:hover {
+  display: none !important;
+}
+
+.VIpgJd-ZVi9nd-ORHb-nS1RWf {
+  display: none !important;
 }

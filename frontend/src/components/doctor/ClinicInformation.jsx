@@ -170,7 +170,7 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
               value={addressData.city || ''}
               readOnly
             />
-            {/* Mapbox Address Picker */}
+            {/* Google Maps Address Picker */}
             <div className="pl-10">
               <AddressPicker
                 onAddressSelect={handleAddressSelect}

@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 // Patient Signup
 
 import generateToken from '../utils/generateToken.js';
-import { sendCancellationEmail } from '../config/emailService.js';
+import { sendCancellationEmail, sendAppointmentRequestEmail } from '../config/emailService.js';
 
 export const patientSignup = async (req, res) => {
 
@@ -760,6 +760,15 @@ export const bookAppointment = async (req, res) => {
       preferredTime: preferredTime || undefined,
       status: 'pending'
     });
+
+    // Send notification email to patient
+    sendAppointmentRequestEmail(
+      patient.email,
+      patient.name,
+      doctor.name,
+      appointment.preferredDate,
+      appointment.preferredTime
+    ).catch(err => console.error('Failed to send appointment request email:', err));
 
     res.status(201).json({
       success: true,

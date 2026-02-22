@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, LogOut, LayoutDashboard, Stethoscope, Users, Menu, X, Bell, Settings, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
+import GoogleTranslate from '../common/GoogleTranslate';
 import logo from '../../assets/logo.png';
 
 const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
@@ -80,6 +81,8 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
               )}
             </button>
 
+            <GoogleTranslate className="mx-2" />
+
             <div className="flex items-center space-x-3 bg-gray-50 dark:bg-slate-800 px-4 py-2 rounded-xl border border-gray-100 dark:border-slate-700 transition-colors">
               <div className="w-8 h-8 rounded-full bg-[#7ed957] text-white flex items-center justify-center font-black text-xs shadow-sm">
                 {adminName?.charAt(0) || 'A'}
@@ -98,6 +101,7 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
 
           {/* Mobile Menu Toggle */}
           <div className="lg:hidden flex items-center gap-4">
+            <GoogleTranslate />
             {/* Theme Toggle Mobile */}
             <button
               onClick={toggleTheme}

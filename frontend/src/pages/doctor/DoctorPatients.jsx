@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
@@ -159,7 +159,7 @@ const DoctorPatients = () => {
                         {/* Header Section */}
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 mt-4">
                             <div>
-                                <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight transition-colors">MY PATIENTS</h1>
+                                <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight transition-colors transition-all">MY PATIENTS</h1>
                                 <p className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-1">
                                     Patient Registry & History
                                 </p>
@@ -277,7 +277,7 @@ const DoctorPatients = () => {
                         <div className="mb-10">
                             <button
                                 onClick={handleBack}
-                                className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-[#38b6ff] font-black uppercase tracking-widest text-[10px] transition-colors mb-6"
+                                className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-[#38b6ff] font-black uppercase tracking-widest text-[10px] transition-all transition-colors mb-6"
                             >
                                 <ArrowLeft className="w-4 h-4 text-blue-500" />
                                 Back to Registry
@@ -317,7 +317,7 @@ const DoctorPatients = () => {
                                                 <div className="p-5 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 text-center">
                                                     <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Gender / Age</p>
                                                     <p className="font-black text-slate-900 dark:text-slate-200">
-                                                        {selectedPatient.gender?.toUpperCase() || 'N/A'} {selectedPatient.dateOfBirth ? `/ ${calculateAge(selectedPatient.dateOfBirth)}Y` : ''}
+                                                        {selectedPatient.gender?.toUpperCase()} {selectedPatient.dateOfBirth ? `/ ${calculateAge(selectedPatient.dateOfBirth)}Y` : ''}
                                                     </p>
                                                 </div>
                                             </div>

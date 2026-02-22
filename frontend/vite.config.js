@@ -11,8 +11,6 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-pdf': ['jspdf', 'jspdf-autotable', 'html2canvas'],
-          'vendor-mapbox': ['mapbox-gl'],
-          'vendor-mapbox-search': ['@mapbox/search-js-react'],
           'vendor-recharts': ['recharts'],
           'vendor-ui': ['lucide-react', 'react-hot-toast'],
           'vendor-utils': ['axios']

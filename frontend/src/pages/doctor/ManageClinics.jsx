@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import TimingsSection from '../../components/doctor/TimingsSection';
@@ -169,7 +169,7 @@ const ManageClinics = () => {
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="text-3xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Manage Clinics</h1>
+                        <h1 className="text-3xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight transition-all transition-colors">Manage Clinics</h1>
                         <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Add and manage your clinic locations and timings.</p>
                     </div>
                     <button

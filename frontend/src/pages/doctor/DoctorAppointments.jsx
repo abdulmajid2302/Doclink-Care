@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
@@ -124,7 +124,7 @@ const DoctorAppointments = () => {
         >
             <div className="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div>
-                    <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight transition-colors duration-300">Appointments</h1>
+                    <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight transition-colors duration-300 transition-all">Appointments</h1>
                     <p className="text-sm font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-1">Management Portal</p>
                 </div>
                 <div className="flex bg-gray-100 dark:bg-slate-800/50 p-1 rounded-2xl overflow-x-auto no-scrollbar shadow-inner">

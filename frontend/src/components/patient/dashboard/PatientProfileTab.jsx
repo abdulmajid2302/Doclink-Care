@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import { Camera, Moon, Sun, User } from 'lucide-react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import api, { API_URL } from '../../../utils/api';
