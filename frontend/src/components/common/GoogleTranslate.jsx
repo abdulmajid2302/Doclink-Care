@@ -94,7 +94,7 @@ const GoogleTranslate = ({ className = "" }) => {
                         color: inherit !important;
                     }
                     #${elementId} .goog-te-menu-value span { border-left: none !important; }
-                    #${elementId} .goog-te-menu-value img { display: none !important; }
+                    #${elementId} .goog-te-menu-value img, #${elementId} .goog-te-gadget-icon { display: none !important; }
                     .goog-te-banner-frame, .goog-te-balloon-frame, #goog-gt-tt { display: none !important; }
                 `}
             </style>

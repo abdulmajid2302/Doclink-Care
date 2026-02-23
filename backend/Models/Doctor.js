@@ -349,6 +349,16 @@ const doctorSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // Settings
+  settings: {
+    emailNotifications: { type: Boolean, default: true },
+    appointmentReminders: { type: Boolean, default: true },
+    profileVisibility: {
+      type: String,
+      enum: ['public', 'private'],
+      default: 'public'
+    }
+  },
   // OTP for Password Recovery
   otp: String,
   otpExpiry: Date

@@ -31,7 +31,6 @@ const DoctorSettings = () => {
 
     const [settings, setSettings] = useState({
         emailNotifications: true,
-        smsNotifications: false,
         appointmentReminders: true,
         profileVisibility: 'public'
     });
@@ -52,10 +51,16 @@ const DoctorSettings = () => {
 
             if (result.success) {
                 setDoctor(result.data);
-                // Load saved settings from localStorage
-                const savedSettings = localStorage.getItem('doctorSettings');
-                if (savedSettings) {
-                    setSettings(JSON.parse(savedSettings));
+                // Load saved settings from result.data (backend)
+                if (result.data.settings) {
+                    setSettings(result.data.settings);
+                    localStorage.setItem('doctorSettings', JSON.stringify(result.data.settings));
+                } else {
+                    // Fallback to localStorage if backend settings are missing (first time)
+                    const savedSettings = localStorage.getItem('doctorSettings');
+                    if (savedSettings) {
+                        setSettings(JSON.parse(savedSettings));
+                    }
                 }
             } else {
                 toast.error(result.message || 'Failed to load profile');
@@ -118,11 +123,29 @@ const DoctorSettings = () => {
         navigate('/role-selection');
     };
 
-    const handleSettingChange = (key, value) => {
+    const handleSettingChange = async (key, value) => {
         const newSettings = { ...settings, [key]: value };
+        // Optimistic update
         setSettings(newSettings);
-        localStorage.setItem('doctorSettings', JSON.stringify(newSettings));
-        toast.success('Setting updated');
+
+        try {
+            const result = await api('/api/doctor/settings', {
+                method: 'PUT',
+                body: JSON.stringify(newSettings)
+            });
+
+            if (result.success) {
+                localStorage.setItem('doctorSettings', JSON.stringify(result.settings));
+                toast.success('Privacy updated successfully');
+            } else {
+                // Rollback on failure
+                setSettings(settings);
+                toast.error(result.message || 'Failed to update privacy');
+            }
+        } catch (error) {
+            setSettings(settings);
+            toast.error('Failed to sync privacy settings');
+        }
     };
 
     const handlePasswordChange = async (e) => {
@@ -288,25 +311,8 @@ const DoctorSettings = () => {
 
                         <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
                             <div>
-                                <p className="font-bold text-gray-900 dark:text-gray-100">SMS Notifications</p>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Receive notifications via SMS</p>
-                            </div>
-                            <button
-                                onClick={() => handleSettingChange('smsNotifications', !settings.smsNotifications)}
-                                className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors ${settings.smsNotifications ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'
-                                    }`}
-                            >
-                                <span
-                                    className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${settings.smsNotifications ? 'translate-x-7' : 'translate-x-1'
-                                        }`}
-                                />
-                            </button>
-                        </div>
-
-                        <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
-                            <div>
-                                <p className="font-bold text-gray-900 dark:text-gray-100">Appointment Reminders</p>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Get reminders for upcoming appointments</p>
+                                <p className="font-bold text-gray-900 dark:text-gray-100">Appointment Reminders (Email)</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Receive an email reminder 24 hours before each appointment</p>
                             </div>
                             <button
                                 onClick={() => handleSettingChange('appointmentReminders', !settings.appointmentReminders)}

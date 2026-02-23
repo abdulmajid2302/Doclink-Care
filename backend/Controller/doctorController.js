@@ -928,7 +928,8 @@ export const getAllApprovedDoctors = async (req, res) => {
     const result = await Doctor.find({
       isApproved: true,
       verificationStatus: 'approved',
-      clinics: { $exists: true, $not: { $size: 0 } }
+      clinics: { $exists: true, $not: { $size: 0 } },
+      'settings.profileVisibility': { $ne: 'private' }
     })
       .select('-password -verificationDocument.path -registrationIP -userAgent')
       .sort({ createdAt: -1 });
@@ -1955,6 +1956,95 @@ export const verifyOTP = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Verification failed',
+      error: error.message
+    });
+  }
+};
+
+// Change Password for Logged-in Doctor
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const doctorId = req.user._id;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current and new passwords are required'
+      });
+    }
+
+    // Find doctor with password field included
+    const doctor = await Doctor.findById(doctorId).select('+password');
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Check if current password is correct
+    const isMatch = await doctor.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Incorrect current password',
+        field: 'currentPassword'
+      });
+    }
+
+    // Hash new password and save (save() will trigger pre-save middleware to hash)
+    doctor.password = newPassword;
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Change password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update password',
+      error: error.message
+    });
+  }
+};
+
+// Update Doctor Settings
+export const updateSettings = async (req, res) => {
+  try {
+    const doctorId = req.user._id;
+    const { emailNotifications, appointmentReminders, profileVisibility } = req.body;
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found' });
+    }
+
+    // Initialize settings if not exists
+    if (!doctor.settings) {
+      doctor.settings = {};
+    }
+
+    if (emailNotifications !== undefined) doctor.settings.emailNotifications = emailNotifications;
+    if (appointmentReminders !== undefined) doctor.settings.appointmentReminders = appointmentReminders;
+    if (profileVisibility) doctor.settings.profileVisibility = profileVisibility;
+
+    doctor.markModified('settings');
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Settings updated successfully',
+      settings: doctor.settings
+    });
+  } catch (error) {
+    console.error('Update settings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update settings',
       error: error.message
     });
   }

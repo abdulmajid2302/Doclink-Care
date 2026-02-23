@@ -1,6 +1,6 @@
 ﻿
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import PrescriptionView from '../../components/doctor/PrescriptionView';
 import {
@@ -25,6 +25,7 @@ import Skeleton from '../../components/common/Skeleton';
 
 const DoctorPatients = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [patients, setPatients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -33,7 +34,14 @@ const DoctorPatients = () => {
     const [doctor, setDoctor] = useState(null);
     const [viewingPrescription, setViewingPrescription] = useState(null);
 
-    // API URL handling is now done by the api utility
+    // Initial search from URL
+    useEffect(() => {
+        const queryParams = new URLSearchParams(location.search);
+        const searchFromUrl = queryParams.get('search');
+        if (searchFromUrl) {
+            setSearchTerm(searchFromUrl);
+        }
+    }, [location.search]);
 
     useEffect(() => {
         const doctorData = localStorage.getItem('doctorData');

@@ -11,6 +11,8 @@ import PrescriptionView from '../../components/doctor/PrescriptionView';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import { DoctorDashboardSkeleton } from '../../components/patient/SkeletonLoaders';
+import GoogleTranslate from '../../components/common/GoogleTranslate';
+import { Languages } from 'lucide-react';
 
 const DoctorHome = () => {
   const navigate = useNavigate();
@@ -182,6 +184,18 @@ const DoctorHome = () => {
             <div className="pr-4">
               <p className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-wide">Today's Date</p>
               <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-5 bg-white dark:bg-slate-900 p-5 rounded-[2.25rem] shadow-sm border border-slate-100 dark:border-slate-800/50 transition-colors duration-300 group hover:border-[#38b6ff]/20">
+            <div className="w-14 h-14 bg-blue-50/50 dark:bg-blue-900/10 rounded-2xl flex items-center justify-center text-[#38b6ff] shadow-inner transition-transform group-hover:scale-105">
+              <Languages className="w-7 h-7" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.15em] mb-1">Language</p>
+              <div className="relative">
+                <GoogleTranslate className="scale-100 origin-left" />
+              </div>
             </div>
           </div>
         </div>

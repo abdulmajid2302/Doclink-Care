@@ -45,14 +45,20 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+    const [navbarSearch, setNavbarSearch] = useState('');
+    const [showSearchResults, setShowSearchResults] = useState(false);
+    const [allPatients, setAllPatients] = useState([]);
     const [notifications, setNotifications] = useState([]);
     const [hasUnread, setHasUnread] = useState(false);
     const dropdownRef = useRef(null);
     const notificationRef = useRef(null);
+    const searchRef = useRef(null);
+    const navigate = useNavigate();
 
     const handleNavigate = (page) => {
         setIsSidebarOpen(false);
         setIsProfileOpen(false);
+        setShowSearchResults(false);
         onNavigate(page);
     };
 
@@ -60,6 +66,21 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
         setIsSidebarOpen(false);
         onLogout();
     };
+
+    // Fetch patients for search
+    useEffect(() => {
+        const fetchPatients = async () => {
+            try {
+                const res = await api('/api/doctor/patients');
+                if (res.success) {
+                    setAllPatients(res.data || []);
+                }
+            } catch (err) {
+                console.error('Search fetch error:', err);
+            }
+        };
+        fetchPatients();
+    }, []);
 
     // Fetch notifications
     useEffect(() => {
@@ -87,6 +108,9 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
             }
             if (notificationRef.current && !notificationRef.current.contains(event.target)) {
                 setIsNotificationOpen(false);
+            }
+            if (searchRef.current && !searchRef.current.contains(event.target)) {
+                setShowSearchResults(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -213,13 +237,79 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
 
                         <div className="flex items-center space-x-2 sm:space-x-6">
                             {/* Search */}
-                            <div className="hidden md:flex relative group">
+                            <div className="hidden md:flex relative group" ref={searchRef}>
                                 <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
                                 <input
                                     type="text"
-                                    placeholder="Search patients, events..."
+                                    placeholder="Search patients..."
                                     className="w-64 pl-11 pr-4 py-2.5 bg-gray-50 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-[#38b6ff]/20 outline-none transition-all placeholder:text-gray-400 dark:text-slate-200"
+                                    value={navbarSearch}
+                                    onChange={(e) => {
+                                        setNavbarSearch(e.target.value);
+                                        setShowSearchResults(true);
+                                    }}
+                                    onFocus={() => setShowSearchResults(true)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' && navbarSearch.trim()) {
+                                            navigate(`/doctor/patients?search=${encodeURIComponent(navbarSearch.trim())}`);
+                                            setShowSearchResults(false);
+                                        }
+                                    }}
                                 />
+
+                                {/* Search Results Dropdown */}
+                                {showSearchResults && navbarSearch.trim().length > 0 && (
+                                    <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[110] max-h-64 overflow-y-auto animate-in fade-in zoom-in duration-200">
+                                        <div className="px-4 py-2 border-b border-gray-50 dark:border-slate-800 mb-1">
+                                            <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Patient Results</p>
+                                        </div>
+                                        {allPatients.filter(p =>
+                                            p.patientName.toLowerCase().includes(navbarSearch.toLowerCase()) ||
+                                            p.patientPhone.includes(navbarSearch)
+                                        ).length > 0 ? (
+                                            allPatients
+                                                .filter(p =>
+                                                    p.patientName.toLowerCase().includes(navbarSearch.toLowerCase()) ||
+                                                    p.patientPhone.includes(navbarSearch)
+                                                )
+                                                .slice(0, 5)
+                                                .map(p => (
+                                                    <button
+                                                        key={p.patientId}
+                                                        onClick={() => {
+                                                            navigate(`/doctor/patients?search=${encodeURIComponent(p.patientName)}`);
+                                                            setShowSearchResults(false);
+                                                            setNavbarSearch('');
+                                                        }}
+                                                        className="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-slate-800 transition-all flex items-center gap-3"
+                                                    >
+                                                        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-500 font-bold text-xs">
+                                                            {p.patientName.charAt(0)}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{p.patientName}</p>
+                                                            <p className="text-[10px] text-slate-400 truncate">{p.patientPhone}</p>
+                                                        </div>
+                                                    </button>
+                                                ))
+                                        ) : (
+                                            <div className="px-4 py-8 text-center">
+                                                <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase">No results found</p>
+                                            </div>
+                                        )}
+                                        <div className="mt-1 p-2 border-t border-gray-50 dark:border-slate-800">
+                                            <button
+                                                onClick={() => {
+                                                    navigate(`/doctor/patients?search=${encodeURIComponent(navbarSearch.trim())}`);
+                                                    setShowSearchResults(false);
+                                                }}
+                                                className="w-full py-2 bg-[#38b6ff]/10 text-[#38b6ff] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#38b6ff] hover:text-white transition-all"
+                                            >
+                                                View all results
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Theme Toggle */}
@@ -286,7 +376,9 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 )}
                             </div>
 
-                            <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1" />
+                            {activePage !== 'dashboard' && (
+                                <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1" />
+                            )}
 
                             <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-1"></div>
 
@@ -341,7 +433,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
 
                 {/* Content Area */}
                 {/* Content Area */}
-                <main className="flex-1 min-w-0 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col h-[calc(100vh-5rem)] pb-20">
+                <main className="flex-1 min-w-0 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col h-[calc(100vh-5rem)]">
                     <div className="p-4 lg:p-10 flex-grow flex flex-col">
                         <div className="flex-grow">
                             {activePage && activePage !== 'dashboard' && (
@@ -357,8 +449,8 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 {children}
                             </div>
                         </div>
-                        <Footer role="doctor" />
                     </div>
+                    <Footer role="doctor" />
                 </main>
             </div>
 
