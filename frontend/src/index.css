@@ -237,9 +237,16 @@ body {
   box-shadow: 0 40px 80px -20px rgba(56, 182, 255, 0.15);
 }
 
-/* Smooth font transitions */
+/* Smooth font transitions and global scaling */
 html {
   transition: font-size 0.3s ease;
+  font-size: 90%;
+}
+
+@media (max-width: 640px) {
+  html {
+    font-size: 85%;
+  }
 }
 
 /* Google Translate Custom Styling - Compact Integration */

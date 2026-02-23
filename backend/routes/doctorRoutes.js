@@ -78,7 +78,7 @@ router.get('/notifications', requireAuth, getNotifications);
 router.put('/notifications/read', requireAuth, markNotificationsRead);
 router.get('/patients', requireAuth, getMyPatients);
 router.post('/send-verification-otp', requireAuth, sendVerificationOTP);
-router.post('/verify-otp', requireAuth, verifyOTP);
+router.post('/verify-profile-otp', requireAuth, verifyOTP);
 router.put('/change-password', requireAuth, changePassword);
 router.put('/settings', requireAuth, updateSettings);
 router.post('/logout', requireAuth, logout);

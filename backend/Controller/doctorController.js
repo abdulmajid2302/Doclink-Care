@@ -14,7 +14,7 @@ import { normalizePhone } from '../utils/phoneNormalization.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
-import { sendAppointmentConfirmationEmail, sendCancellationEmail } from '../config/emailService.js';
+import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -1415,12 +1415,17 @@ export const sendDoctorOTP = async (req, res) => {
     doctor.otpExpiry = otpExpiry;
     await doctor.save();
 
-    // SIMULATION
+    // SIMULATION & EMAIL
     console.log(`[AUTH-DOCTOR] OTP for ${doctor.phone}: ${otp}`);
+
+    // Also send via email for better reliability
+    if (doctor.email) {
+      await sendOTPEmail(doctor.email, doctor.name, otp);
+    }
 
     res.status(200).json({
       success: true,
-      message: 'OTP sent successfully to your registered device'
+      message: 'OTP sent successfully to your registered email and phone'
     });
 
   } catch (error) {
@@ -1898,10 +1903,13 @@ export const sendVerificationOTP = async (req, res) => {
     });
 
     // In production, send actual SMS/Email here
-    // For now, we'll just log it (you can integrate Twilio/SendGrid)
-    console.log(`OTP for doctor ${doctor.email}: ${otp} via ${method}`);
+    if (method === 'email') {
+      await sendOTPEmail(doctor.email, doctor.name, otp);
+    } else {
+      // For phone, we still log for now as we don't have SMS service config
+      console.log(`[SMS-SIMULATION] OTP for doctor ${doctor.phone}: ${otp}`);
+    }
 
-    // For development, return OTP in response (remove in production!)
     res.status(200).json({
       success: true,
       message: `OTP sent to your ${method}`,

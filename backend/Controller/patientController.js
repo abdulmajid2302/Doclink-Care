@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 // Patient Signup
 
 import generateToken from '../utils/generateToken.js';
-import { sendCancellationEmail, sendAppointmentRequestEmail } from '../config/emailService.js';
+import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail } from '../config/emailService.js';
 
 export const patientSignup = async (req, res) => {
 
@@ -287,12 +287,17 @@ export const sendOTP = async (req, res) => {
     patient.otpExpiry = otpExpiry;
     await patient.save();
 
-    // SIMULATION: In a real app, send via SMS API (e.g., Twilio)
+    // SIMULATION & EMAIL
     console.log(`[AUTH] OTP for ${phone}: ${otp}`);
+
+    // Also send via email for better reliability
+    if (patient.email) {
+      await sendOTPEmail(patient.email, patient.name, otp);
+    }
 
     res.status(200).json({
       success: true,
-      message: 'OTP sent to your registered phone number'
+      message: 'OTP sent to your registered email and phone'
     });
 
   } catch (error) {

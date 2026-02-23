@@ -8,6 +8,27 @@ import toast from 'react-hot-toast';
 import api from '../../utils/api';
 
 
+const specializations = [
+    'Cardiology',
+    'Dermatology',
+    'Endocrinology',
+    'Gastroenterology',
+    'Neurology',
+    'Oncology',
+    'Orthopedics',
+    'Pediatrics',
+    'Psychiatry',
+    'Radiology',
+    'General Physician',
+    'Dentist',
+    'Eye Specialist',
+    'ENT Specialist',
+    'Gynecologist',
+    'Surgeon',
+    'Urologist',
+    'Nephrologist'
+];
+
 const ProfileSettings = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
@@ -69,15 +90,8 @@ const ProfileSettings = () => {
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
-
-        // Protected fields require verification
-        if ((name === 'dob' || name === 'gender') && doctor && (doctor[name] !== value && doctor[name] !== undefined && doctor[name] !== '')) {
-            setVerificationField({ name, value });
-            setShowVerificationModal(true);
-            return;
-        }
-
         setFormData(prev => ({ ...prev, [name]: value }));
+
         // Clear error when user changes value
         if (fieldErrors[name]) {
             setFieldErrors(prev => {
@@ -117,19 +131,19 @@ const ProfileSettings = () => {
 
         try {
             setVerifying(true);
-            const result = await api('/api/doctor/verify-otp', {
+            const result = await api('/api/doctor/verify-profile-otp', {
                 method: 'POST',
                 body: JSON.stringify({ otp, method: verificationMethod })
             });
 
             if (result.success) {
-                // Update the field after verification
-                setFormData(prev => ({ ...prev, [verificationField.name]: verificationField.value }));
                 setShowVerificationModal(false);
                 setOtp('');
                 setOtpSent(false);
                 setVerificationField(null);
-                toast.success('Verification successful! You can now save your changes.');
+                toast.success('Identity verified!');
+                // Automatically proceed with save after verification
+                performSubmit();
             } else {
                 toast.error(result.message || 'Invalid OTP');
             }
@@ -145,7 +159,37 @@ const ProfileSettings = () => {
     };
 
     const handleSubmit = async (e) => {
-        e.preventDefault();
+        if (e) e.preventDefault();
+
+        // Check for protected field changes
+        const protectedFields = ['phone', 'dob', 'gender', 'specialization', 'experience', 'bio'];
+        let hasProtectedChanges = false;
+
+        for (const field of protectedFields) {
+            let oldValue = doctor[field];
+            let newValue = formData[field];
+
+            if (field === 'dob' && oldValue) oldValue = new Date(oldValue).toISOString().split('T')[0];
+            if (field === 'phone') {
+                oldValue = (oldValue || '').replace(/^\+92/, '');
+                newValue = (newValue || '').replace(/^\+92/, '');
+            }
+
+            if (oldValue !== undefined && oldValue !== '' && oldValue !== newValue && newValue !== '') {
+                hasProtectedChanges = true;
+                break;
+            }
+        }
+
+        if (hasProtectedChanges) {
+            setShowVerificationModal(true);
+            return;
+        }
+
+        performSubmit();
+    };
+
+    const performSubmit = async () => {
         setSaving(true);
         setFieldErrors({});
 
@@ -484,7 +528,10 @@ const ProfileSettings = () => {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Phone Number</label>
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            Phone Number
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
                                         <div className="flex">
                                             <span className="inline-flex items-center px-4 py-3.5 bg-gray-100 dark:bg-slate-800 border-2 border-r-0 border-transparent rounded-l-xl text-gray-600 dark:text-slate-400 font-bold text-sm">
                                                 +92
@@ -501,17 +548,32 @@ const ProfileSettings = () => {
                                         </div>
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Specialization</label>
-                                        <input
-                                            type="text"
-                                            name="specialization"
-                                            value={formData.specialization}
-                                            onChange={handleInputChange}
-                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
-                                        />
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            Specialization
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                name="specialization"
+                                                list="specialization-list"
+                                                value={formData.specialization}
+                                                onChange={handleInputChange}
+                                                placeholder="Type or select specialization"
+                                                className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                            />
+                                            <datalist id="specialization-list">
+                                                {specializations.map(spec => (
+                                                    <option key={spec} value={spec} />
+                                                ))}
+                                            </datalist>
+                                        </div>
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Experience (Years)</label>
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            Experience (Years)
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
                                         <input
                                             type="number"
                                             name="experience"
@@ -552,7 +614,10 @@ const ProfileSettings = () => {
                                 </div>
 
                                 <div className="space-y-2 md:col-span-2">
-                                    <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Professional Bio</label>
+                                    <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                        Professional Bio
+                                        <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                    </label>
                                     <textarea
                                         name="bio"
                                         rows="4"

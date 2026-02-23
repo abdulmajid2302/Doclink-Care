@@ -348,7 +348,7 @@ const PatientDashboard = () => {
                     <Activity className="w-4.5 h-4.5 md:w-6.5 md:h-6.5" />
                   </div>
                   <div className="flex-1">
-                    <h1 className="text-lg md:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                    <h1 className="text-lg md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
                       Hi, <span className="text-[#38b6ff] dark:text-[#5cc4ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
                     </h1>
                     <p className="text-slate-500 dark:text-slate-400 font-bold text-[10px] md:text-sm hidden xs:block">Your Health Control Center</p>
@@ -360,7 +360,7 @@ const PatientDashboard = () => {
               <div className="flex p-1 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-xl overflow-x-auto no-scrollbar border border-slate-200 dark:border-slate-700">
                 <button
                   onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
-                  className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-3 rounded-lg text-[9px] md:text-[12px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'doctors'
+                  className={`flex-1 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-2.5 rounded-lg text-[9px] md:text-[11px] font-black uppercase tracking-widest transition-all duration-300 whitespace-nowrap ${currentView === 'doctors'
                     ? 'bg-white dark:bg-slate-700 text-[#38b6ff] dark:text-[#5cc4ff] shadow-sm ring-1 ring-black/5 dark:ring-white/10'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                     }`}

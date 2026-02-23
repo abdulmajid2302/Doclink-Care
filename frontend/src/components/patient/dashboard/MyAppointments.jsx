@@ -50,7 +50,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh })
         <>
             <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
                 <div className="text-center space-y-4 mb-8">
-                    <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">My <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Appointments</span></h2>
+                    <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">My <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Appointments</span></h2>
                     <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">View your history and medical reports.</p>
                 </div>
 
@@ -61,9 +61,9 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh })
                 ) : appointments.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
                         {appointments.map(app => (
-                            <div key={app._id} className="group bg-white dark:bg-slate-950 rounded-[2.5rem] border border-slate-100 dark:border-slate-800/50 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
+                            <div key={app._id} className="group bg-white dark:bg-slate-950 rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 dark:border-slate-800/50 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
                                 {/* Card Header with Status */}
-                                <div className="p-8 pb-0 flex justify-between items-start">
+                                <div className="p-6 pb-0 flex justify-between items-start">
                                     <div className="space-y-1">
                                         <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase">
                                             Dr. {app.doctorName}
@@ -83,7 +83,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh })
                                 </div>
 
                                 {/* Card Content */}
-                                <div className="p-8 space-y-6 flex-1">
+                                <div className="p-6 space-y-4 flex-1">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
                                             <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm">

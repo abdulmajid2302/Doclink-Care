@@ -328,5 +328,53 @@ export const sendAppointmentReminderEmail = async (patientEmail, patientName, do
   }
 };
 
+// Send OTP email
+export const sendOTPEmail = async (email, name, otp) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Skipping OTP email.');
+    return { success: false, error: 'Email service not configured' };
+  }
+  try {
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: email,
+      subject: 'Security Verification Code - DocLink',
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 24px;">Security Verification</h1>
+          </div>
+          <div style="padding: 40px 30px; background-color: #ffffff; text-align: center;">
+            <p style="font-size: 16px; color: #475569; margin-bottom: 25px;">Hello <strong>${name}</strong>,</p>
+            <p style="font-size: 16px; color: #475569; line-height: 1.6; margin-bottom: 30px;">
+              You requested a security code to update your profile information. Please use the following 6-digit code to verify your identity:
+            </p>
+            <div style="background-color: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 20px; display: inline-block; margin-bottom: 30px;">
+              <span style="font-size: 32px; font-weight: 800; letter-spacing: 10px; color: #1e293b; font-family: monospace;">${otp}</span>
+            </div>
+            <p style="font-size: 14px; color: #64748b; margin-top: 10px;">
+              This code will expire in 10 minutes.
+            </p>
+            <p style="font-size: 14px; color: #ef4444; font-weight: 600; margin-top: 25px;">
+              If you did not request this code, please secure your account immediately.
+            </p>
+          </div>
+          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+    const info = await transporter.sendMail(mailOptions);
+    console.log('OTP email sent to', email, ':', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending OTP email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 export default transporter;
 
