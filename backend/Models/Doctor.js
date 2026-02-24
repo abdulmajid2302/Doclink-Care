@@ -332,6 +332,15 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     maxlength: [500, 'Rejection reason cannot exceed 500 characters']
   },
+  isSuspended: {
+    type: Boolean,
+    default: false
+  },
+  suspendedReason: {
+    type: String,
+    trim: true,
+    default: ''
+  },
 
   createdAt: {
     type: Date,

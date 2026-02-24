@@ -263,7 +263,7 @@ const AdminDoctors = () => {
           currentPage="doctors"
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 min-w-0">
           {/* Message Display */}
           {message.text && (
             <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
@@ -323,8 +323,8 @@ const AdminDoctors = () => {
               <p className="text-gray-600 dark:text-gray-400">No doctors found</p>
             </div>
           ) : (
-            <div className="bg-white dark:bg-slate-900 rounded-lg shadow overflow-hidden transition-colors">
-              <div className="overflow-x-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-lg shadow transition-colors w-full">
+              <div className="admin-scroll rounded-lg">
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800">
                   <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800 transition-colors">
                     <tr>

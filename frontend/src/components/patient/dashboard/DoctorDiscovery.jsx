@@ -129,7 +129,7 @@ const DoctorDiscovery = ({
                     {/* Mesh Pattern Overlay */}
                     <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
 
-                    <div className="relative z-10 flex flex-col items-center md:items-start text-center md:text-left gap-4 md:gap-6 pb-4 md:pb-0">
+                    <div className="relative z-20 flex flex-col items-center md:items-start text-center md:text-left gap-4 md:gap-6 pb-4 md:pb-0">
                         {/* Status Badge */}
                         <div className="inline-flex items-center gap-3 bg-white/5 border border-white/10 px-5 py-2.5 rounded-full backdrop-blur-xl shadow-inner">
                             <div className="relative flex h-2.5 w-2.5">
@@ -143,10 +143,10 @@ const DoctorDiscovery = ({
                         {/* Ultra-Compact Headline */}
                         <div className="max-w-4xl space-y-2 md:space-y-3">
                             <h2 className="text-2xl md:text-4xl font-black tracking-tighter leading-[0.95] md:leading-[1]">
-                                Not sure which <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-blue-300">Doctor</span> to visit?
+                                Not sure which <span className="text-[#38b6ff]" style={{ textShadow: '0 0 20px rgba(56,182,255,0.5)' }}>Doctor</span> to visit?
                             </h2>
                             <p className="text-xs md:text-lg text-slate-400 font-medium leading-relaxed max-w-2xl mx-auto md:mx-0">
-                                Describe your symptoms. Our AI will find the right specialist instantly.
+                                Tell us how you are feeling. Our AI will find the right specialist instantly.
                             </p>
                         </div>
 
@@ -159,7 +159,7 @@ const DoctorDiscovery = ({
                                 <div className="flex flex-col md:flex-row items-center gap-6">
                                     <div className="flex-1 px-4 md:px-10 text-center md:text-left py-4 md:py-0">
                                         <span className="text-xl md:text-2xl font-bold text-slate-500 group-hover:text-slate-200 transition-colors block md:inline mb-1">
-                                            Describe your symptoms...
+                                            How are you feeling right now?
                                         </span>
                                         <span className="hidden md:block text-xs text-slate-600 font-bold uppercase tracking-[0.3em] mt-2 group-hover:text-[#38b6ff]/60 transition-colors">
                                             Instant expert recommendations

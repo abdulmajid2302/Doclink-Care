@@ -5,6 +5,13 @@ import api, { API_URL } from '../../../utils/api';
 import toast from 'react-hot-toast';
 
 const PatientProfileTab = ({ patient, setPatient, patientData }) => {
+    const PAKISTANI_CITIES = [
+        'Karachi', 'Lahore', 'Faisalabad', 'Rawalpindi', 'Gujranwala',
+        'Peshawar', 'Multan', 'Hyderabad', 'Islamabad', 'Quetta',
+        'Bahawalpur', 'Sargodha', 'Sialkot', 'Sukkur', 'Larkana',
+        'Sheikhupura', 'Rahim Yar Khan', 'Jhang', 'Dera Ghazi Khan',
+        'Gujrat', 'Sahiwal', 'Wah Cantt', 'Mardan', 'Kasur'
+    ];
     const { isDark, toggleTheme } = useTheme();
     const fileInputRef = useRef(null);
 
@@ -43,7 +50,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
             });
             if (res.success) {
                 setPatient({ ...patientEdit });
-                toast.success("Identity Verified & Profile Updated");
+                toast.success("Profile saved successfully!");
                 setSaving(false);
             }
         } catch (err) {
@@ -51,7 +58,6 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
             setSaving(false);
         }
     };
-
     const handleImageSelect = (e) => {
         const file = e.target.files?.[0];
         if (file) {
@@ -132,10 +138,17 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">City / Location</label>
                                 <input
                                     type="text"
+                                    list="pakistani-cities"
                                     value={patientEdit.location}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, location: e.target.value })}
                                     className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                                    placeholder="Enter your city"
                                 />
+                                <datalist id="pakistani-cities">
+                                    {PAKISTANI_CITIES.map(city => (
+                                        <option key={city} value={city} />
+                                    ))}
+                                </datalist>
                             </div>
                         </div>
 
@@ -202,8 +215,8 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[9999] p-6">
                         <div className="bg-white rounded-[4rem] shadow-2xl max-w-lg w-full overflow-hidden p-12 space-y-12">
                             <div className="text-center space-y-4">
-                                <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">Preview Update</h2>
-                                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Sync profile with master identity server</p>
+                                <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">Photo Preview</h2>
+                                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Looks good? Confirm to update your profile photo.</p>
                             </div>
                             <div className="flex justify-center">
                                 <img src={previewUrl} className="h-64 w-64 rounded-[3.5rem] object-cover ring-[12px] ring-slate-50 shadow-2xl" alt="" />
@@ -213,7 +226,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                     onClick={() => setShowPreviewModal(false)}
                                     className="flex-1 py-6 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700"
                                 >
-                                    Abort
+                                    Cancel
                                 </button>
                                 <button
                                     onClick={async () => {
@@ -232,14 +245,14 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                                 localStorage.setItem('patientData', JSON.stringify({ ...stored, profilePic: newImg }));
 
                                                 setShowPreviewModal(false);
-                                                toast.success("Identity Visual Updated");
+                                                toast.success("Profile photo updated!");
                                             }
                                         } catch (err) { toast.error(err.message); }
                                         setUploading(false);
                                     }}
                                     className="flex-[2] py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20"
                                 >
-                                    {uploading ? 'Linking...' : 'Confirm Sync'}
+                                    {uploading ? 'Updating...' : 'Update Photo'}
                                 </button>
                             </div>
                         </div>

@@ -355,7 +355,6 @@ const PatientDashboard = () => {
                   </div>
                 </div>
               </div>
-
               {/* Navigation Tabs - Clean & Pill Shaped */}
               <div className="flex p-1 bg-slate-100/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-xl overflow-x-auto no-scrollbar border border-slate-200 dark:border-slate-700">
                 <button

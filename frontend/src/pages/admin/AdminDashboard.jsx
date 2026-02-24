@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
-import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2 } from "lucide-react";
+import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2, BarChart2, Megaphone, Star, X } from "lucide-react";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
@@ -17,6 +17,9 @@ const AdminDashboard = () => {
   const [licenseViewerUrl, setLicenseViewerUrl] = useState(null);
   const [licenseFileName, setLicenseFileName] = useState(null);
   const [viewingDoctorId, setViewingDoctorId] = useState(null);
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectTargetId, setRejectTargetId] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
   const [stats, setStats] = useState({
     totalDoctors: 0,
     pendingDoctors: 0,
@@ -126,35 +129,13 @@ const AdminDashboard = () => {
   };
 
 
-  // Reject doctor
-  const handleReject = async (id) => {
-    // For now, using a default reason to avoid window.prompt as requested
-    const rejectionReason = "Document verification failed or incomplete information provided.";
-
-    toast((t) => (
-      <div className="flex flex-col gap-3 p-1">
-        <p className="font-semibold text-gray-800 text-sm">
-          Are you sure you want to reject this doctor request?
-        </p>
-        <div className="flex gap-2 justify-end">
-          <button
-            onClick={() => toast.dismiss(t.id)}
-            className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => {
-              toast.dismiss(t.id);
-              performReject(id, rejectionReason);
-            }}
-            className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200"
-          >
-            Reject Doctor
-          </button>
-        </div>
-      </div>
-    ), { duration: 5000, position: 'top-center' });
+  // Reject doctor — opens custom reason modal
+  const handleReject = (id) => {
+    setRejectTargetId(id);
+    setRejectReason('');
+    setShowRejectModal(true);
+    // Close details modal if open
+    setShowDetailsModal(false);
   };
 
   const performReject = async (id, rejectionReason) => {
@@ -420,28 +401,71 @@ const AdminDashboard = () => {
           </div>
 
           {/* Quick Management Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <button
               onClick={() => navigate('/admin/doctors')}
-              className="flex items-center justify-between p-6 bg-gradient-to-r from-[#38b6ff] to-[#3888ff] rounded-3xl text-white shadow-xl shadow-blue-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+              className="flex items-center justify-between p-5 bg-gradient-to-r from-[#38b6ff] to-[#3888ff] rounded-3xl text-white shadow-xl shadow-blue-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
-                <h3 className="text-lg font-black uppercase tracking-tighter">Manage Registered Doctors</h3>
-                <p className="text-xs font-bold text-white/80">View, search, and delete verified practitioners</p>
+                <h3 className="text-sm font-black uppercase tracking-tighter">Doctors</h3>
+                <p className="text-[10px] font-bold text-white/80 mt-0.5">Verified practitioners</p>
               </div>
-              <Stethoscope className="h-10 w-10 opacity-40" />
+              <Stethoscope className="h-8 w-8 opacity-40" />
             </button>
 
             <button
               onClick={() => navigate('/admin/patients')}
-              className="flex items-center justify-between p-6 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-3xl text-white shadow-xl shadow-green-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+              className="flex items-center justify-between p-5 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-3xl text-white shadow-xl shadow-green-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
-                <h3 className="text-lg font-black uppercase tracking-tighter">Manage Patients</h3>
-                <p className="text-xs font-bold text-white/80">Monitor registered patients and system usage</p>
+                <h3 className="text-sm font-black uppercase tracking-tighter">Patients</h3>
+                <p className="text-[10px] font-bold text-white/80 mt-0.5">Registered users</p>
               </div>
-              <Users className="h-10 w-10 opacity-40" />
+              <Users className="h-8 w-8 opacity-40" />
             </button>
+
+            <button
+              onClick={() => navigate('/admin/analytics')}
+              className="flex items-center justify-between p-5 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-3xl text-white shadow-xl shadow-indigo-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+            >
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-tighter">Analytics</h3>
+                <p className="text-[10px] font-bold text-white/80 mt-0.5">Platform insights</p>
+              </div>
+              <BarChart2 className="h-8 w-8 opacity-40" />
+            </button>
+
+            <button
+              onClick={() => navigate('/admin/broadcast')}
+              className="flex items-center justify-between p-5 bg-gradient-to-r from-amber-400 to-orange-500 rounded-3xl text-white shadow-xl shadow-amber-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+            >
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-tighter">Broadcast</h3>
+                <p className="text-[10px] font-bold text-white/80 mt-0.5">Send announcements</p>
+              </div>
+              <Megaphone className="h-8 w-8 opacity-40" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            <button
+              onClick={() => navigate('/admin/reviews')}
+              className="flex items-center justify-between p-5 bg-gradient-to-r from-rose-500 to-pink-600 rounded-3xl text-white shadow-xl shadow-rose-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+            >
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-tighter">Manage Reviews</h3>
+                <p className="text-[10px] font-bold text-white/80 mt-0.5">View & remove inappropriate reviews</p>
+              </div>
+              <Star className="h-8 w-8 opacity-40" />
+            </button>
+
+            <div className="flex items-center justify-between p-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tighter">System Status</h3>
+                <p className="text-[10px] font-bold text-[#7ed957] mt-0.5 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#7ed957] animate-pulse inline-block"></span> All systems operational</p>
+              </div>
+              <CheckCircle2 className="h-8 w-8 text-[#7ed957] opacity-70" />
+            </div>
           </div>
 
 
@@ -464,7 +488,7 @@ const AdminDashboard = () => {
                 <p className="text-gray-500 dark:text-gray-400 font-medium">No pending doctor verification requests</p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl">
+              <div className="admin-scroll rounded-2xl">
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="bg-[#0f172a] dark:bg-slate-800">
@@ -762,6 +786,60 @@ const AdminDashboard = () => {
         </div>
       </div>
       <Footer role="admin" />
+
+      {/* Custom Rejection Modal */}
+      {showRejectModal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl max-w-md w-full p-8 border border-red-100 dark:border-red-900/30 animate-in fade-in zoom-in duration-200">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Reject Doctor</h2>
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">Provide a reason — it will be emailed to the doctor</p>
+              </div>
+              <button
+                onClick={() => setShowRejectModal(false)}
+                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide block mb-2">Rejection Reason</label>
+                <textarea
+                  value={rejectReason}
+                  onChange={e => setRejectReason(e.target.value)}
+                  rows={4}
+                  maxLength={500}
+                  placeholder="e.g. License document is unreadable. Please resubmit with a clearer scan..."
+                  className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 rounded-2xl font-medium text-slate-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-4 focus:ring-red-100 dark:focus:ring-red-900/30 resize-none border border-slate-100 dark:border-slate-700"
+                />
+                <span className="text-[9px] text-slate-400 font-bold">{rejectReason.length}/500</span>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowRejectModal(false)}
+                className="flex-1 py-3 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setShowRejectModal(false);
+                  performReject(rejectTargetId, rejectReason || 'Document verification failed or incomplete information provided.');
+                }}
+                className="flex-[2] py-3 bg-red-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-red-600 active:scale-95 transition-all shadow-lg shadow-red-400/20 flex items-center justify-center gap-2"
+              >
+                <XCircle className="w-4 h-4" />
+                Confirm Rejection
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

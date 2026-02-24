@@ -33,6 +33,12 @@ export const requireAuth = async (req, res, next) => {
             return res.status(401).json({ success: false, message: 'Not authorized, user not found' });
         }
 
+        // Check if account is suspended
+        if (req.user.isSuspended) {
+            console.log('🚫 [AUTH] Account suspended:', req.user.email);
+            return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact admin.', suspended: true });
+        }
+
         console.log('✅ [AUTH] User authenticated:', req.user.email);
         req.userRole = decoded.role;
         return next();

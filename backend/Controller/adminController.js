@@ -757,3 +757,258 @@ export const getDashboardStats = async (req, res) => {
     });
   }
 };
+
+// ✅ Get Analytics Data (registrations over time, appointments per month, top specializations)
+export const getAnalyticsData = async (req, res) => {
+  try {
+    const Appointment = (await import('../Models/Appointment.js')).default;
+
+    // Registrations over last 6 months
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const doctorRegistrations = await Doctor.aggregate([
+      { $match: { createdAt: { $gte: sixMonthsAgo } } },
+      {
+        $group: {
+          _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } }
+    ]);
+
+    const patientRegistrations = await User.aggregate([
+      { $match: { role: 'patient', createdAt: { $gte: sixMonthsAgo } } },
+      {
+        $group: {
+          _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } }
+    ]);
+
+    // Appointments per month over last 6 months
+    const appointmentsPerMonth = await Appointment.aggregate([
+      { $match: { createdAt: { $gte: sixMonthsAgo } } },
+      {
+        $group: {
+          _id: { year: { $year: "$createdAt" }, month: { $month: "$createdAt" } },
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1 } }
+    ]);
+
+    // Top specializations
+    const topSpecializations = await Doctor.aggregate([
+      { $match: { verificationStatus: 'approved' } },
+      {
+        $group: {
+          _id: "$specialization",
+          count: { $sum: 1 }
+        }
+      },
+      { $sort: { count: -1 } },
+      { $limit: 8 }
+    ]);
+
+    // Appointment status breakdown
+    const appointmentStatusBreakdown = await Appointment.aggregate([
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    // Build month labels for the last 6 months
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const labels = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i);
+      labels.push(`${monthNames[d.getMonth()]} ${d.getFullYear()}`);
+    }
+
+    // Helper to map aggregation data to labels
+    const mapToLabels = (data) => labels.map(label => {
+      const [monthStr, yearStr] = label.split(' ');
+      const month = monthNames.indexOf(monthStr) + 1;
+      const year = parseInt(yearStr);
+      const found = data.find(d => d._id.month === month && d._id.year === year);
+      return found ? found.count : 0;
+    });
+
+    res.json({
+      success: true,
+      data: {
+        labels,
+        doctorRegistrations: mapToLabels(doctorRegistrations),
+        patientRegistrations: mapToLabels(patientRegistrations),
+        appointmentsPerMonth: mapToLabels(appointmentsPerMonth),
+        topSpecializations: topSpecializations.map(s => ({ name: s._id || 'Unknown', count: s.count })),
+        appointmentStatusBreakdown: appointmentStatusBreakdown.map(s => ({ status: s._id, count: s.count }))
+      }
+    });
+  } catch (error) {
+    console.error('Analytics error:', error);
+    res.status(500).json({ success: false, message: "Failed to fetch analytics" });
+  }
+};
+
+// ✅ Suspend / Unsuspend Doctor
+export const toggleSuspendDoctor = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const doctor = await Doctor.findById(id);
+    if (!doctor) return res.status(404).json({ success: false, message: "Doctor not found" });
+
+    const newStatus = !doctor.isSuspended;
+    doctor.isSuspended = newStatus;
+    doctor.suspendedReason = newStatus ? (reason || 'Suspended by admin') : '';
+    await doctor.save();
+
+    res.json({
+      success: true,
+      message: newStatus ? "Doctor suspended successfully" : "Doctor unsuspended successfully",
+      data: { isSuspended: newStatus }
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to update suspension status" });
+  }
+};
+
+// ✅ Suspend / Unsuspend Patient
+export const toggleSuspendPatient = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const patient = await User.findOne({ _id: id, role: 'patient' });
+    if (!patient) return res.status(404).json({ success: false, message: "Patient not found" });
+
+    const newStatus = !patient.isSuspended;
+    patient.isSuspended = newStatus;
+    patient.suspendedReason = newStatus ? (reason || 'Suspended by admin') : '';
+    await patient.save();
+
+    res.json({
+      success: true,
+      message: newStatus ? "Patient suspended successfully" : "Patient unsuspended successfully",
+      data: { isSuspended: newStatus }
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to update suspension status" });
+  }
+};
+
+// ✅ Create Broadcast Announcement
+export const createAnnouncement = async (req, res) => {
+  try {
+    const Announcement = (await import('../Models/Announcement.js')).default;
+    const { title, message, target, type } = req.body;
+
+    if (!title || !message) {
+      return res.status(400).json({ success: false, message: "Title and message are required" });
+    }
+
+    const announcement = await Announcement.create({
+      title,
+      message,
+      target: target || 'all',
+      type: type || 'info',
+      createdBy: req.user._id,
+      isActive: true,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    });
+
+    res.json({ success: true, message: "Announcement published!", data: announcement });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to create announcement" });
+  }
+};
+
+// ✅ Get All Announcements (Admin)
+export const getAnnouncements = async (req, res) => {
+  try {
+    const Announcement = (await import('../Models/Announcement.js')).default;
+    const announcements = await Announcement.find({}).sort({ createdAt: -1 }).limit(50);
+    res.json({ success: true, data: announcements });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to fetch announcements" });
+  }
+};
+
+// ✅ Delete Announcement
+export const deleteAnnouncement = async (req, res) => {
+  try {
+    const Announcement = (await import('../Models/Announcement.js')).default;
+    const { id } = req.params;
+    await Announcement.findByIdAndDelete(id);
+    res.json({ success: true, message: "Announcement deleted" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to delete announcement" });
+  }
+};
+
+// ✅ Get All Reviews (Admin)
+export const getAllReviews = async (req, res) => {
+  try {
+    const Review = (await import('../Models/Review.js')).default;
+    const reviews = await Review.find({})
+      .populate('doctorId', 'name specialization')
+      .populate('patientId', 'name email')
+      .sort({ createdAt: -1 })
+      .limit(100);
+
+    res.json({ success: true, data: reviews });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to fetch reviews" });
+  }
+};
+
+// ✅ Delete Review (Admin)
+export const deleteReview = async (req, res) => {
+  try {
+    const Review = (await import('../Models/Review.js')).default;
+    const { id } = req.params;
+    await Review.findByIdAndDelete(id);
+    res.json({ success: true, message: "Review deleted successfully" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to delete review" });
+  }
+};
+
+// ✅ Get Active Announcements (for patients/doctors)
+export const getActiveAnnouncements = async (req, res) => {
+  try {
+    const Announcement = (await import('../Models/Announcement.js')).default;
+    const role = req.userRole; // 'doctor' or 'patient'
+
+    const announcements = await Announcement.find({
+      isActive: true,
+      expiresAt: { $gte: new Date() },
+      $or: [
+        { target: 'all' },
+        { target: role === 'doctor' ? 'doctors' : 'patients' }
+      ]
+    }).sort({ createdAt: -1 }).limit(5);
+
+    res.json({ success: true, data: announcements });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to fetch announcements" });
+  }
+};

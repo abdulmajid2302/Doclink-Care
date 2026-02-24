@@ -15,7 +15,17 @@ import {
   getDashboardStats,
   downloadDoctorLicense,
   viewDoctorLicense,
-  getDoctorDetails
+  getDoctorDetails,
+  // New feature exports
+  getAnalyticsData,
+  toggleSuspendDoctor,
+  toggleSuspendPatient,
+  createAnnouncement,
+  getAnnouncements,
+  deleteAnnouncement,
+  getAllReviews,
+  deleteReview,
+  getActiveAnnouncements
 } from "../Controller/adminController.js";
 
 const router = express.Router();
@@ -29,19 +39,35 @@ router.post("/logout", requireAuth, requireAdmin, adminLogout);
 router.get("/me", requireAuth, requireAdmin, getAdminProfile);
 router.get("/dashboard/stats", requireAuth, requireAdmin, getDashboardStats);
 
+// ✅ Analytics Route
+router.get("/analytics", requireAuth, requireAdmin, getAnalyticsData);
+
 // ✅ Doctor Management Routes
 router.get("/doctors/pending", requireAuth, requireAdmin, getPendingDoctors);
 router.get("/doctors/all", requireAuth, requireAdmin, getAllDoctors);
 router.get("/doctors/:id", requireAuth, requireAdmin, getDoctorDetails);
 router.put("/doctors/verify/:id", requireAuth, requireAdmin, verifyDoctor);
 router.put("/doctors/reject/:id", requireAuth, requireAdmin, rejectDoctor);
+router.put("/doctors/suspend/:id", requireAuth, requireAdmin, toggleSuspendDoctor);
 router.delete("/doctors/delete/:id", requireAuth, requireAdmin, deleteDoctor);
 router.get("/doctors/license/:id/view", requireAuth, requireAdmin, viewDoctorLicense);
 router.get("/doctors/license/:id", requireAuth, requireAdmin, downloadDoctorLicense);
 
-// ✅Patient Management Routes
-// Note: Specific routes must come before parameterized routes
+// ✅ Patient Management Routes
 router.get("/patients/all", requireAuth, requireAdmin, getAllPatients);
 router.delete("/patients/delete/:id", requireAuth, requireAdmin, deletePatient);
+router.put("/patients/suspend/:id", requireAuth, requireAdmin, toggleSuspendPatient);
+
+// ✅ Announcements / Broadcast Routes
+router.get("/announcements", requireAuth, requireAdmin, getAnnouncements);
+router.post("/announcements", requireAuth, requireAdmin, createAnnouncement);
+router.delete("/announcements/:id", requireAuth, requireAdmin, deleteAnnouncement);
+
+// ✅ Active Announcements (for users - patients/doctors)
+router.get("/announcements/active", requireAuth, getActiveAnnouncements);
+
+// ✅ Reviews Management Routes
+router.get("/reviews", requireAuth, requireAdmin, getAllReviews);
+router.delete("/reviews/:id", requireAuth, requireAdmin, deleteReview);
 
 export default router;

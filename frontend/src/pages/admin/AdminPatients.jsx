@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
-import { CheckCircle, XCircle, Eye, Trash2, Search, Users } from "lucide-react";
+import { CheckCircle, XCircle, Eye, Trash2, Search, Users, ShieldOff, Shield } from "lucide-react";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
@@ -16,6 +16,7 @@ const AdminPatients = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [suspendingId, setSuspendingId] = useState(null);
   const navigate = useNavigate();
 
   // Check if user is authenticated as admin
@@ -91,6 +92,34 @@ const AdminPatients = () => {
   }, [adminInfo, searchTerm]);
 
   // Delete patient
+  // Toggle suspend patient
+  const handleToggleSuspend = async (patient) => {
+    setSuspendingId(patient._id);
+    try {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      const response = await fetch(`${API_URL}/api/admin/patients/suspend/${patient._id}`, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${localStorage.getItem("token")}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ reason: patient.isSuspended ? '' : 'Suspended by admin' }),
+        credentials: "include"
+      });
+      const data = await response.json();
+      if (data.success) {
+        toast.success(data.message);
+        fetchPatients();
+      } else {
+        toast.error(data.message || 'Failed to update');
+      }
+    } catch (error) {
+      toast.error('Failed to update suspension status');
+    } finally {
+      setSuspendingId(null);
+    }
+  };
+
   // Delete patient (initiate)
   const handleDelete = (id, name) => {
     setDeleteTarget({ id, name });
@@ -210,7 +239,7 @@ const AdminPatients = () => {
           currentPage="patients"
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 min-w-0">
           {/* Message Display */}
           {message.text && (
             <div className={`mb-4 p-4 rounded-lg flex items-center space-x-2 ${message.type === 'success'
@@ -257,8 +286,8 @@ const AdminPatients = () => {
               <p className="text-gray-600 dark:text-gray-400">No patients found</p>
             </div>
           ) : (
-            <div className="bg-white dark:bg-slate-900 rounded-lg shadow overflow-hidden transition-colors">
-              <div className="overflow-x-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-lg shadow transition-colors w-full rounded-lg">
+              <div className="admin-scroll rounded-lg">
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800">
                   <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800 transition-colors">
                     <tr>
@@ -301,7 +330,12 @@ const AdminPatients = () => {
                               )}
                             </div>
                             <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900 dark:text-white">{patient.name}</div>
+                              <div className="text-sm font-medium text-gray-900 dark:text-white flex items-center gap-2">
+                                {patient.name}
+                                {patient.isSuspended && (
+                                  <span className="text-[9px] font-black px-2 py-0.5 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-full uppercase tracking-wider">Suspended</span>
+                                )}
+                              </div>
                               {patient.profileImage && <div className="text-[10px] text-green-600 dark:text-green-400 font-bold">Has photo</div>}
                             </div>
                           </div>
@@ -319,23 +353,30 @@ const AdminPatients = () => {
                           {patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : 'N/A'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex flex-row items-center gap-3">
+                          <div className="flex flex-row items-center gap-2">
                             <button
                               onClick={() => {
                                 setSelectedPatient(patient);
                                 setShowDetailsModal(true);
                               }}
-                              className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100 dark:shadow-none"
+                              className="bg-[#38b6ff] text-white px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100 dark:shadow-none"
                             >
                               <Eye className="h-3 w-3 mr-1.5" />
                               Review
                             </button>
                             <button
+                              onClick={() => handleToggleSuspend(patient)}
+                              disabled={suspendingId === patient._id}
+                              className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1 ${patient.isSuspended ? 'bg-[#7ed957]/10 text-[#7ed957] hover:bg-[#7ed957]/20' : 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40'}`}
+                            >
+                              {patient.isSuspended ? <Shield className="h-3 w-3" /> : <ShieldOff className="h-3 w-3" />}
+                              {suspendingId === patient._id ? '...' : patient.isSuspended ? 'Unsuspend' : 'Suspend'}
+                            </button>
+                            <button
                               onClick={() => handleDelete(patient._id, patient.name)}
                               className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 inline-flex items-center px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-[10px] font-bold uppercase tracking-widest"
                             >
-                              <Trash2 className="h-4 w-4 mr-1" />
-                              Remove
+                              <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
                         </td>

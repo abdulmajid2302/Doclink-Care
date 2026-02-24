@@ -70,7 +70,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
     const handleFindDoctor = async () => {
         if (!description.trim()) {
-            toast.error('Please describe your symptoms.');
+            toast.error('Please tell us how you are feeling.');
             return;
         }
 
@@ -80,7 +80,6 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                 method: 'POST',
                 body: JSON.stringify({ description })
             });
-
             if (res.success) {
                 setRecommendations(res.data);
             } else {

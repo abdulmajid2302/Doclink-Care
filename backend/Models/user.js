@@ -141,6 +141,17 @@ const userSchema = new mongoose.Schema({
   otp: String,
   otpExpiry: Date,
 
+  // Suspension
+  isSuspended: {
+    type: Boolean,
+    default: false
+  },
+  suspendedReason: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+
   // Timestamps
   createdAt: {
     type: Date,
