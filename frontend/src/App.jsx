@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/common/ProtectedRoute';
-
+import logo from './assets/logo.png';
 
 // Standard Imports for sensitive routes to prevent chunk loading issues
 import DoctorLogin from './pages/doctor/DoctorLogin';
@@ -12,7 +12,7 @@ const PageLoader = () => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-500">
     <div className="relative">
       <div className="w-24 h-24 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl flex items-center justify-center border border-slate-100 dark:border-slate-800 animate-pulse">
-        <div className="w-12 h-12 bg-[#38b6ff] rounded-xl flex items-center justify-center text-white font-black text-xl">D</div>
+        <img src={logo} alt="DocLink" className="w-14 h-14 rounded-xl object-cover" />
       </div>
       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-1">
         <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce"></div>
