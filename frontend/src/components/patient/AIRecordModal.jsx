@@ -11,6 +11,7 @@ const TypingMessage = ({ message }) => {
     const [displayedText, setDisplayedText] = useState('');
 
     useEffect(() => {
+        if (!message) return;
         let i = 0;
         const timer = setInterval(() => {
             setDisplayedText(message.slice(0, i));
@@ -20,7 +21,7 @@ const TypingMessage = ({ message }) => {
         return () => clearInterval(timer);
     }, [message]);
 
-    return <span>{displayedText}</span>;
+    return <span>{displayedText || ''}</span>;
 };
 
 // Convert a File to base64 string

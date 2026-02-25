@@ -43,11 +43,9 @@ export const getAIRecommendation = async (req, res) => {
             city: d.clinics?.[0]?.city || d.city || 'N/A',
             consultationFee: d.clinics?.[0]?.consultationFee || d.consultationFee || 'N/A'
         }));
-
         // ── Build the prompt text ──
         const promptText = `
 You are a medical AI assistant helping patients find the right doctor.
-
 ${imageBase64
                 ? `A patient has uploaded a photo showing their medical condition/symptom.${description ? ` They also wrote: "${description}"` : ' Please analyze the image carefully.'}`
                 : `A patient has described their symptoms/disease: "${description}"`
@@ -78,10 +76,8 @@ IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, back
         `.trim();
 
         const model = genAI.getGenerativeModel({ model: modelName });
-
         // ── Build content parts (text + optional image) ──
         const parts = [];
-
         if (imageBase64) {
             parts.push({
                 inlineData: {
@@ -90,7 +86,6 @@ IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, back
                 }
             });
         }
-
         parts.push({ text: promptText });
 
         let result;
@@ -100,19 +95,33 @@ IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, back
             console.error("Gemini model error:", modelErr);
             throw modelErr;
         }
-
         const response = await result.response;
-        let text = response.text().replace(/```json/g, '').replace(/```/g, '').trim();
+        let text;
+        try {
+            text = response.text();
+            text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+        } catch (error) {
+            console.error("Gemini response.text() error:", error);
+            // This often happens if the response was blocked by safety filters
+            return res.status(500).json({
+                success: false,
+                message: "The AI assistant couldn't generate a response. This might be due to safety filters or a temporary issue. Please try rephrasing your description."
+            });
+        }
 
         // Sometimes the model wraps with { } not at root — try to extract first JSON block
         const jsonMatch = text.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) throw new Error("PARSING_ERROR");
+        if (!jsonMatch) {
+            console.error("No JSON found in AI response:", text);
+            throw new Error("PARSING_ERROR");
+        }
         text = jsonMatch[0];
 
         let recommendation;
         try {
             recommendation = JSON.parse(text);
-        } catch {
+        } catch (parseErr) {
+            console.error("JSON parse error:", text);
             throw new Error("PARSING_ERROR");
         }
 
