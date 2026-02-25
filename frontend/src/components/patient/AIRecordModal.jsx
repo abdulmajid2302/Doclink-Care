@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
     X, Mic, Loader2, User, Calendar, MapPin, Activity,
     ShieldCheck, ClipboardList, Info, Trash2, ArrowRight,
-    Navigation, Globe, AlertCircle, ImagePlus, Camera, Eye, XCircle
+    Navigation, Globe, AlertCircle, ImagePlus, Camera, Eye, XCircle, Clock
 } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -48,19 +48,36 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
     const [locationStatus, setLocationStatus] = useState('idle'); // idle | detecting | found | denied
     const [activeFilter, setActiveFilter] = useState('nearby'); // 'nearby' | 'all'
     const [isSwitchingFilter, setIsSwitchingFilter] = useState(false);
+    const [showLocationModal, setShowLocationModal] = useState(false);
+    const [recentLocations, setRecentLocations] = useState([]);
+    const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
 
     const recognitionRef = useRef(null);
 
-    // Detect user location on modal open
+    // Initial load: recent locations and detect
     useEffect(() => {
-        if (isOpen && locationStatus === 'idle') {
-            detectLocation();
+        if (isOpen) {
+            const saved = localStorage.getItem('recent_locations');
+            if (saved) {
+                try { setRecentLocations(JSON.parse(saved)); } catch (e) { setRecentLocations([]); }
+            }
+            if (!hasConfirmedLocation && locationStatus === 'idle') {
+                detectLocation();
+            }
         }
     }, [isOpen]);
+
+    // Show modal once location is found
+    useEffect(() => {
+        if (isOpen && locationStatus === 'found' && !hasConfirmedLocation) {
+            setShowLocationModal(true);
+        }
+    }, [locationStatus, isOpen, hasConfirmedLocation]);
 
     const detectLocation = () => {
         if (!navigator.geolocation) {
             setLocationStatus('denied');
+            setShowLocationModal(true); // Still show modal to allow picking recent/manual
             return;
         }
         setLocationStatus('detecting');
@@ -83,17 +100,33 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                         setLocationStatus('found');
                     } else {
                         setLocationStatus('denied');
+                        setShowLocationModal(true);
                     }
                 } catch {
                     setLocationStatus('denied');
+                    setShowLocationModal(true);
                 }
             },
             () => {
                 setLocationStatus('denied');
                 setActiveFilter('all');
+                setShowLocationModal(true);
             },
             { timeout: 8000, maximumAge: 300000 }
         );
+    };
+
+    const confirmLocation = (city) => {
+        setUserCity(city);
+        setHasConfirmedLocation(true);
+        setShowLocationModal(false);
+        setActiveFilter('nearby');
+
+        // Save to recent
+        const updated = [city, ...recentLocations.filter(c => c !== city)].slice(0, 3);
+        setRecentLocations(updated);
+        localStorage.setItem('recent_locations', JSON.stringify(updated));
+        toast.success(`Location set to ${city}`);
     };
 
     // Speech recognition setup
@@ -248,6 +281,109 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                 </div>
             )}
 
+            {/* ── High-End Location Confirmation Overlay ── */}
+            {showLocationModal && (
+                <div className="absolute inset-0 z-[250] flex items-center justify-center p-6 bg-slate-950/60 backdrop-blur-xl animate-in fade-in duration-500">
+                    <div className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[3rem] shadow-[0_32px_128px_-12px_rgba(0,0,0,0.4)] border border-white/20 dark:border-slate-800/50 p-8 flex flex-col items-center animate-in zoom-in-95 slide-in-from-bottom-10 duration-700 relative overflow-hidden">
+
+                        {/* Decorative Background Elements */}
+                        <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-[#38b6ff]/5 to-transparent pointer-events-none" />
+                        <div className="absolute -top-24 -right-24 w-48 h-48 bg-blue-500/10 blur-[80px] rounded-full" />
+
+                        {/* ── Premium Icon Section ── */}
+                        <div className="relative mb-8 group">
+                            <div className="absolute inset-0 bg-blue-400/30 blur-3xl rounded-full scale-150 animate-pulse" />
+                            <div className="relative w-24 h-24 rounded-[2.5rem] bg-slate-900 dark:bg-white flex items-center justify-center shadow-2xl transition-transform duration-500 group-hover:scale-105 group-hover:rotate-3">
+                                <MapPin className="w-10 h-10 text-[#38b6ff] animate-[bounce_2s_infinite]" />
+                                {/* Orbiting ring effect */}
+                                <div className="absolute inset-0 border-2 border-[#38b6ff]/30 rounded-[2.5rem] scale-110 animate-[spin_10s_linear_infinite]" />
+                                <div className="absolute inset-0 border border-[#38b6ff]/10 rounded-[2.5rem] scale-125 animate-[spin_15s_linear_infinite_reverse]" />
+                            </div>
+                        </div>
+
+                        {/* ── Header ── */}
+                        <div className="text-center mb-10 relative">
+                            <h3 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight mb-3">
+                                <span className="text-[#38b6ff]">Confirm</span> Your City
+                            </h3>
+                            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed max-w-[240px] mx-auto uppercase tracking-wider">
+                                We've detected your location to find the <span className="text-slate-900 dark:text-white">perfect specialist</span> nearby.
+                            </p>
+                        </div>
+
+                        {/* ── Primary Detected Location ── */}
+                        <div className="w-full mb-10">
+                            <button
+                                onClick={() => userCity && confirmLocation(userCity)}
+                                disabled={locationStatus !== 'found'}
+                                className={`w-full group relative p-6 rounded-[2rem] border-2 transition-all duration-500 flex items-center gap-5
+                                    ${locationStatus === 'found'
+                                        ? 'border-[#38b6ff]/20 bg-gradient-to-br from-blue-50/50 to-white dark:from-blue-900/10 dark:to-slate-900 hover:border-[#38b6ff] hover:shadow-[0_20px_40px_-12px_rgba(56,182,255,0.2)] active:scale-95'
+                                        : 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 cursor-not-allowed opacity-60'
+                                    }`}
+                            >
+                                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg transition-colors duration-500
+                                    ${locationStatus === 'found' ? 'bg-[#38b6ff] text-white shadow-blue-400/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-400'}`}>
+                                    {locationStatus === 'detecting' ? <Loader2 className="w-7 h-7 animate-spin" /> : <Navigation className="w-7 h-7" />}
+                                </div>
+                                <div className="text-left flex-1 min-w-0">
+                                    <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest mb-1">Detected City</p>
+                                    <p className="text-xl font-black text-slate-900 dark:text-white truncate tracking-tight uppercase">
+                                        {locationStatus === 'found' ? userCity : locationStatus === 'detecting' ? 'Locating...' : 'City Not Found'}
+                                    </p>
+                                </div>
+                                {locationStatus === 'found' && (
+                                    <div className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-blue-100 dark:border-blue-900/30 flex items-center justify-center shadow-sm group-hover:bg-[#38b6ff] group-hover:text-white transition-all">
+                                        <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
+                                    </div>
+                                )}
+                            </button>
+                        </div>
+
+                        {/* ── Recent Selections ── */}
+                        {recentLocations.length > 0 && (
+                            <div className="w-full mb-10">
+                                <div className="flex items-center gap-3 mb-5 px-2">
+                                    <span className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800" />
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.25em]">Recent History</p>
+                                    <span className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800" />
+                                </div>
+                                <div className="grid gap-3">
+                                    {recentLocations.map((city, idx) => (
+                                        <button
+                                            key={idx}
+                                            onClick={() => confirmLocation(city)}
+                                            className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50/50 dark:bg-slate-800/40 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-800 transition-all active:scale-98 group/item"
+                                        >
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center shadow-sm group-hover/item:text-[#38b6ff] transition-colors">
+                                                    <Clock className="w-4 h-4" />
+                                                </div>
+                                                <span className="text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-tight">{city}</span>
+                                            </div>
+                                            <ArrowRight className="w-4 h-4 text-slate-300 group-hover/item:text-[#38b6ff] transition-transform group-hover/item:translate-x-0.5" />
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ── Footer Actions ── */}
+                        <div className="w-full flex flex-col gap-4">
+                            <button
+                                onClick={() => { setHasConfirmedLocation(true); setShowLocationModal(false); setActiveFilter('all'); }}
+                                className="w-full py-5 rounded-2xl border-2 border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-black uppercase text-[10px] tracking-[0.2em] hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white hover:border-slate-200 transition-all active:scale-[0.98]"
+                            >
+                                Browse All Doctors
+                            </button>
+                            <p className="text-[9px] text-slate-400 font-bold text-center italic">
+                                Your location is used only to improve search accuracy.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl h-[95vh] sm:h-auto sm:max-h-[90vh] rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-full sm:zoom-in-95 overflow-hidden">
 
                 {/* Mobile drag indicator */}
@@ -270,13 +406,19 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                         <Loader2 className="w-2.5 h-2.5 animate-spin" /> Detecting Location...
                                     </p>
                                 ) : locationStatus === 'found' ? (
-                                    <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-[0.15em] flex items-center gap-1.5">
-                                        <Navigation className="w-2.5 h-2.5" /> {userCity}
-                                    </p>
+                                    <button
+                                        onClick={() => setShowLocationModal(true)}
+                                        className="text-[10px] font-bold text-emerald-500 uppercase tracking-[0.15em] flex items-center gap-1.5 hover:text-[#38b6ff] transition-colors group/loc"
+                                    >
+                                        <Navigation className="w-2.5 h-2.5 group-hover/loc:animate-bounce" /> {userCity}
+                                    </button>
                                 ) : (
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
-                                        Secure Assessment
-                                    </p>
+                                    <button
+                                        onClick={() => setShowLocationModal(true)}
+                                        className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] hover:text-[#38b6ff] transition-colors"
+                                    >
+                                        Set Location
+                                    </button>
                                 )}
                             </div>
                         </div>
