@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import logoVideo from "../assets/logo.mp4";
+import logoVideoLight from "../assets/logo.mp4";
+import logoVideoDark from "../assets/LogoVidoe2.mp4";
 import { useNavigate } from "react-router-dom";
+import { useTheme } from "../contexts/ThemeContext";
 
 
 
@@ -9,6 +11,8 @@ const WelcomePage = () => {
   const [videoEnded, setVideoEnded] = useState(false);
   const navigate = useNavigate();
   const videoRef = useRef(null);
+  const { isDark } = useTheme();
+  const logoVideo = isDark ? logoVideoDark : logoVideoLight;
   useEffect(() => {
     const video = videoRef.current;
 
@@ -52,6 +56,7 @@ const WelcomePage = () => {
         }}
       >
         <video
+          key={logoVideo}
           ref={videoRef}
           src={logoVideo}
           autoPlay

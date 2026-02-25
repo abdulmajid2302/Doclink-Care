@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import DoctorAvatar from '../../components/doctor/DoctorAvatar';
-import { User, Briefcase, FileText, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, Mail, Phone as PhoneIcon } from 'lucide-react';
+import { User, Briefcase, FileText, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, Mail, Phone as PhoneIcon, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 
@@ -56,7 +56,8 @@ const ProfileSettings = () => {
         bio: '',
         visitDuration: 30,
         timings: {},
-        clinics: []
+        clinics: [],
+        emergencyService: false
     });
 
     useEffect(() => {
@@ -78,7 +79,8 @@ const ProfileSettings = () => {
                     bio: result.data.bio || '',
                     visitDuration: result.data.visitDuration || 30,
                     timings: result.data.timings || {},
-                    clinics: result.data.clinics || []
+                    clinics: result.data.clinics || [],
+                    emergencyService: result.data.emergencyService || false
                 });
             }
         } catch (error) {
@@ -89,8 +91,8 @@ const ProfileSettings = () => {
     };
 
     const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        const { name, value, type, checked } = e.target;
+        setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
 
         // Clear error when user changes value
         if (fieldErrors[name]) {
@@ -626,6 +628,30 @@ const ProfileSettings = () => {
                                         className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium resize-none text-gray-900 dark:text-slate-100"
                                         placeholder="Tell patients about your background and expertise..."
                                     />
+                                </div>
+
+                                <div className="space-y-4 md:col-span-2 pt-4">
+                                    <div className="flex items-center justify-between p-5 bg-orange-50/30 dark:bg-orange-950/10 border-2 border-orange-100/50 dark:border-orange-900/20 rounded-3xl transition-all hover:bg-orange-50 dark:hover:bg-orange-950/20">
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center text-orange-600 dark:text-orange-400 shadow-sm">
+                                                <AlertCircle className="w-6 h-6" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-base font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Emergency Services</h3>
+                                                <p className="text-xs font-bold text-slate-500 dark:text-slate-500">I provide emergency medical services in my specialization</p>
+                                            </div>
+                                        </div>
+                                        <label className="relative inline-flex items-center cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                name="emergencyService"
+                                                checked={formData.emergencyService}
+                                                onChange={handleInputChange}
+                                                className="sr-only peer"
+                                            />
+                                            <div className="w-14 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500"></div>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                         </div>

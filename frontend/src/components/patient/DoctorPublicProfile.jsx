@@ -3,7 +3,7 @@ import {
     X, Star, MapPin, Award, Clock,
     Shield, CheckCircle, Globe, Phone,
     Mail, Briefcase, Activity, Landmark, MessageSquare,
-    Calendar, GraduationCap, Stethoscope, Navigation, Users
+    Calendar, GraduationCap, Stethoscope, Navigation, Users, AlertCircle
 } from 'lucide-react';
 import api from '../../utils/api';
 import DoctorAvatar from '../doctor/DoctorAvatar';
@@ -55,7 +55,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                     <div className="flex flex-col md:flex-row items-center md:items-center -mt-12 md:-mt-20 mb-6 md:mb-8 gap-4 md:gap-8">
                         <div className="relative rounded-[2rem] p-2 bg-white dark:bg-slate-800 shadow-2xl">
                             <DoctorAvatar
-                    
+
                                 doctor={doctor}
                                 size="xl"
                                 className="w-24 h-24 md:w-36 md:h-36 rounded-[1.5rem] md:rounded-[1.75rem] object-cover"
@@ -164,6 +164,19 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
                                         </div>
                                         <p className="text-xs font-bold text-slate-600 dark:text-slate-400">Dr. {doctor.name.split(' ').pop()} is available for new clinical consultations.</p>
                                     </div>
+
+                                    {/* Emergency Service Indicator */}
+                                    {doctor.emergencyService && (
+                                        <div className="bg-red-50 dark:bg-red-950/20 p-6 rounded-[2.5rem] border border-red-100 dark:border-red-900/10 shadow-sm">
+                                            <div className="flex items-center gap-3 mb-2">
+                                                <div className="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600">
+                                                    <AlertCircle className="w-4 h-4" />
+                                                </div>
+                                                <span className="text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest">Emergency Service</span>
+                                            </div>
+                                            <p className="text-xs font-bold text-slate-600 dark:text-slate-400">This doctor provides emergency services for critical cases in their specialization.</p>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Main Info - Right Column */}

@@ -37,7 +37,8 @@ export const signup = async (req, res) => {
       address,
       coordinates,
       timings,
-      terms
+      terms,
+      emergencyService
     } = req.body;
 
     // Validate DOB (23-80 years old)
@@ -428,6 +429,7 @@ export const signup = async (req, res) => {
         return t;
       })(), // Sync to top-level as object
       verificationDocument: verificationDoc,
+      emergencyService: emergencyService === 'true' || emergencyService === true,
       registrationIP,
       userAgent,
       termsAccepted: true,
@@ -732,7 +734,8 @@ export const updateProfile = async (req, res) => {
       bio,
       timings,
       visitDuration,
-      clinics // For multiple clinics if provided
+      clinics, // For multiple clinics if provided
+      emergencyService
     } = req.body;
 
     const doctor = await Doctor.findById(doctorId);
@@ -749,6 +752,7 @@ export const updateProfile = async (req, res) => {
     if (experience) doctor.experience = experience;
     if (bio !== undefined) doctor.bio = bio;
     if (visitDuration) doctor.visitDuration = visitDuration;
+    if (emergencyService !== undefined) doctor.emergencyService = emergencyService === 'true' || emergencyService === true;
 
     // Update timings (legacy/single clinic support)
     if (timings) {

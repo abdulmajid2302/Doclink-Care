@@ -22,7 +22,6 @@ const PageLoader = () => (
     </div>
   </div>
 );
-
 // Lazy Loaded Components
 const WelcomePage = lazy(() => import('./pages/wellcomepage'));
 const RoleSelectionPage = lazy(() => import('./pages/role-Selection'));

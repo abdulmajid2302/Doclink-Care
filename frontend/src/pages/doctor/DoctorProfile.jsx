@@ -14,7 +14,8 @@ import {
     Calendar,
     Loader2,
     Trash2,
-    MessageSquare
+    MessageSquare,
+    AlertCircle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
@@ -224,6 +225,12 @@ const DoctorProfile = () => {
                                         <Award className="w-5 h-5" />
                                         <span className="font-medium">{doctor?.experience || 0} years experience</span>
                                     </div>
+                                    {doctor?.emergencyService && (
+                                        <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg border border-red-100 dark:border-red-900/30">
+                                            <AlertCircle className="w-4 h-4" />
+                                            <span className="text-xs font-black uppercase tracking-wider italic">Emergency Service Provider</span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>

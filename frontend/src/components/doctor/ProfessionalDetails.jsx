@@ -165,6 +165,25 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
           />
         </div>
 
+        {/* Emergency Service */}
+        <div className="md:col-span-2">
+          <div className="flex items-center justify-between p-4 sm:p-5 bg-orange-50/50 dark:bg-orange-950/10 border border-orange-100 dark:border-orange-900/30 rounded-2xl transition-all hover:bg-orange-50 dark:hover:bg-orange-950/20">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400 shrink-0 shadow-sm border border-orange-200 dark:border-orange-800">
+                <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-[#0f172a] dark:text-slate-100 tracking-tight">Emergency Services</h3>
+                <p className="text-[10px] sm:text-xs font-bold text-gray-500 dark:text-slate-500">Do you provide emergency medical services in your field?</p>
+              </div>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" name="emergencyService" value="true" className="sr-only peer" />
+              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 dark:peer-focus:ring-orange-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500"></div>
+            </label>
+          </div>
+        </div>
+
         {/* License Upload */}
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">

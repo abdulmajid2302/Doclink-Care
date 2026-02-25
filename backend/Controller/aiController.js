@@ -3,9 +3,11 @@ import Doctor from "../Models/Doctor.js";
 
 export const getAIRecommendation = async (req, res) => {
     try {
-        const { description } = req.body;
-        if (!description) {
-            return res.status(400).json({ success: false, message: "Please describe your symptoms so we can help." });
+        const { description, userCity, filterType, imageBase64, imageMimeType } = req.body;
+
+        // Must have at least a description OR an image
+        if (!description && !imageBase64) {
+            return res.status(400).json({ success: false, message: "Please describe your symptoms or upload a photo so we can help." });
         }
 
         if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'REPLACE_WITH_YOUR_GEMINI_API_KEY') {
@@ -15,70 +17,102 @@ export const getAIRecommendation = async (req, res) => {
         const apiKey = process.env.GEMINI_API_KEY.trim();
         const genAI = new GoogleGenerativeAI(apiKey);
 
-        const modelNames = [
-            "gemini-2.5-flash"
-        ];
+        // Use vision-capable model when image is present
+        const modelName = "gemini-2.5-flash";
+
+        // ── Build doctor query (with optional city filter) ──
+        let doctorQuery = {
+            isApproved: true,
+            clinics: { $exists: true, $not: { $size: 0 } }
+        };
+
+        if (filterType === 'nearby' && userCity) {
+            const cityRegex = new RegExp(userCity.trim(), 'i');
+            doctorQuery['clinics.city'] = { $regex: cityRegex };
+        }
+
+        const doctors = await Doctor.find(doctorQuery)
+            .select('name specialization experience bio clinics consultationFee city profileImage');
+
+        const doctorContext = doctors.map(d => ({
+            id: d._id,
+            name: d.name,
+            specialization: d.specialization,
+            experience: d.experience,
+            bio: d.bio,
+            city: d.clinics?.[0]?.city || d.city || 'N/A',
+            consultationFee: d.clinics?.[0]?.consultationFee || d.consultationFee || 'N/A'
+        }));
+
+        // ── Build the prompt text ──
+        const promptText = `
+You are a medical AI assistant helping patients find the right doctor.
+
+${imageBase64
+                ? `A patient has uploaded a photo showing their medical condition/symptom.${description ? ` They also wrote: "${description}"` : ' Please analyze the image carefully.'}`
+                : `A patient has described their symptoms/disease: "${description}"`
+            }
+
+Based on ${imageBase64 ? 'the visual analysis of the image' : 'this description'}${description && imageBase64 ? ' and the patient description' : ''}, recommend at most 3 doctors from the following list that best match what the patient needs.
+If no doctor is suitable, explain why briefly.
+
+Doctor List:
+${JSON.stringify(doctorContext, null, 2)}
+
+Return the response in EXACTLY this JSON format:
+{
+  "recommendations": [
+    { "id": "doctor_id", "reason": "why this doctor suits this patient's condition" }
+  ],
+  "message": "A friendly summary message for the patient about what you observed and why these doctors were chosen"
+}
+
+LANGUAGE & TONE INSTRUCTIONS:
+1. Respond in the EXACT SAME LANGUAGE the patient used in their description (or English if only an image was uploaded).
+2. If the patient wrote in Roman Urdu, your "message" and "reason" fields MUST be in Roman Urdu.
+3. Keep explanations VERY SIMPLE, clear, and easy for a common person to understand.
+4. Be professional but very friendly and supportive.
+5. If analyzing an image: briefly describe what you see medically before recommending the doctor.
+
+IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, backticks, or any other text outside the JSON.
+        `.trim();
+
+        const model = genAI.getGenerativeModel({ model: modelName });
+
+        // ── Build content parts (text + optional image) ──
+        const parts = [];
+
+        if (imageBase64) {
+            parts.push({
+                inlineData: {
+                    mimeType: imageMimeType || 'image/jpeg',
+                    data: imageBase64
+                }
+            });
+        }
+
+        parts.push({ text: promptText });
 
         let result;
-        let lastError;
-        let doctors = [];
-
-        for (const modelName of modelNames) {
-            try {
-                const model = genAI.getGenerativeModel({ model: modelName });
-
-                doctors = await Doctor.find({
-                    isApproved: true,
-                    clinics: { $exists: true, $not: { $size: 0 } }
-                }).select('name specialization experience bio clinics consultationFee city');
-
-                const doctorContext = doctors.map(d => ({
-                    id: d._id,
-                    name: d.name,
-                    specialization: d.specialization,
-                    experience: d.experience,
-                    bio: d.bio,
-                    city: d.city,
-                    consultationFee: d.consultationFee
-                }));
-
-                const prompt = `
-        A patient has described their symptoms/disease: "${description}"
-        Based on this description, recommend at most 3 doctors from the following list.
-        If no doctor is suitable, explain why briefly.
-        Doctor List:
-        ${JSON.stringify(doctorContext, null, 2)}  
-        Return the response in JSON format like this:
-        {
-          "recommendations": [
-            { "id": "doctor_id", "reason": "why this doctor" }
-          ],
-          "message": "A summary message for the patient"
+        try {
+            result = await model.generateContent({ contents: [{ role: 'user', parts }] });
+        } catch (modelErr) {
+            console.error("Gemini model error:", modelErr);
+            throw modelErr;
         }
-        LANGUAGE & TONE INSTRUCTION: 
-        1. Respond in the EXACT SAME LANGUAGE as the patient's description. 
-        2. If the patient wrote in Roman Urdu (Urdu words using English letters), your "message" and "reason" fields MUST be in Roman Urdu.
-        3. Keep the explanations VERY SIMPLE, clear, and easy for a common person to understand.
-        4. Be professional but very friendly and supportive.
-        IMPORTANT: Return ONLY the JSON object. Do not include markdown formatting or any other text.
-      `;
-                result = await model.generateContent(prompt);
-                if (result) break;
-            } catch (err) {
-                lastError = err;
-                continue;
-            }
-        }
-
-        if (!result) throw lastError || new Error("All AI models failed to respond");
 
         const response = await result.response;
         let text = response.text().replace(/```json/g, '').replace(/```/g, '').trim();
 
+        // Sometimes the model wraps with { } not at root — try to extract first JSON block
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error("PARSING_ERROR");
+        text = jsonMatch[0];
+
         let recommendation;
         try {
             recommendation = JSON.parse(text);
-        } catch (parseError) {
+        } catch {
             throw new Error("PARSING_ERROR");
         }
 
@@ -88,20 +122,23 @@ export const getAIRecommendation = async (req, res) => {
                 return {
                     ...doc.toObject(),
                     reason: rec.reason,
-                    id: doc._id
+                    id: doc._id,
+                    displayCity: doc.clinics?.[0]?.city || doc.city || 'N/A',
+                    displayFee: doc.clinics?.[0]?.consultationFee || doc.consultationFee || 'N/A',
                 };
             }
             return null;
         }).filter(d => d !== null);
 
-        const resultData = {
-            recommendedDoctors,
-            message: recommendation.message || "Here are some doctors who might be able to help you."
-        };
-
-        res.json({
+        return res.json({
             success: true,
-            data: resultData
+            data: {
+                recommendedDoctors,
+                message: recommendation.message || "Here are some doctors who might be able to help you.",
+                filterType: filterType || 'all',
+                userCity: userCity || null,
+                analyzedImage: !!imageBase64,
+            }
         });
 
     } catch (error) {
@@ -109,7 +146,7 @@ export const getAIRecommendation = async (req, res) => {
             return res.status(500).json({ success: false, message: "Our AI service is currently undergoing maintenance. Please try again later." });
         }
         if (error.message === "PARSING_ERROR") {
-            return res.status(500).json({ success: false, message: "We had trouble understanding the recommendation. Please try again." });
+            return res.status(500).json({ success: false, message: "We had trouble understanding the AI recommendation. Please try again." });
         }
         console.error("AI Recommendation Error:", error);
         res.status(500).json({ success: false, message: "We couldn't get a recommendation right now. Please try again later." });

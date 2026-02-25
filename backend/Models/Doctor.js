@@ -159,6 +159,10 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     maxlength: [500, 'Bio cannot exceed 500 characters']
   },
+  emergencyService: {
+    type: Boolean,
+    default: false
+  },
   profileImage: {
     type: String,
     trim: true,
