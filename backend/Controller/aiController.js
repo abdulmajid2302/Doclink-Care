@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import OpenAI from "openai";
 import Doctor from "../Models/Doctor.js";
 
 export const getAIRecommendation = async (req, res) => {
@@ -10,15 +10,17 @@ export const getAIRecommendation = async (req, res) => {
             return res.status(400).json({ success: false, message: "Please describe your symptoms or upload a photo so we can help." });
         }
 
-        if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'REPLACE_WITH_YOUR_GEMINI_API_KEY') {
-            throw new Error("AI_MAINTENANCE");
+        if (!process.env.OPENAI_API_KEY) {
+            console.error("Missing OPENAI_API_KEY in environment variables");
+            return res.status(500).json({ success: false, message: "Our AI service is currently undergoing maintenance. Please try again later." });
         }
 
-        const apiKey = process.env.GEMINI_API_KEY.trim();
-        const genAI = new GoogleGenerativeAI(apiKey);
+        const openai = new OpenAI({
+            apiKey: process.env.OPENAI_API_KEY.trim(),
+        });
 
-        // Use vision-capable model when image is present
-        const modelName = "gemini-2.5-flash";
+        // Use vision-capable model
+        const modelName = "gpt-4o";
 
         // ── Build doctor query (with optional city filter) ──
         let doctorQuery = {
@@ -43,9 +45,11 @@ export const getAIRecommendation = async (req, res) => {
             city: d.clinics?.[0]?.city || d.city || 'N/A',
             consultationFee: d.clinics?.[0]?.consultationFee || d.consultationFee || 'N/A'
         }));
+
         // ── Build the prompt text ──
         const promptText = `
 You are a medical AI assistant helping patients find the right doctor.
+
 ${imageBase64
                 ? `A patient has uploaded a photo showing their medical condition/symptom.${description ? ` They also wrote: "${description}"` : ' Please analyze the image carefully.'}`
                 : `A patient has described their symptoms/disease: "${description}"`
@@ -75,54 +79,44 @@ LANGUAGE & TONE INSTRUCTIONS:
 IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, backticks, or any other text outside the JSON.
         `.trim();
 
-        const model = genAI.getGenerativeModel({ model: modelName });
-        // ── Build content parts (text + optional image) ──
-        const parts = [];
+        // ── Build messages (text + optional image) ──
+        const content = [{ type: "text", text: promptText }];
+
         if (imageBase64) {
-            parts.push({
-                inlineData: {
-                    mimeType: imageMimeType || 'image/jpeg',
-                    data: imageBase64
-                }
+            content.push({
+                type: "image_url",
+                image_url: {
+                    url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}`,
+                },
             });
         }
-        parts.push({ text: promptText });
 
-        let result;
+        let response;
         try {
-            result = await model.generateContent({ contents: [{ role: 'user', parts }] });
-        } catch (modelErr) {
-            console.error("Gemini model error:", modelErr);
-            throw modelErr;
-        }
-        const response = await result.response;
-        let text;
-        try {
-            text = response.text();
-            text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+            response = await openai.chat.completions.create({
+                model: modelName,
+                messages: [
+                    {
+                        role: "user",
+                        content: content,
+                    },
+                ],
+                response_format: { type: "json_object" },
+                max_tokens: 1000,
+            });
         } catch (error) {
-            console.error("Gemini response.text() error:", error);
-            // This often happens if the response was blocked by safety filters
-            return res.status(500).json({
-                success: false,
-                message: "The AI assistant couldn't generate a response. This might be due to safety filters or a temporary issue. Please try rephrasing your description."
-            });
+            console.error("OpenAI API Error:", error);
+            return res.status(500).json({ success: false, message: "We couldn't get a recommendation right now. Please try again later." });
         }
 
-        // Sometimes the model wraps with { } not at root — try to extract first JSON block
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) {
-            console.error("No JSON found in AI response:", text);
-            throw new Error("PARSING_ERROR");
-        }
-        text = jsonMatch[0];
+        const text = response.choices[0].message.content;
 
         let recommendation;
         try {
             recommendation = JSON.parse(text);
         } catch (parseErr) {
-            console.error("JSON parse error:", text);
-            throw new Error("PARSING_ERROR");
+            console.error("JSON Parsing Error:", text);
+            return res.status(500).json({ success: false, message: "We had trouble understanding the AI recommendation. Please try again." });
         }
 
         const recommendedDoctors = (recommendation.recommendations || []).map(rec => {
@@ -151,13 +145,7 @@ IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, back
         });
 
     } catch (error) {
-        if (error.message === "AI_MAINTENANCE") {
-            return res.status(500).json({ success: false, message: "Our AI service is currently undergoing maintenance. Please try again later." });
-        }
-        if (error.message === "PARSING_ERROR") {
-            return res.status(500).json({ success: false, message: "We had trouble understanding the AI recommendation. Please try again." });
-        }
-        console.error("AI Recommendation Error:", error);
+        console.error("General AI Recommendation Error:", error);
         res.status(500).json({ success: false, message: "We couldn't get a recommendation right now. Please try again later." });
     }
 };
