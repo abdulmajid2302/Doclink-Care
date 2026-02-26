@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
     X, Mic, Loader2, User, Calendar, MapPin, Activity,
     ShieldCheck, ClipboardList, Info, Trash2, ArrowRight,
-    Navigation, Globe, AlertCircle, ImagePlus, Camera, Eye, XCircle, Clock
+    Navigation, Globe, AlertCircle, ImagePlus, Camera, Eye, XCircle, Clock, Sparkles
 } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -210,14 +210,16 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
             return;
         }
 
-        const filter = filterOverride || activeFilter;
+        const filter = filterOverride || activeFilter; // nearest, city, or all
         setIsLoading(true);
+        setActiveFilter(filter);
 
         try {
             const payload = {
                 description: description.trim() || '',
-                filterType: filter,
-                userCity: filter === 'nearby' ? userCity : null,
+                // Map UI filter to backend 'nearby' or 'all'
+                filterType: (filter === 'nearest' || filter === 'city') ? 'nearby' : 'all',
+                userCity: (filter === 'nearest' || filter === 'city') ? userCity : null,
                 // Send image data if present
                 imageBase64: uploadedImage?.base64 || null,
                 imageMimeType: uploadedImage?.mimeType || null,
@@ -230,7 +232,6 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
             if (res.success) {
                 setRecommendations({ ...res.data, activeFilter: filter });
-                setActiveFilter(filter);
             } else {
                 toast.error(res.message || 'Symptom analysis failed.');
             }
@@ -244,7 +245,6 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
     const handleSwitchFilter = async (newFilter) => {
         if (newFilter === activeFilter || isSwitchingFilter) return;
-        setActiveFilter(newFilter);
         setIsSwitchingFilter(true);
         await handleFindDoctor(newFilter);
     };
@@ -282,141 +282,68 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                 </div>
             )}
 
-            {/* ── High-End Location Confirmation Overlay ── */}
+            {/* ── High-End Location Confirmation Banner (Inline, Non-Blocking) ── */}
             {showLocationModal && (
-                <div className="absolute inset-0 z-[250] flex items-center justify-center p-6 bg-slate-950/60 backdrop-blur-xl animate-in fade-in duration-500">
-                    <div className="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[3rem] shadow-[0_32px_128px_-12px_rgba(0,0,0,0.4)] border border-white/20 dark:border-slate-800/50 p-8 flex flex-col items-center animate-in zoom-in-95 slide-in-from-bottom-10 duration-700 relative overflow-hidden">
-
-                        {/* Decorative Background Elements */}
-                        <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-[#38b6ff]/5 to-transparent pointer-events-none" />
-                        <div className="absolute -top-24 -right-24 w-48 h-48 bg-blue-500/10 blur-[80px] rounded-full" />
-
-                        {/* ── Premium Icon Section ── */}
-                        <div className="relative mb-8 group">
-                            <div className="absolute inset-0 bg-blue-400/30 blur-3xl rounded-full scale-150 animate-pulse" />
-                            <div className="relative w-24 h-24 rounded-[2.5rem] bg-slate-900 dark:bg-white flex items-center justify-center shadow-2xl transition-transform duration-500 group-hover:scale-105 group-hover:rotate-3">
-                                <MapPin className="w-10 h-10 text-[#38b6ff] animate-[bounce_2s_infinite]" />
-                                {/* Orbiting ring effect */}
-                                <div className="absolute inset-0 border-2 border-[#38b6ff]/30 rounded-[2.5rem] scale-110 animate-[spin_10s_linear_infinite]" />
-                                <div className="absolute inset-0 border border-[#38b6ff]/10 rounded-[2.5rem] scale-125 animate-[spin_15s_linear_infinite_reverse]" />
-                            </div>
+                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-[250] w-[92%] animate-in slide-in-from-top-4 duration-500">
+                    <div className="bg-slate-900 dark:bg-white p-3 rounded-2xl shadow-2xl border border-white/10 dark:border-slate-200 flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-[#38b6ff] flex items-center justify-center shrink-0">
+                            <MapPin className="w-5 h-5 text-white" />
                         </div>
-
-                        {/* ── Header ── */}
-                        <div className="text-center mb-10 relative">
-                            <h3 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight mb-3">
-                                <span className="text-[#38b6ff]">Confirm</span> Your City
-                            </h3>
-                            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed max-w-[240px] mx-auto uppercase tracking-wider">
-                                We've detected your location to find the <span className="text-slate-900 dark:text-white">perfect specialist</span> nearby.
+                        <div className="flex-1 min-w-0">
+                            <p className="text-[10px] font-black text-white dark:text-slate-900 uppercase tracking-tight truncate">
+                                Detect In: <span className="text-[#38b6ff]">{userCity || '...'}</span>?
                             </p>
                         </div>
-
-                        {/* ── Primary Detected Location ── */}
-                        <div className="w-full mb-10">
+                        <div className="flex gap-1.5">
                             <button
-                                onClick={() => userCity && confirmLocation(userCity)}
-                                disabled={locationStatus !== 'found'}
-                                className={`w-full group relative p-6 rounded-[2rem] border-2 transition-all duration-500 flex items-center gap-5
-                                    ${locationStatus === 'found'
-                                        ? 'border-[#38b6ff]/20 bg-gradient-to-br from-blue-50/50 to-white dark:from-blue-900/10 dark:to-slate-900 hover:border-[#38b6ff] hover:shadow-[0_20px_40px_-12px_rgba(56,182,255,0.2)] active:scale-95'
-                                        : 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 cursor-not-allowed opacity-60'
-                                    }`}
+                                onClick={() => confirmLocation(userCity)}
+                                className="px-3 py-1.5 bg-[#38b6ff] text-white text-[9px] font-black uppercase rounded-lg active:scale-95"
                             >
-                                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-lg transition-colors duration-500
-                                    ${locationStatus === 'found' ? 'bg-[#38b6ff] text-white shadow-blue-400/30' : 'bg-slate-200 dark:bg-slate-800 text-slate-400'}`}>
-                                    {locationStatus === 'detecting' ? <Loader2 className="w-7 h-7 animate-spin" /> : <Navigation className="w-7 h-7" />}
-                                </div>
-                                <div className="text-left flex-1 min-w-0">
-                                    <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest mb-1">Detected City</p>
-                                    <p className="text-xl font-black text-slate-900 dark:text-white truncate tracking-tight uppercase">
-                                        {locationStatus === 'found' ? userCity : locationStatus === 'detecting' ? 'Locating...' : 'City Not Found'}
-                                    </p>
-                                </div>
-                                {locationStatus === 'found' && (
-                                    <div className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-blue-100 dark:border-blue-900/30 flex items-center justify-center shadow-sm group-hover:bg-[#38b6ff] group-hover:text-white transition-all">
-                                        <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
-                                    </div>
-                                )}
+                                OK
                             </button>
-                        </div>
-
-                        {/* ── Recent Selections ── */}
-                        {recentLocations.length > 0 && (
-                            <div className="w-full mb-10">
-                                <div className="flex items-center gap-3 mb-5 px-2">
-                                    <span className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800" />
-                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.25em]">Recent History</p>
-                                    <span className="h-[1px] flex-1 bg-slate-100 dark:bg-slate-800" />
-                                </div>
-                                <div className="grid gap-3">
-                                    {recentLocations.map((city, idx) => (
-                                        <button
-                                            key={idx}
-                                            onClick={() => confirmLocation(city)}
-                                            className="w-full flex items-center justify-between p-4 rounded-2xl bg-slate-50/50 dark:bg-slate-800/40 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-800 transition-all active:scale-98 group/item"
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center shadow-sm group-hover/item:text-[#38b6ff] transition-colors">
-                                                    <Clock className="w-4 h-4" />
-                                                </div>
-                                                <span className="text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-tight">{city}</span>
-                                            </div>
-                                            <ArrowRight className="w-4 h-4 text-slate-300 group-hover/item:text-[#38b6ff] transition-transform group-hover/item:translate-x-0.5" />
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* ── Footer Actions ── */}
-                        <div className="w-full flex flex-col gap-4">
                             <button
-                                onClick={() => { setHasConfirmedLocation(true); setShowLocationModal(false); setActiveFilter('all'); }}
-                                className="w-full py-5 rounded-2xl border-2 border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-black uppercase text-[10px] tracking-[0.2em] hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white hover:border-slate-200 transition-all active:scale-[0.98]"
+                                onClick={() => { setShowLocationModal(false); setHasConfirmedLocation(true); setActiveFilter('all'); }}
+                                className="p-1.5 bg-white/10 dark:bg-slate-100 text-white dark:text-slate-500 rounded-lg"
                             >
-                                Browse All Doctors
+                                <X className="w-4 h-4" />
                             </button>
-                            <p className="text-[9px] text-slate-400 font-bold text-center italic">
-                                Your location is used only to improve search accuracy.
-                            </p>
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl h-[95vh] sm:h-auto sm:max-h-[90vh] rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-full sm:zoom-in-95 overflow-hidden">
+            <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl h-[92vh] sm:h-auto sm:max-h-[90vh] rounded-t-[3rem] sm:rounded-[2.5rem] shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-full sm:zoom-in-95 overflow-hidden">
 
                 {/* Mobile drag indicator */}
-                <div className="w-12 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full mx-auto my-3 sm:hidden" />
+                <div className="w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto my-3 sm:hidden shadow-inner" />
 
                 {/* ── Header ── */}
-                <div className="px-6 py-4 sm:px-8 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-950 sticky top-0 z-20">
-                    <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-blue-400/20 shrink-0">
+                <div className="px-5 py-4 sm:px-8 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-950 sticky top-0 z-20">
+                    <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-blue-400/20 shrink-0">
                             <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
                         </div>
-                        <div className="min-w-0">
-                            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight truncate tracking-tight">
-                                Medical Assistant AI
+                        <div className="min-w-0 flex-1">
+                            <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white leading-tight truncate tracking-tight uppercase">
+                                Assistant AI
                             </h2>
                             <div className="flex items-center gap-2">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                                 {locationStatus === 'detecting' ? (
-                                    <p className="text-[10px] font-bold text-amber-500 uppercase tracking-[0.15em] flex items-center gap-1">
-                                        <Loader2 className="w-2.5 h-2.5 animate-spin" /> Detecting Location...
+                                    <p className="text-[9px] sm:text-[10px] font-bold text-amber-500 uppercase tracking-widest flex items-center gap-1">
+                                        <Loader2 className="w-2.5 h-2.5 animate-spin" /> Locating...
                                     </p>
                                 ) : locationStatus === 'found' ? (
                                     <button
                                         onClick={() => setShowLocationModal(true)}
-                                        className="text-[10px] font-bold text-emerald-500 uppercase tracking-[0.15em] flex items-center gap-1.5 hover:text-[#38b6ff] transition-colors group/loc"
+                                        className="text-[9px] sm:text-[10px] font-bold text-emerald-500 uppercase tracking-widest flex items-center gap-1.5 hover:text-[#38b6ff] transition-colors group/loc"
                                     >
-                                        <Navigation className="w-2.5 h-2.5 group-hover/loc:animate-bounce" /> {userCity}
+                                        <Navigation className="w-2.5 h-2.5" /> <span className="truncate max-w-[120px]">{userCity}</span>
                                     </button>
                                 ) : (
                                     <button
                                         onClick={() => setShowLocationModal(true)}
-                                        className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] hover:text-[#38b6ff] transition-colors"
+                                        className="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest hover:text-[#38b6ff] transition-colors"
                                     >
                                         Set Location
                                     </button>
@@ -426,7 +353,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-2 text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-900/10 rounded-full transition-colors"
+                        className="p-2 ml-2 text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all active:scale-90"
                     >
                         <X className="w-5 h-5 sm:w-6 sm:h-6" />
                     </button>
@@ -440,8 +367,8 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                             {/* ── Instruction Card ── */}
                             <div className="flex gap-3 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl border border-blue-100 dark:border-blue-900/20">
                                 <Info className="w-4 h-4 text-[#38b6ff] shrink-0 mt-0.5" />
-                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-semibold">
-                                    Describe your symptoms in the text box, <strong>upload a photo</strong> of the affected area, or do both — our AI will analyze and find the right specialist.
+                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-bold">
+                                    Tell us your <span className="text-[#38b6ff]">health problem</span> or upload <span className="text-[#38b6ff]">photos</span> to find the right doctor instantly.
                                 </p>
                             </div>
 
@@ -467,15 +394,15 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                             )}
 
                             {/* ── Text Input ── */}
-                            <div className="relative border-2 border-slate-100 dark:border-slate-800 rounded-3xl overflow-hidden focus-within:border-[#38b6ff] transition-all bg-slate-50 dark:bg-slate-900/50">
+                            <div className="relative border-2 border-slate-100 dark:border-slate-800 rounded-[2rem] sm:rounded-3xl overflow-hidden focus-within:border-[#38b6ff] transition-all bg-slate-50 dark:bg-slate-900/50">
                                 <textarea
-                                    className="w-full min-h-[130px] sm:min-h-[170px] p-5 sm:p-7 bg-transparent text-slate-800 dark:text-slate-100 text-sm sm:text-base font-bold placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none resize-none leading-relaxed"
-                                    placeholder="e.g. I have a rash on my arm, a persistent cough, or blurry vision... (optional if uploading a photo)"
+                                    className="w-full min-h-[120px] sm:min-h-[170px] p-5 sm:p-7 bg-transparent text-slate-800 dark:text-slate-100 text-sm sm:text-base font-bold placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none resize-none leading-relaxed"
+                                    placeholder="How are you feeling? Tell us about your health problem..."
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     readOnly={isRecording}
                                 />
-                                <div className="px-5 py-3 flex justify-between items-center bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
+                                <div className="px-5 py-3 flex justify-between items-center bg-white dark:bg-slate-900 border-t border-slate-50 dark:border-slate-800/50">
                                     {description ? (
                                         <button onClick={() => setDescription('')} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
                                             <Trash2 className="w-4 h-4" />
@@ -483,45 +410,39 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     ) : <div />}
                                     <button
                                         onClick={toggleRecording}
-                                        className={`flex items-center gap-2 px-4 py-2 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all ${isRecording
+                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black text-[9px] uppercase tracking-widest transition-all ${isRecording
                                             ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 active:scale-95'
                                             }`}
                                     >
-                                        <Mic className={`w-3.5 h-3.5 ${isRecording ? 'animate-bounce' : ''}`} />
-                                        {isRecording ? 'Listening...' : 'Voice Input'}
+                                        <Mic className={`w-3 h-3 ${isRecording ? 'animate-bounce' : ''}`} />
+                                        {isRecording ? 'Listening' : 'Voice Input'}
                                     </button>
                                 </div>
                             </div>
 
                             {/* ── Image Upload Section ── */}
                             <div>
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2 px-1">
-                                    📸 Upload Symptom Photo <span className="normal-case text-slate-300 font-bold tracking-normal">(optional)</span>
+                                <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">
+                                    📸 Symptom Photo <span className="normal-case text-slate-300 font-bold tracking-normal">(optional)</span>
                                 </p>
 
                                 {!uploadedImage ? (
                                     /* Drop / click zone */
                                     <label
                                         htmlFor="symptom-image-input"
-                                        className="group flex flex-col items-center justify-center gap-3 p-6 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 hover:border-[#38b6ff] hover:bg-blue-50/40 dark:hover:bg-blue-900/10 cursor-pointer transition-all duration-300"
+                                        className="group flex flex-col items-center justify-center gap-2 p-5 rounded-[2rem] border-2 border-dashed border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 hover:border-[#38b6ff] hover:bg-blue-50/40 dark:hover:bg-blue-900/10 cursor-pointer transition-all duration-300"
                                     >
-                                        <div className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-300">
-                                            <ImagePlus className="w-7 h-7 text-[#38b6ff]" />
+                                        <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-300">
+                                            <ImagePlus className="w-6 h-6 text-[#38b6ff]" />
                                         </div>
                                         <div className="text-center">
-                                            <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+                                            <p className="text-xs font-black text-slate-700 dark:text-slate-200">
                                                 Tap to upload a photo
                                             </p>
-                                            <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
-                                                Skin rash, wound, eye, X-ray, report… · JPG, PNG, WebP · Max 5MB
+                                            <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                                                Skin, eyes, reports (Max 5MB)
                                             </p>
-                                        </div>
-                                        <div className="flex items-center gap-3 mt-1">
-                                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm">
-                                                <Camera className="w-3 h-3 text-[#38b6ff]" />
-                                                <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Camera / Gallery</span>
-                                            </div>
                                         </div>
                                         <input
                                             id="symptom-image-input"
@@ -535,64 +456,44 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     </label>
                                 ) : (
                                     /* Image preview card */
-                                    <div className="relative rounded-3xl overflow-hidden border-2 border-[#38b6ff]/40 bg-slate-50 dark:bg-slate-900/50 shadow-sm">
-                                        <div className="flex items-center gap-4 p-4">
-                                            {/* Thumbnail */}
+                                    <div className="relative rounded-[2rem] overflow-hidden border-2 border-[#38b6ff]/40 bg-white dark:bg-slate-900 shadow-sm">
+                                        <div className="flex items-center gap-3 p-3">
                                             <div
-                                                className="w-20 h-20 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer relative group"
+                                                className="w-14 h-14 rounded-xl overflow-hidden border border-slate-100 dark:border-slate-800 shrink-0 cursor-pointer"
                                                 onClick={() => setImagePreviewOpen(true)}
                                             >
-                                                <img
-                                                    src={uploadedImage.preview}
-                                                    alt="Symptom"
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                                />
-                                                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-2xl">
-                                                    <Eye className="w-5 h-5 text-white" />
-                                                </div>
+                                                <img src={uploadedImage.preview} alt="Symptom" className="w-full h-full object-cover" />
                                             </div>
 
-                                            {/* Info */}
                                             <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-2 mb-1">
-                                                    <span className="text-[9px] font-black text-[#38b6ff] bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-lg uppercase tracking-wide">
-                                                        ✓ Photo Ready
+                                                <p className="text-[11px] font-black text-slate-700 dark:text-slate-200 truncate uppercase">
+                                                    {uploadedImage.file.name.slice(0, 15)}...
+                                                </p>
+                                                <div className="flex items-center gap-2 mt-1">
+                                                    <span className="text-[8px] font-black text-[#38b6ff] bg-blue-50 dark:bg-blue-900/40 px-1.5 py-0.5 rounded-md uppercase">
+                                                        {(uploadedImage.file.size / 1024).toFixed(0)} KB
                                                     </span>
                                                 </div>
-                                                <p className="text-xs font-black text-slate-700 dark:text-slate-200 truncate">
-                                                    {uploadedImage.file.name}
-                                                </p>
-                                                <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
-                                                    {(uploadedImage.file.size / 1024).toFixed(0)} KB · {uploadedImage.mimeType.split('/')[1].toUpperCase()}
-                                                </p>
-                                                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold mt-1.5">
-                                                    AI will visually analyze this image
-                                                </p>
                                             </div>
 
-                                            {/* Actions */}
-                                            <div className="flex flex-col gap-2 shrink-0">
+                                            <div className="flex gap-1.5 shrink-0">
                                                 <button
                                                     onClick={() => setImagePreviewOpen(true)}
-                                                    className="p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-[#38b6ff] transition-colors shadow-sm"
-                                                    title="Preview"
+                                                    className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg text-slate-400 hover:text-[#38b6ff] transition-colors"
                                                 >
                                                     <Eye className="w-4 h-4" />
                                                 </button>
                                                 <button
                                                     onClick={removeImage}
-                                                    className="p-2 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-500 transition-colors shadow-sm"
-                                                    title="Remove"
+                                                    className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg text-slate-400 hover:text-red-500 transition-colors"
                                                 >
                                                     <XCircle className="w-4 h-4" />
                                                 </button>
                                             </div>
                                         </div>
-
-                                        {/* Replace photo link */}
                                         <label
                                             htmlFor="symptom-image-input-replace"
-                                            className="block w-full text-center py-2.5 text-[10px] font-black text-[#38b6ff] uppercase tracking-widest border-t border-slate-100 dark:border-slate-800 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-900/10 transition-colors"
+                                            className="block w-full text-center py-2 text-[8px] font-black text-[#38b6ff] uppercase tracking-[0.2em] border-t border-slate-50 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                                         >
                                             Replace Photo
                                             <input
@@ -608,45 +509,50 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                 )}
                             </div>
 
-                            {/* ── Action Buttons ── */}
-                            <div className="grid grid-cols-2 gap-3">
-                                {/* Nearby Doctors */}
+                            {/* ── Action Buttons (Redesigned for Clarity) ── */}
+                            <div className="flex flex-col gap-3">
+                                {/* Option 1: Nearest Doctors */}
                                 <button
-                                    onClick={() => { setActiveFilter('nearby'); handleFindDoctor('nearby'); }}
-                                    disabled={isLoading || !canSubmit || !canFilterNearby}
-                                    title={!canFilterNearby ? 'Location not available' : ''}
-                                    className={`relative py-4 sm:py-5 rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] sm:text-[10px] shadow-lg active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1.5 overflow-hidden
-                                        ${canFilterNearby && canSubmit && !isLoading
-                                            ? 'bg-[#38b6ff] text-white shadow-blue-400/20 hover:brightness-105'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed shadow-none'
+                                    onClick={() => handleFindDoctor('nearest')}
+                                    disabled={isLoading || !canSubmit}
+                                    className={`relative py-4 rounded-2xl font-black uppercase tracking-[0.15em] text-[10px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-3
+                                        ${canSubmit && !isLoading
+                                            ? 'bg-[#38b6ff] text-white shadow-blue-400/20'
+                                            : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800 shadow-none'
                                         }`}
                                 >
-                                    {isLoading && activeFilter === 'nearby'
-                                        ? <Loader2 className="w-5 h-5 animate-spin" />
-                                        : <Navigation className="w-5 h-5" />}
-                                    <span>Nearby Doctors</span>
-                                    {canFilterNearby
-                                        ? <span className="text-[8px] font-bold opacity-80 truncate max-w-full px-2 text-blue-100">{userCity}</span>
-                                        : locationStatus === 'detecting'
-                                            ? <span className="text-[8px] opacity-60 flex items-center gap-1"><Loader2 className="w-2 h-2 animate-spin" />Finding you...</span>
-                                            : <span className="text-[8px] font-bold opacity-60">Location needed</span>}
+                                    {isLoading && activeFilter === 'nearest' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Navigation className="w-5 h-5" />}
+                                    <span>Doctors Near Me</span>
                                 </button>
 
-                                {/* All Doctors */}
+                                {/* Option 2: All in City */}
+                                {canFilterNearby && (
+                                    <button
+                                        onClick={() => handleFindDoctor('city')}
+                                        disabled={isLoading || !canSubmit}
+                                        className={`relative py-4 rounded-2xl font-black uppercase tracking-[0.15em] text-[10px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-3
+                                            ${canSubmit && !isLoading
+                                                ? 'bg-slate-100 dark:bg-slate-800 text-[#38b6ff] border border-[#38b6ff]/20'
+                                                : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800 shadow-none'
+                                            }`}
+                                    >
+                                        {isLoading && activeFilter === 'city' ? <Loader2 className="w-5 h-5 animate-spin" /> : <MapPin className="w-5 h-5" />}
+                                        <span>All Doctors in {userCity}</span>
+                                    </button>
+                                )}
+
+                                {/* Option 3: All Available (Pakistan Wide) */}
                                 <button
-                                    onClick={() => { setActiveFilter('all'); handleFindDoctor('all'); }}
+                                    onClick={() => handleFindDoctor('all')}
                                     disabled={isLoading || !canSubmit}
-                                    className={`py-4 sm:py-5 rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] sm:text-[10px] shadow-lg active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1.5
+                                    className={`relative py-4 rounded-2xl font-black uppercase tracking-[0.15em] text-[10px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-3
                                         ${canSubmit && !isLoading
-                                            ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:brightness-110 shadow-slate-900/10'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed shadow-none'
+                                            ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-black shadow-slate-900/10'
+                                            : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800 shadow-none'
                                         }`}
                                 >
-                                    {isLoading && activeFilter === 'all'
-                                        ? <Loader2 className="w-5 h-5 animate-spin" />
-                                        : <Globe className="w-5 h-5" />}
-                                    <span>All Doctors</span>
-                                    <span className="text-[8px] font-bold opacity-60">Pakistan-wide</span>
+                                    {isLoading && activeFilter === 'all' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Globe className="w-5 h-5" />}
+                                    <span>All Available Doctors</span>
                                 </button>
                             </div>
                         </div>
@@ -670,13 +576,13 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                             )}
 
                             {/* Medical Summary */}
-                            <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-blue-50 dark:border-blue-900/20 shadow-sm relative overflow-hidden">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 dark:bg-blue-900/10 rounded-full -mr-16 -mt-16 blur-3xl" />
-                                <div className="flex items-center gap-2 mb-4 relative z-10">
-                                    <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
-                                        <ClipboardList className="w-4 h-4 text-[#38b6ff]" />
+                            <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-[2rem] border border-blue-50/50 dark:border-blue-900/10 shadow-sm relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-24 h-24 bg-blue-50 dark:bg-blue-900/10 rounded-full -mr-12 -mt-12 blur-2xl" />
+                                <div className="flex items-center gap-2 mb-3 relative z-10">
+                                    <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
+                                        <ClipboardList className="w-3.5 h-3.5 text-[#38b6ff]" />
                                     </div>
-                                    <h4 className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest">Medical Insights</h4>
+                                    <h4 className="text-[9px] font-black text-[#38b6ff] uppercase tracking-widest">Medical Analysis</h4>
                                 </div>
                                 <div className="text-slate-800 dark:text-slate-100 text-sm sm:text-base font-bold leading-relaxed relative z-10">
                                     <TypingMessage message={recommendations.message} />
@@ -684,11 +590,11 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                             </div>
 
                             {/* Filter Toggle */}
-                            <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl">
+                            <div className="flex items-center gap-1.5 p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl sm:rounded-3xl">
                                 <button
                                     onClick={() => handleSwitchFilter('nearby')}
                                     disabled={!canFilterNearby || isSwitchingFilter}
-                                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black uppercase tracking-widest text-[9px] sm:text-[10px] transition-all ${activeFilter === 'nearby'
+                                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-[8px] sm:text-[10px] transition-all duration-300 ${activeFilter === 'nearby'
                                         ? 'bg-[#38b6ff] text-white shadow-md shadow-blue-400/20'
                                         : canFilterNearby
                                             ? 'text-slate-500 hover:bg-white dark:hover:bg-slate-800'
@@ -698,12 +604,12 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     {isSwitchingFilter && activeFilter === 'nearby'
                                         ? <Loader2 className="w-3 h-3 animate-spin" />
                                         : <Navigation className="w-3 h-3" />}
-                                    {canFilterNearby ? `Near ${userCity}` : 'Nearby (No Location)'}
+                                    {canFilterNearby ? `Near ${userCity}` : 'Nearby'}
                                 </button>
                                 <button
                                     onClick={() => handleSwitchFilter('all')}
                                     disabled={isSwitchingFilter}
-                                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-black uppercase tracking-widest text-[9px] sm:text-[10px] transition-all ${activeFilter === 'all'
+                                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl sm:rounded-2xl font-black uppercase tracking-widest text-[8px] sm:text-[10px] transition-all duration-300 ${activeFilter === 'all'
                                         ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md'
                                         : 'text-slate-500 hover:bg-white dark:hover:bg-slate-800'
                                         }`}
@@ -711,7 +617,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     {isSwitchingFilter && activeFilter === 'all'
                                         ? <Loader2 className="w-3 h-3 animate-spin" />
                                         : <Globe className="w-3 h-3" />}
-                                    All Doctors
+                                    All Pakistan
                                 </button>
                             </div>
 
@@ -731,65 +637,67 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                             </div>
 
                             {/* Doctor Cards */}
-                            <div className="grid gap-4">
+                            <div className="flex flex-col gap-4">
                                 {recommendations.recommendedDoctors.map((doc) => (
                                     <div
                                         key={doc.id || doc._id}
-                                        className="group bg-slate-50 dark:bg-slate-900/50 p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800/80 hover:border-blue-200 dark:hover:border-blue-900 transition-all duration-300"
+                                        className="group bg-slate-50 dark:bg-slate-900/40 p-4 sm:p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800/80 hover:border-[#38b6ff]/30 transition-all duration-300"
                                     >
-                                        <div className="flex flex-col sm:flex-row gap-5">
-                                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 shrink-0 border border-slate-200 dark:border-slate-700 shadow-sm">
+                                        <div className="flex flex-row items-center gap-4 sm:gap-5 mb-4">
+                                            <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 shrink-0 border border-slate-200 dark:border-slate-700 shadow-sm">
                                                 {doc.profileImage ? (
                                                     <img
                                                         src={doc.profileImage.startsWith('http') ? doc.profileImage : `${(import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "")}/${doc.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`}
                                                         alt={doc.name}
-                                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                        className="w-full h-full object-cover"
                                                     />
                                                 ) : (
                                                     <div className="w-full h-full bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 flex items-center justify-center">
-                                                        <User className="w-8 h-8 sm:w-10 sm:h-10 text-blue-400/60 group-hover:scale-110 transition-transform duration-500" />
+                                                        <User className="w-7 h-7 sm:w-10 sm:h-10 text-blue-400/60" />
                                                     </div>
                                                 )}
                                             </div>
 
-                                            <div className="flex-1 min-w-0 flex flex-col">
-                                                <div className="flex justify-between items-start mb-2">
-                                                    <div className="min-w-0">
-                                                        <h6 className="text-base sm:text-xl font-black text-slate-900 dark:text-white truncate tracking-tight">Dr. {doc.name}</h6>
-                                                        <div className="flex flex-wrap items-center gap-2 mt-1">
-                                                            <span className="text-[9px] sm:text-[10px] font-black text-[#38b6ff] bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-lg uppercase">{doc.specialization}</span>
-                                                            <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase">• {doc.experience} Yrs</span>
-                                                        </div>
-                                                        {(doc.displayCity || doc.clinics?.[0]?.city || doc.city) && (
-                                                            <div className="flex items-center gap-1 mt-1.5">
-                                                                <MapPin className="w-2.5 h-2.5 text-slate-400" />
-                                                                <span className="text-[9px] text-slate-400 font-bold">
-                                                                    {doc.displayCity || doc.clinics?.[0]?.city || doc.city}
-                                                                </span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div className="text-right shrink-0 ml-2">
-                                                        <p className="text-[8px] font-black text-slate-300 uppercase">Consult Fee</p>
-                                                        <p className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
-                                                            PKR {doc.displayFee || doc.clinics?.[0]?.consultationFee || doc.consultationFee}
-                                                        </p>
-                                                    </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2 mb-0.5">
+                                                    <h6 className="text-[15px] sm:text-xl font-black text-slate-900 dark:text-white truncate tracking-tight uppercase">Dr. {doc.name}</h6>
+                                                    <ShieldCheck className="w-3.5 h-3.5 text-[#38b6ff] shrink-0" />
                                                 </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[9px] font-black text-[#38b6ff] bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-lg uppercase tracking-wider">{doc.specialization}</span>
+                                                    <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">• {doc.experience} Yrs</span>
+                                                </div>
+                                                {(doc.displayCity || doc.clinics?.[0]?.city || doc.city) && (
+                                                    <div className="flex items-center gap-1 mt-1">
+                                                        <MapPin className="w-2.5 h-2.5 text-slate-400" />
+                                                        <span className="text-[9px] text-slate-400 font-bold uppercase tracking-tight">
+                                                            {doc.displayCity || doc.clinics?.[0]?.city || doc.city}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
 
-                                                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-bold italic border-l-2 border-[#38b6ff]/30 pl-3 mb-5">
-                                                    "{doc.reason}"
+                                            <div className="text-right shrink-0">
+                                                <p className="text-[8px] font-black text-slate-300 uppercase tracking-widest">Fee</p>
+                                                <p className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
+                                                    Rs.{doc.displayFee || doc.clinics?.[0]?.consultationFee || doc.consultationFee}
                                                 </p>
-
-                                                <button
-                                                    onClick={() => onBookDoctor(doc)}
-                                                    className="w-full py-3 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] sm:text-[10px] active:scale-[0.97] transition-all shadow-lg shadow-blue-400/10 flex items-center justify-center gap-2 group/btn"
-                                                >
-                                                    <Calendar className="w-3.5 h-3.5 group-hover/btn:scale-110 transition-transform" />
-                                                    Book Appointment
-                                                </button>
                                             </div>
                                         </div>
+
+                                        <div className="bg-white dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-100 dark:border-slate-800 mb-4">
+                                            <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-bold italic">
+                                                "{doc.reason}"
+                                            </p>
+                                        </div>
+
+                                        <button
+                                            onClick={() => onBookDoctor(doc)}
+                                            className="w-full py-3 bg-[#38b6ff] text-white rounded-xl font-black uppercase tracking-widest text-[9px] sm:text-[10px] active:scale-[0.97] transition-all shadow-lg shadow-blue-400/10 flex items-center justify-center gap-2"
+                                        >
+                                            <Calendar className="w-3.5 h-3.5" />
+                                            Book Appointment
+                                        </button>
                                     </div>
                                 ))}
                             </div>
