@@ -13,6 +13,7 @@ const __dirname = path.dirname(__filename);
 
 import generateToken from '../utils/generateToken.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail } from '../config/emailService.js';
+import { sendOTPSMS } from '../config/smsService.js';
 
 export const patientSignup = async (req, res) => {
 
@@ -287,8 +288,13 @@ export const sendOTP = async (req, res) => {
     patient.otpExpiry = otpExpiry;
     await patient.save();
 
-    // SIMULATION & EMAIL
+    // SIMULATION, SMS & EMAIL
     console.log(`[AUTH] OTP for ${phone}: ${otp}`);
+
+    // Send via SMS
+    if (patient.phone) {
+      await sendOTPSMS(patient.phone, patient.name, otp);
+    }
 
     // Also send via email for better reliability
     if (patient.email) {

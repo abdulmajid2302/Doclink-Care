@@ -165,19 +165,32 @@ const AdminDashboard = () => {
 
   // View license (opens in modal)
   const handleViewLicense = async (doctor) => {
-    if (!doctor.verificationDocument) {
-      setMessage({ type: 'error', text: 'No license file available' });
+    const docPath = doctor.verificationDocument?.path;
+    const isExternalUrl = docPath && (docPath.startsWith('http://') || docPath.startsWith('https://'));
+
+    if (!doctor.hasLicenseFile && !doctor.verificationDocument) {
+      setMessage({ type: 'error', text: 'No license file available for this doctor' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+      return;
+    }
+
+    // Use direct Cloudinary URL if available to bypass CORS/proxy issues
+    if (isExternalUrl) {
+      setLicenseViewerUrl(docPath);
+      setLicenseFileName(doctor.verificationDocument?.filename || 'License Document');
+      setViewingDoctorId(doctor._id);
+      setShowLicenseViewer(true);
       return;
     }
 
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const viewUrl = `${API_URL}/api/admin/doctors/license/${doctor._id}/view`;
+      const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
+      const viewUrl = `${baseUrl}/api/admin/doctors/license/${doctor._id}/view`;
 
-      console.log('Fetching license from:', viewUrl);
 
-      // Fetch the file via api utility
+
+      // Fetch the file with credentials to get the blob
       const response = await fetch(viewUrl, {
         method: 'GET',
         headers: {
@@ -187,11 +200,14 @@ const AdminDashboard = () => {
       });
 
       if (!response.ok) {
-        // ... (existing logic for non-ok response)
-
-        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
-        console.error('License fetch error:', errorData);
-        throw new Error(errorData.message || `Failed to load license file (${response.status})`);
+        let errorMessage = `License file not found on server (${response.status})`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch (e) {
+          // Response is not JSON
+        }
+        throw new Error(errorMessage);
       }
 
       // Check if response is actually a file (not JSON error)
@@ -203,19 +219,17 @@ const AdminDashboard = () => {
 
       // Create blob URL for viewing
       const blob = await response.blob();
-      console.log('License blob created:', {
-        size: blob.size,
-        type: blob.type
-      });
+
 
       if (blob.size === 0) {
         throw new Error('License file is empty');
       }
 
       const blobUrl = window.URL.createObjectURL(blob);
+      const isPdf = blob.type === 'application/pdf' || (doctor.verificationDocument?.filename || '').toLowerCase().endsWith('.pdf');
 
       setLicenseViewerUrl(blobUrl);
-      setLicenseFileName(doctor.verificationDocument.filename || 'License Document');
+      setLicenseFileName(doctor.verificationDocument?.filename || (isPdf ? 'License.pdf' : 'License.jpg'));
       setViewingDoctorId(doctor._id);
       setShowLicenseViewer(true);
     } catch (error) {
@@ -229,9 +243,32 @@ const AdminDashboard = () => {
   };
 
   // Download license
-  const handleDownloadLicense = async (id, filename = 'license') => {
+  const handleDownloadLicense = async (doctor, filename = 'license') => {
+    const id = doctor?._id || doctor; // Handle both doctor object or just ID
+    const docPath = doctor?.verificationDocument?.path;
+    const isCloudinary = docPath && docPath.includes('cloudinary.com');
+
     try {
       setDownloadingId(id);
+
+      // If it's a Cloudinary URL, we can force download by adding fl_attachment
+      if (isCloudinary) {
+        let downloadUrl = docPath;
+        if (downloadUrl.includes('/upload/')) {
+          downloadUrl = downloadUrl.replace('/upload/', '/upload/fl_attachment/');
+        }
+
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = filename || 'license';
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setDownloadingId(null);
+        return;
+      }
+
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/license/${id}`, {
         method: "GET",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
@@ -239,7 +276,7 @@ const AdminDashboard = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to download license");
+        throw new Error("License file not found on server");
       }
 
       const blob = await response.blob();
@@ -247,12 +284,14 @@ const AdminDashboard = () => {
       const a = document.createElement("a");
       a.href = url;
       a.download = filename;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Unable to download license' });
-      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+      setMessage({ type: 'error', text: error.message || 'Unable to download license' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 5000);
     } finally {
       setDownloadingId(null);
     }
@@ -516,13 +555,15 @@ const AdminDashboard = () => {
                             {doc.specialization || 'General'}
                           </span>
                         </td>
-                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-mono text-sm uppercase tracking-tighter font-bold">{doc.pmdcNumber || '—'}</td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-gray-900 dark:text-gray-300 font-mono text-sm uppercase tracking-tighter font-bold">
+                          {doc.pmdcNumber || (doc.hasLicenseFile ? 'LICENSE' : '—')}
+                        </td>
                         <td className="border border-gray-200 dark:border-slate-700 p-4">
                           <div className="text-gray-900 dark:text-white text-xs font-bold">{doc.clinicName || 'Not Set'}</div>
                           <div className="text-[10px] text-gray-400 font-medium">{doc.city || 'Unknown City'}</div>
                         </td>
                         <td className="border border-gray-200 dark:border-slate-700 p-4">
-                          {doc.verificationDocument && doc.verificationDocument.path && doc.verificationDocument.type === 'license' ? (
+                          {doc.hasLicenseFile ? (
                             <div className="flex gap-2 items-center">
                               <button
                                 className="text-[#38b6ff] hover:text-[#38b6ff] dark:hover:text-[#38b6ff] font-bold text-xs flex items-center gap-1 group transition-all"
@@ -536,7 +577,7 @@ const AdminDashboard = () => {
                               <span className="text-gray-200 dark:text-slate-800">|</span>
                               <button
                                 className="text-[#38b6ff] hover:text-[#38b6ff] font-bold text-xs flex items-center gap-1 group transition-all"
-                                onClick={() => handleDownloadLicense(doc._id, doc.verificationDocument.filename)}
+                                onClick={() => handleDownloadLicense(doc, doc.verificationDocument?.filename || 'license')}
                                 disabled={downloadingId === doc._id}
                               >
                                 <div className="p-1.5 rounded-lg bg-[#38b6ff]/10 group-hover:bg-[#38b6ff]/20 transition-colors">
@@ -638,7 +679,7 @@ const AdminDashboard = () => {
                             {selectedDoctor.verificationStatus}
                           </span>
                         </p>
-                        {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.path && (
+                        {selectedDoctor.hasLicenseFile && (
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-gray-900 dark:text-white">License:</span>
                             <button
@@ -650,7 +691,7 @@ const AdminDashboard = () => {
                             </button>
                             <span className="text-gray-400">|</span>
                             <button
-                              onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
+                              onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument?.filename || 'license')}
                               className="text-[#38b6ff] hover:text-blue-600 dark:hover:text-blue-400 underline flex items-center gap-1"
                             >
                               <FileDown className="h-4 w-4" />
@@ -767,13 +808,13 @@ const AdminDashboard = () => {
                         onError={(e) => {
                           e.target.style.display = 'none';
                           const errorDiv = document.createElement('div');
-                          errorDiv.className = 'text-center p-8';
+                          errorDiv.className = 'text-center p-8 bg-white dark:bg-slate-800 rounded-xl shadow-sm';
                           errorDiv.innerHTML = `
-                        <p class="text-red-600 mb-4">Unable to display image. Please download to view.</p>
-                        <button onclick="window.downloadLicense()" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
-                          Download File
-                        </button>
-                      `;
+                            <div class="flex flex-col items-center gap-4">
+                              <p class="text-gray-500 dark:text-gray-400 font-medium">Unable to display this file format directly in the browser.</p>
+                              <p class="text-xs text-gray-400">Please download the file to view it on your device.</p>
+                            </div>
+                          `;
                           e.target.parentElement.appendChild(errorDiv);
                         }}
                       />

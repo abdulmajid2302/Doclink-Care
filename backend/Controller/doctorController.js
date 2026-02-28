@@ -15,6 +15,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
+import { sendOTPSMS } from '../config/smsService.js';
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -102,7 +103,7 @@ export const signup = async (req, res) => {
     const cleanedPhone = normalizePhone(phone);
 
 
-    const [
+    let [
       doctorByEmail, userByEmail,
       doctorByPhone, userByPhone,
       doctorByPmdc
@@ -113,6 +114,21 @@ export const signup = async (req, res) => {
       cleanedPhone ? User.findOne({ phone: cleanedPhone }) : null,
       cleanedPmdc && cleanedPmdc.length >= 6 ? Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null
     ]);
+
+    // Handle re-registration: If a doctor was previously rejected, delete the old record
+    // to allow them to submit a fresh application with the same email/phone.
+    const rejectedDocsFound = [doctorByEmail, doctorByPhone, doctorByPmdc].filter(
+      d => d && d.verificationStatus === 'rejected'
+    );
+
+    if (rejectedDocsFound.length > 0) {
+      const rejectedIds = rejectedDocsFound.map(d => d._id);
+      await Doctor.deleteMany({ _id: { $in: rejectedIds } });
+
+      if (doctorByEmail && doctorByEmail.verificationStatus === 'rejected') doctorByEmail = null;
+      if (doctorByPhone && doctorByPhone.verificationStatus === 'rejected') doctorByPhone = null;
+      if (doctorByPmdc && doctorByPmdc.verificationStatus === 'rejected') doctorByPmdc = null;
+    }
 
     const existingByEmail = doctorByEmail || userByEmail;
     const existingByPhone = doctorByPhone || userByPhone;
@@ -468,12 +484,12 @@ export const signup = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Doctor registration error:', {
-      message: error.message,
-      stack: error.stack,
-      name: error.name,
-      code: error.code
-    });
+    // console.error('Doctor registration error:', {
+    //   message: error.message,
+    //   stack: error.stack,
+    //   name: error.name,
+    //   code: error.code
+    // });
 
     // Clean up uploaded file on error
     if (uploadedFile && fs.existsSync(uploadedFile)) {
@@ -615,7 +631,11 @@ export const validateDoctor = async (req, res) => {
         Doctor.findOne({ email: cleanedEmail }),
         User.findOne({ email: cleanedEmail })
       ]);
-      if (existingDoctor || existingUser) {
+
+      // Ignore rejected doctors in validation checks to allow re-registration
+      const isActuallyRegistered = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
+
+      if (isActuallyRegistered || existingUser) {
         const fullEmail = (existingDoctor || existingUser).email;
         const masked = fullEmail.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
         errors.email = `An account with this email ${masked} already exists.`;
@@ -629,7 +649,10 @@ export const validateDoctor = async (req, res) => {
         User.findOne({ phone: cleanedPhone })
       ]);
 
-      if (existingDoctor || existingUser) {
+      // Ignore rejected doctors in validation checks to allow re-registration
+      const isActuallyRegistered = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
+
+      if (isActuallyRegistered || existingUser) {
         const p = (existingDoctor || existingUser).phone;
         const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);
         errors.phone = `This phone number is already registered (${maskedPhone})`;
@@ -640,7 +663,11 @@ export const validateDoctor = async (req, res) => {
       const cleanedPmdc = pmdcNumber.trim().toUpperCase();
       if (cleanedPmdc.length >= 6) {
         const existingPmdc = await Doctor.findOne({ pmdcNumber: cleanedPmdc });
-        if (existingPmdc) {
+
+        // Ignore rejected doctors in validation checks to allow re-registration
+        const isActuallyRegistered = existingPmdc ? existingPmdc.verificationStatus !== 'rejected' : false;
+
+        if (isActuallyRegistered) {
           errors.pmdcNumber = 'PMDC number already registered';
         }
       }
@@ -1419,8 +1446,13 @@ export const sendDoctorOTP = async (req, res) => {
     doctor.otpExpiry = otpExpiry;
     await doctor.save();
 
-    // SIMULATION & EMAIL
+    // SIMULATION, SMS & EMAIL
     console.log(`[AUTH-DOCTOR] OTP for ${doctor.phone}: ${otp}`);
+
+    // Send via SMS
+    if (doctor.phone) {
+      await sendOTPSMS(doctor.phone, doctor.name, otp);
+    }
 
     // Also send via email for better reliability
     if (doctor.email) {
@@ -1910,8 +1942,8 @@ export const sendVerificationOTP = async (req, res) => {
     if (method === 'email') {
       await sendOTPEmail(doctor.email, doctor.name, otp);
     } else {
-      // For phone, we still log for now as we don't have SMS service config
-      console.log(`[SMS-SIMULATION] OTP for doctor ${doctor.phone}: ${otp}`);
+      await sendOTPSMS(doctor.phone, doctor.name, otp);
+      console.log(`[SMS] OTP for doctor ${doctor.phone}: ${otp}`);
     }
 
     res.status(200).json({

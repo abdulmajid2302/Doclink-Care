@@ -106,16 +106,28 @@ const AdminDoctors = () => {
 
   // View license (opens in modal)
   const handleViewLicense = async (doctor) => {
+    const docPath = doctor.verificationDocument?.path;
+    const isExternalUrl = docPath && (docPath.startsWith('http://') || docPath.startsWith('https://'));
+
     if (!doctor.verificationDocument) {
       setMessage({ type: 'error', text: 'No license file available' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       return;
     }
 
+    // If it's a Cloudinary/External URL, use it directly to avoid CORS/Auth issues with fetch
+    if (isExternalUrl) {
+      setLicenseViewerUrl(docPath);
+      setLicenseFileName(doctor.verificationDocument.filename || 'License Document');
+      setViewingDoctorId(doctor._id);
+      setShowLicenseViewer(true);
+      return;
+    }
+
     try {
       const viewUrl = `${API_URL}/api/admin/doctors/license/${doctor._id}/view`;
 
-      // Fetch the file with credentials to get the blob
+      // For local files, we fetch to include auth headers
       const response = await fetch(viewUrl, {
         method: 'GET',
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
@@ -123,10 +135,9 @@ const AdminDoctors = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to load license file');
+        throw new Error('License file not found on server');
       }
 
-      // Create blob URL for viewing
       const blob = await response.blob();
       const blobUrl = window.URL.createObjectURL(blob);
 
@@ -136,14 +147,35 @@ const AdminDoctors = () => {
       setShowLicenseViewer(true);
     } catch (error) {
       console.error('Error loading license:', error);
-      setMessage({ type: 'error', text: 'Failed to load license file' });
+      setMessage({ type: 'error', text: error.message || 'Failed to load license file' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
     }
   };
 
   // Download license
-  const handleDownloadLicense = async (id, filename = 'license') => {
+  const handleDownloadLicense = async (doctor, filename = 'license') => {
+    const id = doctor?._id || doctor;
+    const docPath = doctor?.verificationDocument?.path;
+    const isCloudinary = docPath && docPath.includes('cloudinary.com');
+
     try {
+      // If it's a Cloudinary URL, we can force download by adding fl_attachment
+      if (isCloudinary) {
+        let downloadUrl = docPath;
+        if (downloadUrl.includes('/upload/')) {
+          downloadUrl = downloadUrl.replace('/upload/', '/upload/fl_attachment/');
+        }
+
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = filename || 'license';
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        return;
+      }
+
       const response = await fetch(`${API_URL}/api/admin/doctors/license/${id}`, {
         method: "GET",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
@@ -151,7 +183,7 @@ const AdminDoctors = () => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to download license");
+        throw new Error("License file not found on server");
       }
 
       const blob = await response.blob();
@@ -159,12 +191,14 @@ const AdminDoctors = () => {
       const a = document.createElement("a");
       a.href = url;
       a.download = filename;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Unable to download license' });
-      setTimeout(() => setMessage({ type: '', text: '' }), 3000);
+      setMessage({ type: 'error', text: error.message || 'Unable to download license' });
+      setTimeout(() => setMessage({ type: '', text: '' }), 5000);
     }
   };
 
@@ -353,7 +387,9 @@ const AdminDoctors = () => {
                             <DoctorAvatar doctor={doctor} size="sm" className="mr-3" />
                             <div>
                               <div className="text-sm font-medium text-gray-900 dark:text-white">{doctor.name}</div>
-                              <div className="text-sm text-gray-500 dark:text-gray-400">{doctor.pmdcNumber || 'N/A'}</div>
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                {doctor.pmdcNumber || (doctor.hasLicenseFile ? 'License Provided' : 'N/A')}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -445,7 +481,9 @@ const AdminDoctors = () => {
 
                     <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
                       <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 block">PMDC Number</label>
-                      <p className="text-gray-900 dark:text-white font-mono font-medium">{selectedDoctor.pmdcNumber || 'N/A'}</p>
+                      <p className="text-gray-900 dark:text-white font-mono font-medium">
+                        {selectedDoctor.pmdcNumber || (selectedDoctor.hasLicenseFile ? 'License Attached' : 'N/A')}
+                      </p>
                     </div>
 
                     <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-800">
@@ -563,7 +601,7 @@ const AdminDoctors = () => {
                         Verification Documents
                       </h3>
                       <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">
-                        {selectedDoctor.verificationDocument && selectedDoctor.verificationDocument.type === 'license' ? (
+                        {selectedDoctor.hasLicenseFile ? (
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
                               <div className="p-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg">
@@ -571,7 +609,7 @@ const AdminDoctors = () => {
                               </div>
                               <div>
                                 <p className="text-sm font-bold text-gray-900 dark:text-white capitalize">Medical License</p>
-                                <p className="text-xs text-gray-500 truncate max-w-[150px]">{selectedDoctor.verificationDocument.filename}</p>
+                                <p className="text-xs text-gray-500 truncate max-w-[150px]">{selectedDoctor.verificationDocument?.filename || 'License Document'}</p>
                               </div>
                             </div>
                             <div className="flex gap-2">
@@ -583,7 +621,7 @@ const AdminDoctors = () => {
                                 <Eye className="h-4 w-4" />
                               </button>
                               <button
-                                onClick={() => handleDownloadLicense(selectedDoctor._id, selectedDoctor.verificationDocument.filename)}
+                                onClick={() => handleDownloadLicense(selectedDoctor, selectedDoctor.verificationDocument?.filename)}
                                 className="p-2 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-blue-600 dark:text-blue-400"
                                 title="Download"
                               >
@@ -593,8 +631,14 @@ const AdminDoctors = () => {
                           </div>
                         ) : (
                           <div className="text-center py-2">
-                            <p className="text-sm text-gray-500">Verified via PMDC Number</p>
-                            <p className="text-xs font-mono font-bold mt-1 text-gray-900 dark:text-gray-300">{selectedDoctor.pmdcNumber}</p>
+                            {selectedDoctor.pmdcNumber ? (
+                              <>
+                                <p className="text-sm text-gray-500">Verified via PMDC Number</p>
+                                <p className="text-xs font-mono font-bold mt-1 text-gray-900 dark:text-gray-300">{selectedDoctor.pmdcNumber}</p>
+                              </>
+                            ) : (
+                              <p className="text-sm text-red-500 font-medium">No Verification Provided</p>
+                            )}
                           </div>
                         )}
                       </div>

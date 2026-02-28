@@ -18,10 +18,8 @@ export const getAIRecommendation = async (req, res) => {
         const openai = new OpenAI({
             apiKey: process.env.OPENAI_API_KEY.trim(),
         });
-
         // Use vision-capable model
         const modelName = "gpt-4o";
-
         // ── Build doctor query (with optional city filter) ──
         let doctorQuery = {
             isApproved: true,

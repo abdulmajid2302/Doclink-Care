@@ -184,7 +184,7 @@ export const getDoctorDetails = async (req, res) => {
     const { id } = req.params;
 
     const doctorDoc = await Doctor.findById(id)
-      .select("-password -verificationDocument.path");
+      .select("-password");
 
     if (!doctorDoc) {
       return res.status(404).json({
@@ -432,62 +432,52 @@ export const viewDoctorLicense = async (req, res) => {
     let filePath = null;
     const storedPath = doctor.verificationDocument.path;
 
-    // Strategy 1: If path is absolute, use it directly
-    if (path.isAbsolute(storedPath)) {
-      filePath = storedPath;
-    } else {
-      // Strategy 2: Try relative to process.cwd()
-      const cwdPath = path.join(process.cwd(), storedPath);
-      if (fs.existsSync(cwdPath)) {
-        filePath = cwdPath;
-      } else {
-        // Strategy 3: Try relative to backend directory
-        const backendPath = path.join(process.cwd(), 'backend', storedPath);
-        if (fs.existsSync(backendPath)) {
-          filePath = backendPath;
-        } else {
-          // Strategy 4: Try with normalized path (remove any leading slashes or dots)
-          const normalizedPath = storedPath.replace(/^[./\\]+/, '');
-          const normalizedCwdPath = path.join(process.cwd(), normalizedPath);
-          if (fs.existsSync(normalizedCwdPath)) {
-            filePath = normalizedCwdPath;
-          } else {
-            // Strategy 5: Try with __dirname (if we can get it)
-            const __filename = fileURLToPath(import.meta.url);
-            const __dirname = path.dirname(__filename);
-            const dirnamePath = path.join(__dirname, '..', storedPath);
-            if (fs.existsSync(dirnamePath)) {
-              filePath = dirnamePath;
-            }
-          }
+    // Handle Cloudinary/external URLs first
+    if (storedPath && (storedPath.startsWith('http://') || storedPath.startsWith('https://'))) {
+      console.log('View license - Redirecting to external URL:', storedPath);
+      return res.redirect(storedPath);
+    }
+
+    if (storedPath) {
+      const attempts = [];
+
+      // 1. If path is absolute, try it first
+      if (path.isAbsolute(storedPath)) {
+        attempts.push(storedPath);
+      }
+
+      // 2. Try relative to process.cwd()
+      attempts.push(path.join(process.cwd(), storedPath));
+
+      // 3. Try relative to backend directory (if cwd is DocLink root)
+      attempts.push(path.join(process.cwd(), 'backend', storedPath));
+
+      // 4. Try with normalized path (remove leading dots/slashes)
+      const normalizedPath = storedPath.replace(/^[./\\]+/, '');
+      attempts.push(path.join(process.cwd(), normalizedPath));
+      attempts.push(path.join(process.cwd(), 'backend', normalizedPath));
+
+      // 5. Try specifically in uploads/licenses directory (the default)
+      const filename = path.basename(storedPath);
+      attempts.push(path.join(process.cwd(), 'backend', 'uploads', 'licenses', filename));
+      attempts.push(path.join(process.cwd(), 'uploads', 'licenses', filename));
+
+      // Check all attempts
+      for (const attempt of attempts) {
+        if (attempt && fs.existsSync(attempt)) {
+          filePath = attempt;
+          break;
         }
       }
     }
 
-    // If still no file found, try resolving the stored path
-    if (!filePath) {
+    // If still no file found, try resolving the stored path as a last resort
+    if (!filePath && storedPath && !storedPath.startsWith('http')) {
       filePath = path.resolve(storedPath);
     }
 
-    console.log('View license - Attempting to load file:', {
-      doctorId: doctor._id,
-      storedPath: storedPath,
-      resolvedPath: filePath,
-      exists: fs.existsSync(filePath)
-    });
-
-    if (!fs.existsSync(filePath)) {
-      console.error('View license - File not found:', {
-        storedPath: storedPath,
-        resolvedPath: filePath,
-        cwd: process.cwd(),
-        allAttempts: [
-          storedPath,
-          path.join(process.cwd(), storedPath),
-          path.join(process.cwd(), 'backend', storedPath),
-          path.resolve(storedPath)
-        ]
-      });
+    if (!filePath || !fs.existsSync(filePath)) {
+      console.error('View license - File not found:', filePath || storedPath);
       return res.status(404).json({
         success: false,
         message: "License file not found on server"
@@ -551,11 +541,45 @@ export const downloadDoctorLicense = async (req, res) => {
       });
     }
 
-    const filePath = path.isAbsolute(doctor.verificationDocument.path)
-      ? doctor.verificationDocument.path
-      : path.join(process.cwd(), doctor.verificationDocument.path);
+    // Try multiple path resolution strategies
+    let filePath = null;
+    const storedPath = doctor.verificationDocument.path;
 
-    if (!fs.existsSync(filePath)) {
+    // Handle Cloudinary/external URLs first
+    if (storedPath && (storedPath.startsWith('http://') || storedPath.startsWith('https://'))) {
+      console.log('Download license - Redirecting to external URL:', storedPath);
+      return res.redirect(storedPath);
+    }
+
+    if (storedPath) {
+      const attempts = [
+        storedPath,
+        path.join(process.cwd(), storedPath),
+        path.join(process.cwd(), 'backend', storedPath)
+      ];
+
+      const normalizedPath = storedPath.replace(/^[./\\]+/, '');
+      attempts.push(path.join(process.cwd(), normalizedPath));
+      attempts.push(path.join(process.cwd(), 'backend', normalizedPath));
+
+      const filename = path.basename(storedPath);
+      attempts.push(path.join(process.cwd(), 'backend', 'uploads', 'licenses', filename));
+      attempts.push(path.join(process.cwd(), 'uploads', 'licenses', filename));
+
+      for (const attempt of attempts) {
+        if (attempt && fs.existsSync(attempt)) {
+          filePath = attempt;
+          break;
+        }
+      }
+    }
+
+    if (!filePath || !fs.existsSync(filePath)) {
+      console.error('Download license - File not found:', {
+        storedPath: storedPath,
+        resolvedPath: filePath,
+        cwd: process.cwd()
+      });
       return res.status(404).json({
         success: false,
         message: "License file not found on server"
