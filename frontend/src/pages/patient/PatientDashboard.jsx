@@ -17,7 +17,6 @@ import Footer from "../../components/common/Footer";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
-import GoogleTranslate from "../../components/common/GoogleTranslate";
 
 import toast from 'react-hot-toast';
 
@@ -326,6 +325,8 @@ const PatientDashboard = () => {
     setCurrentView('doctors');
   };
 
+
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
       <div className="flex-1 flex flex-col">
@@ -461,9 +462,10 @@ const PatientDashboard = () => {
             }
           }}
         />
-      </div >
+      </div>
       <Footer role="patient" />
-    </div >
+
+    </div>
   );
 };
 

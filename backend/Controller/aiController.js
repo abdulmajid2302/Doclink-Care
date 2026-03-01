@@ -73,6 +73,8 @@ LANGUAGE & TONE INSTRUCTIONS:
 3. Keep explanations VERY SIMPLE, clear, and easy for a common person to understand.
 4. Be professional but very friendly and supportive.
 5. If analyzing an image: briefly describe what you see medically before recommending the doctor.
+6. NO MEDICATION: Never prescribe or recommend specific drugs or dosages.
+7. SCOPE: Only recommend doctors from the provided list.
 
 IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, backticks, or any other text outside the JSON.
         `.trim();

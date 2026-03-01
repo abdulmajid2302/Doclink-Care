@@ -7,6 +7,25 @@ import { AuthProvider } from './contexts/AuthContext'
 import { TranslationProvider } from './contexts/TranslationContext'
 
 
+const purgeCookies = () => {
+  const domain = window.location.hostname;
+  localStorage.removeItem('doclink_lang_preference');
+  localStorage.removeItem('doclink_lang_confirmed');
+
+  const expire = 'expires=Thu, 01 Jan 1970 00:00:00 UTC';
+  const paths = ['/', '/patient', '/patient/'];
+  const cookies = ['googtrans', 'googtrans_bak', 'googtrans_res'];
+
+  cookies.forEach(c => {
+    paths.forEach(p => {
+      document.cookie = `${c}=; ${expire}; path=${p};`;
+      document.cookie = `${c}=; ${expire}; domain=.${domain}; path=${p};`;
+      document.cookie = `${c}=; ${expire}; domain=${domain}; path=${p};`;
+    });
+  });
+};
+purgeCookies();
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>
