@@ -4,7 +4,7 @@ import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark
 import ThemeToggle from '../common/ThemeToggle';
 import GoogleTranslate from '../common/GoogleTranslate';
 import { useState, useRef, useEffect } from 'react';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/Transparent Logo.png';
 
 
 const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {

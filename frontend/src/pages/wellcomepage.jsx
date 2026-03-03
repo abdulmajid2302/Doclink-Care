@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import logoVideoLight from "../assets/logo.mp4";
-import logoVideoDark from "../assets/LogoVidoe2.mp4";
+import logoVideo from "../assets/Transparent Logo Animation.mov";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 
@@ -8,42 +7,20 @@ import { useTheme } from "../contexts/ThemeContext";
 
 const WelcomePage = () => {
   const [showContent, setShowContent] = useState(false);
-  const [videoEnded, setVideoEnded] = useState(false);
   const navigate = useNavigate();
   const videoRef = useRef(null);
-  const { isDark } = useTheme();
-  const logoVideo = isDark ? logoVideoDark : logoVideoLight;
+
   useEffect(() => {
-    const video = videoRef.current;
+    // Safety timer to show content if video doesn't play
+    const timer = setTimeout(() => {
+      setShowContent(true);
+    }, 4500);
 
-    if (video) {
-      video.play().catch(e => {
-        console.log("Autoplay prevented:", e);
-      });
-
-      const handleEnded = () => {
-        setVideoEnded(true);
-        setShowContent(true);
-      };
-
-      video.addEventListener("ended", handleEnded);
-
-      const timer = setTimeout(() => {
-        if (!videoEnded) {
-          setVideoEnded(true);
-          setShowContent(true);
-        }
-      }, 4000);
-
-      return () => {
-        video.removeEventListener("ended", handleEnded);
-        clearTimeout(timer);
-      };
-    }
+    return () => clearTimeout(timer);
   }, []);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
+    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
 
 
       {/* Logo Video Container with smooth upward transition */}
@@ -56,13 +33,11 @@ const WelcomePage = () => {
         }}
       >
         <video
-          key={logoVideo}
           ref={videoRef}
-          src={logoVideo}
           autoPlay
           muted
-          loop={false}
           playsInline
+          onEnded={() => setShowContent(true)}
           className="w-[280px] h-[280px] xs:w-[300px] xs:h-[300px] sm:w-[320px] sm:h-[320px] md:w-[340px] md:h-[340px] lg:w-[360px] lg:h-[360px] pointer-events-none select-none"
           style={{
             WebkitUserSelect: 'none',
@@ -72,7 +47,13 @@ const WelcomePage = () => {
             objectFit: 'contain',
             display: 'block'
           }}
-        />
+        >
+          {/* Support for Safari/iOS (HEVC with Alpha) */}
+          <source src="/logo-animation.mov" type='video/mp4; codecs="hvc1"' />
+          {/* Support for Chrome/Edge/Others */}
+          <source src="/logo-animation.mov" type="video/quicktime" />
+          Your browser does not support the video tag.
+        </video>
       </div>
 
       {/* Content - Appears below logo with smooth transition */}
@@ -88,7 +69,7 @@ const WelcomePage = () => {
           <div className="text-center space-y-5 md:space-y-6 lg:space-y-7">
             {/* Title */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
-              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-black text-[#0f172a] dark:text-slate-100 mb-2 md:mb-3 tracking-tight">
+              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-black text-slate-100 mb-2 md:mb-3 tracking-tight">
                 Welcome to{" "}
                 <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
               </h1>
@@ -96,7 +77,7 @@ const WelcomePage = () => {
 
             {/* Subtitle */}
             <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
-              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-gray-500 dark:text-slate-400 leading-relaxed px-2 md:px-4 font-medium">
+              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-slate-400 leading-relaxed px-2 md:px-4 font-medium">
                 Book appointments easily and connect with doctors instantly.
               </p>
             </div>

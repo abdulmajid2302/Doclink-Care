@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import GoogleTranslate from '../common/GoogleTranslate';
-import logo from '../../assets/logo.png';
+import logo from '../../assets/Transparent Logo.png';
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard', activeClass: 'bg-[#0f172a] dark:bg-white/15 text-white', accent: 'bg-slate-600', iconActive: 'bg-slate-700' },
