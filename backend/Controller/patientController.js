@@ -938,6 +938,10 @@ export const submitReview = async (req, res) => {
       comment
     });
 
+    // Mark appointment as reviewed
+    appointment.isReviewed = true;
+    await appointment.save();
+
     res.status(201).json({
       success: true,
       message: 'Review submitted successfully',

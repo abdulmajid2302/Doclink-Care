@@ -1,6 +1,6 @@
-
 import React, { useState } from 'react';
 import { Star, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const FeedbackModal = ({ isOpen, onClose, onSubmit, doctorName }) => {
     const [rating, setRating] = useState(0);
@@ -12,7 +12,7 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, doctorName }) => {
     const handleSubmit = (e) => {
         e.preventDefault();
         if (rating === 0) {
-            alert('Please select a rating');
+            toast.error('Please select a rating');
             return;
         }
         onSubmit({ rating, comment });

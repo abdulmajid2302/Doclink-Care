@@ -159,7 +159,7 @@ const PatientDashboard = () => {
         const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
 
         const eligibleAppointment = appointments.find(apt => {
-          if (apt.status === 'completed' && !reviewedAppointments.includes(apt._id) && !ignoredAppointments.includes(apt._id)) {
+          if (apt.status === 'completed' && !apt.isReviewed && !reviewedAppointments.includes(apt._id) && !ignoredAppointments.includes(apt._id)) {
             return true;
           }
           return false;
@@ -236,15 +236,16 @@ const PatientDashboard = () => {
       return;
     }
 
-    if (window.confirm("Do you want to skip giving feedback for this appointment? \n\nClick OK to Skip (We won't ask again for this visit).\nClick Cancel to just close for now.")) {
-      const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
+    // Instead of a scray browser alert, we'll just close it and mark as ignored for this session
+    // to respect the user's "close" action without being intrusive.
+    const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
+    if (!ignoredAppointments.includes(feedbackAppointment._id)) {
       ignoredAppointments.push(feedbackAppointment._id);
       localStorage.setItem('ignoredAppointments', JSON.stringify(ignoredAppointments));
-      setShowFeedbackModal(false);
-      setFeedbackAppointment(null);
-    } else {
-      setShowFeedbackModal(false);
     }
+
+    setShowFeedbackModal(false);
+    setFeedbackAppointment(null);
   };
 
   const handleFeedbackSubmit = async (data) => {

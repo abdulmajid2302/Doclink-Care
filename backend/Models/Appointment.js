@@ -110,6 +110,10 @@ const appointmentSchema = new mongoose.Schema({
     }],
     additionalNotes: String,
     prescribedAt: Date
+  },
+  isReviewed: {
+    type: Boolean,
+    default: false
   }
 }, {
   timestamps: true
