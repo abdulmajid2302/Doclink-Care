@@ -131,7 +131,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
             console.error('Failed to mark notification as read:', error);
         }
         setIsNotificationOpen(false);
-        onNavigate('profile');
+        onNavigate('appointments');
     };
 
     return (
