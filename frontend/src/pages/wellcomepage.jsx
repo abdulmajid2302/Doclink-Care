@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
-import logoVideo from "../assets/Transparent Logo Animation.mov";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 
 
+import logoVideo from "../assets/logovideoo.webm";
 
 const WelcomePage = () => {
   const [showContent, setShowContent] = useState(false);
@@ -11,7 +11,15 @@ const WelcomePage = () => {
   const videoRef = useRef(null);
 
   useEffect(() => {
-    // Safety timer to show content if video doesn't play
+    const video = videoRef.current;
+    if (video) {
+      video.play().catch(err => {
+        console.error("Video failed to play:", err);
+        setShowContent(true);
+      });
+    }
+
+    // Safety timer to show content if video is stuck
     const timer = setTimeout(() => {
       setShowContent(true);
     }, 4500);
@@ -20,17 +28,16 @@ const WelcomePage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative">
+    <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative overflow-hidden">
 
+      {/* Cinematic Background Glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 rounded-full blur-[100px] pointer-events-none animate-pulse"></div>
 
-      {/* Logo Video Container with smooth upward transition */}
+      {/* Logo Container */}
       <div
         className={`flex-shrink-0 mb-8 md:mb-10 lg:mb-12 transition-all duration-1000 ease-[cubic-bezier(0.25,0.1,0.25,1)] transform ${showContent ? "-translate-y-6 md:-translate-y-8 lg:-translate-y-10" : "translate-y-0"
           }`}
-        style={{
-          willChange: 'transform',
-          transitionTimingFunction: 'cubic-bezier(0.25, 0.1, 0.25, 1)'
-        }}
+        style={{ willChange: 'transform' }}
       >
         <video
           ref={videoRef}
@@ -39,53 +46,32 @@ const WelcomePage = () => {
           playsInline
           onEnded={() => setShowContent(true)}
           className="w-[280px] h-[280px] xs:w-[300px] xs:h-[300px] sm:w-[320px] sm:h-[320px] md:w-[340px] md:h-[340px] lg:w-[360px] lg:h-[360px] pointer-events-none select-none"
-          style={{
-            WebkitUserSelect: 'none',
-            userSelect: 'none',
-            WebkitUserDrag: 'none',
-            userDrag: 'none',
-            objectFit: 'contain',
-            display: 'block'
-          }}
+          style={{ objectFit: 'contain', display: 'block' }}
         >
-          {/* Support for Safari/iOS (HEVC with Alpha) */}
-          <source src="/logo-animation.mov" type='video/mp4; codecs="hvc1"' />
-          {/* Support for Chrome/Edge/Others */}
-          <source src="/logo-animation.mov" type="video/quicktime" />
+          <source src={logoVideo} type="video/webm" />
           Your browser does not support the video tag.
         </video>
       </div>
 
-      {/* Content - Appears below logo with smooth transition */}
+      {/* Content */}
       <div
         className={`w-full max-w-xl transition-all duration-1000 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${showContent ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
           }`}
-        style={{
-          willChange: 'opacity, transform',
-          transitionTimingFunction: 'cubic-bezier(0.25, 0.1, 0.25, 1)'
-        }}
       >
         {showContent && (
-          <div className="text-center space-y-5 md:space-y-6 lg:space-y-7">
-            {/* Title */}
+          <div className="text-center space-y-6 md:space-y-8">
             <div className="animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
-              <h1 className="text-2xl xs:text-3xl sm:text-3xl md:text-4xl lg:text-4xl font-black text-slate-100 mb-2 md:mb-3 tracking-tight">
-                Welcome to{" "}
-                <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
+              <h1 className="text-3xl md:text-5xl font-black text-[#0f172a] dark:text-slate-100 mb-3 tracking-tighter">
+                Welcome to <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
               </h1>
-            </div>
-
-            {/* Subtitle */}
-            <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
-              <p className="text-base xs:text-lg sm:text-lg md:text-xl lg:text-xl text-slate-400 leading-relaxed px-2 md:px-4 font-medium">
+              <p className="text-lg md:text-xl text-gray-500 dark:text-slate-400 font-medium max-w-md mx-auto leading-relaxed px-4">
                 Book appointments easily and connect with doctors instantly.
               </p>
             </div>
 
-            {/* Button */}
-            <div className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
+            <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
               <button
-                className="mt-4 md:mt-6 lg:mt-8 w-full max-w-[300px] xs:max-w-[320px] md:max-w-[340px] py-4 md:py-4.5 rounded-2xl bg-[#38b6ff] text-white text-base xs:text-lg md:text-lg font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-blue-500/20 hover:bg-[#2a9bdb] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
+                className="w-full max-w-[320px] py-4.5 rounded-2xl bg-[#38b6ff] text-white text-lg font-black uppercase tracking-[0.2em] shadow-2xl shadow-blue-500/20 hover:bg-[#2a9bdb] hover:scale-[1.02] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
                 onClick={() => navigate('/role-selection')}
               >
                 Get Started
