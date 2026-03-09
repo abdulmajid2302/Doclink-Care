@@ -27,6 +27,7 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: doctorEmail,
+      replyTo: 'contact@doclink.life',
       subject: 'Doctor Registration Approved - DocLink',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -40,7 +41,7 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
             </a>
           </p>
           <p style="margin-top: 20px; color: #666; font-size: 14px;">
-            If you have any questions, please contact our support team.
+            If you have any questions, please contact our support team at <a href="mailto:contact@doclink.life">contact@doclink.life</a>.
           </p>
         </div>
       `
@@ -63,6 +64,7 @@ export const sendRejectionEmail = async (doctorEmail, doctorName, rejectionReaso
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: doctorEmail,
+      replyTo: 'contact@doclink.life',
       subject: 'Doctor Registration Status - DocLink',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -70,7 +72,7 @@ export const sendRejectionEmail = async (doctorEmail, doctorName, rejectionReaso
           <p>Dear ${doctorName},</p>
           <p>We regret to inform you that your doctor registration has been <strong style="color: #dc2626;">rejected</strong>.</p>
           ${rejectionReason ? `<p><strong>Reason:</strong> ${rejectionReason}</p>` : ''}
-          <p>If you believe this is an error or would like to resubmit your application, please contact our support team.</p>
+          <p>If you believe this is an error or would like to resubmit your application, please contact our support team at <a href="mailto:contact@doclink.life">contact@doclink.life</a>.</p>
           <p style="margin-top: 30px; color: #666; font-size: 14px;">
             Thank you for your interest in DocLink.
           </p>
@@ -105,6 +107,7 @@ export const sendAppointmentConfirmationEmail = async (patientEmail, patientName
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: patientEmail,
+      replyTo: 'contact@doclink.life',
       subject: 'Appointment Confirmed - DocLink',
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
@@ -170,6 +173,7 @@ export const sendCancellationEmail = async (toEmail, toName, otherPartyName, app
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: toEmail,
+      replyTo: 'contact@doclink.life',
       subject: 'Appointment Cancelled - DocLink',
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
@@ -229,6 +233,7 @@ export const sendAppointmentRequestEmail = async (patientEmail, patientName, doc
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: patientEmail,
+      replyTo: 'contact@doclink.life',
       subject: 'Appointment Request Submitted - DocLink',
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
@@ -288,6 +293,7 @@ export const sendAppointmentReminderEmail = async (patientEmail, patientName, do
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: patientEmail,
+      replyTo: 'contact@doclink.life',
       subject: 'Reminder: Upcoming Appointment Tomorrow - DocLink',
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
@@ -338,6 +344,7 @@ export const sendOTPEmail = async (email, name, otp) => {
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
+      replyTo: 'contact@doclink.life',
       subject: 'Security Verification Code - DocLink',
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">

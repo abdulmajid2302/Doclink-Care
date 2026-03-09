@@ -13,7 +13,7 @@ const __dirname = path.dirname(__filename);
 
 import generateToken from '../utils/generateToken.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail } from '../config/emailService.js';
-import { sendOTPSMS } from '../config/smsService.js';
+// SMS Import removed per user request
 
 export const patientSignup = async (req, res) => {
 
@@ -231,33 +231,33 @@ export const patientLogin = async (req, res) => {
   }
 };
 
-// Find Account by Phone
-export const findAccountByPhone = async (req, res) => {
+// Find Account by Email (Replaced Phone per user request)
+export const findAccountByEmail = async (req, res) => {
   try {
-    const { phone } = req.body;
+    const { email } = req.body;
 
-    if (!phone) {
+    if (!email) {
       return res.status(400).json({
         success: false,
-        message: 'Phone number is required'
+        message: 'Email address is required'
       });
     }
 
     const patient = await User.findOne({
-      phone: phone.trim(),
+      email: email.toLowerCase().trim(),
       role: 'patient'
-    }).select('name email phone');
+    }).select('name email');
 
     if (!patient) {
       return res.status(404).json({
         success: false,
-        message: 'No patient account found with this phone number'
+        message: 'No patient account found with this email address'
       });
     }
 
     res.status(200).json({
       success: true,
-      message: 'Account found. Please proceed to receive your security code.'
+      message: 'Account found. Please proceed to receive your security code via email.'
     });
 
   } catch (error) {
@@ -266,16 +266,16 @@ export const findAccountByPhone = async (req, res) => {
   }
 };
 
-// Send OTP
+// Send OTP (Email only per user request)
 export const sendOTP = async (req, res) => {
   try {
-    const { phone } = req.body;
+    const { email } = req.body;
 
-    if (!phone) {
-      return res.status(400).json({ success: false, message: 'Phone is required' });
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
-    const patient = await User.findOne({ phone, role: 'patient' });
+    const patient = await User.findOne({ email: email.toLowerCase().trim(), role: 'patient' });
     if (!patient) {
       return res.status(404).json({ success: false, message: 'Account not found' });
     }
@@ -288,41 +288,36 @@ export const sendOTP = async (req, res) => {
     patient.otpExpiry = otpExpiry;
     await patient.save();
 
-    // SIMULATION, SMS & EMAIL
-    console.log(`[AUTH] OTP for ${phone}: ${otp}`);
+    // EMAIL ONLY (SMS disabled per user request)
+    console.log(`[AUTH] OTP for ${email}: ${otp}`);
 
-    // Send via SMS
-    if (patient.phone) {
-      await sendOTPSMS(patient.phone, patient.name, otp);
-    }
-
-    // Also send via email for better reliability
+    // Send via email
     if (patient.email) {
       await sendOTPEmail(patient.email, patient.name, otp);
     }
 
     res.status(200).json({
       success: true,
-      message: 'OTP sent to your registered email and phone'
+      message: 'Verification code has been sent to your registered email'
     });
 
   } catch (error) {
     console.error('Send OTP error:', error);
-    res.status(500).json({ success: false, message: 'Failed to send OTP' });
+    res.status(500).json({ success: false, message: 'Failed to send verification code' });
   }
 };
 
 // Verify OTP
 export const verifyOTP = async (req, res) => {
   try {
-    const { phone, otp } = req.body;
+    const { email, otp } = req.body;
 
-    if (!phone || !otp) {
-      return res.status(400).json({ success: false, message: 'Phone and OTP are required' });
+    if (!email || !otp) {
+      return res.status(400).json({ success: false, message: 'Email and verification code are required' });
     }
 
     const patient = await User.findOne({
-      phone,
+      email: email.toLowerCase().trim(),
       otp,
       otpExpiry: { $gt: Date.now() },
       role: 'patient'
@@ -331,13 +326,13 @@ export const verifyOTP = async (req, res) => {
     if (!patient) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired OTP'
+        message: 'Invalid or expired verification code'
       });
     }
 
     res.status(200).json({
       success: true,
-      message: 'OTP verified successfully',
+      message: 'Code verified successfully',
       data: {
         name: patient.name,
         email: patient.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length))
@@ -353,9 +348,9 @@ export const verifyOTP = async (req, res) => {
 // Reset Password with OTP
 export const resetPassword = async (req, res) => {
   try {
-    const { phone, otp, newPassword } = req.body;
+    const { email, otp, newPassword } = req.body;
 
-    if (!phone || !otp || !newPassword) {
+    if (!email || !otp || !newPassword) {
       return res.status(400).json({
         success: false,
         message: 'All fields are required'
@@ -363,7 +358,6 @@ export const resetPassword = async (req, res) => {
     }
 
     // Secure password validation
-    // Flexible password validation
     const passwordRegex = /.{8,}/;
     if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
@@ -373,7 +367,7 @@ export const resetPassword = async (req, res) => {
     }
 
     const patient = await User.findOne({
-      phone,
+      email: email.toLowerCase().trim(),
       otp,
       otpExpiry: { $gt: Date.now() },
       role: 'patient'
@@ -382,7 +376,7 @@ export const resetPassword = async (req, res) => {
     if (!patient) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired OTP'
+        message: 'Invalid or expired verification code'
       });
     }
 

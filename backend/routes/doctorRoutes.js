@@ -16,7 +16,7 @@ import {
   handleAppointment,
   getReviews,
   updateProfile,
-  findDoctorByPhone,
+  findDoctorByEmailAndPmdc,
   sendDoctorOTP,
   verifyDoctorOTP,
   resetDoctorPassword,
@@ -56,7 +56,7 @@ const logFormData = (req, res, next) => {
 // Public routes
 router.post('/signup', upload.single('license'), logFormData, signup);
 router.post('/login', login);
-router.post('/find-account', findDoctorByPhone);
+router.post('/find-account', findDoctorByEmailAndPmdc);
 router.post('/send-otp', sendDoctorOTP);
 router.post('/verify-otp', verifyDoctorOTP);
 router.post('/reset-password', resetDoctorPassword);

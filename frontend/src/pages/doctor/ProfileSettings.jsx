@@ -42,7 +42,7 @@ const ProfileSettings = () => {
     const [fieldErrors, setFieldErrors] = useState({});
     const [showVerificationModal, setShowVerificationModal] = useState(false);
     const [verificationField, setVerificationField] = useState(null);
-    const [verificationMethod, setVerificationMethod] = useState('phone');
+    const [verificationMethod, setVerificationMethod] = useState('email');
     const [otp, setOtp] = useState('');
     const [otpSent, setOtpSent] = useState(false);
     const [verifying, setVerifying] = useState(false);
@@ -795,32 +795,12 @@ const ProfileSettings = () => {
                                 {/* Verification Method Selection */}
                                 {!otpSent && (
                                     <div className="space-y-3">
-                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Choose Verification Method</label>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <button
-                                                onClick={() => setVerificationMethod('phone')}
-                                                className={`p-4 rounded-xl border-2 transition-all ${verificationMethod === 'phone'
-                                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                                                    : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'
-                                                    }`}
-                                            >
-                                                <PhoneIcon className={`w-5 h-5 mx-auto mb-2 ${verificationMethod === 'phone' ? 'text-blue-500' : 'text-slate-400'}`} />
-                                                <p className={`text-xs font-bold ${verificationMethod === 'phone' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}>
-                                                    Phone
-                                                </p>
-                                            </button>
-                                            <button
-                                                onClick={() => setVerificationMethod('email')}
-                                                className={`p-4 rounded-xl border-2 transition-all ${verificationMethod === 'email'
-                                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                                                    : 'border-slate-200 dark:border-slate-700 hover:border-blue-300'
-                                                    }`}
-                                            >
-                                                <Mail className={`w-5 h-5 mx-auto mb-2 ${verificationMethod === 'email' ? 'text-blue-500' : 'text-slate-400'}`} />
-                                                <p className={`text-xs font-bold ${verificationMethod === 'email' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'}`}>
-                                                    Email
-                                                </p>
-                                            </button>
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Verification Method</label>
+                                        <div className="flex flex-col items-center p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-900/30">
+                                            <Mail className="w-8 h-8 text-blue-500 mb-2" />
+                                            <p className="text-sm font-bold text-slate-600 dark:text-slate-400">
+                                                OTP will be sent to your registered email
+                                            </p>
                                         </div>
                                     </div>
                                 )}

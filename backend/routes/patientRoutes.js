@@ -13,7 +13,7 @@ import {
   getDoctorSlots,
   getDoctorReviews,
   resetPassword,
-  findAccountByPhone,
+  findAccountByEmail,
   sendOTP,
   verifyOTP,
   updatePatientProfile,
@@ -36,7 +36,7 @@ router.use((req, res, next) => {
 router.post('/signup', patientSignup);
 router.post('/login', patientLogin);
 router.post('/reset-password', resetPassword);
-router.post('/find-account', findAccountByPhone);
+router.post('/find-account', findAccountByEmail);
 router.post('/send-otp', sendOTP);
 router.post('/verify-otp', verifyOTP);
 router.get('/doctors/:doctorId/reviews', getDoctorReviews); // Made public so guests can see reviews

@@ -11,7 +11,7 @@ const DoctorForgotPassword = () => {
     const [step, setStep] = useState(1); // 1: Search, 2: OTP, 3: Confirm, 4: Reset
     const [loading, setLoading] = useState(false);
 
-    const [phone, setPhone] = useState('');
+    const [email, setEmail] = useState('');
     const [pmdcNumber, setPmdcNumber] = useState('');
     const [otp, setOtp] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -22,8 +22,8 @@ const DoctorForgotPassword = () => {
     // Step 1: Find Account & Send OTP
     const handleFindAndSendOTP = async (e) => {
         e.preventDefault();
-        if (!phone && !pmdcNumber) {
-            toast.error('Please enter either your Phone or PMDC number');
+        if (!email || !pmdcNumber) {
+            toast.error('Both Email and PMDC number are required');
             return;
         }
 
@@ -32,16 +32,16 @@ const DoctorForgotPassword = () => {
             // Find account
             await api('/api/doctor/find-account', {
                 method: 'POST',
-                body: JSON.stringify({ phone, pmdcNumber })
+                body: JSON.stringify({ email, pmdcNumber })
             });
 
             // Send OTP
             await api('/api/doctor/send-otp', {
                 method: 'POST',
-                body: JSON.stringify({ phone, pmdcNumber })
+                body: JSON.stringify({ email, pmdcNumber })
             });
 
-            toast.success('Account located! Verification code sent.');
+            toast.success('Account located! Verification code sent to your email.');
             setStep(2);
         } catch (error) {
             toast.error(error.message || 'Account not found');
@@ -54,7 +54,7 @@ const DoctorForgotPassword = () => {
     const handleVerifyOTP = async (e) => {
         e.preventDefault();
         if (!otp) {
-            toast.error('Please enter the 6-digit OTP');
+            toast.error('Please enter the 6-digit verification code');
             return;
         }
 
@@ -62,7 +62,7 @@ const DoctorForgotPassword = () => {
         try {
             const res = await api('/api/doctor/verify-otp', {
                 method: 'POST',
-                body: JSON.stringify({ phone, pmdcNumber, otp })
+                body: JSON.stringify({ email, pmdcNumber, otp })
             });
             if (res.success) {
                 setDoctorInfo(res.data); // SECURELY RECEIVE INFO HERE
@@ -70,7 +70,7 @@ const DoctorForgotPassword = () => {
                 setStep(3);
             }
         } catch (error) {
-            toast.error(error.message || 'Invalid or expired OTP');
+            toast.error(error.message || 'Invalid or expired code');
         } finally {
             setLoading(false);
         }
@@ -92,7 +92,7 @@ const DoctorForgotPassword = () => {
         try {
             const res = await api('/api/doctor/reset-password', {
                 method: 'POST',
-                body: JSON.stringify({ phone, pmdcNumber, otp, newPassword })
+                body: JSON.stringify({ email, pmdcNumber, otp, newPassword })
             });
             if (res.success) {
                 toast.success('Password changed successfully!');
@@ -127,7 +127,7 @@ const DoctorForgotPassword = () => {
                     <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 mb-2">Account Recovery</h1>
                     <p className="text-slate-500 dark:text-slate-400 font-medium mb-10">
                         {step === 1 ? 'Find your practice profile to reset password.' :
-                            step === 2 ? 'We sent a verification code to your phone.' :
+                            step === 2 ? 'We sent a verification code to your email.' :
                                 step === 3 ? 'Review identity and proceed.' : 'Create a strong new password.'}
                     </p>
 
@@ -136,22 +136,17 @@ const DoctorForgotPassword = () => {
                         <form onSubmit={handleFindAndSendOTP} className="space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Registered Phone</label>
+                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Registered Email</label>
                                     <div className="relative">
-                                        <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
+                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
-                                            type="text"
-                                            value={phone}
-                                            onChange={(e) => setPhone(e.target.value)}
-                                            placeholder="e.g. 03001234567"
+                                            type="email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            placeholder="e.g. doctor@example.com"
                                             className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600 shadow-sm"
                                         />
                                     </div>
-                                </div>
-
-                                <div className="relative py-4">
-                                    <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-100 dark:border-slate-800"></div></div>
-                                    <div className="relative flex justify-center text-xs uppercase"><span className="bg-white dark:bg-slate-900 px-2 text-slate-400 dark:text-slate-500 font-black tracking-widest">OR</span></div>
                                 </div>
 
                                 <div className="space-y-2">
@@ -174,7 +169,7 @@ const DoctorForgotPassword = () => {
                                 disabled={loading}
                                 className="w-full py-4 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-slate-200 dark:shadow-slate-950/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-50"
                             >
-                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Find & Send OTP'}
+                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Find & Send Verification'}
                             </button>
                         </form>
                     )}
@@ -183,7 +178,7 @@ const DoctorForgotPassword = () => {
                         <form onSubmit={handleVerifyOTP} className="space-y-6">
                             <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 mb-6 text-center">
                                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                    Verification code sent to <br /><span className="text-slate-950 dark:text-white font-black text-sm">{phone || pmdcNumber}</span>
+                                    Verification code sent to <br /><span className="text-slate-950 dark:text-white font-black text-sm">{email}</span>
                                 </p>
                             </div>
 

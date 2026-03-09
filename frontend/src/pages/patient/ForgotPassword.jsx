@@ -12,7 +12,7 @@ const ForgotPassword = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [accountInfo, setAccountInfo] = useState(null);
     const [formData, setFormData] = useState({
-        phone: '',
+        email: '',
         otp: '',
         newPassword: '',
         confirmPassword: ''
@@ -25,8 +25,8 @@ const ForgotPassword = () => {
     // Step 1: Find Account & Send OTP
     const handleFindAndSendOTP = async (e) => {
         e.preventDefault();
-        if (!/^0\d{10}$/.test(formData.phone)) {
-            toast.error('Please enter a valid 11-digit phone number');
+        if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+            toast.error('Please enter a valid email address');
             return;
         }
 
@@ -34,19 +34,19 @@ const ForgotPassword = () => {
         const loadingToast = toast.loading('Locating account & sending code...');
 
         try {
-            // First find account (doesn't return details anymore)
+            // First find account
             await api('/api/patient/find-account', {
                 method: 'POST',
-                body: JSON.stringify({ phone: formData.phone }),
+                body: JSON.stringify({ email: formData.email }),
             });
 
             // If found, send OTP
             await api('/api/patient/send-otp', {
                 method: 'POST',
-                body: JSON.stringify({ phone: formData.phone }),
+                body: JSON.stringify({ email: formData.email }),
             });
 
-            toast.success('Account verified! OTP sent to your phone.', { id: loadingToast });
+            toast.success('Account verified! OTP sent to your email.', { id: loadingToast });
             setStep(2);
         } catch (error) {
             toast.error(error.message || 'Account not found', { id: loadingToast });
@@ -63,9 +63,9 @@ const ForgotPassword = () => {
         try {
             await api('/api/patient/send-otp', {
                 method: 'POST',
-                body: JSON.stringify({ phone: formData.phone }),
+                body: JSON.stringify({ email: formData.email }),
             });
-            toast.success('OTP sent to your phone!', { id: loadingToast });
+            toast.success('OTP sent to your email!', { id: loadingToast });
             setStep(3);
         } catch (error) {
             toast.error(error.message || 'Failed to send OTP', { id: loadingToast });
@@ -88,7 +88,7 @@ const ForgotPassword = () => {
         try {
             const response = await api('/api/patient/verify-otp', {
                 method: 'POST',
-                body: JSON.stringify({ phone: formData.phone, otp: formData.otp }),
+                body: JSON.stringify({ email: formData.email, otp: formData.otp }),
             });
             // RECEIVE ACCOUNT INFO HERE SECURELY
             setAccountInfo(response.data);
@@ -116,7 +116,7 @@ const ForgotPassword = () => {
             await api('/api/patient/reset-password', {
                 method: 'POST',
                 body: JSON.stringify({
-                    phone: formData.phone,
+                    email: formData.email,
                     otp: formData.otp,
                     newPassword: formData.newPassword
                 }),
@@ -148,8 +148,8 @@ const ForgotPassword = () => {
                                     step === 3 ? 'Confirm Identity' : 'Secure Account'}
                         </h1>
                         <p className="text-gray-500 font-medium text-sm">
-                            {step === 1 ? 'Enter your registered phone number' :
-                                step === 2 ? `Enter the 6-digit code sent to ${formData.phone}` :
+                            {step === 1 ? 'Enter your registered email address' :
+                                step === 2 ? `Enter the 6-digit code sent to ${formData.email}` :
                                     step === 3 ? 'Does this look like your account?' : 'Create a new secure password'}
                         </p>
                     </div>
@@ -166,24 +166,19 @@ const ForgotPassword = () => {
                     {step === 1 && (
                         <form onSubmit={handleFindAndSendOTP} className="space-y-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700 ml-1">Phone Number</label>
+                                <label className="text-sm font-semibold text-gray-700 ml-1">Email Address</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <Phone className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
+                                        <Mail className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
                                     </div>
                                     <input
-                                        type="text"
-                                        name="phone"
+                                        type="email"
+                                        name="email"
                                         required
-                                        maxLength="11"
-                                        inputMode="numeric"
-                                        value={formData.phone}
-                                        onChange={(e) => {
-                                            const val = e.target.value.replace(/\D/g, '');
-                                            setFormData({ ...formData, phone: val });
-                                        }}
+                                        value={formData.email}
+                                        onChange={handleChange}
                                         className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 dark:border-[#38b6ff]/20 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] outline-none transition-all placeholder:text-gray-400 shadow-sm"
-                                        placeholder="03XXXXXXXXX"
+                                        placeholder="email@example.com"
                                     />
                                 </div>
                             </div>

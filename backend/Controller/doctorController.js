@@ -15,7 +15,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
-import { sendOTPSMS } from '../config/smsService.js';
+// SMS Import removed per user request
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -1383,23 +1383,22 @@ export const getReviews = async (req, res) => {
 
 // --- DOCTOR PASSWORD RECOVERY FLOW ---
 
-// Find Doctor by Phone or PMDC
-export const findDoctorByPhone = async (req, res) => {
+// Find Doctor by Email and PMDC (Replaced Phone per user request)
+export const findDoctorByEmailAndPmdc = async (req, res) => {
   try {
-    const { phone, pmdcNumber } = req.body;
+    const { email, pmdcNumber } = req.body;
 
-    if (!phone && !pmdcNumber) {
+    if (!email || !pmdcNumber) {
       return res.status(400).json({
         success: false,
-        message: 'Phone number or PMDC number is required'
+        message: 'Email and PMDC number are required'
       });
     }
 
-    let query = {};
-    if (phone) query.phone = phone.trim();
-    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
-
-    const doctor = await Doctor.findOne(query).select('name email phone pmdcNumber');
+    const doctor = await Doctor.findOne({
+      email: email.toLowerCase().trim(),
+      pmdcNumber: pmdcNumber.trim().toUpperCase()
+    }).select('name email phone pmdcNumber');
 
     if (!doctor) {
       return res.status(404).json({
@@ -1408,14 +1407,9 @@ export const findDoctorByPhone = async (req, res) => {
       });
     }
 
-    // Mask email and phone for privacy
-    const maskedEmail = doctor.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
-    const p = doctor.phone;
-    const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);
-
     res.status(200).json({
       success: true,
-      message: 'Account found. Please proceed to receive your security code.'
+      message: 'Account found. Please proceed to receive your security code via email.'
     });
 
   } catch (error) {
@@ -1424,16 +1418,20 @@ export const findDoctorByPhone = async (req, res) => {
   }
 };
 
-// Send OTP to Doctor
+// Send OTP to Doctor (Email only per user request)
 export const sendDoctorOTP = async (req, res) => {
   try {
-    const { phone, pmdcNumber } = req.body;
+    const { email, pmdcNumber } = req.body;
 
-    let query = {};
-    if (phone) query.phone = phone.trim();
-    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
+    if (!email || !pmdcNumber) {
+      return res.status(400).json({ success: false, message: 'Email and PMDC number are required' });
+    }
 
-    const doctor = await Doctor.findOne(query);
+    const doctor = await Doctor.findOne({
+      email: email.toLowerCase().trim(),
+      pmdcNumber: pmdcNumber.trim().toUpperCase()
+    });
+
     if (!doctor) {
       return res.status(404).json({ success: false, message: 'Doctor account not found' });
     }
@@ -1446,55 +1444,51 @@ export const sendDoctorOTP = async (req, res) => {
     doctor.otpExpiry = otpExpiry;
     await doctor.save();
 
-    // SIMULATION, SMS & EMAIL
-    console.log(`[AUTH-DOCTOR] OTP for ${doctor.phone}: ${otp}`);
+    // EMAIL ONLY (SMS disabled per user request)
+    console.log(`[AUTH-DOCTOR] OTP for ${doctor.email}: ${otp}`);
 
-    // Send via SMS
-    if (doctor.phone) {
-      await sendOTPSMS(doctor.phone, doctor.name, otp);
-    }
-
-    // Also send via email for better reliability
+    // Send via email
     if (doctor.email) {
       await sendOTPEmail(doctor.email, doctor.name, otp);
     }
 
     res.status(200).json({
       success: true,
-      message: 'OTP sent successfully to your registered email and phone'
+      message: 'Verification code has been sent to your registered email'
     });
 
   } catch (error) {
     console.error('Send Doctor OTP error:', error);
-    res.status(500).json({ success: false, message: 'Failed to send OTP' });
+    res.status(500).json({ success: false, message: 'Failed to send verification code' });
   }
 };
 
 // Verify Doctor OTP
 export const verifyDoctorOTP = async (req, res) => {
   try {
-    const { phone, pmdcNumber, otp } = req.body;
+    const { email, pmdcNumber, otp } = req.body;
 
-    if (!otp) {
-      return res.status(400).json({ success: false, message: 'OTP is required' });
+    if (!otp || !email || !pmdcNumber) {
+      return res.status(400).json({ success: false, message: 'Email, PMDC, and verification code are required' });
     }
 
-    let query = { otp, otpExpiry: { $gt: Date.now() } };
-    if (phone) query.phone = phone.trim();
-    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
-
-    const doctor = await Doctor.findOne(query);
+    const doctor = await Doctor.findOne({
+      email: email.toLowerCase().trim(),
+      pmdcNumber: pmdcNumber.trim().toUpperCase(),
+      otp,
+      otpExpiry: { $gt: Date.now() }
+    });
 
     if (!doctor) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired OTP'
+        message: 'Invalid or expired verification code'
       });
     }
 
     res.status(200).json({
       success: true,
-      message: 'OTP verified successfully',
+      message: 'Code verified successfully',
       data: {
         name: doctor.name,
         email: doctor.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length))
@@ -1510,12 +1504,12 @@ export const verifyDoctorOTP = async (req, res) => {
 // Reset Doctor Password
 export const resetDoctorPassword = async (req, res) => {
   try {
-    const { phone, pmdcNumber, otp, newPassword } = req.body;
+    const { email, pmdcNumber, otp, newPassword } = req.body;
 
-    if (!otp || !newPassword) {
+    if (!otp || !newPassword || !email || !pmdcNumber) {
       return res.status(400).json({
         success: false,
-        message: 'OTP and new password are required'
+        message: 'All fields are required'
       });
     }
 
@@ -1526,16 +1520,17 @@ export const resetDoctorPassword = async (req, res) => {
       });
     }
 
-    let query = { otp, otpExpiry: { $gt: Date.now() } };
-    if (phone) query.phone = phone.trim();
-    if (pmdcNumber) query.pmdcNumber = pmdcNumber.trim().toUpperCase();
-
-    const doctor = await Doctor.findOne(query);
+    const doctor = await Doctor.findOne({
+      email: email.toLowerCase().trim(),
+      pmdcNumber: pmdcNumber.trim().toUpperCase(),
+      otp,
+      otpExpiry: { $gt: Date.now() }
+    });
 
     if (!doctor) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired OTP'
+        message: 'Invalid or expired verification code'
       });
     }
 
@@ -1921,7 +1916,8 @@ const otpStore = new Map();
 export const sendVerificationOTP = async (req, res) => {
   try {
     const doctorId = req.user._id;
-    const { method } = req.body; // 'phone' or 'email'
+    // Method ignored, always use email per user request
+    const method = 'email';
 
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) {
@@ -1938,26 +1934,20 @@ export const sendVerificationOTP = async (req, res) => {
       expiresAt: Date.now() + 10 * 60 * 1000
     });
 
-    // In production, send actual SMS/Email here
-    if (method === 'email') {
-      await sendOTPEmail(doctor.email, doctor.name, otp);
-    } else {
-      await sendOTPSMS(doctor.phone, doctor.name, otp);
-      console.log(`[SMS] OTP for doctor ${doctor.phone}: ${otp}`);
-    }
+    // Send via Email
+    await sendOTPEmail(doctor.email, doctor.name, otp);
 
     res.status(200).json({
       success: true,
-      message: `OTP sent to your ${method}`,
-      // Remove this in production:
+      message: `Verification code sent to your registered email`,
       devOTP: process.env.NODE_ENV === 'development' ? otp : undefined
     });
 
   } catch (error) {
-    console.error('Send OTP error:', error);
+    console.error('Send Verification OTP error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to send OTP',
+      message: 'Failed to send verification code',
       error: error.message
     });
   }

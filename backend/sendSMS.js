@@ -9,8 +9,8 @@ dotenv.config();
 
 const testSMS = async () => {
     // You can change this to your verified phone number to test
-    const testPhoneNumber = '+18647788469'; // Change this to your number
-    const testMessage = 'Hello! This is a test message from your DocLink project using Twilio.';
+    const testPhoneNumber = '+923167822899'; // Standard international format
+    const testMessage = 'Hello! Your Twilio SMS integration is now working perfectly for DocLink.';
 
     console.log('🚀 Starting Twilio SMS Test...');
     console.log(`📱 Sending to: ${testPhoneNumber}`);
