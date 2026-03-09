@@ -21,7 +21,6 @@ const ForgotPassword = () => {
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
-
     // Step 1: Find Account & Send OTP
     const handleFindAndSendOTP = async (e) => {
         e.preventDefault();
@@ -29,7 +28,6 @@ const ForgotPassword = () => {
             toast.error('Please enter a valid email address');
             return;
         }
-
         setLoading(true);
         const loadingToast = toast.loading('Locating account & sending code...');
 
