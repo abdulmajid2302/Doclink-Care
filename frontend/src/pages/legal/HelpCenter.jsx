@@ -20,7 +20,7 @@ const HelpCenter = () => {
     const [activeFaq, setActiveFaq] = useState(null);
     const [selectedCategory, setSelectedCategory] = useState(null);
 
-    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
+    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
 
     useEffect(() => {
         const patientStored = localStorage.getItem('patientData');
@@ -321,26 +321,18 @@ const HelpCenter = () => {
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="flex justify-center">
                             <a
                                 href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}&su=Help Request: DocLink Support`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="bg-white p-8 rounded-3xl group hover:shadow-2xl hover:scale-105 transition-all text-center flex flex-col items-center"
+                                className="bg-white p-8 md:p-12 rounded-[2.5rem] group hover:shadow-2xl hover:scale-105 transition-all text-center flex flex-col items-center max-w-sm w-full"
                             >
-                                <div className="w-14 h-14 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                                    <Mail size={28} />
+                                <div className="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-inner">
+                                    <Mail size={36} />
                                 </div>
-                                <h4 className="text-slate-900 font-black uppercase text-sm mb-2 uppercase tracking-tighter block">Email Us</h4>
-                                <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mt-1">Instant Response</p>
-                            </a>
-
-                            <a href="tel:+921234567890" className="bg-slate-950 p-8 rounded-3xl group hover:shadow-2xl hover:scale-105 transition-all text-center flex flex-col items-center">
-                                <div className="w-14 h-14 bg-slate-900 text-white rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                                    <Phone size={28} />
-                                </div>
-                                <h4 className="text-white font-black uppercase text-sm mb-2 uppercase tracking-tighter block">Call Support</h4>
-                                <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mt-1">24/7 Helpline</p>
+                                <h4 className="text-slate-900 font-black uppercase text-xl mb-2 tracking-tighter block">Email Us</h4>
+                                <p className="text-slate-500 text-xs font-black uppercase tracking-widest mt-1">Instant Response Team</p>
                             </a>
                         </div>
                     </div>

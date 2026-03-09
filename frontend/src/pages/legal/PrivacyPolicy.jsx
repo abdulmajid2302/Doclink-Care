@@ -9,7 +9,7 @@ const PrivacyPolicy = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [patientData, setPatientData] = useState(null);
     const [activeSection, setActiveSection] = useState('summary');
-    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
+    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
 
     const lastUpdated = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 

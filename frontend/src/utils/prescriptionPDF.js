@@ -105,7 +105,7 @@ export const generatePrescriptionPDF = (doctor, patient, prescription) => {
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
     doc.text('This document is a DocLink Verified Digital Prescription. Verification ID: DL-' + Math.random().toString(36).substr(2, 9).toUpperCase(), 105, 288, { align: 'center' });
-    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
+    const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
     doc.text(`For support, contact ${supportEmail} | doclinkk.com`, 105, 292, { align: 'center' });
 
     return doc;

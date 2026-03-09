@@ -22,7 +22,7 @@ const DoctorSignup = () => {
   const [completedSteps, setCompletedSteps] = useState(new Set([1]));
   const [clinicType, setClinicType] = useState('single'); // 'single' or 'multiple'
   const [multipleClinics, setMultipleClinics] = useState([]);
-  const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "majidalitangri7@gmail.com";
+  const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
   const [emailValue, setEmailValue] = useState('');
   const [doctorName, setDoctorName] = useState('');
   const [phoneValue, setPhoneValue] = useState('');
