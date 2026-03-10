@@ -4,7 +4,6 @@ import { useTheme } from "../contexts/ThemeContext";
 
 
 import logoVideo from "../assets/logovideoo.webm";
-import logoImage from "../assets/Transparent Logo.png";
 
 const WelcomePage = () => {
   const [showContent, setShowContent] = useState(false);
@@ -40,19 +39,6 @@ const WelcomePage = () => {
           }`}
         style={{ willChange: 'transform' }}
       >
-        {/* High-Fidelity Chroma Key Filter: Removes black background while keeping logo colors solid and clear */}
-        <svg width="0" height="0" style={{ position: 'absolute' }}>
-          <filter id="clean-logo" colorInterpolationFilters="sRGB">
-            <feColorMatrix
-              type="matrix"
-              values="1 0 0 0 0
-                      0 1 0 0 0
-                      0 0 1 0 0
-                      2 2 2 0 -0.5" // Surgical threshold: removes black, keeps colors 100% crisp
-            />
-          </filter>
-        </svg>
-
         <video
           ref={videoRef}
           autoPlay
@@ -60,15 +46,8 @@ const WelcomePage = () => {
           playsInline
           onEnded={() => setShowContent(true)}
           className="w-[280px] h-[280px] xs:w-[300px] xs:h-[300px] sm:w-[320px] sm:h-[320px] md:w-[340px] md:h-[340px] lg:w-[360px] lg:h-[360px] pointer-events-none select-none"
-          style={{
-            objectFit: 'contain',
-            display: 'block',
-            filter: 'url(#clean-logo)' // Pure transparency without washed-out blend modes
-          }}
+          style={{ objectFit: 'contain', display: 'block' }}
         >
-          {/* iOS / Safari High-Quality Native Source */}
-          <source src="/logo-animation.mov" type='video/mp4; codecs="hvc1"' />
-          {/* Universal WebM Source */}
           <source src={logoVideo} type="video/webm" />
           Your browser does not support the video tag.
         </video>
