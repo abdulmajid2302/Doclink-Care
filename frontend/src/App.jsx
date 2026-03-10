@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/common/ProtectedRoute';
-import logo from './assets/Transparent Logo.png';
+import logo from './assets/logo.png';
 
 // Standard Imports for sensitive routes to prevent chunk loading issues
 import DoctorLogin from './pages/doctor/DoctorLogin';

@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, ShieldCheck, MapPin, Droplet, ChevronDown, X } from 'lucide-react';
-import logo from '../../assets/Transparent Logo.png';
+import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
