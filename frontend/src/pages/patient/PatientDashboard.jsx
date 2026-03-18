@@ -266,6 +266,7 @@ const PatientDashboard = () => {
       setShowFeedbackModal(false);
       setFeedbackAppointment(null);
       toast.success('Thank you for your feedback!');
+      fetchAppointments(); // Refresh state to update "isReviewed" status
     } catch (error) {
       console.error('Feedback submission error:', error);
       toast.error(error.message || 'Failed to submit feedback');
@@ -317,6 +318,9 @@ const PatientDashboard = () => {
 
       toast.success('Appointment requested!');
       setShowBookingModal(false);
+      fetchAppointments(); // Refresh the appointments list
+      setCurrentView('appointments'); // Switch to appointments view to show the new booking
+      window.location.hash = 'appointments';
     } catch (error) {
       toast.error(error.message);
     }

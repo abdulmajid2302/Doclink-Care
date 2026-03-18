@@ -26,76 +26,12 @@ const DoctorDiscovery = ({
     const currentSpecialties = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
 
     const filtered = doctors.map(d => {
-        const query = searchTerm.toLowerCase().trim();
-        if (!query) return { ...d, _score: 1 };
-
-        let relevanceScore = 0;
-        const normalize = (str) => (str || '')
-            .toLowerCase()
-            .replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, "")
-            .replace(/0/g, 'o')
-            .replace(/1/g, 'i')
-            .replace(/5/g, 's')
-            .trim();
-
-        const queryWords = normalize(query).split(/\s+/).filter(Boolean);
-        if (queryWords.length === 0) return { ...d, _score: 1 };
-
-        // Production-Grade Field Weighting
-        const weightMap = [
-            { key: 'name', val: normalize(d.name), weight: 10 },
-            { key: 'specialty', val: normalize(d.specialty), weight: 8 },
-            { key: 'specialization', val: normalize(d.specialization), weight: 8 },
-            { key: 'city', val: normalize(d.city), weight: 5 },
-            { key: 'clinicName', val: normalize(d.clinicName), weight: 4 },
-            { key: 'location', val: normalize(d.location), weight: 3 }
-        ];
-
-        // Ensure "dr" title and common doctor typos match (Production Synonym Layer)
-        const synonyms = ['dr', 'doctor', 'dactor', 'docter', 'doc', 'dctr'];
-        const searchBufferWords = [...weightMap.map(f => f.val), ...synonyms].join(' ').split(/\s+/);
-
-        const matchesAll = queryWords.every(qWord => {
-            let foundInField = false;
-            weightMap.forEach(field => {
-                if (!field.val) return;
-
-                // 1. Exact Match (Highest Boost)
-                if (field.val === qWord) {
-                    relevanceScore += field.weight * 50;
-                    foundInField = true;
-                }
-                // 2. Prefix Match (High Boost)
-                else if (field.val.startsWith(qWord)) {
-                    relevanceScore += field.weight * 20;
-                    foundInField = true;
-                }
-                // 3. Inclusion Match (Standard Boost)
-                else if (field.val.includes(qWord)) {
-                    relevanceScore += field.weight * 5;
-                    foundInField = true;
-                }
-                // 4. Fuzzy Sequence Match (Typo Correction Boost)
-                else if (qWord.length >= 3) {
-                    let m = 0; let li = 0;
-                    for (let c of qWord) {
-                        let i = field.val.indexOf(c, li);
-                        if (i !== -1) { m++; li = i + 1; }
-                    }
-                    if (m / qWord.length >= 0.85) {
-                        relevanceScore += field.weight * 2;
-                        foundInField = true;
-                    }
-                }
-            });
-            return foundInField || searchBufferWords.some(w => w === qWord);
-        });
-
-        // Combine with other filters
-        const docSpec = (d.specialty || '').toLowerCase();
+        // 1. Specialty Filter
+        const docSpec = (d.specialty || d.specialization || '').toLowerCase();
         const selectedSpec = (selectedSpecialty || 'all').toLowerCase();
-        const specialtyMatch = (selectedSpec === 'all' || docSpec === selectedSpec);
+        if (selectedSpec !== 'all' && docSpec !== selectedSpec) return null;
 
+        // 2. Location Filter
         let locationMatch = true;
         if (showNearbyOnly && userCoords) {
             const docLat = d.coordinates?.coordinates?.[1] || d.coordinates?.[1] || d.lat;
@@ -111,8 +47,68 @@ const DoctorDiscovery = ({
                 locationMatch = false;
             }
         }
+        if (!locationMatch) return null;
 
-        return (matchesAll && specialtyMatch && locationMatch) ? { ...d, _score: relevanceScore } : null;
+        // 3. Search Term & Scoring
+        const query = searchTerm.toLowerCase().trim();
+        if (!query) return { ...d, _score: 1 };
+
+        let relevanceScore = 0;
+        const normalize = (str) => (str || '')
+            .toLowerCase()
+            .replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, "")
+            .replace(/0/g, 'o')
+            .replace(/1/g, 'i')
+            .replace(/5/g, 's')
+            .trim();
+
+        const queryWords = normalize(query).split(/\s+/).filter(Boolean);
+        if (queryWords.length === 0) return { ...d, _score: 1 };
+
+        const weightMap = [
+            { key: 'name', val: normalize(d.name), weight: 10 },
+            { key: 'specialty', val: normalize(d.specialty), weight: 8 },
+            { key: 'specialization', val: normalize(d.specialization), weight: 8 },
+            { key: 'city', val: normalize(d.city), weight: 5 },
+            { key: 'clinicName', val: normalize(d.clinicName), weight: 4 },
+            { key: 'location', val: normalize(d.location), weight: 3 }
+        ];
+
+        const synonyms = ['dr', 'doctor', 'dactor', 'docter', 'doc', 'dctr'];
+        const searchBufferWords = [...weightMap.map(f => f.val), ...synonyms].join(' ').split(/\s+/);
+
+        const matchesAll = queryWords.every(qWord => {
+            let foundInField = false;
+            weightMap.forEach(field => {
+                if (!field.val) return;
+                if (field.val === qWord) {
+                    relevanceScore += field.weight * 50;
+                    foundInField = true;
+                }
+                else if (field.val.startsWith(qWord)) {
+                    relevanceScore += field.weight * 20;
+                    foundInField = true;
+                }
+                else if (field.val.includes(qWord)) {
+                    relevanceScore += field.weight * 5;
+                    foundInField = true;
+                }
+                else if (qWord.length >= 3) {
+                    let m = 0; let li = 0;
+                    for (let c of qWord) {
+                        let i = field.val.indexOf(c, li);
+                        if (i !== -1) { m++; li = i + 1; }
+                    }
+                    if (m / qWord.length >= 0.85) {
+                        relevanceScore += field.weight * 2;
+                        foundInField = true;
+                    }
+                }
+            });
+            return foundInField || searchBufferWords.some(w => w === qWord);
+        });
+
+        return matchesAll ? { ...d, _score: relevanceScore } : null;
     })
         .filter(Boolean)
         .sort((a, b) => b._score - a._score);

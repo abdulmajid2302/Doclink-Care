@@ -9,7 +9,8 @@ import { TranslationProvider } from './contexts/TranslationContext'
 
 const purgeCookies = () => {
   const domain = window.location.hostname;
-  localStorage.removeItem('doclink_lang_preference');
+  // Previously removing lang preference caused reload issues
+  // localStorage.removeItem('doclink_lang_preference');
   localStorage.removeItem('doclink_lang_confirmed');
 
   const expire = 'expires=Thu, 01 Jan 1970 00:00:00 UTC';
@@ -24,7 +25,7 @@ const purgeCookies = () => {
     });
   });
 };
-purgeCookies();
+// purgeCookies(); // Disabling purge on every reload to maintain persistence
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

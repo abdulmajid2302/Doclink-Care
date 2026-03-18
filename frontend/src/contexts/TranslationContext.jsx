@@ -8,7 +8,9 @@ const STORAGE_KEY = 'doclink_lang_preference';
 const CACHE_KEY = 'doclink_translation_cache';
 
 export const TranslationProvider = ({ children }) => {
-    const [language, setLanguage] = useState('en');
+    const [language, setLanguage] = useState(() => {
+        return localStorage.getItem(STORAGE_KEY) || 'en';
+    });
     const [cache, setCache] = useState(() => {
         try {
             return JSON.parse(localStorage.getItem(CACHE_KEY)) || {};
@@ -18,8 +20,7 @@ export const TranslationProvider = ({ children }) => {
     });
 
     useEffect(() => {
-        // Disabled auto-persistence to prevent auto-Urdu on load
-        // localStorage.setItem(STORAGE_KEY, language);
+        localStorage.setItem(STORAGE_KEY, language);
 
         // Remove previous language classes
         document.documentElement.classList.remove('lang-en', 'lang-ur', 'lang-sd');
