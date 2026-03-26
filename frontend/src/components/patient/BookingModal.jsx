@@ -8,6 +8,7 @@ import {
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import DoctorAvatar from '../doctor/DoctorAvatar';
+import ConflictWarningModal from './ConflictWarningModal';
 
 /* ─── tiny helper ─── */
 const fmt12 = (time) => {
@@ -63,6 +64,9 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     const [selectedSlot, setSelectedSlot] = useState(null);
     const [activeSession, setActiveSession] = useState('morning');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState(null);
+    const [showConflictModal, setShowConflictModal] = useState(false);
+    const [conflictInfo, setConflictInfo] = useState(null);
     const slotsScrollRef = useRef(null);
 
     useEffect(() => {
@@ -72,6 +76,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
             setSelectedDayIndex(0);
             setSelectedSlot(null);
             setActiveSession('morning');
+            setError(null);
             fetchSlots();
         }
     }, [isOpen, doctor]);
@@ -110,11 +115,23 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     const handleConfirm = async () => {
         if (!selectedSlot) { toast.error('Please select an appointment time'); return; }
         setIsSubmitting(true);
+        setError(null);
         try {
             await onConfirm({
                 preferredDate: slotsData[selectedDayIndex]?.date,
                 preferredTime: selectedSlot.displayTime
             });
+        } catch (err) {
+            if (err.data && err.data.conflictDoctor) {
+                setConflictInfo({
+                    doctorName: err.data.conflictDoctor,
+                    preferredDate: slotsData[selectedDayIndex]?.date,
+                    preferredTime: selectedSlot.displayTime
+                });
+                setShowConflictModal(true);
+            } else {
+                setError(err.message || 'Something went wrong. Please try again.');
+            }
         } finally {
             setIsSubmitting(false);
         }
@@ -163,7 +180,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
 
     /* ═══════════════════════════════ RENDER ═══════════════════════════════ */
     return (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-white/5 backdrop-blur-md z-[9999] flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-300">
             <div className="bg-white dark:bg-slate-950 rounded-[2.5rem] shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden flex flex-col border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 slide-in-from-bottom-6 duration-400">
 
                 {/* ─────────── GRADIENT HEADER ─────────── */}
@@ -533,7 +550,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                             Cancel
                         </button>
                     ) : (
-                        <button type="button" onClick={() => setStep(s => s - 1)}
+                        <button type="button" onClick={() => { setStep(s => s - 1); setError(null); }}
                             className="flex items-center gap-1.5 px-4 py-3 text-slate-500 text-xs font-black uppercase tracking-widest hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
                             <ChevronLeft className="w-4 h-4" /> Back
                         </button>
@@ -555,6 +572,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                 onClick={() => {
                                     if (step === 1 && !selectedSlot) { toast.error('Please select a time slot first.'); return; }
                                     setStep(s => s + 1);
+                                    setError(null);
                                 }}
                                 disabled={step === 1 && loading}
                                 className="flex items-center gap-2 px-7 py-3.5 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-blue-400/20 hover:brightness-105 active:scale-[0.97] transition-all disabled:opacity-40"
@@ -578,6 +596,15 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                         )}
                     </div>
                 </div>
+
+                {/* Conflict Modal Overlay */}
+                <ConflictWarningModal
+                    isOpen={showConflictModal}
+                    onClose={() => setShowConflictModal(false)}
+                    doctorName={conflictInfo?.doctorName}
+                    preferredTime={conflictInfo?.preferredTime}
+                    preferredDate={conflictInfo?.preferredDate}
+                />
             </div>
         </div>
     );

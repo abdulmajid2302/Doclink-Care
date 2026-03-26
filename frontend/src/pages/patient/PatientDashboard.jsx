@@ -287,11 +287,6 @@ const PatientDashboard = () => {
     }
 
     try {
-      const checkData = await api('/api/patient/appointments/check');
-      if (checkData.data && checkData.data.pendingCount >= 2) {
-        toast.error('You have too many pending appointments.');
-        return;
-      }
       setSelectedDoctor(doctor);
       setShowBookingModal(true);
     } catch (error) {
@@ -323,6 +318,7 @@ const PatientDashboard = () => {
       window.location.hash = 'appointments';
     } catch (error) {
       toast.error(error.message);
+      throw error; // Re-throw so BookingModal.jsx can catch it
     }
   };
 

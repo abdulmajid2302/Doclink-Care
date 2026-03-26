@@ -20,23 +20,14 @@ const getSystemTheme = () => {
 
 export const ThemeProvider = ({ children }) => {
     const [theme, setTheme] = useState(() => {
-        // Priority: localStorage > system preference > default (light)
+        // Priority: localStorage > default (light)
         const savedTheme = localStorage.getItem('doclink-theme');
 
         if (savedTheme) {
             return savedTheme;
         }
 
-        // Check if user has visited before
-        const hasVisited = localStorage.getItem('doclink-has-visited');
-
-        if (!hasVisited) {
-            // First visit - use system preference
-            localStorage.setItem('doclink-has-visited', 'true');
-            return getSystemTheme();
-        }
-
-        // Default to light
+        // Always default to light for new users
         return 'light';
     });
 

@@ -14,7 +14,7 @@ import { normalizePhone } from '../utils/phoneNormalization.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
-import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
+import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
 // SMS Import removed per user request
 export const signup = async (req, res) => {
 
@@ -130,35 +130,40 @@ export const signup = async (req, res) => {
       if (doctorByPmdc && doctorByPmdc.verificationStatus === 'rejected') doctorByPmdc = null;
     }
 
-    const existingByEmail = doctorByEmail || userByEmail;
-    const existingByPhone = doctorByPhone || userByPhone;
+    const existingByEmail = doctorByEmail;
+    const existingByPhone = doctorByPhone;
     const existingByPmdc = doctorByPmdc;
 
-    if (existingByEmail || existingByPmdc || existingByPhone) {
+    if (existingByEmail) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
         fs.unlink(req.file.path, () => { });
       }
-
-      if (existingByEmail) {
-        return res.status(409).json({
-          success: false,
-          message: 'This email address is already registered.',
-          field: 'email'
-        });
-      } else if (existingByPmdc) {
-        return res.status(409).json({
-          success: false,
-          message: 'This PMDC number is already registered.',
-          field: 'pmdcNumber'
-        });
-      } else if (existingByPhone) {
-        return res.status(409).json({
-          success: false,
-          message: 'This phone number is already registered.',
-          field: 'phone'
-        });
+      return res.status(409).json({
+        success: false,
+        message: 'This email address is already registered as a doctor.',
+        field: 'email'
+      });
+    } else if (existingByPmdc) {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => { });
       }
+      return res.status(409).json({
+        success: false,
+        message: 'This PMDC number is already registered.',
+        field: 'pmdcNumber'
+      });
+    } else if (existingByPhone) {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => { });
+      }
+      return res.status(409).json({
+        success: false,
+        message: 'This phone number is already registered to another doctor.',
+        field: 'phone'
+      });
     }
 
     // ============================================
@@ -456,6 +461,10 @@ export const signup = async (req, res) => {
 
     // Save doctor to database
     await doctor.save();
+
+    // Send register notification email (non-blocking)
+    sendDoctorWelcomeEmail(doctor.email, doctor.name).catch(err => console.error('Doctor welcome email failed:', err));
+
     console.log('Doctor registered successfully:', { id: doctor._id, email: doctor.email });
 
     // Return success response with safe data
@@ -627,16 +636,15 @@ export const validateDoctor = async (req, res) => {
 
     if (email) {
       const cleanedEmail = email.toLowerCase().trim();
-      const [existingDoctor, existingUser] = await Promise.all([
-        Doctor.findOne({ email: cleanedEmail }),
-        User.findOne({ email: cleanedEmail })
+      const [existingDoctor] = await Promise.all([
+        Doctor.findOne({ email: cleanedEmail })
       ]);
 
       // Ignore rejected doctors in validation checks to allow re-registration
       const isActuallyRegistered = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
 
-      if (isActuallyRegistered || existingUser) {
-        const fullEmail = (existingDoctor || existingUser).email;
+      if (isActuallyRegistered) {
+        const fullEmail = (existingDoctor).email;
         const masked = fullEmail.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
         errors.email = `An account with this email ${masked} already exists.`;
       }
@@ -644,16 +652,15 @@ export const validateDoctor = async (req, res) => {
 
     if (phone) {
       const cleanedPhone = normalizePhone(phone);
-      const [existingDoctor, existingUser] = await Promise.all([
-        Doctor.findOne({ phone: cleanedPhone }),
-        User.findOne({ phone: cleanedPhone })
+      const [existingDoctor] = await Promise.all([
+        Doctor.findOne({ phone: cleanedPhone })
       ]);
 
       // Ignore rejected doctors in validation checks to allow re-registration
       const isActuallyRegistered = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
 
-      if (isActuallyRegistered || existingUser) {
-        const p = (existingDoctor || existingUser).phone;
+      if (isActuallyRegistered) {
+        const p = (existingDoctor).phone;
         const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);
         errors.phone = `This phone number is already registered (${maskedPhone})`;
       }

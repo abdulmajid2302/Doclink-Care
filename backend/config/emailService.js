@@ -6,7 +6,7 @@ dotenv.config();
 // Create transporter
 let transporter = null;
 
-if (process.env.EMAIL_PASSWORD) {
+if (process.env.EMAIL_PASSWORD && process.env.EMAIL_USER) {
   transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
@@ -14,8 +14,17 @@ if (process.env.EMAIL_PASSWORD) {
       pass: process.env.EMAIL_PASSWORD
     }
   });
+
+  // Verify connection at startup
+  transporter.verify((error, success) => {
+    if (error) {
+      console.error('❌ Email transporter error:', error);
+    } else {
+      console.log('✅ Email service ready to send messages');
+    }
+  });
 } else {
-  console.warn('⚠️  EMAIL_PASSWORD not set in .env file. Email notifications will be disabled.');
+  console.warn('⚠️ EMAIL_USER or EMAIL_PASSWORD not set in .env file. Email notifications will be disabled.');
 }
 // Send approval email to doctor
 export const sendApprovalEmail = async (doctorEmail, doctorName) => {
@@ -379,6 +388,67 @@ export const sendOTPEmail = async (email, name, otp) => {
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error('Error sending OTP email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Send Welcome email to patient
+export const sendPatientWelcomeEmail = async (patientEmail, patientName) => {
+  if (!transporter) return { success: false, error: 'Email service not configured' };
+  try {
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: patientEmail,
+      subject: 'Welcome to DocLink! - Account Created',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+          <h2 style="color: #38b6ff;">Welcome, \${patientName}!</h2>
+          <p>Your patient account on <strong>DocLink</strong> has been successfully created.</p>
+          <p>You can now book appointments with our top doctors, manage your medical records, and more.</p>
+          <div style="margin-top: 30px; text-align: center;">
+            <a href="\${process.env.FRONTEND_URL || 'http://localhost:5173'}/login" 
+               style="background-color: #38b6ff; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold;">
+              Sign In to Your Dashboard
+            </a>
+          </div>
+          <p style="margin-top: 40px; color: #777; font-size: 12px; border-top: 1px solid #eee; padding-top: 20px;">
+            If you did not sign up for this account, please ignore this email.
+          </p>
+        </div>
+      `
+    };
+    await transporter.sendMail(mailOptions);
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending patient welcome email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+// Send Welcome/Registration email to doctor
+export const sendDoctorWelcomeEmail = async (doctorEmail, doctorName) => {
+  if (!transporter) return { success: false, error: 'Email service not configured' };
+  try {
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: doctorEmail,
+      subject: 'DocLink Registration Received - Pending Approval',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
+          <h2 style="color: #1e293b;">Hello Dr. \${doctorName},</h2>
+          <p>Thank you for registering on <strong>DocLink</strong>. We have received your application.</p>
+          <p>Your account is currently <strong style="color: #f59e0b;">pending admin approval</strong>. This process typically takes 24-48 hours while we verify your credentials.</p>
+          <p>Once approved, you will receive a second email with login instructions.</p>
+          <p style="margin-top: 40px; color: #777; font-size: 12px; border-top: 1px solid #eee; padding-top: 20px;">
+            Thank you for choosing DocLink. Together, we can provide better medical access to everyone.
+          </p>
+        </div>
+      `
+    };
+    await transporter.sendMail(mailOptions);
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending doctor welcome email:', error);
     return { success: false, error: error.message };
   }
 };

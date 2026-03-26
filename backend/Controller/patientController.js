@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 // Patient Signup
 
 import generateToken from '../utils/generateToken.js';
-import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail } from '../config/emailService.js';
+import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
 // SMS Import removed per user request
 
 export const patientSignup = async (req, res) => {
@@ -33,21 +33,11 @@ export const patientSignup = async (req, res) => {
     const cleanedPhone = phone.trim();
 
     const [
-      userByEmail, doctorByEmail,
-      userByPhone, doctorByPhone
+      userByEmail,
+      userByPhone
     ] = await Promise.all([
       User.findOne({ email: cleanedEmail }),
-      Doctor.findOne({ email: cleanedEmail }),
       User.findOne({
-        $or: [
-          { phone: cleanedPhone },
-          { phone: cleanedPhone.replace(/^\+920?/, '0') },
-          { phone: '0' + cleanedPhone.replace(/^\+92/, '') },
-          { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone.substring(1) : cleanedPhone },
-          { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone : cleanedPhone }
-        ]
-      }),
-      Doctor.findOne({
         $or: [
           { phone: cleanedPhone },
           { phone: cleanedPhone.replace(/^\+920?/, '0') },
@@ -58,18 +48,18 @@ export const patientSignup = async (req, res) => {
       })
     ]);
 
-    if (userByEmail || doctorByEmail) {
+    if (userByEmail) {
       return res.status(409).json({
         success: false,
-        message: 'This email address is already in use.',
+        message: 'This email address is already in use by another patient.',
         field: 'email'
       });
     }
 
-    if (userByPhone || doctorByPhone) {
+    if (userByPhone) {
       return res.status(409).json({
         success: false,
-        message: 'This phone number is already in use.',
+        message: 'This phone number is already in use by another patient.',
         field: 'phone'
       });
     }
@@ -110,6 +100,9 @@ export const patientSignup = async (req, res) => {
 
     // Generate token
     const token = generateToken(res, patient._id, 'patient');
+
+    // Send welcome email (non-blocking)
+    sendPatientWelcomeEmail(patient.email, patient.name).catch(err => console.error('Welcome email failed:', err));
 
     // Return safe patient object (no password)
     const safePatient = {
@@ -658,7 +651,7 @@ export const checkAppointments = async (req, res) => {
       success: true,
       data: {
         pendingCount,
-        canBook: pendingCount < 2 // Allow max 2 pending appointments
+        canBook: true // Multiple pending appointments now allowed
       }
     });
 
@@ -706,31 +699,34 @@ export const bookAppointment = async (req, res) => {
       });
     }
 
-    // Check if patient already has 2+ pending appointments
-    const pendingCount = await Appointment.countDocuments({
-      patientId: req.user._id,
-      status: 'pending'
-    });
+    // Check for overlapping appointments (same date and time)
+    if (preferredDate && preferredTime) {
+      const targetDate = new Date(preferredDate);
+      // We look for appointments that are either pending or confirmed at the same time
+      const timeConflict = await Appointment.findOne({
+        patientId: req.user._id,
+        preferredDate: {
+          $gte: new Date(targetDate.setHours(0, 0, 0, 0)),
+          $lt: new Date(targetDate.setHours(23, 59, 59, 999))
+        },
+        preferredTime: preferredTime,
+        status: { $in: ['pending', 'confirmed'] }
+      }).select('doctorName doctorId');
 
-    if (pendingCount >= 2) {
-      return res.status(400).json({
-        success: false,
-        message: 'You already have 2 or more pending appointments. Please wait for confirmation before booking new ones.'
-      });
-    }
-
-    // Check if patient already has a pending appointment with this doctor
-    const existingAppointment = await Appointment.findOne({
-      patientId: req.user._id,
-      doctorId: doctorId,
-      status: 'pending'
-    });
-
-    if (existingAppointment) {
-      return res.status(400).json({
-        success: false,
-        message: 'You already have a pending appointment request with this doctor. Please wait for confirmation.'
-      });
+      if (timeConflict) {
+        if (timeConflict.doctorId.toString() === doctorId) {
+          return res.status(400).json({
+            success: false,
+            message: `You already have a pending appointment request with this doctor at ${preferredTime}.`
+          });
+        } else {
+          return res.status(400).json({
+            success: false,
+            message: `You already have an appointment scheduled with ${timeConflict.doctorName} at this time.`,
+            conflictDoctor: timeConflict.doctorName
+          });
+        }
+      }
     }
 
     // Get patient details
