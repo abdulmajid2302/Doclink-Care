@@ -110,8 +110,7 @@ export const patientSignup = async (req, res) => {
     // Generate token
     const token = generateToken(res, patient._id, 'patient');
 
-    // Send welcome email (non-blocking)
-    sendPatientWelcomeEmail(patient.email, patient.name).catch(err => console.error('Welcome email failed:', err));
+    // sendPatientWelcomeEmail(patient.email, patient.name).catch(err => console.error('Welcome email failed:', err));
 
     // Return safe patient object (no password)
     const safePatient = {

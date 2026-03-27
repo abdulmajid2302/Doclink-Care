@@ -466,8 +466,7 @@ export const signup = async (req, res) => {
     // Save doctor to database
     await doctor.save();
 
-    // Send register notification email (non-blocking)
-    sendDoctorWelcomeEmail(doctor.email, doctor.name).catch(err => console.error('Doctor welcome email failed:', err));
+    // sendDoctorWelcomeEmail(doctor.email, doctor.name).catch(err => console.error('Doctor welcome email failed:', err));
 
     console.log('Doctor registered successfully:', { id: doctor._id, email: doctor.email });
 
