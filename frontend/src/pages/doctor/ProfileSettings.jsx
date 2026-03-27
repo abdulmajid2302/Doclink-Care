@@ -6,6 +6,7 @@ import DoctorAvatar from '../../components/doctor/DoctorAvatar';
 import { User, Briefcase, FileText, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, Mail, Phone as PhoneIcon, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
+import { compressImage } from '../../utils/imageCompression';
 
 
 const specializations = [
@@ -289,7 +290,7 @@ const ProfileSettings = () => {
         navigate('/role-selection');
     };
 
-    const handleImageSelect = (event) => {
+    const handleImageSelect = async (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
 
@@ -299,21 +300,27 @@ const ProfileSettings = () => {
             return;
         }
 
-        // Validate file size (5MB)
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error('File size must be less than 5MB');
-            return;
-        }
+        try {
+            // Compress image (WhatsApp style: max 1024px, 0.7 quality)
+            const compressedFile = await compressImage(file, {
+                maxWidth: 1024,
+                maxHeight: 1024,
+                quality: 0.7
+            });
 
-        // Create preview URL directly
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            proceedWithPreview(file, e.target.result);
-        };
-        reader.onerror = () => {
-            toast.error('Failed to read file');
-        };
-        reader.readAsDataURL(file);
+            // Create preview URL directly
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                proceedWithPreview(compressedFile, e.target.result);
+            };
+            reader.onerror = () => {
+                toast.error('Failed to read file');
+            };
+            reader.readAsDataURL(compressedFile);
+        } catch (error) {
+            console.error('Compression error:', error);
+            toast.error('Failed to process image');
+        }
     };
 
     const proceedWithPreview = (file, dataUrl) => {

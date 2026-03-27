@@ -2,6 +2,7 @@
 import { Camera, Moon, Sun, User } from 'lucide-react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import api, { API_URL } from '../../../utils/api';
+import { compressImage } from '../../../utils/imageCompression';
 import toast from 'react-hot-toast';
 
 const PatientProfileTab = ({ patient, setPatient, patientData }) => {
@@ -58,16 +59,24 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
             setSaving(false);
         }
     };
-    const handleImageSelect = (e) => {
+    const handleImageSelect = async (e) => {
         const file = e.target.files?.[0];
         if (file) {
-            if (file.size > 2 * 1024 * 1024) {
-                toast.error("Image size must be less than 2MB");
-                return;
+            // Compress image (WhatsApp style: max 1024px, 0.7 quality)
+            try {
+                const compressedFile = await compressImage(file, {
+                    maxWidth: 1024,
+                    maxHeight: 1024,
+                    quality: 0.7
+                });
+
+                setPreviewUrl(URL.createObjectURL(compressedFile));
+                setSelectedFile(compressedFile);
+                setShowPreviewModal(true);
+            } catch (error) {
+                console.error('Compression error:', error);
+                toast.error("Failed to process image");
             }
-            setPreviewUrl(URL.createObjectURL(file));
-            setSelectedFile(file);
-            setShowPreviewModal(true);
         }
     };
 

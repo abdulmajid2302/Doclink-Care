@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { compressImage } from '../../utils/imageCompression';
 import {
   Award,
   Stethoscope,
@@ -7,7 +8,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 
-const ProfessionalDetails = ({ validationErrors = {} }) => {
+const ProfessionalDetails = ({ validationErrors = {}, onFileSelect }) => {
   const [licenseFile, setLicenseFile] = useState(null);
   const [licensePreview, setLicensePreview] = useState(null);
   const [errors, setErrors] = useState({});
@@ -36,7 +37,7 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
     'Nephrologist'
   ];
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
       const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
@@ -45,19 +46,36 @@ const ProfessionalDetails = ({ validationErrors = {} }) => {
         return;
       }
 
-      if (file.size > 5 * 1024 * 1024) {
+      // If it's an image, apply WhatsApp-style compression (max 1024px, 0.7 quality)
+      let finalFile = file;
+      if (file.type.startsWith('image/')) {
+        try {
+          finalFile = await compressImage(file, {
+            maxWidth: 1024,
+            maxHeight: 1024,
+            quality: 0.7
+          });
+        } catch (error) {
+          console.error('Compression error:', error);
+          // Fall back to original file if compression fails
+          finalFile = file;
+        }
+      }
+
+      if (finalFile.size > 5 * 1024 * 1024) {
         setErrors(prev => ({ ...prev, licenseFile: 'File size should be less than 5MB' }));
         return;
       }
 
-      setLicenseFile(file);
+      setLicenseFile(finalFile);
+      if (onFileSelect) onFileSelect(finalFile);
 
-      if (file.type.startsWith('image/')) {
+      if (finalFile.type.startsWith('image/')) {
         const reader = new FileReader();
         reader.onloadend = () => {
           setLicensePreview(reader.result);
         };
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(finalFile);
       } else {
         setLicensePreview(null);
       }

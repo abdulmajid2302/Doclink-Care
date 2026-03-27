@@ -235,7 +235,7 @@ const AdminDoctors = () => {
     try {
       await api(`/api/admin/doctors/update/${selectedDoctor._id}`, {
         method: "PUT",
-        body: editFormData
+        body: JSON.stringify(editFormData)
       });
       toast.success('Professional details updated');
       setShowEditModal(false);

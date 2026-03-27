@@ -26,6 +26,7 @@ const DoctorSignup = () => {
   const [emailValue, setEmailValue] = useState('');
   const [doctorName, setDoctorName] = useState('');
   const [phoneValue, setPhoneValue] = useState('');
+  const [licenseFile, setLicenseFile] = useState(null);
   const [singleTimings, setSingleTimings] = useState({});
 
   // Handle phone change with strict Pakistani format rules
@@ -405,6 +406,11 @@ const DoctorSignup = () => {
 
       // Create FormData and ensure all values are current
       const formData = new FormData(formRef.current);
+
+      // Override with compressed license file if available
+      if (licenseFile) {
+        formData.set('license', licenseFile);
+      }
 
       // Get clinic type
       const selectedClinicType = formData.get('clinicType') || clinicType;
@@ -1350,7 +1356,10 @@ const DoctorSignup = () => {
 
           {/* Step 2: Professional Details - Always render but hide when not active */}
           <div className={currentStep === 2 ? '' : 'hidden'}>
-            <ProfessionalDetails validationErrors={validationErrors} />
+            <ProfessionalDetails
+              validationErrors={validationErrors}
+              onFileSelect={setLicenseFile}
+            />
           </div>
 
           {/* Step 3: Clinic Selection - Always render but hide when not active */}
