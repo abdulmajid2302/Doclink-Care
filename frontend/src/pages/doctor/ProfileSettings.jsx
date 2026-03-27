@@ -167,24 +167,39 @@ const ProfileSettings = () => {
         // Check for protected field changes
         const protectedFields = ['phone', 'dob', 'gender', 'specialization', 'experience', 'bio'];
         let hasProtectedChanges = false;
+        const changes = [];
+
+        if (!doctor) {
+            console.error('Profile update attempted before doctor data loaded');
+            performSubmit(); // Fallback to normal submit
+            return;
+        }
 
         for (const field of protectedFields) {
             let oldValue = doctor[field];
             let newValue = formData[field];
 
+            // Normalize values for comparison
             if (field === 'dob' && oldValue) oldValue = new Date(oldValue).toISOString().split('T')[0];
             if (field === 'phone') {
-                oldValue = (oldValue || '').replace(/^\+92/, '');
-                newValue = (newValue || '').replace(/^\+92/, '');
+                oldValue = (oldValue || '').toString().replace(/^\+92/, '').trim();
+                newValue = (newValue || '').toString().replace(/^\+92/, '').trim();
             }
 
-            if (oldValue !== undefined && oldValue !== '' && oldValue !== newValue && newValue !== '') {
+            // Robust comparison: convert both to string and trim for comparison
+            const normOld = oldValue === null || oldValue === undefined ? '' : String(oldValue).trim();
+            const normNew = newValue === null || newValue === undefined ? '' : String(newValue).trim();
+
+            if (normOld !== normNew) {
+                console.log(`Protected field changed [${field}]: "${normOld}" -> "${normNew}"`);
                 hasProtectedChanges = true;
-                break;
+                changes.push(field);
             }
         }
 
         if (hasProtectedChanges) {
+            console.log('Protected changes detected. Showing verification modal for:', changes.join(', '));
+            setVerificationField(changes[0]); // Optional: track which field triggered it
             setShowVerificationModal(true);
             return;
         }
@@ -762,7 +777,7 @@ const ProfileSettings = () => {
             {/* Verification Modal */}
             {
                 showVerificationModal && (
-                    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
                         <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
                             {/* Header */}
                             <div className="p-6 bg-gradient-to-r from-blue-500 to-blue-600 text-white">

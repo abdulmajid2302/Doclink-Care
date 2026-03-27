@@ -1,5 +1,5 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Moon, Sun, User } from 'lucide-react';
+import { Camera, Moon, Sun, User, XCircle, ShieldCheck, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import api, { API_URL } from '../../../utils/api';
 import { compressImage } from '../../../utils/imageCompression';
@@ -22,6 +22,11 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
     const [previewUrl, setPreviewUrl] = useState(null);
     const [selectedFile, setSelectedFile] = useState(null);
     const [uploading, setUploading] = useState(false);
+    const [showVerificationModal, setShowVerificationModal] = useState(false);
+    const [otp, setOtp] = useState('');
+    const [otpSent, setOtpSent] = useState(false);
+    const [verifying, setVerifying] = useState(false);
+    const [verificationMethod] = useState('email');
 
     const getProfileImageUrl = (url) => {
         if (!url) return null;
@@ -35,15 +40,102 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
         setPatientEdit({ ...patient });
     }, [patient]);
 
-    const handleUpdateProfile = async (e) => {
+    const handleSendOTP = async () => {
+        try {
+            setVerifying(true);
+            // Patients use /api/patient/send-otp which needs email
+            const result = await api('/api/patient/send-otp', {
+                method: 'POST',
+                body: JSON.stringify({ email: patientData?.email })
+            });
+
+            if (result.success) {
+                setOtpSent(true);
+                toast.success(`Verification code sent to your email`);
+            } else {
+                toast.error(result.message || 'Failed to send code');
+            }
+        } catch (error) {
+            toast.error('Failed to send verification code');
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const handleVerifyOTP = async () => {
+        if (!otp || otp.length !== 6) {
+            toast.error('Please enter valid 6-digit code');
+            return;
+        }
+
+        try {
+            setVerifying(true);
+            // Patients use /api/patient/verify-otp
+            const result = await api('/api/patient/verify-otp', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: patientData?.email,
+                    otp
+                })
+            });
+
+            if (result.success) {
+                setShowVerificationModal(false);
+                setOtp('');
+                setOtpSent(false);
+                toast.success('Identity verified!');
+                performUpdate();
+            } else {
+                toast.error(result.message || 'Invalid code');
+            }
+        } catch (error) {
+            toast.error('Verification failed');
+        } finally {
+            setVerifying(false);
+        }
+    };
+
+    const handleUpdateProfile = (e) => {
         if (e) e.preventDefault();
+
+        // Check for changes (name, phone, location, gender, bloodGroup)
+        const fields = ['name', 'phone', 'location', 'gender', 'bloodGroup'];
+        let hasChanges = false;
+
+        for (const field of fields) {
+            let oldVal = patient[field];
+            let newVal = patientEdit[field];
+
+            if (field === 'phone') {
+                oldVal = (oldVal || '').toString().replace(/^\+92/, '').trim();
+                newVal = (newVal || '').toString().replace(/^\+92/, '').trim();
+            }
+
+            const nOld = oldVal === null || oldVal === undefined ? '' : String(oldVal).trim();
+            const nNew = newVal === null || newVal === undefined ? '' : String(newVal).trim();
+
+            if (nOld !== nNew) {
+                hasChanges = true;
+                break;
+            }
+        }
+
+        if (hasChanges) {
+            setShowVerificationModal(true);
+            return;
+        }
+
+        performUpdate();
+    };
+
+    const performUpdate = async () => {
         setSaving(true);
         try {
             const res = await api('/api/patient/profile', {
                 method: 'PUT',
                 body: JSON.stringify({
                     name: patientEdit.name,
-                    phone: patientEdit.phone.startsWith('+92') ? patientEdit.phone : '+92' + patientEdit.phone,
+                    phone: patientEdit.phone ? (patientEdit.phone.startsWith('+92') ? patientEdit.phone : '+92' + patientEdit.phone.replace(/^0+/, '')) : '',
                     city: patientEdit.location,
                     gender: patientEdit.gender,
                     bloodGroup: patientEdit.bloodGroup
@@ -52,10 +144,10 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
             if (res.success) {
                 setPatient({ ...patientEdit });
                 toast.success("Profile saved successfully!");
-                setSaving(false);
             }
         } catch (err) {
-            toast.error(err.message);
+            toast.error(err.message || "Failed to update profile");
+        } finally {
             setSaving(false);
         }
     };
@@ -268,6 +360,108 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                     </div>
                 )
             }
+
+            {/* Verification Modal */}
+            {showVerificationModal && (
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
+                    <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[3rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden animate-scale-up">
+                        {/* Header */}
+                        <div className="p-8 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-[1.2rem] flex items-center justify-center">
+                                        <ShieldCheck className="w-6 h-6" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-black uppercase tracking-tight">Security Check</h3>
+                                        <p className="text-blue-100 text-[10px] font-bold mt-0.5 tracking-wider">Protecting your profile</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        setShowVerificationModal(false);
+                                        setOtp('');
+                                        setOtpSent(false);
+                                    }}
+                                    className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all"
+                                >
+                                    <XCircle className="w-6 h-6" />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-8 space-y-8">
+                            <div className="p-5 bg-blue-50 dark:bg-blue-900/20 rounded-3xl border border-blue-100 dark:border-blue-900/30">
+                                <p className="text-sm text-slate-700 dark:text-slate-300 font-bold leading-relaxed">
+                                    You are updating your profile information. Please verify your identity via email OTP to proceed.
+                                </p>
+                            </div>
+
+                            {!otpSent ? (
+                                <div className="space-y-6">
+                                    <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                                        <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                                            <Mail className="w-5 h-5 text-blue-500" />
+                                        </div>
+                                        <div className="flex-1 overflow-hidden">
+                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Verify via Email</p>
+                                            <p className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{patientData?.email}</p>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        onClick={handleSendOTP}
+                                        disabled={verifying}
+                                        className="w-full py-5 bg-blue-500 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-xl shadow-blue-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
+                                    >
+                                        {verifying ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : null}
+                                        {verifying ? 'Sending...' : 'Send Verification Code'}
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Enter 6-Digit Code</label>
+                                        <input
+                                            type="text"
+                                            value={otp}
+                                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                            placeholder="······"
+                                            className="w-full px-6 py-5 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-500 rounded-2xl text-center text-3xl font-black tracking-widest text-slate-800 dark:text-white transition-all outline-none"
+                                        />
+                                    </div>
+
+                                    <div className="flex flex-col gap-3">
+                                        <button
+                                            onClick={handleVerifyOTP}
+                                            disabled={verifying || otp.length !== 6}
+                                            className="w-full py-5 bg-[#7ed957] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-[#6bc24a] transition-all shadow-xl shadow-green-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
+                                        >
+                                            {verifying ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                                            {verifying ? 'Verifying...' : 'Verify & Save Profile'}
+                                        </button>
+                                        <button
+                                            onClick={() => setOtpSent(false)}
+                                            disabled={verifying}
+                                            className="w-full py-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-[10px] font-black uppercase tracking-widest transition-all"
+                                        >
+                                            Change email or Resend code
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+            <style dangerouslySetInnerHTML={{
+                __html: `
+                .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+                .animate-scale-up { animation: scaleUp 0.3s ease-out; }
+                @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+                @keyframes scaleUp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+            `}} />
         </>
     );
 };
