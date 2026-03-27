@@ -5,7 +5,7 @@ import PrescriptionView from '../../doctor/PrescriptionView';
 import api from '../../../utils/api';
 import toast from 'react-hot-toast';
 
-const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh }) => {
+const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, onViewProfile }) => {
     const [viewingPrescription, setViewingPrescription] = useState(null);
     const [cancellingId, setCancellingId] = useState(null);
 
@@ -18,7 +18,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh })
             });
 
             if (result.success) {
-                toast.success('Appointment cancelled successfully');
+                toast.success('Appointment cancelled successfully', { duration: 2000 });
                 if (onRefresh) onRefresh();
             } else {
                 toast.error(result.message || 'Failed to cancel appointment');
@@ -43,7 +43,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh })
                     <button onClick={() => { toast.dismiss(t.id); handleCancel(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 rounded-lg shadow-lg shadow-red-500/30 transition-all">Cancel Now</button>
                 </div>
             </div>
-        ), { duration: 5000, position: 'top-center' });
+        ), { duration: 2500, position: 'top-center' });
     };
 
     return (
@@ -65,7 +65,10 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh })
                                 {/* Card Header with Status */}
                                 <div className="p-6 pb-0 flex justify-between items-start">
                                     <div className="space-y-1">
-                                        <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase">
+                                        <h3
+                                            onClick={() => onViewProfile && onViewProfile(app.doctorId)}
+                                            className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase cursor-pointer hover:underline decoration-[#38b6ff] decoration-4 items-center gap-2"
+                                        >
                                             Dr. {app.doctorName}
                                         </h3>
                                         <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-lg">

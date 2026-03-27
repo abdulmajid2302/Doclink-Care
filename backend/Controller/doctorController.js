@@ -428,6 +428,11 @@ export const signup = async (req, res) => {
     });
 
     // Create doctor document
+    // Enforce minimum consultation fee of 500
+    clinicsArray.forEach(c => {
+      c.consultationFee = Math.max(500, parseInt(c.consultationFee) || 500);
+    });
+
     const doctor = new Doctor({
       name: name.trim(),
       email: email.toLowerCase().trim(),
@@ -819,7 +824,14 @@ export const updateProfile = async (req, res) => {
 
     // Update clinics if provided
     if (clinics) {
-      const updatedClinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+      let updatedClinics = typeof clinics === 'string' ? JSON.parse(clinics) : clinics;
+
+      // Enforce minimum fee of 500
+      updatedClinics = updatedClinics.map(c => ({
+        ...c,
+        consultationFee: Math.max(500, parseInt(c.consultationFee) || 500)
+      }));
+
       doctor.clinics = updatedClinics;
       doctor.markModified('clinics');
 
@@ -1000,8 +1012,18 @@ export const getAllApprovedDoctors = async (req, res) => {
       if (activeClinics.length === 0) return null;
 
       const docObj = doc.toObject();
-      docObj.clinics = activeClinics;
-      return docObj;
+
+      // Normalize fields to ensure compatibility between Discovery and Profile Modal
+      return {
+        ...docObj,
+        id: docObj._id,
+        clinics: activeClinics,
+        fees: docObj.consultationFee || 0,
+        specialty: docObj.specialization,
+        city: docObj.city || 'Private Clinic',
+        location: docObj.address || docObj.clinicName || 'Clinical Center',
+        experience: docObj.experience || 5
+      };
     }).filter(Boolean);
 
     res.status(200).json({
@@ -1016,6 +1038,47 @@ export const getAllApprovedDoctors = async (req, res) => {
       success: false,
       message: 'Failed to fetch doctors',
       error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+};
+
+// Get single doctor by ID (public endpoint)
+export const getDoctorById = async (req, res) => {
+  try {
+    const doctor = await Doctor.findById(req.params.id)
+      .select('-password -verificationDocument.path -registrationIP -userAgent');
+
+    if (!doctor || !doctor.isApproved) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found or not approved'
+      });
+    }
+
+    const doctorObj = doctor.toObject();
+    const activeClinics = doctor.clinics.filter(c => !c.isDeleted);
+
+    // Normalize and add compatibility fields used by frontend
+    const normalizedData = {
+      ...doctorObj,
+      id: doctorObj._id,
+      clinics: activeClinics,
+      fees: doctorObj.consultationFee || 0,
+      specialty: doctorObj.specialization,
+      city: doctorObj.city || 'Private Clinic',
+      location: doctorObj.address || doctorObj.clinicName || 'Clinical Center',
+      experience: doctorObj.experience || 5
+    };
+
+    res.status(200).json({
+      success: true,
+      data: normalizedData
+    });
+  } catch (error) {
+    console.error('Get doctor by ID error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch doctor details'
     });
   }
 };

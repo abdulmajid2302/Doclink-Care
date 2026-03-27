@@ -9,29 +9,50 @@ import api from '../../utils/api';
 import DoctorAvatar from '../doctor/DoctorAvatar';
 import { useTheme } from '../../contexts/ThemeContext';
 
-const DoctorPublicProfile = ({ isOpen, onClose, doctor, onBook }) => {
+const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook }) => {
     const { isDark } = useTheme();
     const [reviews, setReviews] = useState([]);
     const [activeTab, setActiveTab] = useState('overview'); // overview, location, reviews
+    const [doctorData, setDoctorData] = useState(null);
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (isOpen && doctor) {
-            const fetchReviews = async () => {
+        if (isOpen && initialDoctor) {
+            const docId = (typeof initialDoctor === 'object') ? (initialDoctor._id || initialDoctor.id) : initialDoctor;
+            const fetchAllData = async () => {
+                setLoading(true);
+                // Set initial data if available
+                setDoctorData(initialDoctor);
+
                 try {
-                    const res = await api(`/api/patient/doctors/${doctor._id || doctor.id}/reviews`);
-                    if (res.success) setReviews(res.data);
+                    const [docRes, reviewsRes] = await Promise.all([
+                        api(`/api/doctor/${docId}`),
+                        api(`/api/patient/doctors/${docId}/reviews`)
+                    ]);
+
+                    if (docRes.success) {
+                        setDoctorData(docRes.data);
+                    }
+                    if (reviewsRes.success) {
+                        setReviews(reviewsRes.data);
+                    }
                 } catch (e) {
-                    console.error("Failed to fetch reviews", e);
-                    setReviews([]);
+                    console.error("Failed to fetch doctor data", e);
+                } finally {
+                    setLoading(false);
                 }
             };
-            fetchReviews();
+            fetchAllData();
         } else {
+            setDoctorData(null);
             setReviews([]);
         }
-    }, [isOpen, doctor]);
+    }, [isOpen, initialDoctor]);
 
-    if (!isOpen || !doctor) return null;
+    if (!isOpen || !initialDoctor) return null;
+
+    // Use fetched data if available, fallback to initial prop
+    const doctor = doctorData || initialDoctor;
 
     return (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-2 md:p-6 animate-in fade-in duration-500">

@@ -8,6 +8,7 @@ import {
   downloadLicense,
   getAllDoctors,
   getAllApprovedDoctors,
+  getDoctorById,
   updateApprovalStatus,
   checkStatus,
   validateDoctor,
@@ -64,7 +65,8 @@ router.post('/verify-otp', verifyDoctorOTP);
 router.post('/reset-password', resetDoctorPassword);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
-router.get('/approved', getAllApprovedDoctors); // Public endpoint for patients to view approved doctors
+router.get('/approved', getAllApprovedDoctors);
+router.get('/:id', getDoctorById);
 
 // Protected doctor routes
 router.get('/profile', requireAuth, getProfile);

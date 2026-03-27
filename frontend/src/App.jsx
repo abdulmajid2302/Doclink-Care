@@ -61,7 +61,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 function AppContent() {
   return (
     <>
-      <Toaster position="top-right" reverseOrder={false} />
+      <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 3000 }} />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<WelcomePage />} />
