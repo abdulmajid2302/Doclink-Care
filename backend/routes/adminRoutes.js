@@ -25,7 +25,9 @@ import {
   deleteAnnouncement,
   getAllReviews,
   deleteReview,
-  getActiveAnnouncements
+  getActiveAnnouncements,
+  updateDoctorDetails,
+  updatePatientDetails
 } from "../Controller/adminController.js";
 
 const router = express.Router();
@@ -49,12 +51,14 @@ router.get("/doctors/:id", requireAuth, requireAdmin, getDoctorDetails);
 router.put("/doctors/verify/:id", requireAuth, requireAdmin, verifyDoctor);
 router.put("/doctors/reject/:id", requireAuth, requireAdmin, rejectDoctor);
 router.put("/doctors/suspend/:id", requireAuth, requireAdmin, toggleSuspendDoctor);
+router.put("/doctors/update/:id", requireAuth, requireAdmin, updateDoctorDetails);
 router.delete("/doctors/delete/:id", requireAuth, requireAdmin, deleteDoctor);
 router.get("/doctors/license/:id/view", requireAuth, requireAdmin, viewDoctorLicense);
 router.get("/doctors/license/:id", requireAuth, requireAdmin, downloadDoctorLicense);
 
 // ✅ Patient Management Routes
 router.get("/patients/all", requireAuth, requireAdmin, getAllPatients);
+router.put("/patients/update/:id", requireAuth, requireAdmin, updatePatientDetails);
 router.delete("/patients/delete/:id", requireAuth, requireAdmin, deletePatient);
 router.put("/patients/suspend/:id", requireAuth, requireAdmin, toggleSuspendPatient);
 

@@ -39,41 +39,41 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
               {/* Logo */}
               <button
                 onClick={() => navigate('/admin/dashboard')}
-                className="flex items-center gap-2.5 shrink-0 group"
+                className="flex items-center gap-2 sm:gap-2.5 shrink-0 group"
               >
                 <div className="relative">
                   <div className="absolute inset-0 bg-[#38b6ff]/20 dark:bg-[#38b6ff]/30 rounded-xl blur-md group-hover:blur-lg transition-all pointer-events-none" />
-                  <img src={logo} alt="DocLink" className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-xl object-cover shadow" />
+                  <img src={logo} alt="DocLink" className="relative h-7 w-7 sm:h-9 sm:w-9 rounded-xl object-cover shadow" />
                 </div>
                 <div className="flex flex-col leading-none">
-                  <span className="text-base sm:text-lg font-black tracking-tighter text-[#0f172a] dark:text-white">
+                  <span className="text-sm sm:text-lg font-black tracking-tighter text-[#0f172a] dark:text-white">
                     Doc<span className="text-[#38b6ff]">Link</span>
                   </span>
-                  <span className="text-[8px] sm:text-[9px] font-black text-[#38b6ff] uppercase tracking-[0.25em] mt-0.5 flex items-center gap-0.5">
+                  <span className="hidden xs:flex text-[8px] sm:text-[9px] font-black text-[#38b6ff] uppercase tracking-[0.25em] mt-0.5 items-center gap-0.5">
                     <Shield className="w-2 h-2" /> Admin
                   </span>
                 </div>
               </button>
 
               {/* Right controls */}
-              <div className="flex items-center gap-1 sm:gap-1.5">
-                {/* Google Translate — hidden on very small */}
-                <div className="hidden sm:block">
+              <div className="flex items-center gap-0.5 sm:gap-1.5 font-sans">
+                {/* Google Translate — hidden on small */}
+                <div className="hidden md:block">
                   <GoogleTranslate />
                 </div>
 
-                {/* Theme toggle */}
+                {/* Theme toggle — hidden on mobile top bar */}
                 <button
                   onClick={toggleTheme}
                   title={isDark ? 'Light Mode' : 'Dark Mode'}
-                  className="p-2 sm:p-2.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-all"
+                  className="hidden sm:block p-2 sm:p-2.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-all"
                 >
                   {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                 </button>
 
-                {/* Admin badge */}
-                <div className="flex items-center gap-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 pl-1.5 pr-2 sm:pr-3 py-1.5 rounded-xl">
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#7ed957] to-[#55b832] flex items-center justify-center text-white font-black text-xs shadow">
+                {/* Admin avatar/badge */}
+                <div className="flex items-center gap-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 p-1 sm:pl-1.5 sm:pr-3 sm:py-1.5 rounded-xl">
+                  <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gradient-to-br from-[#7ed957] to-[#55b832] flex items-center justify-center text-white font-black text-[10px] sm:text-xs shadow">
                     {adminName?.charAt(0)?.toUpperCase() || 'A'}
                   </div>
                   <span className="hidden md:block text-[#0f172a] dark:text-white font-black text-xs leading-none">
@@ -81,11 +81,11 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
                   </span>
                 </div>
 
-                {/* Logout */}
+                {/* Logout — hidden on mobile top bar */}
                 <button
                   onClick={onLogout}
                   title="Logout"
-                  className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-2.5 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 border border-red-100 dark:border-red-500/20 text-red-500 dark:text-red-400 rounded-xl transition-all text-[10px] font-black uppercase tracking-widest group active:scale-95"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-2.5 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 border border-red-100 dark:border-red-500/20 text-red-500 dark:text-red-400 rounded-xl transition-all text-[10px] font-black uppercase tracking-widest group active:scale-95"
                 >
                   <LogOut className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                   <span className="hidden lg:block">Logout</span>
@@ -167,9 +167,9 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
 
       {/* Drawer panel */}
       <div
-        className={`fixed inset-y-0 left-0 w-72 z-[80] transform transition-transform duration-300 ease-in-out ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 w-72 z-[80] transform transition-all duration-300 ease-in-out ${drawerOpen ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0 invisible'}`}
       >
-        <div className="flex flex-col h-full bg-white dark:bg-[#0f172a] border-r border-gray-200 dark:border-white/5 overflow-y-auto">
+        <div className="flex flex-col h-full bg-white dark:bg-[#0f172a] border-r border-gray-200 dark:border-white/5 overflow-y-auto shadow-2xl">
 
           {/* Drawer header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-white/5">

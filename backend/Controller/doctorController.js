@@ -130,11 +130,8 @@ export const signup = async (req, res) => {
       if (doctorByPmdc && doctorByPmdc.verificationStatus === 'rejected') doctorByPmdc = null;
     }
 
-    const existingByEmail = doctorByEmail;
-    const existingByPhone = doctorByPhone;
-    const existingByPmdc = doctorByPmdc;
-
-    if (existingByEmail) {
+    // Check for existing DOCTOR accounts (blocking)
+    if (doctorByEmail) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
         fs.unlink(req.file.path, () => { });
@@ -144,17 +141,9 @@ export const signup = async (req, res) => {
         message: 'This email address is already registered as a doctor.',
         field: 'email'
       });
-    } else if (existingByPmdc) {
-      if (req.file?.path) {
-        uploadedFile = req.file.path;
-        fs.unlink(req.file.path, () => { });
-      }
-      return res.status(409).json({
-        success: false,
-        message: 'This PMDC number is already registered.',
-        field: 'pmdcNumber'
-      });
-    } else if (existingByPhone) {
+    }
+
+    if (doctorByPhone) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
         fs.unlink(req.file.path, () => { });
@@ -165,6 +154,21 @@ export const signup = async (req, res) => {
         field: 'phone'
       });
     }
+
+    if (doctorByPmdc) {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => { });
+      }
+      return res.status(409).json({
+        success: false,
+        message: 'This PMDC number is already registered.',
+        field: 'pmdcNumber'
+      });
+    }
+
+    // Note: If userByEmail or userByPhone exist, we ALLOW signup to support dual-role accounts.
+    // The accounts will remain independent in their respective collections.
 
     // ============================================
     // MODULE 2: PROFESSIONAL DETAILS VALIDATION
@@ -636,33 +640,40 @@ export const validateDoctor = async (req, res) => {
 
     if (email) {
       const cleanedEmail = email.toLowerCase().trim();
-      const [existingDoctor] = await Promise.all([
-        Doctor.findOne({ email: cleanedEmail })
+      const [existingDoctor, existingUser] = await Promise.all([
+        Doctor.findOne({ email: cleanedEmail }),
+        User.findOne({ email: cleanedEmail })
       ]);
 
       // Ignore rejected doctors in validation checks to allow re-registration
-      const isActuallyRegistered = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
+      const doctorExists = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
 
-      if (isActuallyRegistered) {
-        const fullEmail = (existingDoctor).email;
+      if (doctorExists) {
+        const fullEmail = existingDoctor.email;
         const masked = fullEmail.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
-        errors.email = `An account with this email ${masked} already exists.`;
+        errors.email = `An account with this email ${masked} already exists as a doctor.`;
+      } else if (existingUser) {
+        // If it exists as a patient, we ALLOW it but can provide info if needed.
+        // Currently, we don't set an error to allow Step 1 to proceed for dual-role.
+        console.log(`Validation: Email ${cleanedEmail} exists as a patient. Allowing dual-role signup.`);
       }
     }
 
     if (phone) {
       const cleanedPhone = normalizePhone(phone);
-      const [existingDoctor] = await Promise.all([
-        Doctor.findOne({ phone: cleanedPhone })
+      const [existingDoctor, existingUser] = await Promise.all([
+        Doctor.findOne({ phone: cleanedPhone }),
+        User.findOne({ phone: cleanedPhone })
       ]);
 
-      // Ignore rejected doctors in validation checks to allow re-registration
-      const isActuallyRegistered = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
+      const doctorExists = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
 
-      if (isActuallyRegistered) {
-        const p = (existingDoctor).phone;
+      if (doctorExists) {
+        const p = existingDoctor.phone;
         const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);
-        errors.phone = `This phone number is already registered (${maskedPhone})`;
+        errors.phone = `This phone number is already registered to a doctor (${maskedPhone})`;
+      } else if (existingUser) {
+        console.log(`Validation: Phone ${cleanedPhone} exists as a patient. Allowing dual-role signup.`);
       }
     }
 
@@ -671,10 +682,9 @@ export const validateDoctor = async (req, res) => {
       if (cleanedPmdc.length >= 6) {
         const existingPmdc = await Doctor.findOne({ pmdcNumber: cleanedPmdc });
 
-        // Ignore rejected doctors in validation checks to allow re-registration
-        const isActuallyRegistered = existingPmdc ? existingPmdc.verificationStatus !== 'rejected' : false;
+        const doctorExists = existingPmdc ? existingPmdc.verificationStatus !== 'rejected' : false;
 
-        if (isActuallyRegistered) {
+        if (doctorExists) {
           errors.pmdcNumber = 'PMDC number already registered';
         }
       }

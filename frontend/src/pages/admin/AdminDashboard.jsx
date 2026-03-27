@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
-import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2, BarChart2, Megaphone, Star, X } from "lucide-react";
+import { CheckCircle, XCircle, Eye, FileDown, Users, Stethoscope, Clock, CheckCircle2, BarChart2, Megaphone, Star, X, ArrowRight } from "lucide-react";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
@@ -24,7 +24,8 @@ const AdminDashboard = () => {
     totalDoctors: 0,
     pendingDoctors: 0,
     verifiedDoctors: 0,
-    totalPatients: 0
+    totalPatients: 0,
+    recentDoctors: []
   });
   const [message, setMessage] = useState({ type: '', text: '' });
   const navigate = useNavigate();
@@ -358,15 +359,17 @@ const AdminDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
-      <div className="flex-1 flex flex-col">
-        <AdminNavbar
-          adminName={adminInfo.name}
-          onLogout={handleLogout}
-          currentPage="dashboard"
-        />
+    <div className="min-h-screen w-full bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col relative overflow-x-hidden">
+      <div className="flex-1 flex flex-col w-full">
+        <div className="sticky top-0 z-[100] w-full">
+          <AdminNavbar
+            adminName={adminInfo.name}
+            onLogout={handleLogout}
+            currentPage="dashboard"
+          />
+        </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {/* Message Display */}
           {message.text && (
             <div className={`mb-4 p-4 rounded-xl flex items-center space-x-2 font-bold text-sm ${message.type === 'success'
@@ -383,129 +386,215 @@ const AdminDashboard = () => {
           )}
 
           {/* Dashboard Header */}
-          <div className="mb-8 animate-slide-in-bottom">
-            <h1 className="text-4xl font-black text-[#0f172a] dark:text-white tracking-tight transition-colors">Admin <span className="text-[#38b6ff]">Dashboard</span></h1>
-            <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mt-2 px-1">System Control & Management Center</p>
+          <div className="mb-6 sm:mb-8 animate-slide-in-bottom">
+            <h1 className="text-3xl sm:text-4xl font-black text-[#0f172a] dark:text-white tracking-tight transition-colors">Admin <span className="text-[#38b6ff]">Dashboard</span></h1>
+            <p className="text-[10px] sm:text-xs font-bold text-gray-400 uppercase tracking-widest mt-1.5 px-0.5">Control Center</p>
           </div>
 
           {/* Statistics Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 mt-4">
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-[#38b6ff]/10 rounded-2xl group-hover:bg-[#38b6ff]/20 transition-colors">
-                  <Stethoscope className="h-6 w-6 text-[#38b6ff]" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
+            <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-200/40 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-4 text-center sm:text-left">
+                <div className="p-2 sm:p-3 bg-[#38b6ff]/10 rounded-xl sm:rounded-2xl group-hover:bg-[#38b6ff]/20 transition-colors">
+                  <Stethoscope className="h-5 w-5 sm:h-6 sm:w-6 text-[#38b6ff]" />
                 </div>
                 <div>
-                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Total Doctors</p>
-                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.totalDoctors}</h3>
+                  <p className="text-[9px] sm:text-xs font-black text-gray-400 uppercase tracking-widest">Doctors</p>
+                  <h3 className="text-lg sm:text-2xl font-black text-[#0f172a] dark:text-white">{stats.totalDoctors}</h3>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group border-l-4 border-l-[#7ed957]">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-[#7ed957]/10 rounded-2xl group-hover:bg-[#7ed957]/20 transition-colors">
-                  <Clock className="h-6 w-6 text-[#7ed957]" />
+            <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-200/40 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group border-l-4 border-l-[#7ed957]">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-4 text-center sm:text-left">
+                <div className="p-2 sm:p-3 bg-[#7ed957]/10 rounded-xl sm:rounded-2xl group-hover:bg-[#7ed957]/20 transition-colors">
+                  <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-[#7ed957]" />
                 </div>
                 <div>
-                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Pending Requests</p>
-                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.pendingDoctors}</h3>
+                  <p className="text-[9px] sm:text-xs font-black text-gray-400 uppercase tracking-widest">Pending</p>
+                  <h3 className="text-lg sm:text-2xl font-black text-[#0f172a] dark:text-white">{stats.pendingDoctors}</h3>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-[#38b6ff]/10 rounded-2xl group-hover:bg-[#38b6ff]/20 transition-colors">
-                  <Users className="h-6 w-6 text-[#38b6ff]" />
+            <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-200/40 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-4 text-center sm:text-left">
+                <div className="p-2 sm:p-3 bg-[#38b6ff]/10 rounded-xl sm:rounded-2xl group-hover:bg-[#38b6ff]/20 transition-colors">
+                  <Users className="h-5 w-5 sm:h-6 sm:w-6 text-[#38b6ff]" />
                 </div>
                 <div>
-                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Total Patients</p>
-                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.totalPatients}</h3>
+                  <p className="text-[9px] sm:text-xs font-black text-gray-400 uppercase tracking-widest">Patients</p>
+                  <h3 className="text-lg sm:text-2xl font-black text-[#0f172a] dark:text-white">{stats.totalPatients}</h3>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-indigo-500/10 rounded-2xl group-hover:bg-indigo-500/20 transition-colors">
-                  <CheckCircle2 className="h-6 w-6 text-indigo-500" />
+            <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-200/40 dark:shadow-none border border-gray-100 dark:border-slate-800 transition-all hover:-translate-y-1 group">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-4 text-center sm:text-left">
+                <div className="p-2 sm:p-3 bg-indigo-500/10 rounded-xl sm:rounded-2xl group-hover:bg-indigo-500/20 transition-colors">
+                  <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-500" />
                 </div>
                 <div>
-                  <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Verified Doctors</p>
-                  <h3 className="text-2xl font-black text-[#0f172a] dark:text-white">{stats.verifiedDoctors}</h3>
+                  <p className="text-[9px] sm:text-xs font-black text-gray-400 uppercase tracking-widest">Verified</p>
+                  <h3 className="text-lg sm:text-2xl font-black text-[#0f172a] dark:text-white">{stats.verifiedDoctors}</h3>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Quick Management Section */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
             <button
               onClick={() => navigate('/admin/doctors')}
-              className="flex items-center justify-between p-5 bg-gradient-to-r from-[#38b6ff] to-[#3888ff] rounded-3xl text-white shadow-xl shadow-blue-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+              className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-[#38b6ff] to-[#3888ff] rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-blue-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
-                <h3 className="text-sm font-black uppercase tracking-tighter">Doctors</h3>
-                <p className="text-[10px] font-bold text-white/80 mt-0.5">Verified practitioners</p>
+                <h3 className="text-xs sm:text-sm font-black uppercase tracking-tighter">Doctors</h3>
+                <p className="text-[8px] sm:text-[10px] font-bold text-white/80 mt-0.5">Verified</p>
               </div>
-              <Stethoscope className="h-8 w-8 opacity-40" />
+              <Stethoscope className="h-6 w-6 sm:h-8 sm:w-8 opacity-40 shrink-0" />
             </button>
 
             <button
               onClick={() => navigate('/admin/patients')}
-              className="flex items-center justify-between p-5 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-3xl text-white shadow-xl shadow-green-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+              className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-green-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
-                <h3 className="text-sm font-black uppercase tracking-tighter">Patients</h3>
-                <p className="text-[10px] font-bold text-white/80 mt-0.5">Registered users</p>
+                <h3 className="text-xs sm:text-sm font-black uppercase tracking-tighter">Patients</h3>
+                <p className="text-[8px] sm:text-[10px] font-bold text-white/80 mt-0.5">Users</p>
               </div>
-              <Users className="h-8 w-8 opacity-40" />
+              <Users className="h-6 w-6 sm:h-8 sm:w-8 opacity-40 shrink-0" />
             </button>
 
             <button
               onClick={() => navigate('/admin/analytics')}
-              className="flex items-center justify-between p-5 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-3xl text-white shadow-xl shadow-indigo-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+              className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-indigo-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
-                <h3 className="text-sm font-black uppercase tracking-tighter">Analytics</h3>
-                <p className="text-[10px] font-bold text-white/80 mt-0.5">Platform insights</p>
+                <h3 className="text-xs sm:text-sm font-black uppercase tracking-tighter">Analytics</h3>
+                <p className="text-[8px] sm:text-[10px] font-bold text-white/80 mt-0.5">Insights</p>
               </div>
-              <BarChart2 className="h-8 w-8 opacity-40" />
+              <BarChart2 className="h-6 w-6 sm:h-8 sm:w-8 opacity-40 shrink-0" />
             </button>
 
             <button
               onClick={() => navigate('/admin/broadcast')}
-              className="flex items-center justify-between p-5 bg-gradient-to-r from-amber-400 to-orange-500 rounded-3xl text-white shadow-xl shadow-amber-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
+              className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-amber-400 to-orange-500 rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-amber-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
-                <h3 className="text-sm font-black uppercase tracking-tighter">Broadcast</h3>
-                <p className="text-[10px] font-bold text-white/80 mt-0.5">Send announcements</p>
+                <h3 className="text-xs sm:text-sm font-black uppercase tracking-tighter">Broadcast</h3>
+                <p className="text-[8px] sm:text-[10px] font-bold text-white/80 mt-0.5">Alerts</p>
               </div>
-              <Megaphone className="h-8 w-8 opacity-40" />
+              <Megaphone className="h-6 w-6 sm:h-8 sm:w-8 opacity-40 shrink-0" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-            <button
-              onClick={() => navigate('/admin/reviews')}
-              className="flex items-center justify-between p-5 bg-gradient-to-r from-rose-500 to-pink-600 rounded-3xl text-white shadow-xl shadow-rose-500/20 hover:scale-[1.02] transition-all active:scale-95 text-left"
-            >
-              <div>
-                <h3 className="text-sm font-black uppercase tracking-tighter">Manage Reviews</h3>
-                <p className="text-[10px] font-bold text-white/80 mt-0.5">View & remove inappropriate reviews</p>
-              </div>
-              <Star className="h-8 w-8 opacity-40" />
-            </button>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 mb-8">
+            <div className="lg:col-span-2 space-y-6 sm:space-y-8">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <button
+                  onClick={() => navigate('/admin/reviews')}
+                  className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-rose-500 to-pink-600 rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-rose-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
+                >
+                  <div>
+                    <h3 className="text-xs sm:text-sm font-black uppercase tracking-tighter leading-tight">Reviews</h3>
+                    <p className="text-[8px] sm:text-[10px] font-bold text-white/80 mt-0.5">Manage</p>
+                  </div>
+                  <Star className="h-6 w-6 sm:h-8 sm:w-8 opacity-40 shrink-0" />
+                </button>
 
-            <div className="flex items-center justify-between p-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm">
-              <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tighter">System Status</h3>
-                <p className="text-[10px] font-bold text-[#7ed957] mt-0.5 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#7ed957] animate-pulse inline-block"></span> All systems operational</p>
+                <div className="flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm transition-colors">
+                  <div>
+                    <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white uppercase tracking-tighter">Status</h3>
+                    <p className="text-[8px] sm:text-[10px] font-bold text-[#7ed957] mt-0.5 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#7ed957] animate-pulse inline-block"></span> OK</p>
+                  </div>
+                  <CheckCircle2 className="h-6 w-6 sm:h-8 sm:w-8 text-[#7ed957] opacity-70 shrink-0" />
+                </div>
               </div>
-              <CheckCircle2 className="h-8 w-8 text-[#7ed957] opacity-70" />
+
+              {/* Latest Registrations (Date-based) */}
+              <div className="bg-white dark:bg-slate-900 p-5 sm:p-8 rounded-[1.5rem] sm:rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none flex-1 transition-colors">
+                <div className="flex items-center justify-between mb-4 sm:mb-6 px-1">
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-2">
+                    <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff]" />
+                    Latest Signups
+                  </h3>
+                  <span className="text-[8px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-slate-50 dark:bg-slate-800 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full">Weekly</span>
+                </div>
+
+                <div className="space-y-3 sm:space-y-4">
+                  {stats.recentDoctors && stats.recentDoctors.length > 0 ? (
+                    stats.recentDoctors.map((doc, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 sm:p-4 bg-slate-50/50 dark:bg-slate-800/30 rounded-xl sm:rounded-2xl border border-transparent hover:border-blue-100 dark:hover:border-blue-900/30 transition-all group">
+                        <div className="flex items-center gap-3 sm:gap-4">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center text-blue-500 font-black text-[10px] sm:text-sm border border-slate-100 dark:border-slate-700 shrink-0">
+                            {doc.name?.charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-black text-slate-800 dark:text-white group-hover:text-blue-500 transition-colors truncate max-w-[100px] sm:max-w-none">{doc.name}</p>
+                            <p className="text-[8px] sm:text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-tighter truncate">{doc.specialization}</p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-[9px] sm:text-xs font-black text-slate-600 dark:text-slate-400">
+                            {new Date(doc.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </p>
+                          <span className={`text-[7px] sm:text-[9px] font-black uppercase tracking-widest px-1 sm:px-2 py-0.5 rounded-md ${doc.verificationStatus === 'approved' ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'
+                            }`}>
+                            {doc.verificationStatus}
+                          </span>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="py-8 sm:py-12 text-center bg-slate-50/50 dark:bg-slate-800/30 rounded-2xl border-2 border-dashed border-slate-100 dark:border-slate-800">
+                      <p className="text-xs sm:text-sm font-bold text-slate-400 uppercase tracking-widest">No recent data</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Stats Summary Card for Mobile/Side */}
+            <div className="bg-gradient-to-br from-[#0f172a] to-[#1e293b] p-8 rounded-[2.5rem] text-white shadow-2xl relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-blue-500/20 transition-all"></div>
+              <div className="relative z-10 flex flex-col h-full">
+                <h3 className="text-lg font-black uppercase tracking-tighter mb-1">System Health</h3>
+                <p className="text-[10px] font-bold text-blue-300 uppercase tracking-widest mb-6">Real-time status monitor</p>
+
+                <div className="space-y-6 flex-1">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-[10px] font-black uppercase tracking-widest px-1">
+                      <span className="text-slate-400">Verification Rate</span>
+                      <span className="text-white">{stats.totalDoctors > 0 ? Math.round((stats.verifiedDoctors / stats.totalDoctors) * 100) : 0}%</span>
+                    </div>
+                    <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-[#7ed957] rounded-full transition-all duration-1000" style={{ width: `${stats.totalDoctors > 0 ? (stats.verifiedDoctors / stats.totalDoctors) * 100 : 0}%` }}></div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Pending</p>
+                      <p className="text-xl font-black text-amber-400">{stats.pendingDoctors}</p>
+                    </div>
+                    <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
+                      <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">Active Users</p>
+                      <p className="text-xl font-black text-[#38b6ff]">{stats.totalPatients + stats.verifiedDoctors}</p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => navigate('/admin/analytics')}
+                    className="w-full mt-4 py-4 bg-white text-slate-900 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-blue-50 transition-all active:scale-95"
+                  >
+                    View Analytics <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
+
 
 
           {/* Doctor Requests Section */}
@@ -528,7 +617,7 @@ const AdminDashboard = () => {
               </div>
             ) : (
               <div className="admin-scroll rounded-2xl">
-                <table className="w-full border-collapse">
+                <table className="w-full border-collapse min-w-[1000px]">
                   <thead>
                     <tr className="bg-[#0f172a] dark:bg-slate-800">
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tl-2xl">Medical Professional</th>
@@ -536,6 +625,7 @@ const AdminDashboard = () => {
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">PMDC #</th>
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Location</th>
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">License</th>
+                      <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest">Requested</th>
                       <th className="p-4 text-left text-[10px] font-black text-white uppercase tracking-widest rounded-tr-2xl text-center">Actions</th>
                     </tr>
                   </thead>
@@ -593,6 +683,9 @@ const AdminDashboard = () => {
                           ) : (
                             <span className="text-gray-400 text-[10px] font-bold uppercase">No Document</span>
                           )}
+                        </td>
+                        <td className="border border-gray-200 dark:border-slate-700 p-4 text-xs font-bold text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                          {doc.createdAt ? new Date(doc.createdAt).toLocaleDateString() : '—'}
                         </td>
                         <td className="border border-gray-200 dark:border-slate-700 p-4">
                           <div className="flex gap-2 justify-center">

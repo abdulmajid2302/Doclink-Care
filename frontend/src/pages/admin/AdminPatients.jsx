@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
-import { CheckCircle, XCircle, Eye, Trash2, Search, Users, ShieldOff, Shield } from "lucide-react";
+import { CheckCircle, XCircle, Eye, Trash2, Search, Users, ShieldOff, Shield, Edit, Save, X } from "lucide-react";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
@@ -16,6 +16,14 @@ const AdminPatients = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    gender: '',
+    dob: ''
+  });
   const [suspendingId, setSuspendingId] = useState(null);
   const navigate = useNavigate();
 
@@ -93,6 +101,33 @@ const AdminPatients = () => {
 
   // Delete patient
   // Toggle suspend patient
+  const handleEdit = (patient) => {
+    setSelectedPatient(patient);
+    setEditFormData({
+      name: patient.name || '',
+      email: patient.email || '',
+      phone: patient.phone || '',
+      gender: patient.gender || 'male',
+      dob: patient.dob ? new Date(patient.dob).toISOString().split('T')[0] : ''
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/admin/patients/update/${selectedPatient._id}`, {
+        method: "PUT",
+        body: editFormData
+      });
+      toast.success('Patient record updated');
+      setShowEditModal(false);
+      fetchPatients();
+    } catch (error) {
+      toast.error(error.message || 'Update failed');
+    }
+  };
+
   const handleToggleSuspend = async (patient) => {
     setSuspendingId(patient._id);
     try {
@@ -288,7 +323,7 @@ const AdminPatients = () => {
           ) : (
             <div className="bg-white dark:bg-slate-900 rounded-lg shadow transition-colors w-full rounded-lg">
               <div className="admin-scroll rounded-lg">
-                <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800">
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800 min-w-[1000px]">
                   <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800 transition-colors">
                     <tr>
                       <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
@@ -353,7 +388,14 @@ const AdminPatients = () => {
                           {patient.dateOfBirth ? new Date(patient.dateOfBirth).toLocaleDateString() : 'N/A'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex flex-row items-center gap-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEdit(patient)}
+                              className="bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-slate-700 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center shadow-sm"
+                            >
+                              <Edit className="h-3 w-3 mr-1.5" />
+                              Edit
+                            </button>
                             <button
                               onClick={() => {
                                 setSelectedPatient(patient);
@@ -374,7 +416,7 @@ const AdminPatients = () => {
                             </button>
                             <button
                               onClick={() => handleDelete(patient._id, patient.name)}
-                              className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 inline-flex items-center px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-[10px] font-bold uppercase tracking-widest"
+                              className="text-red-500/80 dark:text-red-400 hover:text-red-600 inline-flex items-center px-2 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-[10px] font-bold uppercase tracking-widest"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -494,6 +536,108 @@ const AdminPatients = () => {
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Edit Patient Modal */}
+          {showEditModal && (
+            <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-fade-in">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl border border-gray-100 dark:border-slate-800 animate-scale-up flex flex-col">
+                {/* Modal Header */}
+                <div className="p-6 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center bg-gray-50/50 dark:bg-slate-900/50">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#7ed957]/20 rounded-xl">
+                      <Edit className="h-5 w-5 text-[#7ed957]" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-black text-[#0f172a] dark:text-white leading-tight">Edit Patient</h3>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Maintain system record accuracy</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowEditModal(false)}
+                    className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-gray-400"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+
+                {/* Modal Body */}
+                <form onSubmit={handleUpdate} className="p-6 space-y-4 font-sans">
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Full Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={editFormData.name}
+                        onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#7ed957] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Email Address</label>
+                      <input
+                        type="email"
+                        required
+                        value={editFormData.email}
+                        onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#7ed957] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Phone Number</label>
+                      <input
+                        type="text"
+                        value={editFormData.phone}
+                        onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#7ed957] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Gender</label>
+                        <select
+                          value={editFormData.gender}
+                          onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })}
+                          className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#7ed957] text-sm font-bold"
+                        >
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                          <option value="other">Other</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Date of Birth</label>
+                        <input
+                          type="date"
+                          value={editFormData.dob}
+                          onChange={(e) => setEditFormData({ ...editFormData, dob: e.target.value })}
+                          className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#7ed957] text-sm font-bold"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Footer */}
+                  <div className="pt-6 border-t border-gray-100 dark:border-slate-800 flex items-center justify-end gap-3 mt-4">
+                    <button
+                      type="button"
+                      onClick={() => setShowEditModal(false)}
+                      className="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-gray-500 hover:bg-gray-100 transition-all"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="bg-[#7ed957] text-white px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc24a] hover:shadow-lg hover:shadow-green-500/20 active:scale-95 transition-all flex items-center gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save Changes
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           )}

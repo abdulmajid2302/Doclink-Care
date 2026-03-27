@@ -13,8 +13,15 @@ const api = async (endpoint, options = {}) => {
         ...(token ? { 'Authorization': `Bearer ${token}` } : {})
     };
 
+    // Handle body serialization
+    let body = options.body;
+    if (body && !(body instanceof FormData) && typeof body === 'object') {
+        body = JSON.stringify(body);
+    }
+
     const config = {
         ...options,
+        body,
         headers: {
             ...defaultHeaders,
             ...options.headers,
@@ -29,7 +36,17 @@ const api = async (endpoint, options = {}) => {
         const contentType = response.headers.get('content-type');
         let data;
         if (contentType && contentType.includes('application/json')) {
-            data = await response.json();
+            const text = await response.text();
+            try {
+                data = JSON.parse(text);
+            } catch (e) {
+                console.error('Failed to parse JSON response. Content:', text);
+                // If it's literally "[object Object]", it usually means a server-side res.send(obj) 
+                // where Express stringified an object incorrectly or a middleware caught an error.
+                throw new Error(text === '[object Object]'
+                    ? 'Server returned an invalid object string. Check backend logs.'
+                    : `Invalid JSON response: ${text.substring(0, 100)}`);
+            }
         } else {
             const text = await response.text();
             console.error('Non-JSON response received:', text.substring(0, 200));

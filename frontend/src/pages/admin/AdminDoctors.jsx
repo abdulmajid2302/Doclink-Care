@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
-import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown } from "lucide-react";
+import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown, Edit, Save, X } from "lucide-react";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
@@ -23,6 +23,18 @@ const AdminDoctors = () => {
   const [viewingDoctorId, setViewingDoctorId] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    email: '',
+    specialization: '',
+    experience: '',
+    pmdcNumber: '',
+    phone: '',
+    city: '',
+    address: '',
+    verificationStatus: ''
+  });
   const navigate = useNavigate();
 
   // Check if user is authenticated as admin
@@ -202,6 +214,37 @@ const AdminDoctors = () => {
     }
   };
 
+  const handleEdit = (doctor) => {
+    setSelectedDoctor(doctor);
+    setEditFormData({
+      name: doctor.name || '',
+      email: doctor.email || '',
+      specialization: doctor.specialization || '',
+      experience: doctor.experience || '',
+      pmdcNumber: doctor.pmdcNumber || '',
+      phone: doctor.phone || '',
+      city: doctor.city || '',
+      address: doctor.address || '',
+      verificationStatus: doctor.verificationStatus || 'pending'
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/admin/doctors/update/${selectedDoctor._id}`, {
+        method: "PUT",
+        body: editFormData
+      });
+      toast.success('Professional details updated');
+      setShowEditModal(false);
+      fetchDoctors();
+    } catch (error) {
+      toast.error(error.message || 'Update failed');
+    }
+  };
+
   // View doctor details
   const handleViewDetails = async (id) => {
     try {
@@ -359,7 +402,7 @@ const AdminDoctors = () => {
           ) : (
             <div className="bg-white dark:bg-slate-900 rounded-lg shadow transition-colors w-full">
               <div className="admin-scroll rounded-lg">
-                <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800">
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-800 min-w-[1000px]">
                   <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800 transition-colors">
                     <tr>
                       <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
@@ -373,6 +416,9 @@ const AdminDoctors = () => {
                       </th>
                       <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
                         Email Contact
+                      </th>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Joined Date
                       </th>
                       <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
                         Actions
@@ -413,21 +459,30 @@ const AdminDoctors = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                           {doctor.email}
                         </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                          {doctor.createdAt ? new Date(doctor.createdAt).toLocaleDateString() : 'N/A'}
+                        </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex flex-row items-center gap-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEdit(doctor)}
+                              className="bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-slate-700 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-700 transition-all flex items-center shadow-sm"
+                            >
+                              <Edit className="h-3 w-3 mr-1.5" />
+                              Edit
+                            </button>
                             <button
                               onClick={() => handleViewDetails(doctor._id)}
-                              className="bg-[#38b6ff] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100 dark:shadow-none"
+                              className="bg-[#38b6ff] text-white px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#2a9bdb] transition-all flex items-center shadow-lg shadow-blue-100 dark:shadow-none"
                             >
                               <Eye className="h-3 w-3 mr-1.5" />
                               Review
                             </button>
                             <button
                               onClick={() => handleDelete(doctor._id, doctor.name)}
-                              className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 inline-flex items-center px-3 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-[10px] font-bold uppercase tracking-widest"
+                              className="text-red-500/80 dark:text-red-400 hover:text-red-600 inline-flex items-center px-2 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-[10px] font-bold uppercase tracking-widest"
                             >
-                              <Trash2 className="h-4 w-4 mr-1" />
-                              Remove
+                              <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
                         </td>
@@ -767,10 +822,152 @@ const AdminDoctors = () => {
               </div>
             </div>
           )}
+
+          {/* Edit Professional Modal */}
+          {showEditModal && (
+            <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-fade-in">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl border border-gray-100 dark:border-slate-800 animate-scale-up max-h-[90vh] flex flex-col">
+                {/* Modal Header */}
+                <div className="p-6 border-b border-gray-100 dark:border-slate-800 flex justify-between items-center bg-gray-50/50 dark:bg-slate-900/50">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#38b6ff]/10 rounded-xl">
+                      <Edit className="h-5 w-5 text-[#38b6ff]" />
+                    </div>
+                    <div>
+                      <h3 className="text-xl font-black text-[#0f172a] dark:text-white leading-tight">Edit Professional</h3>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Maintain system data accuracy</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowEditModal(false)}
+                    className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-gray-400"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
+
+                {/* Modal Body - Scrollable */}
+                <form onSubmit={handleUpdate} className="overflow-y-auto p-6 space-y-5 custom-scrollbar">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {/* Name */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">Full Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={editFormData.name}
+                        onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* Email */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">Email Address</label>
+                      <input
+                        type="email"
+                        required
+                        value={editFormData.email}
+                        onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* Specialization */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">Specialization</label>
+                      <input
+                        type="text"
+                        value={editFormData.specialization}
+                        onChange={(e) => setEditFormData({ ...editFormData, specialization: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* PMDC # */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">PMDC Number</label>
+                      <input
+                        type="text"
+                        value={editFormData.pmdcNumber}
+                        onChange={(e) => setEditFormData({ ...editFormData, pmdcNumber: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* Phone */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">Contact Phone</label>
+                      <input
+                        type="text"
+                        value={editFormData.phone}
+                        onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* Experience */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">Experience (Years)</label>
+                      <input
+                        type="number"
+                        value={editFormData.experience}
+                        onChange={(e) => setEditFormData({ ...editFormData, experience: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* City */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">City</label>
+                      <input
+                        type="text"
+                        value={editFormData.city}
+                        onChange={(e) => setEditFormData({ ...editFormData, city: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* Status */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">Account Status</label>
+                      <select
+                        value={editFormData.verificationStatus}
+                        onChange={(e) => setEditFormData({ ...editFormData, verificationStatus: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Footer Actions */}
+                  <div className="pt-6 border-t border-gray-100 dark:border-slate-800 flex items-center justify-end gap-3 mt-4">
+                    <button
+                      type="button"
+                      onClick={() => setShowEditModal(false)}
+                      className="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800 transition-all"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="bg-gradient-to-r from-[#38b6ff] to-[#3888ff] text-white px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:shadow-lg hover:shadow-blue-500/20 active:scale-95 transition-all flex items-center gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save Changes
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       <Footer role="admin" />
-    </div>
+    </div >
   );
 };
 

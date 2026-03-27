@@ -1020,19 +1020,86 @@ export const getActiveAnnouncements = async (req, res) => {
   try {
     const Announcement = (await import('../Models/Announcement.js')).default;
     const role = req.userRole; // 'doctor' or 'patient'
-
-    const announcements = await Announcement.find({
+    const query = {
       isActive: true,
-      expiresAt: { $gte: new Date() },
-      $or: [
-        { target: 'all' },
-        { target: role === 'doctor' ? 'doctors' : 'patients' }
-      ]
-    }).sort({ createdAt: -1 }).limit(5);
+      expiresAt: { $gt: new Date() },
+      $or: [{ target: 'all' }, { target: role }]
+    };
 
+    const announcements = await Announcement.find(query).sort({ createdAt: -1 }).limit(10);
     res.json({ success: true, data: announcements });
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: "Failed to fetch announcements" });
   }
 };
+
+// ✅ Update Doctor Details (Admin)
+export const updateDoctorDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = { ...req.body };
+
+    // Prevent direct password updates here
+    delete updateData.password;
+    delete updateData.role;
+
+    // Check email availability if it's being changed
+    if (updateData.email) {
+      const existing = await Doctor.findOne({
+        email: updateData.email,
+        _id: { $ne: id }
+      });
+      if (existing) {
+        return res.status(400).json({ success: false, message: "This email is already registered to another doctor" });
+      }
+    }
+
+    const doctor = await Doctor.findByIdAndUpdate(id, updateData, { new: true }).select("-password");
+
+    if (!doctor) return res.status(404).json({ success: false, message: "Doctor not found" });
+
+    res.json({ success: true, message: "Professional updated successfully", data: doctor });
+  } catch (error) {
+    console.error('Admin doctor update error:', error);
+    res.status(500).json({ success: false, message: "Update failed" });
+  }
+};
+
+// ✅ Update Patient Details (Admin)
+export const updatePatientDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updateData = { ...req.body };
+
+    // Prevent direct password updates here
+    delete updateData.password;
+    delete updateData.role;
+
+    // Check email availability
+    if (updateData.email) {
+      const existing = await User.findOne({
+        email: updateData.email,
+        _id: { $ne: id },
+        role: 'patient'
+      });
+      if (existing) {
+        return res.status(400).json({ success: false, message: "This email is already registered to another patient" });
+      }
+    }
+
+    const patient = await User.findOneAndUpdate(
+      { _id: id, role: 'patient' },
+      updateData,
+      { new: true }
+    ).select("-password");
+
+    if (!patient) return res.status(404).json({ success: false, message: "Patient not found" });
+
+    res.json({ success: true, message: "Patient updated successfully", data: patient });
+  } catch (error) {
+    console.error('Admin patient update error:', error);
+    res.status(500).json({ success: false, message: "Update failed" });
+  }
+};
+

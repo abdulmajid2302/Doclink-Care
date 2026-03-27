@@ -28,13 +28,15 @@ export const patientSignup = async (req, res) => {
       });
     }
 
-    // Check if patient already exists (cross-collection check: User and Doctor)
+    // Check if patient already exists (cross-collection check)
     const cleanedEmail = email.toLowerCase().trim();
     const cleanedPhone = phone.trim();
 
     const [
       userByEmail,
-      userByPhone
+      userByPhone,
+      doctorByEmail,
+      doctorByPhone
     ] = await Promise.all([
       User.findOne({ email: cleanedEmail }),
       User.findOne({
@@ -45,9 +47,12 @@ export const patientSignup = async (req, res) => {
           { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone.substring(1) : cleanedPhone },
           { phone: cleanedPhone.startsWith('0') ? '+92' + cleanedPhone : cleanedPhone }
         ]
-      })
+      }),
+      Doctor.findOne({ email: cleanedEmail }),
+      Doctor.findOne({ phone: cleanedPhone })
     ]);
 
+    // Strictly block if email/phone already used by ANOTHER patient in the User collection
     if (userByEmail) {
       return res.status(409).json({
         success: false,
@@ -59,10 +64,14 @@ export const patientSignup = async (req, res) => {
     if (userByPhone) {
       return res.status(409).json({
         success: false,
-        message: 'This phone number is already in use by another patient.',
+        message: 'This phone number is already registered to another patient.',
         field: 'phone'
       });
     }
+
+    // Note: If doctorByEmail or doctorByPhone exist, we ALLOW signup to support dual-role accounts.
+    // The patient record will be created in the User collection independently.
+
 
     // Enhanced Validation
     const passwordRegex = /.{8,}/;
