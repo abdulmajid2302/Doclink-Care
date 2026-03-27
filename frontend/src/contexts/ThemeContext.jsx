@@ -63,21 +63,8 @@ export const ThemeProvider = ({ children }) => {
         console.log(`[Theme State] ${theme}. DOM: <html class="${root.className}">`);
     }, [theme]);
 
-    // Listen for system theme changes
-    useEffect(() => {
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-        const handleChange = (e) => {
-            // Only auto-update if user hasn't manually set a preference
-            const savedTheme = localStorage.getItem('doclink-theme');
-            if (!savedTheme) {
-                setTheme(e.matches ? 'dark' : 'light');
-            }
-        };
-
-        mediaQuery.addEventListener('change', handleChange);
-        return () => mediaQuery.removeEventListener('change', handleChange);
-    }, []);
+    // Note: System preference is intentionally NOT followed.
+    // Theme is always 'light' by default and only changes via user preference.
 
     const toggleTheme = () => {
         setTheme(prev => prev === 'light' ? 'dark' : 'light');
