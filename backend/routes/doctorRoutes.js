@@ -66,7 +66,6 @@ router.post('/reset-password', resetDoctorPassword);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
 router.get('/approved', getAllApprovedDoctors);
-router.get('/:id', getDoctorById);
 
 // Protected doctor routes
 router.get('/profile', requireAuth, getProfile);
@@ -95,5 +94,8 @@ router.post('/clinics/verify-deletion', requireAuth, verifyClinicDeletionOTP);
 // router.get('/all', requireAdmin, getAllDoctors);
 // router.put('/:id/approval', requireAdmin, updateApprovalStatus);
 // router.get('/:id/license', requireAdmin, downloadLicense);
+
+// ⚠️ Wildcard route MUST be last to avoid intercepting named routes above
+router.get('/:id', getDoctorById);
 
 export default router;
