@@ -2127,3 +2127,167 @@ export const updateSettings = async (req, res) => {
     });
   }
 };
+
+// Request Clinic Deletion OTP
+export const requestClinicDeletionOTP = async (req, res) => {
+  try {
+    const { clinicId, pmdcNumber } = req.body;
+    const doctorId = req.user._id;
+
+    if (!clinicId || !pmdcNumber) {
+      return res.status(400).json({
+        success: false,
+        message: 'Clinic ID and PMDC number are required'
+      });
+    }
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Check if doctor has a PMDC number registered
+    if (!doctor.pmdcNumber) {
+      return res.status(400).json({
+        success: false,
+        message: 'You must add a PMDC number to your profile before you can delete a clinic. Please update your profile settings first.'
+      });
+    }
+
+    // Verify PMDC Number
+    if (doctor.pmdcNumber !== pmdcNumber.trim().toUpperCase()) {
+      return res.status(400).json({
+        success: false,
+        message: 'The PMDC number provided does not match your registered PMDC number.'
+      });
+    }
+
+    // Find the clinic to make sure it exists and belongs to this doctor
+    const clinic = doctor.clinics.id(clinicId);
+    if (!clinic) {
+      return res.status(404).json({
+        success: false,
+        message: 'Clinic not found'
+      });
+    }
+
+    // Check if it's already deleted
+    if (clinic.isDeleted) {
+      return res.status(400).json({
+        success: false,
+        message: 'Clinic is already deleted'
+      });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    doctor.clinicDeletionOTP = otp;
+    doctor.clinicDeletionOTPExpiry = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
+
+    await doctor.save();
+
+    // Send OTP via email
+    const emailResult = await sendOTPEmail(doctor.email, doctor.name, otp);
+    if (!emailResult.success) {
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send OTP to your email. Please try again later.'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Verification code sent to your email (${doctor.email}).`
+    });
+
+  } catch (error) {
+    console.error('Request clinic deletion OTP error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+};
+
+// Verify Clinic Deletion OTP
+export const verifyClinicDeletionOTP = async (req, res) => {
+  try {
+    const { clinicId, otp } = req.body;
+    const doctorId = req.user._id;
+
+    if (!clinicId || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: 'Clinic ID and OTP are required'
+      });
+    }
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found'
+      });
+    }
+
+    // Verify OTP
+    if (!doctor.clinicDeletionOTP || doctor.clinicDeletionOTP !== otp || doctor.clinicDeletionOTPExpiry < new Date()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired OTP code.'
+      });
+    }
+
+    // Find the clinic
+    const clinic = doctor.clinics.id(clinicId);
+    if (!clinic) {
+      return res.status(404).json({
+        success: false,
+        message: 'Clinic not found'
+      });
+    }
+
+    // Mark as deleted
+    clinic.isDeleted = true;
+
+    // Clear OTP
+    doctor.clinicDeletionOTP = undefined;
+    doctor.clinicDeletionOTPExpiry = undefined;
+
+    // Handle legacy fields if this was the first clinic
+    const activeClinics = doctor.clinics.filter(c => !c.isDeleted);
+    if (activeClinics.length > 0) {
+      const firstClinic = activeClinics[0];
+      doctor.clinicName = firstClinic.clinicName;
+      doctor.consultationFee = firstClinic.consultationFee;
+      doctor.city = firstClinic.city;
+      doctor.address = firstClinic.address;
+      doctor.coordinates = firstClinic.coordinates;
+      doctor.timings = firstClinic.timings;
+    } else {
+      doctor.clinicName = '';
+      doctor.consultationFee = 0;
+      doctor.city = '';
+      doctor.address = '';
+      doctor.coordinates = { type: 'Point', coordinates: [0, 0] };
+    }
+
+    await doctor.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Clinic has been deleted successfully.',
+      clinics: doctor.clinics
+    });
+
+  } catch (error) {
+    console.error('Verify clinic deletion error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+};

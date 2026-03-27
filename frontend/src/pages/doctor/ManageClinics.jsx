@@ -11,6 +11,7 @@ const ManageClinics = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [clinics, setClinics] = useState([]);
+    const [doctor, setDoctor] = useState(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [editingClinic, setEditingClinic] = useState(null);
     const [formData, setFormData] = useState({
@@ -22,6 +23,14 @@ const ManageClinics = () => {
         timings: {}
     });
 
+    // Deletion states
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deletingClinic, setDeletingClinic] = useState(null);
+    const [deletePmdc, setDeletePmdc] = useState('');
+    const [deleteOtp, setDeleteOtp] = useState('');
+    const [deleteOtpSent, setDeleteOtpSent] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+
     useEffect(() => {
         fetchClinics();
     }, []);
@@ -30,6 +39,7 @@ const ManageClinics = () => {
         try {
             const result = await api('/api/doctor/profile');
             if (result.success) {
+                setDoctor(result.data);
                 setClinics(result.data.clinics || []);
             }
         } catch (error) {
@@ -74,27 +84,71 @@ const ManageClinics = () => {
         setShowAddModal(true);
     };
 
-    const handleDeleteClinic = async (index) => {
-        if (!confirm('Are you sure you want to delete this clinic?')) return;
+    const handleDeleteClinic = (index) => {
+        const clinic = clinics[index];
+        setDeletingClinic({ ...clinic, index });
+        setShowDeleteModal(true);
+        setDeletePmdc('');
+        setDeleteOtp('');
+        setDeleteOtpSent(false);
+    };
 
+    const handleRequestDeletionOTP = async () => {
+        if (!deletePmdc) {
+            toast.error('Please enter your PMDC number');
+            return;
+        }
+
+        setIsDeleting(true);
         try {
-            const updatedClinics = [...clinics];
-            // Soft delete: Mark as deleted instead of removing
-            if (!updatedClinics[index].isDeleted) {
-                updatedClinics[index] = { ...updatedClinics[index], isDeleted: true };
-            }
-
-            const result = await api('/api/doctor/profile', {
-                method: 'PUT',
-                body: JSON.stringify({ clinics: updatedClinics })
+            const result = await api('/api/doctor/clinics/request-deletion', {
+                method: 'POST',
+                body: JSON.stringify({
+                    clinicId: deletingClinic._id,
+                    pmdcNumber: deletePmdc
+                })
             });
 
             if (result.success) {
-                setClinics(updatedClinics);
-                toast.success('Clinic deleted successfully');
+                setDeleteOtpSent(true);
+                toast.success(result.message);
+            } else {
+                toast.error(result.message || 'Verification failed');
             }
         } catch (error) {
-            toast.error('Failed to delete clinic');
+            toast.error(error.message || 'Failed to send OTP');
+        } finally {
+            setIsDeleting(false);
+        }
+    };
+
+    const handleVerifyDeletionOTP = async () => {
+        if (!deleteOtp || deleteOtp.length !== 6) {
+            toast.error('Please enter valid 6-digit OTP');
+            return;
+        }
+
+        setIsDeleting(true);
+        try {
+            const result = await api('/api/doctor/clinics/verify-deletion', {
+                method: 'POST',
+                body: JSON.stringify({
+                    clinicId: deletingClinic._id,
+                    otp: deleteOtp
+                })
+            });
+
+            if (result.success) {
+                toast.success('Clinic deleted successfully');
+                setClinics(result.clinics || []);
+                setShowDeleteModal(false);
+            } else {
+                toast.error(result.message || 'Invalid OTP');
+            }
+        } catch (error) {
+            toast.error(error.message || 'Deletion failed');
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -155,7 +209,7 @@ const ManageClinics = () => {
 
     if (loading) {
         return (
-            <DoctorDashboardLayout activePage="clinics" onNavigate={handleNavigate} onLogout={handleLogout}>
+            <DoctorDashboardLayout activePage="clinics" doctor={doctor || { name: '...' }} onNavigate={handleNavigate} onLogout={handleLogout}>
                 <div className="flex items-center justify-center h-64">
                     <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                 </div>
@@ -164,7 +218,7 @@ const ManageClinics = () => {
     }
 
     return (
-        <DoctorDashboardLayout activePage="clinics" onNavigate={handleNavigate} onLogout={handleLogout}>
+        <DoctorDashboardLayout activePage="clinics" doctor={doctor} onNavigate={handleNavigate} onLogout={handleLogout}>
             <div className="max-w-7xl mx-auto space-y-8 pb-12">
                 {/* Header */}
                 <div className="flex items-center justify-between">
@@ -381,6 +435,109 @@ const ManageClinics = () => {
                     </div>
                 )}
             </div>
+
+            {/* Deletion Modal */}
+            {showDeleteModal && (
+                <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+                    <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border-2 border-slate-100 dark:border-slate-800 overflow-hidden">
+                        {/* Header */}
+                        <div className="p-6 bg-gradient-to-r from-red-500 to-red-600 text-white">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center">
+                                        <Trash2 size={24} />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-black uppercase tracking-tight">Delete Clinic</h3>
+                                        <p className="text-red-100 text-xs font-bold mt-1">Security verification required</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowDeleteModal(false)}
+                                    className="p-2 bg-white/10 hover:bg-white/20 rounded-xl transition-all"
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-8 space-y-6">
+                            <div className="p-4 bg-red-50 dark:bg-red-900/10 rounded-2xl border border-red-100 dark:border-red-900/20">
+                                <p className="text-sm text-red-700 dark:text-red-400 font-medium">
+                                    You are about to delete <span className="font-black underline">{deletingClinic?.clinicName}</span>. This action will hide the clinic from patients.
+                                </p>
+                            </div>
+
+                            {!deleteOtpSent ? (
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Enter PMDC Number</label>
+                                        <input
+                                            type="text"
+                                            value={deletePmdc}
+                                            onChange={(e) => setDeletePmdc(e.target.value.toUpperCase())}
+                                            placeholder="Enter your registered PMDC #"
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all font-bold text-gray-900 dark:text-slate-100 placeholder:font-medium uppercase"
+                                        />
+                                        <p className="text-[10px] text-slate-500 font-bold uppercase text-center">We need this to verify your professional identity</p>
+                                    </div>
+
+                                    <button
+                                        onClick={handleRequestDeletionOTP}
+                                        disabled={isDeleting || !deletePmdc}
+                                        className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-red-600 hover:to-red-700 transition-all shadow-xl shadow-red-500/20 disabled:opacity-50"
+                                    >
+                                        {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                                        {isDeleting ? 'Verifying...' : 'Verify & Send OTP'}
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide text-center block">Enter 6-Digit OTP</label>
+                                        <input
+                                            type="text"
+                                            value={deleteOtp}
+                                            onChange={(e) => setDeleteOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                            placeholder="000000"
+                                            maxLength="6"
+                                            className="w-full px-4 py-4 bg-gray-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-red-100 focus:border-red-500 transition-all font-black text-center text-3xl tracking-[1rem] text-gray-900 dark:text-slate-100"
+                                        />
+                                        <p className="text-[10px] text-slate-500 font-bold uppercase text-center">OTP sent to your registered email address</p>
+                                        <div className="flex justify-center mt-2">
+                                            <button
+                                                onClick={handleRequestDeletionOTP}
+                                                disabled={isDeleting}
+                                                className="text-[11px] font-black text-blue-500 hover:text-blue-600 uppercase tracking-wider underline underline-offset-4 disabled:opacity-50"
+                                            >
+                                                {isDeleting ? 'Sending...' : 'Resend Code'}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex gap-3">
+                                        <button
+                                            onClick={() => setDeleteOtpSent(false)}
+                                            className="flex-1 px-4 py-3.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+                                        >
+                                            Back
+                                        </button>
+                                        <button
+                                            onClick={handleVerifyDeletionOTP}
+                                            disabled={isDeleting || deleteOtp.length !== 6}
+                                            className="flex-2 flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-green-600 hover:to-green-700 transition-all shadow-xl shadow-green-500/20 disabled:opacity-50"
+                                        >
+                                            {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+                                            {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </DoctorDashboardLayout>
     );
 };

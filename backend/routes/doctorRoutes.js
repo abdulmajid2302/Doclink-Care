@@ -29,7 +29,9 @@ import {
   sendVerificationOTP,
   verifyOTP,
   changePassword,
-  updateSettings
+  updateSettings,
+  requestClinicDeletionOTP,
+  verifyClinicDeletionOTP
 } from '../Controller/doctorController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
@@ -82,6 +84,10 @@ router.post('/verify-profile-otp', requireAuth, verifyOTP);
 router.put('/change-password', requireAuth, changePassword);
 router.put('/settings', requireAuth, updateSettings);
 router.post('/logout', requireAuth, logout);
+
+// Clinic management
+router.post('/clinics/request-deletion', requireAuth, requestClinicDeletionOTP);
+router.post('/clinics/verify-deletion', requireAuth, verifyClinicDeletionOTP);
 
 // Admin routes (commented but ready)
 // router.get('/all', requireAdmin, getAllDoctors);

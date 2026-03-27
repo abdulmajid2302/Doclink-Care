@@ -374,7 +374,10 @@ const doctorSchema = new mongoose.Schema({
   },
   // OTP for Password Recovery
   otp: String,
-  otpExpiry: Date
+  otpExpiry: Date,
+  // OTP for Clinic Deletion
+  clinicDeletionOTP: String,
+  clinicDeletionOTPExpiry: Date
 }, {
   timestamps: true,
   toJSON: {

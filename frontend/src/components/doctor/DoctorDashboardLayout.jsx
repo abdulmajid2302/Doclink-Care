@@ -235,7 +235,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             </button>
                         </div>
 
-                        <div className="flex items-center space-x-2 sm:space-x-6">
+                        <div className="flex items-center space-x-2 sm:space-x-3">
                             {/* Search */}
                             <div className="hidden md:flex relative group" ref={searchRef}>
                                 <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
@@ -315,7 +315,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             {/* Theme Toggle */}
                             {/* Theme Toggle removed from here as per request */}
 
-                            <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-1"></div>
+                            <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-0.5 opacity-50"></div>
 
                             {/* Notifications */}
                             <div className="relative" ref={notificationRef}>
@@ -376,11 +376,8 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                 )}
                             </div>
 
-                            {activePage !== 'dashboard' && (
-                                <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1" />
-                            )}
 
-                            <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-1"></div>
+                            <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-0.5 opacity-50"></div>
 
                             {/* Profile Dropdown */}
                             <div className="relative" ref={dropdownRef}>
