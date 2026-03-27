@@ -53,7 +53,7 @@ const PatientDashboard = () => {
       location: "",
       gender: "male",
       bloodGroup: "",
-      profilePic: null,
+      profileImage: null,
       upcomingAppointments: 0,
       lastVisit: null
     };
@@ -62,7 +62,7 @@ const PatientDashboard = () => {
       const stored = localStorage.getItem('patientData');
       if (stored) {
         const parsed = JSON.parse(stored);
-        return { ...defaultPatient, name: parsed.name || "Guest", profilePic: parsed.profilePic || defaultPatient.profilePic };
+        return { ...defaultPatient, name: parsed.name || "Guest", profileImage: parsed.profileImage || defaultPatient.profileImage };
       }
     } catch (e) { }
     return defaultPatient;
@@ -86,56 +86,66 @@ const PatientDashboard = () => {
   const [feedbackAppointment, setFeedbackAppointment] = useState(null);
 
 
-  // --- RECOVERY LOGIC ---
-  useEffect(() => {
-    const fetchPatientProfile = async () => {
-      const stored = localStorage.getItem('patientData');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (parsed.isAuthenticated) {
-            setIsLoggedIn(true);
-            setPatientData(parsed);
+  // --- RECOVERY & SYNC LOGIC ---
+  const syncProfileData = async () => {
+    const storedData = localStorage.getItem('patientData');
+    if (!storedData) return;
 
-            // Real-time Sync
-            const res = await api('/api/patient/profile');
-            if (res.success && res.data) {
-              const p = res.data;
-              const formattedPic = p.profileImage
-                ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL.replace(/\/$/, "")}/${p.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
-                : null;
+    try {
+      const parsed = JSON.parse(storedData);
+      if (parsed.isAuthenticated) {
+        setIsLoggedIn(true);
+        setPatientData(parsed);
 
-              const profileUpdate = {
-                name: p.name || parsed.name,
-                phone: p.phone || "",
-                location: p.city || "",
-                gender: p.gender || "male",
-                bloodGroup: p.bloodGroup || "",
-                age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
-                profilePic: formattedPic,
-              };
+        // Fetch fresh data from API to ensure we are in Sync with Backend (and potentially other roles)
+        const res = await api('/api/patient/profile');
+        if (res.success && res.data) {
+          const p = res.data;
+          const formattedPic = p.profileImage
+            ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL.replace(/\/$/, "")}/${p.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
+            : null;
 
-              setPatient(profileUpdate);
+          const profileUpdate = {
+            name: p.name || parsed.name,
+            phone: p.phone || "",
+            location: p.city || "",
+            gender: p.gender || "male",
+            bloodGroup: p.bloodGroup || "",
+            age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
+            profileImage: formattedPic,
+          };
 
-              localStorage.setItem('patientData', JSON.stringify({
-                ...parsed,
-                name: p.name,
-                profilePic: formattedPic
-              }));
-            }
-          }
-        } catch (err) {
-          console.error('Profile Load Fail:', err);
-          if (err.message === 'Unauthorized' || err.status === 401) {
-            setIsLoggedIn(false);
-            setPatientData(null);
+          setPatient(profileUpdate);
+
+          // Only sync back to localStorage if data has changed to prevent infinite loops
+          if (parsed.profileImage !== formattedPic || parsed.name !== p.name) {
+            localStorage.setItem('patientData', JSON.stringify({
+              ...parsed,
+              name: p.name,
+              profileImage: formattedPic
+            }));
           }
         }
       }
-    };
-    fetchPatientProfile();
+    } catch (err) {
+      console.error('Profile Load Fail:', err);
+      // Skip error handling if it's just a 401 as we might be logged out or in another role
+    }
+  };
+
+  useEffect(() => {
+    syncProfileData();
     fetchDoctors();
     fetchAppointments();
+
+    // Listen for storage changes from other tabs/roles (e.g., Doctor dashboard update -> Patient dashboard sync)
+    const handleStorageChange = (e) => {
+      if (e.key === 'patientData' || e.key === 'doctorData') {
+        syncProfileData();
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   // Handle URL hash navigation (e.g., /patient#profile, /patient#appointments)
@@ -334,7 +344,7 @@ const PatientDashboard = () => {
         <PatientNavbar
           isLoggedIn={isLoggedIn}
           patientName={patientData?.name}
-          profileImage={patient.profilePic}
+          profileImage={patient.profileImage}
           onLogout={handleLogout}
         />
 

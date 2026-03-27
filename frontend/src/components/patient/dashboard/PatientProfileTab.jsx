@@ -178,9 +178,9 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-xl border border-slate-50 dark:border-slate-800 max-w-4xl mx-auto">
                     <div className="text-center mb-10">
                         <div className="relative inline-block mb-6">
-                            {patient.profilePic && !patient.profilePic.includes('dicebear') ? (
+                            {patient.profileImage && !patient.profileImage.includes('dicebear') ? (
                                 <img
-                                    src={getProfileImageUrl(patient.profilePic)}
+                                    src={getProfileImageUrl(patient.profileImage)}
                                     alt="Profile"
                                     className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg bg-white"
                                 />
@@ -339,11 +339,11 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                             if (res.success) {
                                                 const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `${API_URL.replace(/\/$/, "")}/${res.data.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
 
-                                                setPatient(prev => ({ ...prev, profilePic: newImg }));
+                                                setPatient(prev => ({ ...prev, profileImage: newImg }));
 
                                                 // Update LocalStorage to reflect changes globally
                                                 const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
-                                                localStorage.setItem('patientData', JSON.stringify({ ...stored, profilePic: newImg }));
+                                                localStorage.setItem('patientData', JSON.stringify({ ...stored, profileImage: newImg }));
 
                                                 setShowPreviewModal(false);
                                                 toast.success("Profile photo updated!");

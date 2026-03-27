@@ -103,7 +103,8 @@ export const patientSignup = async (req, res) => {
       role: 'patient',
       dateOfBirth: new Date(dateOfBirth),
       gender,
-      isVerified: true // Patients don't need admin verification
+      isVerified: true, // Patients don't need admin verification
+      profileImage: doctorByEmail?.profileImage || null
     });
 
 
@@ -505,6 +506,20 @@ export const uploadProfileImage = async (req, res) => {
 
     if (!updatedPatient) {
       return res.status(404).json({ success: false, message: 'Patient not found after update' });
+    }
+
+    // [DUAL-ROLE SYNC] If patient has a doctor account with same email, sync the profile picture
+    try {
+      if (updatedPatient.email) {
+        await Doctor.findOneAndUpdate(
+          { email: updatedPatient.email.toLowerCase().trim() },
+          { profileImage },
+          { new: true, runValidators: false }
+        );
+      }
+    } catch (syncError) {
+      console.error('Dual-role image sync failed (Patient -> Doctor):', syncError);
+      // Non-blocking
     }
 
     res.status(200).json({

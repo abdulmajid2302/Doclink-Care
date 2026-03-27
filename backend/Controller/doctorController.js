@@ -460,7 +460,8 @@ export const signup = async (req, res) => {
       termsAccepted: true,
       isVerified: false,
       isApproved: false,
-      verificationStatus: 'pending'
+      verificationStatus: 'pending',
+      profileImage: userByEmail?.profileImage || null
     });
 
     // Save doctor to database
@@ -786,16 +787,29 @@ export const updateProfile = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Doctor not found' });
     }
 
-    // Update basic info
-    if (name) doctor.name = name;
-    if (phone) doctor.phone = phone;
+    // Update basic info - apply trimming and sanitization
+    if (name) doctor.name = name.trim();
+    if (phone) doctor.phone = (phone || '').toString().trim().replace(/\s/g, ''); // Normalize phone
     if (dob) doctor.dob = dob;
     if (gender) doctor.gender = gender;
-    if (specialization) doctor.specialization = specialization;
-    if (experience) doctor.experience = experience;
-    if (bio !== undefined) doctor.bio = bio;
-    if (visitDuration) doctor.visitDuration = visitDuration;
-    if (emergencyService !== undefined) doctor.emergencyService = emergencyService === 'true' || emergencyService === true;
+    if (specialization) doctor.specialization = specialization.trim();
+    if (experience) doctor.experience = parseInt(experience) || 0;
+    if (bio !== undefined) doctor.bio = (bio || '').trim();
+    if (visitDuration) doctor.visitDuration = parseInt(visitDuration) || doctor.visitDuration;
+
+    // Explicitly enforce boolean for emergencyService
+    if (emergencyService !== undefined) {
+      doctor.emergencyService = emergencyService === 'true' || emergencyService === true;
+    }
+
+    // Security check: NEVER allow self-update to change verification status or role
+    // These must only be modified by administrators via the Admin dashboard
+    if (req.body.isApproved !== undefined) {
+      console.warn(`SECURITY WARNING: Doctor ${doctorId} attempted to self-approve account.`);
+    }
+    if (req.body.verificationStatus !== undefined) {
+      console.warn(`SECURITY WARNING: Doctor ${doctorId} attempted to modify verificationStatus.`);
+    }
 
     // Update timings (legacy/single clinic support)
     if (timings) {
@@ -1722,6 +1736,20 @@ export const uploadProfileImage = async (req, res) => {
 
     if (!updatedDoctor) {
       return res.status(404).json({ success: false, message: 'Doctor not found after update' });
+    }
+
+    // [DUAL-ROLE SYNC] If doctor has a patient account with same email, sync the profile picture
+    try {
+      if (updatedDoctor.email) {
+        await User.findOneAndUpdate(
+          { email: updatedDoctor.email.toLowerCase().trim(), role: 'patient' },
+          { profileImage },
+          { new: true, runValidators: false }
+        );
+      }
+    } catch (syncError) {
+      console.error('Dual-role image sync failed (Doctor -> Patient):', syncError);
+      // Non-blocking: we still return success for the primary update
     }
 
     res.status(200).json({
