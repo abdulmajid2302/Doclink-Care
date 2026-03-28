@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import logo from './assets/logo.png';
@@ -65,6 +65,7 @@ function AppContent() {
       <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 3000 }} />
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          <Route path="/admin/*" element={<Navigate to="/" replace />} />
           <Route path="/" element={<WelcomePage />} />
           <Route path="/role-selection" element={<RoleSelectionPage />} />
 
