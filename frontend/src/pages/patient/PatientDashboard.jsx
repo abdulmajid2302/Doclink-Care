@@ -48,6 +48,7 @@ const PatientDashboard = () => {
   const [patient, setPatient] = useState(() => {
     const defaultPatient = {
       name: "Guest",
+      email: "",
       phone: "",
       age: "",
       location: "",
@@ -62,7 +63,7 @@ const PatientDashboard = () => {
       const stored = localStorage.getItem('patientData');
       if (stored) {
         const parsed = JSON.parse(stored);
-        return { ...defaultPatient, name: parsed.name || "Guest", profileImage: parsed.profileImage || defaultPatient.profileImage };
+        return { ...defaultPatient, name: parsed.name || "Guest", email: parsed.email || "", profileImage: parsed.profileImage || defaultPatient.profileImage };
       }
     } catch (e) { }
     return defaultPatient;
@@ -107,6 +108,7 @@ const PatientDashboard = () => {
 
           const profileUpdate = {
             name: p.name || parsed.name,
+            email: p.email || parsed.email,
             phone: p.phone || "",
             location: p.city || "",
             gender: p.gender || "male",

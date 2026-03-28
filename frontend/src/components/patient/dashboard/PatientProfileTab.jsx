@@ -219,6 +219,22 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 mb-2"
                             />
                         </div>
+
+                        <div>
+                            <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Email Address (Non-Updatable)</label>
+                            <div className="relative group">
+                                <input
+                                    type="email"
+                                    value={patientData?.email || ''}
+                                    disabled
+                                    className="w-full px-6 py-4 bg-slate-100/50 dark:bg-slate-800/50 rounded-2xl font-bold text-slate-500 dark:text-slate-400 cursor-not-allowed border-2 border-slate-100 dark:border-slate-800 mb-1"
+                                />
+                                <div className="flex items-center gap-1.5 ml-2 text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest opacity-80">
+                                    <AlertCircle className="w-3 h-3" />
+                                    <span>Security: Email can only be updated by the contact in the footer</span>
+                                </div>
+                            </div>
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <div className="flex">
