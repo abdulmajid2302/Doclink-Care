@@ -198,17 +198,24 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageSelect} />
                         </div>
                         <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">{patient.name}</h2>
-                        <p className="text-xs md:text-sm text-slate-400 font-bold">{patientData?.email}</p>
+                        {patientData?.email && <p className="text-xs md:text-sm text-slate-400 font-bold">{patientData.email}</p>}
                     </div>
 
                     <div className="space-y-6">
-                        <button
-                            onClick={handleUpdateProfile}
-                            disabled={saving}
-                            className="w-full py-4 md:py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-xl md:rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg text-xs md:text-base mb-4"
-                        >
-                            {saving ? 'Saving...' : 'Save Profile Changes'}
-                        </button>
+                        {patientData?.email ? (
+                            <button
+                                onClick={handleUpdateProfile}
+                                disabled={saving}
+                                className="w-full py-4 md:py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-xl md:rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg text-xs md:text-base mb-4"
+                            >
+                                {saving ? 'Saving...' : 'Save Profile Changes'}
+                            </button>
+                        ) : (
+                            <div className="p-6 bg-blue-50 dark:bg-blue-900/10 rounded-2xl border border-blue-100 dark:border-blue-800 text-center mb-4">
+                                <p className="text-sm font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">You are browsing as a guest</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Please log in or sign up to save your profile and book appointments.</p>
+                            </div>
+                        )}
 
                         <div>
                             <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Full Name</label>
@@ -220,21 +227,23 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             />
                         </div>
 
-                        <div>
-                            <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Email Address (Non-Updatable)</label>
-                            <div className="relative group">
-                                <input
-                                    type="email"
-                                    value={patientData?.email || ''}
-                                    disabled
-                                    className="w-full px-6 py-4 bg-slate-100/50 dark:bg-slate-800/50 rounded-2xl font-bold text-slate-500 dark:text-slate-400 cursor-not-allowed border-2 border-slate-100 dark:border-slate-800 mb-1"
-                                />
-                                <div className="flex items-center gap-1.5 ml-2 text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest opacity-80">
-                                    <AlertCircle className="w-3 h-3" />
-                                    <span>Security: Email can only be updated by the contact in the footer</span>
+                        {patientData?.email && (
+                            <div>
+                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Email Address (Non-Updatable)</label>
+                                <div className="relative group">
+                                    <input
+                                        type="email"
+                                        value={patientData.email}
+                                        disabled
+                                        className="w-full px-6 py-4 bg-slate-100/50 dark:bg-slate-800/50 rounded-2xl font-bold text-slate-500 dark:text-slate-400 cursor-not-allowed border-2 border-slate-100 dark:border-slate-800 mb-1"
+                                    />
+                                    <div className="flex items-center gap-1.5 ml-2 text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest opacity-80">
+                                        <AlertCircle className="w-3 h-3" />
+                                        <span>Security: Email can only be updated by the contact in the footer</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <div className="flex">
