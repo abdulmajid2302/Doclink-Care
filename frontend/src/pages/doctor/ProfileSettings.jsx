@@ -165,7 +165,7 @@ const ProfileSettings = () => {
         if (e) e.preventDefault();
 
         // Check for protected field changes
-        const protectedFields = ['phone', 'dob', 'gender', 'specialization', 'experience', 'bio'];
+        const protectedFields = ['email', 'cnic', 'phone', 'dob', 'gender', 'specialization', 'experience', 'bio'];
         let hasProtectedChanges = false;
         const changes = [];
 
@@ -216,6 +216,13 @@ const ProfileSettings = () => {
             setFieldErrors(prev => ({ ...prev, visitDuration: 'Session duration must be at least 10 minutes.' }));
             setSaving(false);
             toast.error('Please fix the errors in the form.');
+            return;
+        }
+
+        if (formData.cnic && formData.cnic.replace(/\D/g, '').length !== 13) {
+            setFieldErrors(prev => ({ ...prev, cnic: 'CNIC must be exactly 13 digits.' }));
+            setSaving(false);
+            toast.error('CNIC must be exactly 13 digits.');
             return;
         }
 
@@ -542,13 +549,45 @@ const ProfileSettings = () => {
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
-                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">Full Name</label>
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            Full Name
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
                                         <input
                                             type="text"
                                             name="name"
                                             value={formData.name}
                                             onChange={handleInputChange}
                                             className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            Email Address
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            value={formData.email || ''}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                            placeholder="doctor@example.com"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
+                                            CNIC Number (13 Digits)
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        </label>
+                                        <input
+                                            type="text"
+                                            name="cnic"
+                                            value={formData.cnic || ''}
+                                            onChange={handleInputChange}
+                                            maxLength="13"
+                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100 uppercase"
+                                            placeholder="4210112345671"
                                         />
                                     </div>
                                     <div className="space-y-2">

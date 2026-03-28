@@ -24,6 +24,7 @@ const DoctorSignup = () => {
   const [multipleClinics, setMultipleClinics] = useState([]);
   const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
   const [emailValue, setEmailValue] = useState('');
+  const [cnicValue, setCnicValue] = useState('');
   const [doctorName, setDoctorName] = useState('');
   const [phoneValue, setPhoneValue] = useState('');
   const [licenseFile, setLicenseFile] = useState(null);
@@ -60,6 +61,20 @@ const DoctorSignup = () => {
     const value = e.target.value;
     setDoctorName(value);
     setValidationErrors(prev => ({ ...prev, name: undefined }));
+  };
+
+  // Handle CNIC change with exactly 13 digits format rules
+  const handleCnicChange = (e) => {
+    const value = e.target.value;
+
+    // Only digits allowed, replace any dashes or spaces
+    const numericValue = value.replace(/\D/g, '');
+
+    // Set limit to 13 digits
+    if (numericValue.length <= 13) {
+      setCnicValue(numericValue);
+      setValidationErrors(prev => ({ ...prev, cnic: undefined }));
+    }
   };
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
@@ -122,7 +137,13 @@ const DoctorSignup = () => {
             errors.dob = 'Doctor must be between 23 and 80 years old';
           }
         }
-
+        const cnic = formData.get('cnic');
+        const cleanedCnic = cnicValue || (cnic ? cnic.replace(/\D/g, '') : '');
+        if (!cleanedCnic) {
+          errors.cnic = 'CNIC number is required';
+        } else if (cleanedCnic.length !== 13) {
+          errors.cnic = 'CNIC must be exactly 13 digits';
+        }
         // Pakistan phone validation - must be 11 digits starting with 0
         const cleanedPhone = phoneValue || (phone ? phone.replace(/\s/g, '') : '');
         const pkLocalRegex = /^0\d{10}$/;
@@ -1276,6 +1297,27 @@ const DoctorSignup = () => {
                   {validationErrors.email && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.email}</p>
                   )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
+                    CNIC Number *
+                  </label>
+                  <div>
+                    <input
+                      type="text"
+                      name="cnic"
+                      value={cnicValue}
+                      required
+                      maxLength="13"
+                      className={`w-full px-4 py-3 rounded-lg border ${validationErrors.cnic ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+                      placeholder="4210112345671"
+                      onChange={handleCnicChange}
+                    />
+                  </div>
+                  {validationErrors.cnic && (
+                    <p className="mt-1 text-sm text-red-600">{validationErrors.cnic}</p>
+                  )}
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Enter your 13-digit CNIC without dashes</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">

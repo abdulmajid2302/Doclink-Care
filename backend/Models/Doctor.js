@@ -87,6 +87,13 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     match: [/^[+]?[\d\s-]{10,20}$/, 'Please enter a valid phone number']
   },
+  cnic: {
+    type: String,
+    required: [true, 'CNIC number is required'],
+    unique: true,
+    trim: true,
+    match: [/^\d{13}$/, 'CNIC must be exactly 13 digits without dashes']
+  },
   password: {
     type: String,
     required: [true, 'Password is required'],

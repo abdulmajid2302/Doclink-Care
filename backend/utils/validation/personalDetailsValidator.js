@@ -17,6 +17,14 @@ export const validatePersonalDetails = (data) => {
     errors.email = 'Please enter a valid email address';
   }
 
+  // CNIC validation (Strictly 13 digits)
+  const cnic = data.cnic ? data.cnic.toString().replace(/\D/g, '') : '';
+  if (!cnic) {
+    errors.cnic = 'CNIC number is required';
+  } else if (cnic.length !== 13) {
+    errors.cnic = 'CNIC must be exactly 13 digits (e.g., 4210112345671)';
+  }
+
   // Phone validation - Pakistan format (Strictly 11 digits starting with 0)
   const phone = data.phone ? data.phone.toString().trim() : '';
   const cleanedPhone = phone.replace(/\D/g, ''); // Remove any non-digits for consistency

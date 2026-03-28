@@ -25,6 +25,7 @@ export const signup = async (req, res) => {
       name,
       email,
       phone,
+      cnic,
       password,
       gender,
       dob,
@@ -85,7 +86,7 @@ export const signup = async (req, res) => {
     // ============================================
     // MODULE 1: PERSONAL DETAILS VALIDATION
     // ============================================
-    const personalValidation = validatePersonalDetails({ name, email, phone, password });
+    const personalValidation = validatePersonalDetails({ name, email, phone, cnic, password });
     if (!personalValidation.isValid) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
@@ -101,23 +102,25 @@ export const signup = async (req, res) => {
     const cleanedEmail = email?.toLowerCase().trim();
     const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
     const cleanedPhone = normalizePhone(phone);
-
+    const cleanedCnic = cnic?.replace(/\D/g, '');
 
     let [
       doctorByEmail, userByEmail,
       doctorByPhone, userByPhone,
+      doctorByCnic,
       doctorByPmdc
     ] = await Promise.all([
       cleanedEmail ? Doctor.findOne({ email: cleanedEmail }) : null,
       cleanedEmail ? User.findOne({ email: cleanedEmail }) : null,
       cleanedPhone ? Doctor.findOne({ phone: cleanedPhone }) : null,
       cleanedPhone ? User.findOne({ phone: cleanedPhone }) : null,
+      cleanedCnic ? Doctor.findOne({ cnic: cleanedCnic }) : null,
       cleanedPmdc && cleanedPmdc.length >= 6 ? Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null
     ]);
 
     // Handle re-registration: If a doctor was previously rejected, delete the old record
-    // to allow them to submit a fresh application with the same email/phone.
-    const rejectedDocsFound = [doctorByEmail, doctorByPhone, doctorByPmdc].filter(
+    // to allow them to submit a fresh application with the same email/phone/cnic.
+    const rejectedDocsFound = [doctorByEmail, doctorByPhone, doctorByCnic, doctorByPmdc].filter(
       d => d && d.verificationStatus === 'rejected'
     );
 
@@ -127,6 +130,7 @@ export const signup = async (req, res) => {
 
       if (doctorByEmail && doctorByEmail.verificationStatus === 'rejected') doctorByEmail = null;
       if (doctorByPhone && doctorByPhone.verificationStatus === 'rejected') doctorByPhone = null;
+      if (doctorByCnic && doctorByCnic.verificationStatus === 'rejected') doctorByCnic = null;
       if (doctorByPmdc && doctorByPmdc.verificationStatus === 'rejected') doctorByPmdc = null;
     }
 
@@ -152,6 +156,18 @@ export const signup = async (req, res) => {
         success: false,
         message: 'This phone number is already registered to another doctor.',
         field: 'phone'
+      });
+    }
+
+    if (doctorByCnic) {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => { });
+      }
+      return res.status(409).json({
+        success: false,
+        message: 'This CNIC is already registered to another doctor.',
+        field: 'cnic'
       });
     }
 
@@ -437,6 +453,7 @@ export const signup = async (req, res) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       phone: phone.trim(),
+      cnic: cleanedCnic,
       password, // Will be hashed by pre-save middleware
       gender,
       dob,
@@ -775,7 +792,9 @@ export const updateProfile = async (req, res) => {
 
     const {
       name,
+      email,
       phone,
+      cnic,
       dob,
       gender,
       specialization,
@@ -794,7 +813,7 @@ export const updateProfile = async (req, res) => {
 
     // --- BACKEND OTP ENFORCEMENT ---
     // Sensitive fields that require OTP verification before changing
-    const SENSITIVE_FIELDS = ['name', 'phone', 'dob', 'gender', 'specialization', 'experience', 'bio'];
+    const SENSITIVE_FIELDS = ['name', 'email', 'phone', 'cnic', 'dob', 'gender', 'specialization', 'experience', 'bio'];
     const hasSensitiveChange = SENSITIVE_FIELDS.some(f => req.body[f] !== undefined);
 
     if (hasSensitiveChange) {
@@ -813,7 +832,9 @@ export const updateProfile = async (req, res) => {
 
     // Update basic info - apply trimming and sanitization
     if (name) doctor.name = name.trim();
+    if (email) doctor.email = email.toLowerCase().trim();
     if (phone) doctor.phone = (phone || '').toString().trim().replace(/\s/g, ''); // Normalize phone
+    if (cnic) doctor.cnic = (cnic || '').toString().replace(/\D/g, ''); // Extract 13 digits
     if (dob) doctor.dob = dob;
     if (gender) doctor.gender = gender;
     if (specialization) doctor.specialization = specialization.trim();
@@ -850,6 +871,23 @@ export const updateProfile = async (req, res) => {
         ...c,
         consultationFee: Math.max(500, parseInt(c.consultationFee) || 500)
       }));
+
+      // --- BACKEND OTP ENFORCEMENT: Clinic Deletion ---
+      // Security Check: Prevent deleting existing active clinics via Postman.
+      // Deleting a clinic requires the dedicated OTP endpoint (/clinics/verify-deletion).
+      const activeCurrentClinics = doctor.clinics.filter(c => !c.isDeleted);
+
+      const missingClinics = activeCurrentClinics.filter(
+        oldC => !updatedClinics.some(newC => String(newC._id) === String(oldC._id))
+      );
+
+      if (missingClinics.length > 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Security Block: You cannot delete clinics via profile update. Please use the secure Clinic Deletion feature (OTP required).'
+        });
+      }
+      // ------------------------------------------------
 
       doctor.clinics = updatedClinics;
       doctor.markModified('clinics');

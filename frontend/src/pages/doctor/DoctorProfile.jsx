@@ -15,7 +15,8 @@ import {
     Loader2,
     Trash2,
     MessageSquare,
-    AlertCircle
+    AlertCircle,
+    CreditCard
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
@@ -236,7 +237,7 @@ const DoctorProfile = () => {
                         </div>
 
                         {/* Contact Information */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                             <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
                                 <Mail className="w-5 h-5 text-blue-500" />
                                 <div>
@@ -249,6 +250,13 @@ const DoctorProfile = () => {
                                 <div>
                                     <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Phone</p>
                                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{doctor?.phone || 'Not provided'}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <CreditCard className="w-5 h-5 text-blue-500" />
+                                <div>
+                                    <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">CNIC NO</p>
+                                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100 uppercase">{doctor?.cnic || 'Not provided'}</p>
                                 </div>
                             </div>
                         </div>
