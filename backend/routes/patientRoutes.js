@@ -20,7 +20,8 @@ import {
   deleteProfileImage,
   cancelAppointment,
   deleteAppointment,
-  googleLogin
+  googleLogin,
+  updatePatientProfile
 } from '../Controller/patientController.js';
 import { getAIRecommendation } from '../Controller/aiController.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
