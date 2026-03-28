@@ -136,7 +136,7 @@ const ProfileSettings = () => {
             setVerifying(true);
             const result = await api('/api/doctor/verify-profile-otp', {
                 method: 'POST',
-                body: JSON.stringify({ otp, method: verificationMethod })
+                body: JSON.stringify({ otp })
             });
 
             if (result.success) {

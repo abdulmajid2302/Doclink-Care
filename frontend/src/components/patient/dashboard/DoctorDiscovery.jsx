@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { Search, MapPin, Sparkles, Star, Shield, Calendar, Navigation, User, ChevronDown } from 'lucide-react';
+import { Search, MapPin, Sparkles, Star, Shield, Calendar, Navigation, User, ChevronDown, Phone } from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
 
@@ -271,7 +271,8 @@ const DoctorDiscovery = ({
                     filtered.map((doc) => (
                         <div
                             key={doc.id}
-                            className="group relative bg-white dark:bg-slate-950 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col h-full"
+                            className="group relative bg-white dark:bg-slate-950 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col h-full cursor-pointer"
+                            onClick={() => onViewProfile(doc)}
                         >
                             {/* Top Section - Image/Initial */}
                             <div className="h-[140px] md:h-[180px] bg-[#38b6ff] relative flex items-center justify-center overflow-hidden shrink-0 transition-all duration-300">
@@ -298,7 +299,7 @@ const DoctorDiscovery = ({
                             </div>
 
                             {/* Content Section */}
-                            <div className="flex-1 p-4 md:p-6 flex flex-col bg-white dark:bg-slate-950 relative z-10" onClick={() => onViewProfile(doc)}>
+                            <div className="flex-1 p-4 md:p-6 flex flex-col bg-white dark:bg-slate-950 relative z-10">
 
                                 {/* Header: Name & Spec */}
                                 <div className="flex justify-between items-start mb-4 md:mb-6">
@@ -331,13 +332,27 @@ const DoctorDiscovery = ({
                                     </div>
                                 </div>
 
-                                {/* Location */}
-                                <div className="flex items-center gap-2 md:gap-3 p-2 md:p-3 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800 mb-4 md:mb-6">
-                                    <MapPin className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400 shrink-0" />
-                                    <div className="min-w-0">
-                                        <p className="text-xs md:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{doc.city}</p>
-                                        <p className="text-[9px] md:text-[10px] font-medium text-slate-500 truncate uppercase">{doc.location}</p>
+                                {/* Location & Contact */}
+                                <div className="space-y-2 mb-4 md:mb-6">
+                                    {/* Location */}
+                                    <div className="flex items-center gap-2 md:gap-3 p-2 md:p-3 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                                        <MapPin className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400 shrink-0" />
+                                        <div className="min-w-0">
+                                            <p className="text-xs md:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{doc.city}</p>
+                                            <p className="text-[9px] md:text-[10px] font-medium text-slate-500 truncate uppercase">{doc.location}</p>
+                                        </div>
                                     </div>
+
+                                    {/* Contact Phone */}
+                                    {doc.phone && (
+                                        <div className="flex items-center gap-2 md:gap-3 p-2 md:p-3 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-100 dark:border-emerald-900/10">
+                                            <Phone className="w-3.5 h-3.5 md:w-4 md:h-4 text-emerald-500 shrink-0" />
+                                            <div className="min-w-0">
+                                                <p className="text-xs md:text-sm font-black text-emerald-600 dark:text-emerald-400 truncate">{doc.phone}</p>
+                                                <p className="text-[8px] md:text-[9px] font-bold text-emerald-500/70 truncate uppercase">Direct Contact</p>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Availability Status - Enhances Interaction */}

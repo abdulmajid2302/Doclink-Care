@@ -377,7 +377,9 @@ const doctorSchema = new mongoose.Schema({
   otpExpiry: Date,
   // OTP for Clinic Deletion
   clinicDeletionOTP: String,
-  clinicDeletionOTPExpiry: Date
+  clinicDeletionOTPExpiry: Date,
+  // Tracks when profile-edit OTP was last verified (backend enforcement)
+  profileUpdateVerifiedAt: Date
 }, {
   timestamps: true,
   toJSON: {

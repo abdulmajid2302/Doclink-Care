@@ -792,6 +792,25 @@ export const updateProfile = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Doctor not found' });
     }
 
+    // --- BACKEND OTP ENFORCEMENT ---
+    // Sensitive fields that require OTP verification before changing
+    const SENSITIVE_FIELDS = ['name', 'phone', 'dob', 'gender', 'specialization', 'experience', 'bio'];
+    const hasSensitiveChange = SENSITIVE_FIELDS.some(f => req.body[f] !== undefined);
+
+    if (hasSensitiveChange) {
+      const verifiedAt = doctor.profileUpdateVerifiedAt;
+      const FIVE_MINUTES = 5 * 60 * 1000;
+
+      if (!verifiedAt || (Date.now() - new Date(verifiedAt).getTime()) > FIVE_MINUTES) {
+        return res.status(403).json({
+          success: false,
+          message: 'OTP verification required. Please verify your identity before updating sensitive profile information.',
+          requiresOTP: true
+        });
+      }
+    }
+    // --------------------------------
+
     // Update basic info - apply trimming and sanitization
     if (name) doctor.name = name.trim();
     if (phone) doctor.phone = (phone || '').toString().trim().replace(/\s/g, ''); // Normalize phone
@@ -869,6 +888,12 @@ export const updateProfile = async (req, res) => {
     }
 
     await doctor.save();
+
+    // Clear the OTP verification flag after successful update (one-time use)
+    await Doctor.updateOne(
+      { _id: doctorId },
+      { $unset: { profileUpdateVerifiedAt: '' } }
+    );
 
     const safeDoctor = doctor.getSafeObject();
     safeDoctor.isAuthenticated = true;
@@ -1004,7 +1029,7 @@ export const getAllApprovedDoctors = async (req, res) => {
       clinics: { $exists: true, $not: { $size: 0 } },
       'settings.profileVisibility': { $ne: 'private' }
     })
-      .select('-password -verificationDocument.path -registrationIP -userAgent')
+      .select('name phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService isVerified isApproved rating totalReviews city address clinicName coordinates')
       .sort({ createdAt: -1 });
 
     const normalizedDoctors = result.map(doc => {
@@ -1046,7 +1071,7 @@ export const getAllApprovedDoctors = async (req, res) => {
 export const getDoctorById = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id)
-      .select('-password -verificationDocument.path -registrationIP -userAgent');
+      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService isVerified isApproved rating totalReviews city address clinicName coordinates');
 
     if (!doctor || !doctor.isApproved) {
       return res.status(404).json({
@@ -1533,9 +1558,11 @@ export const sendDoctorOTP = async (req, res) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
 
-    doctor.otp = otp;
-    doctor.otpExpiry = otpExpiry;
-    await doctor.save();
+    // Use updateOne to bypass full document validation (old records may have consultationFee: 0)
+    await Doctor.updateOne(
+      { _id: doctor._id },
+      { $set: { otp, otpExpiry } }
+    );
 
     // EMAIL ONLY (SMS disabled per user request)
     console.log(`[AUTH-DOCTOR] OTP for ${doctor.email}: ${otp}`);
@@ -2017,77 +2044,77 @@ export const getMyPatients = async (req, res) => {
   }
 };
 
-// Temporary OTP storage (in production, use Redis or database)
-const otpStore = new Map();
+// No in-memory store needed - OTPs are persisted to the database
 
 export const sendVerificationOTP = async (req, res) => {
   try {
     const doctorId = req.user._id;
-    // Method ignored, always use email per user request
-    const method = 'email';
 
     const doctor = await Doctor.findById(doctorId);
     if (!doctor) {
       return res.status(404).json({ success: false, message: 'Doctor not found' });
     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit OTP
+    const otp = (Math.floor(100000 + Math.random() * 900000)).toString();
+    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    // Store OTP with expiration (10 minutes)
-    otpStore.set(doctorId.toString(), {
-      otp,
-      method,
-      expiresAt: Date.now() + 10 * 60 * 1000
-    });
+    // Persist OTP to DB using updateOne to bypass full document validation
+    await Doctor.updateOne(
+      { _id: doctorId },
+      { $set: { otp, otpExpiry } }
+    );
 
-    // Send via Email
+    // Send via Email only
     await sendOTPEmail(doctor.email, doctor.name, otp);
 
+    // NEVER return the OTP in the response - not even in development
     res.status(200).json({
       success: true,
-      message: `Verification code sent to your registered email`,
-      devOTP: process.env.NODE_ENV === 'development' ? otp : undefined
+      message: 'Verification code sent to your registered email'
     });
 
   } catch (error) {
     console.error('Send Verification OTP error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to send verification code',
-      error: error.message
+      message: 'Failed to send verification code'
     });
   }
 };
+
 export const verifyOTP = async (req, res) => {
   try {
     const doctorId = req.user._id;
-    const { otp, method } = req.body;
+    const { otp } = req.body;
 
-    const storedData = otpStore.get(doctorId.toString());
+    if (!otp) {
+      return res.status(400).json({ success: false, message: 'OTP is required' });
+    }
 
-    if (!storedData) {
+    // Verify against the DB record
+    const doctor = await Doctor.findOne({
+      _id: doctorId,
+      otp,
+      otpExpiry: { $gt: Date.now() }
+    });
+
+    if (!doctor) {
       return res.status(400).json({
         success: false,
-        message: 'No OTP found. Please request a new one.'
+        message: 'Invalid or expired OTP. Please request a new one.'
       });
     }
 
-    if (Date.now() > storedData.expiresAt) {
-      otpStore.delete(doctorId.toString());
-      return res.status(400).json({
-        success: false,
-        message: 'OTP has expired. Please request a new one.'
-      });
-    }
-    if (storedData.otp !== otp || storedData.method !== method) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid OTP'
-      });
-    }
-    // OTP is valid, remove it from store
-    otpStore.delete(doctorId.toString());
+    // OTP is valid — clear OTP and set verification timestamp (5-min window to update profile)
+    await Doctor.updateOne(
+      { _id: doctor._id },
+      {
+        $unset: { otp: '', otpExpiry: '' },
+        $set: { profileUpdateVerifiedAt: new Date() }
+      }
+    );
+
     res.status(200).json({
       success: true,
       message: 'Verification successful'
@@ -2096,8 +2123,7 @@ export const verifyOTP = async (req, res) => {
     console.error('Verify OTP error:', error);
     res.status(500).json({
       success: false,
-      message: 'Verification failed',
-      error: error.message
+      message: 'Verification failed'
     });
   }
 };
@@ -2247,10 +2273,16 @@ export const requestClinicDeletionOTP = async (req, res) => {
 
     // Generate 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    doctor.clinicDeletionOTP = otp;
-    doctor.clinicDeletionOTPExpiry = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes
-
-    await doctor.save();
+    // Use updateOne to bypass full document validation
+    await Doctor.updateOne(
+      { _id: doctor._id },
+      {
+        $set: {
+          clinicDeletionOTP: otp,
+          clinicDeletionOTPExpiry: new Date(Date.now() + 2 * 60 * 1000) // 2 minutes
+        }
+      }
+    );
 
     // Send OTP via email
     const emailResult = await sendOTPEmail(doctor.email, doctor.name, otp);

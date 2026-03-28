@@ -73,8 +73,8 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
 
                 {/* Profile Summary - Overlapping Header */}
                 <div className="px-4 md:px-8 flex-shrink-0 relative text-center md:text-left">
-                    <div className="flex flex-col md:flex-row items-center md:items-center -mt-12 md:-mt-20 mb-6 md:mb-8 gap-4 md:gap-8">
-                        <div className="relative rounded-[2rem] p-2 bg-white dark:bg-slate-800 shadow-2xl">
+                    <div className="flex flex-col md:flex-row items-center md:items-end mb-6 md:mb-8 gap-4 md:gap-8 relative z-10 w-full">
+                        <div className="relative rounded-[2rem] p-2 bg-white dark:bg-slate-800 shadow-2xl shrink-0 -mt-12 md:-mt-20 mx-auto md:mx-0 border border-slate-100 dark:border-slate-800">
                             <DoctorAvatar
 
                                 doctor={doctor}
@@ -87,25 +87,32 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                             </div>
                         </div>
 
-                        <div className="flex-1 pt-2 md:pt-4">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div>
-                                    <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter leading-none mb-2">{doctor.name}</h2>
-                                    <p className="text-[#38b6ff] font-black text-base md:text-lg flex items-center justify-center md:justify-start gap-3 uppercase tracking-tight">
-                                        <Stethoscope className="w-5 h-5" />
+                        <div className="flex-1 w-full flex flex-col items-center md:items-start md:pb-3">
+                            <div className="w-full text-center md:text-left">
+                                <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter leading-none mb-1">{doctor.name}</h2>
+                                <div className="mt-3 md:mt-4 mb-2 flex items-center justify-center md:justify-start w-full">
+                                    <p className="text-[#38b6ff] bg-[#38b6ff]/10 dark:bg-[#38b6ff]/20 px-4 py-2 rounded-xl font-black text-xs md:text-sm flex items-center gap-2 md:gap-3 uppercase tracking-widest border border-[#38b6ff]/20">
+                                        <Stethoscope className="w-4 h-4 md:w-5 md:h-5" />
                                         {doctor.specialty || doctor.specialization}
                                     </p>
-                                    <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-2 md:gap-5 mt-4 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
-                                        <span className="flex items-center gap-2">
-                                            <MapPin className="w-4 h-4 text-[#38b6ff]" />
-                                            <span className="bg-slate-100 dark:bg-slate-800/50 px-2 py-1 rounded-md">{doctor.location || doctor.city}</span>
+                                </div>
+                                <div className="flex flex-col md:flex-row items-center justify-center md:justify-start gap-2 md:gap-5 mt-4 md:mt-5 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">
+                                    <span className="flex items-center gap-2">
+                                        <MapPin className="w-4 h-4 text-[#38b6ff]" />
+                                        <span className="bg-slate-100 dark:bg-slate-800/50 px-2 py-1 rounded-md">{doctor.location || doctor.city}</span>
+                                    </span>
+                                    <div className="hidden md:block w-1.5 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+                                    <span className="flex items-center gap-2">
+                                        <Phone className="w-4 h-4 text-emerald-500" />
+                                        <span className="bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 px-2 py-1 rounded-md">
+                                            {doctor.phone ? doctor.phone : (loading ? 'Loading...' : 'Not Available')}
                                         </span>
-                                        <div className="hidden md:block w-1.5 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
-                                        <span className="flex items-center gap-2 text-yellow-500">
-                                            <Star className="w-4 h-4 fill-current" />
-                                            <span className="bg-yellow-50 dark:bg-yellow-900/20 px-2 py-1 rounded-md">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'} ({reviews.length} reviews)</span>
-                                        </span>
-                                    </div>
+                                    </span>
+                                    <div className="hidden md:block w-1.5 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full"></div>
+                                    <span className="flex items-center gap-2 text-yellow-500">
+                                        <Star className="w-4 h-4 fill-current" />
+                                        <span className="bg-yellow-50 dark:bg-yellow-900/20 px-2 py-1 rounded-md">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'} ({reviews.length} reviews)</span>
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -401,7 +408,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                     </button>
                 </div>
             </div>
-        </div>
+        </div >
     );
 };
 
