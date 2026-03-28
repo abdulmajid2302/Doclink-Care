@@ -33,7 +33,6 @@ const PatientLogin = () => {
       ...prev,
       [name]: value
     }));
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: '' }));
     }
@@ -79,7 +78,6 @@ const PatientLogin = () => {
         }),
       });
 
-
       localStorage.setItem('token', data.token);
       localStorage.setItem('patientData', JSON.stringify({
         id: data.data?._id || data.data?.id,
@@ -90,26 +88,18 @@ const PatientLogin = () => {
       }));
 
       toast.success(`Welcome back, ${data.data?.name || 'Patient'}!`, { id: loadingToast });
-
       setTimeout(() => {
         navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
       }, 800);
 
     } catch (error) {
       toast.error(error.message || 'Login failed', { id: loadingToast });
-
-      const field = error.field; // New hint from backend
+      const field = error.field;
       if (field === 'password') {
-        // Correct email, but wrong password - only red password
         setErrors(prev => ({ ...prev, password: error.message }));
       } else if (field === 'email') {
-        // Email not found - show the backend message under both fields
-        setErrors({
-          email: error.message,
-          password: error.message
-        });
+        setErrors({ email: error.message, password: error.message });
       } else {
-        // Fallback for general errors
         setErrors({ email: 'Invalid credentials', password: 'Invalid credentials' });
       }
     } finally {
@@ -119,15 +109,11 @@ const PatientLogin = () => {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
-      {/* Decorative Background Elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 dark:bg-blue-900/20 rounded-full blur-[100px] opacity-50 animate-pulse"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-100 dark:bg-purple-900/20 rounded-full blur-[100px] opacity-50 animate-pulse" style={{ animationDelay: '2s' }}></div>
 
-
-
       <div className="max-w-[450px] w-full z-10">
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
-          {/* Header */}
           <div className="text-center mb-10">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white dark:bg-slate-800 shadow-lg mb-6 overflow-hidden">
               <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
@@ -139,7 +125,6 @@ const PatientLogin = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Email Field */}
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 ml-1">Email Address</label>
               <div className="relative group">
@@ -152,20 +137,15 @@ const PatientLogin = () => {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="name@example.com"
-                  className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-700 dark:text-slate-200 ${errors.email
+                  className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-gray-700 dark:text-slate-200 ${errors.email
                     ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
                     : 'border-gray-100 dark:border-slate-700 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500'
                     }`}
                 />
               </div>
-              {errors.email && (
-                <p className="text-[11px] text-red-500 font-bold ml-1 animate-in fade-in slide-in-from-top-1">
-                  {errors.email}
-                </p>
-              )}
+              {errors.email && <p className="text-[11px] text-red-500 font-bold ml-1">{errors.email}</p>}
             </div>
 
-            {/* Password Field */}
             <div className="space-y-2">
               <div className="flex justify-between items-center ml-1">
                 <label className="text-sm font-semibold text-gray-700 dark:text-slate-300">Password</label>
@@ -181,7 +161,7 @@ const PatientLogin = () => {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className={`w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-slate-500 text-gray-700 dark:text-slate-200 ${errors.password
+                  className={`w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-gray-700 dark:text-slate-200 ${errors.password
                     ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
                     : 'border-gray-100 dark:border-slate-700 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500'
                     }`}
@@ -194,14 +174,9 @@ const PatientLogin = () => {
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
               </div>
-              {errors.password && (
-                <p className="text-[11px] text-red-500 font-bold ml-1 animate-in fade-in slide-in-from-top-1">
-                  {errors.password}
-                </p>
-              )}
+              {errors.password && <p className="text-[11px] text-red-500 font-bold ml-1">{errors.password}</p>}
             </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
@@ -217,7 +192,6 @@ const PatientLogin = () => {
             </button>
           </form>
 
-          {/* Footer */}
           <div className="mt-10 text-center">
             <p className="text-gray-500 dark:text-slate-400 font-medium">
               Don't have an account?{' '}
@@ -226,7 +200,6 @@ const PatientLogin = () => {
           </div>
         </div>
 
-        {/* Floating Trust Badges */}
         <div className="mt-8 flex justify-center items-center gap-6 text-gray-400 dark:text-slate-500 opacity-60">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             <Activity className="h-4 w-4" /> HIPAA Compliant
@@ -236,10 +209,9 @@ const PatientLogin = () => {
             <div className="h-4 w-4 rounded-full border-2 border-gray-400 dark:border-slate-500 flex items-center justify-center">✓</div> 256-bit Encrypted
           </div>
         </div>
-      </div >
-    </div >
+      </div>
+    </div>
   );
 };
 
 export default PatientLogin;
-

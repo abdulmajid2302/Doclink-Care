@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 import api from "../../utils/api";
+import { ADMIN_PATH } from "../../utils/config";
 const AdminDashboard = () => {
   const [doctorRequests, setDoctorRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,13 +34,13 @@ const AdminDashboard = () => {
   useEffect(() => {
     const adminData = localStorage.getItem("adminData");
     if (!adminData) {
-      navigate("/admin/login");
+      navigate(`${ADMIN_PATH}/login`);
       return;
     }
     const parsedData = JSON.parse(adminData);
     if (parsedData.role !== "admin") {
       localStorage.removeItem("adminData");
-      navigate("/admin/login");
+      navigate(`${ADMIN_PATH}/login`);
       return;
     }
     setAdminInfo(parsedData);
@@ -48,7 +49,7 @@ const AdminDashboard = () => {
   // Fetch dashboard statistics
   const fetchStats = async () => {
     try {
-      const data = await api("/api/admin/dashboard/stats");
+      const data = await api(`/api${ADMIN_PATH}/dashboard/stats`);
       if (data.success) {
         setStats(data.data);
       }
@@ -61,7 +62,7 @@ const AdminDashboard = () => {
   const fetchDoctorRequests = async () => {
     setLoading(true);
     try {
-      const data = await api("/api/admin/doctors/pending");
+      const data = await api(`/api${ADMIN_PATH}/doctors/pending`);
       setDoctorRequests(data.data || []);
     } catch (error) {
       console.error(error);
@@ -69,7 +70,7 @@ const AdminDashboard = () => {
 
       if (error.status === 401 || error.status === 403) {
         localStorage.removeItem("adminData");
-        navigate("/admin/login");
+        navigate(`${ADMIN_PATH}/login`);
       }
     } finally {
       setLoading(false);
@@ -87,7 +88,7 @@ const AdminDashboard = () => {
   // Approve doctor
   const handleVerify = async (id) => {
     try {
-      await api(`/api/admin/doctors/verify/${id}`, {
+      await api(`/api${ADMIN_PATH}/doctors/verify/${id}`, {
         method: "PUT"
       });
 
@@ -99,7 +100,7 @@ const AdminDashboard = () => {
 
       if (error.status === 401 || error.status === 403) {
         localStorage.removeItem("adminData");
-        navigate("/admin/login");
+        navigate(`${ADMIN_PATH}/login`);
         return;
       }
 
@@ -112,7 +113,7 @@ const AdminDashboard = () => {
   // View doctor details
   const handleViewDetails = async (id) => {
     try {
-      const data = await api(`/api/admin/doctors/${id}`);
+      const data = await api(`/api${ADMIN_PATH}/doctors/${id}`);
       setSelectedDoctor(data.data);
       setShowDetailsModal(true);
     } catch (error) {
@@ -120,7 +121,7 @@ const AdminDashboard = () => {
 
       if (error.status === 401 || error.status === 403) {
         localStorage.removeItem("adminData");
-        navigate("/admin/login");
+        navigate(`${ADMIN_PATH}/login`);
         return;
       }
 
@@ -141,7 +142,7 @@ const AdminDashboard = () => {
 
   const performReject = async (id, rejectionReason) => {
     try {
-      await api(`/api/admin/doctors/reject/${id}`, {
+      await api(`/api${ADMIN_PATH}/doctors/reject/${id}`, {
         method: "PUT",
         body: JSON.stringify({ rejectionReason: rejectionReason || "Rejected by admin" })
       });
@@ -154,7 +155,7 @@ const AdminDashboard = () => {
 
       if (error.status === 401 || error.status === 403) {
         localStorage.removeItem("adminData");
-        navigate("/admin/login");
+        navigate(`${ADMIN_PATH}/login`);
         return;
       }
 
@@ -187,7 +188,7 @@ const AdminDashboard = () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
-      const viewUrl = `${baseUrl}/api/admin/doctors/license/${doctor._id}/view`;
+      const viewUrl = `${baseUrl}/api${ADMIN_PATH}/doctors/license/${doctor._id}/view`;
 
 
 
@@ -270,7 +271,7 @@ const AdminDashboard = () => {
         return;
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/doctors/license/${id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api${ADMIN_PATH}/doctors/license/${id}`, {
         method: "GET",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
@@ -340,7 +341,7 @@ const AdminDashboard = () => {
   const performLogout = async () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      await fetch(`${API_URL}/api/admin/logout`, {
+      await fetch(`${API_URL}/api${ADMIN_PATH}/logout`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
@@ -351,7 +352,7 @@ const AdminDashboard = () => {
 
     localStorage.removeItem("adminData");
     toast.success('Admin logged out');
-    navigate("/admin/login");
+    navigate(`${ADMIN_PATH}/login`);
   };
 
   if (!adminInfo) {
@@ -845,7 +846,7 @@ const AdminDashboard = () => {
                         if (!viewingDoctorId) return;
                         try {
                           const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-                          const response = await fetch(`${API_URL}/api/admin/doctors/license/${viewingDoctorId}`, {
+                          const response = await fetch(`${API_URL}/api${ADMIN_PATH}/doctors/license/${viewingDoctorId}`, {
                             method: 'GET',
                             headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
                             credentials: 'include'

@@ -13,6 +13,7 @@ const __dirname = path.dirname(__filename);
 
 import generateToken from '../utils/generateToken.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
+import { OAuth2Client } from 'google-auth-library';
 // SMS Import removed per user request
 
 export const patientSignup = async (req, res) => {
@@ -21,7 +22,7 @@ export const patientSignup = async (req, res) => {
     const { name, email, phone, password, dateOfBirth, gender } = req.body;
 
     // Validate required fields
-    if (!name || !email || !phone || !password || !dateOfBirth || !gender) {
+    if (!name || !email || !phone || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please fill in all required fields'
@@ -74,11 +75,11 @@ export const patientSignup = async (req, res) => {
 
 
     // Enhanced Validation
-    const passwordRegex = /.{8,}/;
+    const passwordRegex = /.{6,}/;
     if (!passwordRegex.test(password)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long.'
+        message: 'Password must be at least 6 characters long.'
       });
     }
 
@@ -101,8 +102,8 @@ export const patientSignup = async (req, res) => {
       phone: phone.trim(),
       password, // Will be hashed by pre-save middleware
       role: 'patient',
-      dateOfBirth: new Date(dateOfBirth),
-      gender,
+      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+      gender: gender || 'other',
       isVerified: true, // Patients don't need admin verification
       profileImage: doctorByEmail?.profileImage || null
     });
@@ -154,6 +155,67 @@ export const patientSignup = async (req, res) => {
       message: errorMessage,
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
+  }
+};
+
+// Google Login
+export const googleLogin = async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({ success: false, message: 'Google credential is required' });
+    }
+
+    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+    const ticket = await client.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID
+    });
+
+    const payload = ticket.getPayload();
+    const { email, name, picture, sub: googleId } = payload;
+
+    // Find or create user
+    let user = await User.findOne({ email: email.toLowerCase() });
+
+    if (!user) {
+      // Create new patient account
+      user = await User.create({
+        name,
+        email: email.toLowerCase(),
+        password: Math.random().toString(36).slice(-10), // Random password for social login
+        role: 'patient',
+        isVerified: true,
+        profileImage: picture,
+        googleId
+      });
+    } else if (user.role !== 'patient') {
+      return res.status(403).json({
+        success: false,
+        message: `This account is registered as a ${user.role}. Please login via the correct portal.`
+      });
+    }
+
+    // Generate token
+    const token = generateToken(res, user._id, 'patient');
+
+    res.status(200).json({
+      success: true,
+      token,
+      data: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        profileImage: user.profileImage,
+        isAuthenticated: true
+      }
+    });
+
+  } catch (error) {
+    console.error('Google login error:', error);
+    res.status(500).json({ success: false, message: 'Google authentication failed' });
   }
 };
 

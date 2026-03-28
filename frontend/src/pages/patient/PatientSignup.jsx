@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 const PatientSignup = () => {
   const navigate = useNavigate();
   const location = useLocation();
+
   const calculateStrength = (pass) => {
     let score = 0;
     if (pass.length >= 8) score++;
@@ -24,8 +25,6 @@ const PatientSignup = () => {
     phone: '',
     password: '',
     confirmPassword: '',
-    dateOfBirth: '',
-    gender: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -35,57 +34,30 @@ const PatientSignup = () => {
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
 
-  const [dob, setDob] = useState({ day: '', month: '', year: '' });
-
-
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    // Numeric only for phone with strict Pakistani format rules
     if (name === 'phone') {
-      // 1. Block + or +92
       if (value.includes('+')) {
         toast.error('Format Error: Use local format (03XXXXXXXXX) instead of +92');
         return;
       }
-
-      // 2. Block 92 at start
       if (value.startsWith('92')) {
         toast.error('Format Error: Do not start with 92. Use the 11-digit format starting with 0');
         return;
       }
-
       const numericValue = value.replace(/\D/g, '');
-
-      // 3. Force leading zero
       if (numericValue.length > 0 && numericValue[0] !== '0') {
         toast.error('Invalid Start: Phone number must start with 0');
         return;
       }
-
       setFormData(prev => ({ ...prev, [name]: numericValue }));
       return;
     }
-
-
     setFormData(prev => ({ ...prev, [name]: value }));
     if (name === 'password') {
       setPasswordStrength(calculateStrength(value));
     }
   };
-
-  const handleDobChange = (field, value) => {
-    const updatedDob = { ...dob, [field]: value };
-    setDob(updatedDob);
-
-    if (updatedDob.day && updatedDob.month && updatedDob.year) {
-      const formattedDate = `${updatedDob.year}-${updatedDob.month.padStart(2, '0')}-${updatedDob.day.padStart(2, '0')}`;
-      setFormData(prev => ({ ...prev, dateOfBirth: formattedDate }));
-    }
-  };
-
-
 
   const validate = () => {
     if (formData.name.trim().length < 2) {
@@ -97,52 +69,16 @@ const PatientSignup = () => {
       return false;
     }
     const cleanPhone = formData.phone.trim();
-    if (!cleanPhone) {
-      toast.error('Phone number is required');
+    if (!cleanPhone || cleanPhone.length !== 11 || !cleanPhone.startsWith('0')) {
+      toast.error('Please enter a complete 11-digit Pakistani phone number starting with 0');
       return false;
     }
-    if (!cleanPhone.startsWith('0')) {
-      toast.error('Phone number must start with 0');
-      return false;
-    }
-    if (cleanPhone.length !== 11) {
-      toast.error('Please enter a complete 11-digit phone number');
-      return false;
-    }
-    // Final regex check
-    if (!/^0\d{10}$/.test(cleanPhone)) {
-      toast.error('Please enter a valid Pakistani phone number');
-      return false;
-    }
-
-    if (formData.password.length < 8) {
-      toast.error('Password must be at least 8 characters long');
+    if (formData.password.length < 6) {
+      toast.error('Password must be at least 6 characters long');
       return false;
     }
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match');
-      return false;
-    }
-    if (!formData.dateOfBirth) {
-      toast.error('Date of birth is required');
-      return false;
-    }
-
-    // Validate age (must be reasonable)
-    const birthDate = new Date(formData.dateOfBirth);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    if (age < 0 || age > 120) {
-      toast.error('Please enter a valid date of birth');
-      return false;
-    }
-
-    if (!formData.gender) {
-      toast.error('Please select your gender');
       return false;
     }
     return true;
@@ -150,7 +86,6 @@ const PatientSignup = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!validate()) return;
 
     setLoading(true);
@@ -164,8 +99,6 @@ const PatientSignup = () => {
           email: formData.email.toLowerCase().trim(),
           phone: formData.phone.trim(),
           password: formData.password,
-          dateOfBirth: formData.dateOfBirth,
-          gender: formData.gender,
           role: 'patient'
         }),
       });
@@ -180,14 +113,12 @@ const PatientSignup = () => {
       }));
 
       toast.success('Account created successfully!', { id: loadingToast });
-
       setTimeout(() => {
         navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
       }, 800);
 
     } catch (error) {
       console.error('Signup error:', error);
-      // Handle the unique constraint error from backend
       if (error.message && error.message.includes('E11000')) {
         if (error.message.includes('email')) toast.error('Email address is already in use', { id: loadingToast });
         else if (error.message.includes('phone')) toast.error('Phone number is already in use', { id: loadingToast });
@@ -205,7 +136,6 @@ const PatientSignup = () => {
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 dark:bg-blue-900/20 rounded-full blur-[100px] opacity-50"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-green-100 dark:bg-green-900/20 rounded-full blur-[100px] opacity-50"></div>
 
-
       <div className="max-w-[550px] w-full z-10">
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
           <div className="text-center mb-8">
@@ -220,8 +150,7 @@ const PatientSignup = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Name */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 focus-within:z-10">
                 <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Full Name</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -239,8 +168,31 @@ const PatientSignup = () => {
                 </div>
               </div>
 
-              {/* Email */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 focus-within:z-10">
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Phone (11 Digits)</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+                  </div>
+                  <input
+                    type="text"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    inputMode="numeric"
+                    maxLength="11"
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
+                    placeholder="03XXXXXXXXX"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5 md:col-span-2 focus-within:z-10">
+                <div className="flex flex-col gap-1 ml-1 mb-1">
+                  <span className="text-[10px] text-blue-500 font-bold uppercase tracking-wider">Verification Required</span>
+                  <p className="text-[11px] text-gray-400 font-medium">Please use an email address that is currently in use by you.</p>
+                </div>
                 <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Email</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -260,110 +212,7 @@ const PatientSignup = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Phone */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Phone (11 Digits)</label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
-                  </div>
-                  <input
-                    type="text"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    inputMode="numeric"
-                    maxLength="11"
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all placeholder:text-gray-400 text-[#0f172a] dark:text-slate-200 font-medium"
-                    placeholder="03XXXXXXXXX"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Date of Birth Selection Improvement */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Date of Birth</label>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="relative group">
-                    <select
-                      value={dob.day}
-                      onChange={(e) => handleDobChange('day', e.target.value)}
-                      className="w-full pl-3 pr-8 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-[#0f172a] dark:text-slate-200 text-xs font-bold appearance-none"
-                      required
-                    >
-                      <option value="" disabled>Day</option>
-                      {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                        <option key={d} value={d}>{d}</option>
-                      ))}
-                    </select>
-                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-gray-400">
-                      <ChevronDown className="h-3 w-3" />
-                    </div>
-                  </div>
-
-                  <div className="relative group">
-                    <select
-                      value={dob.month}
-                      onChange={(e) => handleDobChange('month', e.target.value)}
-                      className="w-full pl-3 pr-8 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-[#0f172a] dark:text-slate-200 text-xs font-bold appearance-none"
-                      required
-                    >
-                      <option value="" disabled>Month</option>
-                      {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m, i) => (
-                        <option key={m} value={i + 1}>{m}</option>
-                      ))}
-                    </select>
-                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-gray-400">
-                      <ChevronDown className="h-3 w-3" />
-                    </div>
-                  </div>
-
-                  <div className="relative group">
-                    <select
-                      value={dob.year}
-                      onChange={(e) => handleDobChange('year', e.target.value)}
-                      className="w-full pl-3 pr-8 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-[#0f172a] dark:text-slate-200 text-xs font-bold appearance-none"
-                      required
-                    >
-                      <option value="" disabled>Year</option>
-                      {Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i).map(y => (
-                        <option key={y} value={y}>{y}</option>
-                      ))}
-                    </select>
-                    <div className="absolute inset-y-0 right-0 pr-2 flex items-center pointer-events-none text-gray-400">
-                      <ChevronDown className="h-3 w-3" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-
-
-            {/* Gender Selection */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Gender</label>
-              <div className="grid grid-cols-3 gap-3">
-                {['Male', 'Female', 'Other'].map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, gender: item.toLowerCase() })}
-                    className={`py-3 rounded-2xl border font-black text-xs uppercase tracking-widest transition-all ${formData.gender === item.toLowerCase()
-                      ? 'bg-[#38b6ff] border-[#38b6ff] text-white shadow-xl shadow-blue-500/20'
-                      : 'bg-white dark:bg-slate-800 border-gray-100 dark:border-slate-700 text-gray-500 dark:text-slate-400 hover:border-[#38b6ff]/20 hover:bg-gray-50 dark:hover:bg-slate-700'
-                      }`}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Password */}
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 focus-within:z-10">
               <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Password</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -374,7 +223,7 @@ const PatientSignup = () => {
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  placeholder="Create a strong password"
+                  placeholder="Enter your password"
                   className="w-full pl-10 pr-12 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                   required
                 />
@@ -387,13 +236,11 @@ const PatientSignup = () => {
                 </button>
               </div>
 
-              {/* Strength Indicator */}
               {formData.password && (
                 <div className="space-y-2 mt-2 animate-in fade-in slide-in-from-top-1 duration-300">
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400">Security Strength</span>
-                    <span className={`text-[10px] uppercase tracking-wider font-bold ${passwordStrength >= 5 ? 'text-green-500' : passwordStrength >= 3 ? 'text-orange-500' : 'text-red-500'
-                      }`}>
+                    <span className={`text-[10px] uppercase tracking-wider font-bold ${passwordStrength >= 5 ? 'text-green-500' : passwordStrength >= 3 ? 'text-orange-500' : 'text-red-500'}`}>
                       {passwordStrength >= 5 ? 'Strong' : passwordStrength >= 3 ? 'Moderate' : 'Weak'}
                     </span>
                   </div>
@@ -402,13 +249,10 @@ const PatientSignup = () => {
                       <div
                         key={level}
                         className={`flex-1 rounded-full transition-all duration-500 ${level <= passwordStrength
-                          ? passwordStrength >= 5
-                            ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]'
-                            : passwordStrength >= 3
-                              ? 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.4)]'
+                          ? passwordStrength >= 5 ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]'
+                            : passwordStrength >= 3 ? 'bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.4)]'
                               : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.4)]'
-                          : 'bg-gray-100 dark:bg-slate-800'
-                          }`}
+                          : 'bg-gray-100 dark:bg-slate-800'}`}
                       ></div>
                     ))}
                   </div>
@@ -416,8 +260,7 @@ const PatientSignup = () => {
               )}
             </div>
 
-            {/* Confirm Password */}
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 focus-within:z-10">
               <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Confirm Password</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -447,7 +290,6 @@ const PatientSignup = () => {
               </div>
             </div>
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
@@ -463,17 +305,16 @@ const PatientSignup = () => {
             </button>
           </form>
 
-          <div className="mt-8 text-center">
+          <div className="mt-8 text-center text-sm">
             <p className="text-gray-500 dark:text-slate-400 font-medium">
               Already have an account?{' '}
-              <Link to="/patient/login" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Sign In</Link>
+              <Link to="/patient/login" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300">Sign In</Link>
             </p>
           </div>
         </div>
-      </div >
-    </div >
+      </div>
+    </div>
   );
 };
 
 export default PatientSignup;
-

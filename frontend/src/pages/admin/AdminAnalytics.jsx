@@ -5,6 +5,7 @@ import Footer from "../../components/common/Footer";
 import { TrendingUp, Users, Stethoscope, Calendar, Activity, BarChart2, PieChart, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../utils/api";
+import { ADMIN_PATH } from "../../utils/config";
 
 const COLORS = ['#38b6ff', '#7ed957', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4', '#f97316', '#ec4899'];
 
@@ -96,9 +97,9 @@ const AdminAnalytics = () => {
 
     useEffect(() => {
         const adminData = localStorage.getItem("adminData");
-        if (!adminData) { navigate("/admin/login"); return; }
+        if (!adminData) { navigate(`${ADMIN_PATH}/login`); return; }
         const parsed = JSON.parse(adminData);
-        if (parsed.role !== "admin") { navigate("/admin/login"); return; }
+        if (parsed.role !== `admin`) { navigate(`${ADMIN_PATH}/login`); return; }
         setAdminInfo(parsed);
     }, [navigate]);
 
@@ -110,7 +111,7 @@ const AdminAnalytics = () => {
     const fetchAnalytics = async () => {
         setLoading(true);
         try {
-            const res = await api("/api/admin/analytics");
+            const res = await api(`/api${ADMIN_PATH}/analytics`);
             if (res.success) setAnalyticsData(res.data);
         } catch (err) {
             toast.error("Failed to load analytics");
@@ -121,7 +122,7 @@ const AdminAnalytics = () => {
 
     const handleLogout = () => {
         localStorage.removeItem("adminData");
-        navigate("/admin/login");
+        navigate(`${ADMIN_PATH}/login`);
     };
 
     const totalAppointments = analyticsData?.appointmentStatusBreakdown?.reduce((a, b) => a + b.count, 0) || 0;

@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, LayoutDashboard, Database, Sun, Moon } from 'lucide-react';
 import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/api";
+import { ADMIN_PATH } from "../../utils/config";
 import logo from "../../assets/logo.png";
 
 const AdminLogin = () => {
@@ -23,7 +24,7 @@ const AdminLogin = () => {
     setErrors({ email: '', password: '' });
 
     try {
-      const data = await api('/api/admin/login', {
+      const data = await api(`/api${ADMIN_PATH}/login`, {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
@@ -34,7 +35,7 @@ const AdminLogin = () => {
 
       setMessage({ type: 'success', text: 'Login successful! Redirecting...' });
       setTimeout(() => {
-        navigate("/admin/dashboard");
+        navigate(`${ADMIN_PATH}/dashboard`);
       }, 500);
     } catch (err) {
       const field = err.field;

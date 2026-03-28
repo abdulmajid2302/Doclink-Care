@@ -5,6 +5,7 @@ import { CheckCircle, XCircle, Eye, Trash2, Search, Users, ShieldOff, Shield, Ed
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
+import { ADMIN_PATH } from "../../utils/config";
 
 const AdminPatients = () => {
   const [patients, setPatients] = useState([]);
@@ -31,14 +32,14 @@ const AdminPatients = () => {
   useEffect(() => {
     const adminData = localStorage.getItem("adminData");
     if (!adminData) {
-      navigate("/admin/login");
+      navigate(`${ADMIN_PATH}/login`);
       return;
     }
 
     const parsedData = JSON.parse(adminData);
-    if (parsedData.role !== "admin") {
+    if (parsedData.role !== `admin`) {
       localStorage.removeItem("adminData");
-      navigate("/admin/login");
+      navigate(`${ADMIN_PATH}/login`);
       return;
     }
 
@@ -51,8 +52,8 @@ const AdminPatients = () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       const url = searchTerm
-        ? `${API_URL}/api/admin/patients/all?search=${encodeURIComponent(searchTerm)}`
-        : `${API_URL}/api/admin/patients/all`;
+        ? `${API_URL}/api${ADMIN_PATH}/patients/all?search=${encodeURIComponent(searchTerm)}`
+        : `${API_URL}/api${ADMIN_PATH}/patients/all`;
 
       const response = await fetch(url, {
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
@@ -61,7 +62,7 @@ const AdminPatients = () => {
 
       if (response.status === 401 || response.status === 403) {
         localStorage.removeItem("adminData");
-        navigate("/admin/login");
+        navigate(`${ADMIN_PATH}/login`);
         return;
       }
 
@@ -116,7 +117,7 @@ const AdminPatients = () => {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      await api(`/api/admin/patients/update/${selectedPatient._id}`, {
+      await api(`/api${ADMIN_PATH}/patients/update/${selectedPatient._id}`, {
         method: "PUT",
         body: JSON.stringify(editFormData)
       });
@@ -132,7 +133,7 @@ const AdminPatients = () => {
     setSuspendingId(patient._id);
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/patients/suspend/${patient._id}`, {
+      const response = await fetch(`${API_URL}/api${ADMIN_PATH}/patients/suspend/${patient._id}`, {
         method: "PUT",
         headers: {
           "Authorization": `Bearer ${localStorage.getItem("token")}`,
@@ -167,7 +168,7 @@ const AdminPatients = () => {
 
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/patients/delete/${deleteTarget.id}`, {
+      const response = await fetch(`${API_URL}/api${ADMIN_PATH}/patients/delete/${deleteTarget.id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
@@ -176,7 +177,7 @@ const AdminPatients = () => {
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) {
           localStorage.removeItem("adminData");
-          navigate("/admin/login");
+          navigate(`${ADMIN_PATH}/login`);
           return;
         }
         throw new Error("Failed to delete patient");
@@ -238,7 +239,7 @@ const AdminPatients = () => {
   const performLogout = async () => {
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      await fetch(`${API_URL}/api/admin/logout`, {
+      await fetch(`${API_URL}/api${ADMIN_PATH}/logout`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
         credentials: "include"
@@ -249,7 +250,7 @@ const AdminPatients = () => {
 
     localStorage.removeItem("adminData");
     toast.success('Admin logged out');
-    navigate("/admin/login");
+    navigate(`${ADMIN_PATH}/login`);
   };
 
   if (!adminInfo) {

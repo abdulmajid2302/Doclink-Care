@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
+import { ADMIN_PATH } from "../../utils/config";
 
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     const { user, role, loading, isAuthenticated } = useAuth();
@@ -32,7 +33,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
         let loginPath = '/role-selection';
         if (location.pathname.startsWith('/patient')) loginPath = '/patient/login';
         if (location.pathname.startsWith('/doctor')) loginPath = '/doctor/login';
-        if (location.pathname.startsWith('/admin')) loginPath = '/admin/login';
+        if (location.pathname.startsWith(ADMIN_PATH)) loginPath = `${ADMIN_PATH}/login`;
 
         return <Navigate to={loginPath} state={{ from: location }} replace />;
     }
@@ -41,7 +42,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
         // Redirect to a default page for their role if they try to access something else
         if (role === 'patient') return <Navigate to="/patient" replace />;
         if (role === 'doctor') return <Navigate to="/doctor/home" replace />;
-        if (role === 'admin') return <Navigate to="/admin/dashboard" replace />;
+        if (role === 'admin') return <Navigate to={`${ADMIN_PATH}/dashboard`} replace />;
 
         return <Navigate to="/role-selection" replace />;
     }

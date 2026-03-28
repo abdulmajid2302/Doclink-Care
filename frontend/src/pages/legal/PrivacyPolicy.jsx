@@ -49,7 +49,7 @@ const PrivacyPolicy = () => {
         const el = document.getElementById(id);
         if (el) {
             window.scrollTo({
-                top: el.offsetTop - 100,
+                top: el.offsetTop-100,
                 behavior: 'smooth'
             });
         }

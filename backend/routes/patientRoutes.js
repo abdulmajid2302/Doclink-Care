@@ -16,11 +16,11 @@ import {
   findAccountByEmail,
   sendOTP,
   verifyOTP,
-  updatePatientProfile,
   uploadProfileImage,
   deleteProfileImage,
   cancelAppointment,
-  deleteAppointment
+  deleteAppointment,
+  googleLogin
 } from '../Controller/patientController.js';
 import { getAIRecommendation } from '../Controller/aiController.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
@@ -36,6 +36,7 @@ router.use((req, res, next) => {
 // Public routes
 router.post('/signup', patientSignup);
 router.post('/login', patientLogin);
+router.post('/google-login', googleLogin);
 router.post('/reset-password', resetPassword);
 router.post('/find-account', findAccountByEmail);
 router.post('/send-otp', sendOTP);

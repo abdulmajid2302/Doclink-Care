@@ -147,7 +147,7 @@ const ForgotPassword = () => {
                         </h1>
                         <p className="text-gray-500 font-medium text-sm">
                             {step === 1 ? 'Enter your registered email address' :
-                                step === 2 ? `Enter the 6 - digit code sent to ${formData.email} ` :
+                                step === 2 ? `Enter the 6-digit code sent to ${formData.email} ` :
                                     step === 3 ? 'Does this look like your account?' : 'Create a new secure password'}
                         </p>
                     </div>
@@ -155,7 +155,7 @@ const ForgotPassword = () => {
                     {/* Progress Dots */}
                     <div className="flex justify-center mb-8 gap-2">
                         {[1, 2, 3, 4].map((s) => (
-                            <div key={s} className={`h - 1.5 rounded - full transition - all duration - 300 ${s === step ? 'w-8 bg-[#38b6ff]' :
+                            <div key={s} className={`h-1.5 rounded-full transition-all duration-300 ${s === step ? 'w-8 bg-[#38b6ff]' :
                                     s < step ? 'w-4 bg-green-500' : 'w-4 bg-gray-200'
                                 } `}></div>
                         ))}

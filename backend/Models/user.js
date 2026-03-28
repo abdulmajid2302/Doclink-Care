@@ -140,6 +140,7 @@ const userSchema = new mongoose.Schema({
   // OTP for Password Recovery
   otp: String,
   otpExpiry: Date,
+  googleId: String,
 
   // Suspension
   isSuspended: {

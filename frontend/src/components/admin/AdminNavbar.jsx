@@ -7,14 +7,15 @@ import {
 import { useTheme } from '../../contexts/ThemeContext';
 import GoogleTranslate from '../common/GoogleTranslate';
 import logo from '../../assets/logo.png';
+import { ADMIN_PATH } from "../../utils/config";
 
 const NAV_ITEMS = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/admin/dashboard', activeClass: 'bg-[#0f172a] dark:bg-white/15 text-white', accent: 'bg-slate-600', iconActive: 'bg-slate-700' },
-  { key: 'doctors', label: 'Doctors', icon: Stethoscope, path: '/admin/doctors', activeClass: 'bg-[#38b6ff] text-white', accent: 'bg-[#38b6ff]', iconActive: 'bg-blue-600' },
-  { key: 'patients', label: 'Patients', icon: Users, path: '/admin/patients', activeClass: 'bg-[#7ed957] text-white', accent: 'bg-[#7ed957]', iconActive: 'bg-green-600' },
-  { key: 'analytics', label: 'Analytics', icon: BarChart2, path: '/admin/analytics', activeClass: 'bg-indigo-500 text-white', accent: 'bg-indigo-500', iconActive: 'bg-indigo-600' },
-  { key: 'broadcast', label: 'Broadcast', icon: Megaphone, path: '/admin/broadcast', activeClass: 'bg-amber-500 text-white', accent: 'bg-amber-500', iconActive: 'bg-amber-600' },
-  { key: 'reviews', label: 'Reviews', icon: Star, path: '/admin/reviews', activeClass: 'bg-rose-500 text-white', accent: 'bg-rose-500', iconActive: 'bg-rose-600' },
+  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: `${ADMIN_PATH}/dashboard`, activeClass: 'bg-[#0f172a] dark:bg-white/15 text-white', accent: 'bg-slate-600', iconActive: 'bg-slate-700' },
+  { key: 'doctors', label: 'Doctors', icon: Stethoscope, path: `${ADMIN_PATH}/doctors`, activeClass: 'bg-[#38b6ff] text-white', accent: 'bg-[#38b6ff]', iconActive: 'bg-blue-600' },
+  { key: 'patients', label: 'Patients', icon: Users, path: `${ADMIN_PATH}/patients`, activeClass: 'bg-[#7ed957] text-white', accent: 'bg-[#7ed957]', iconActive: 'bg-green-600' },
+  { key: 'analytics', label: 'Analytics', icon: BarChart2, path: `${ADMIN_PATH}/analytics`, activeClass: 'bg-indigo-500 text-white', accent: 'bg-indigo-500', iconActive: 'bg-indigo-600' },
+  { key: 'broadcast', label: 'Broadcast', icon: Megaphone, path: `${ADMIN_PATH}/broadcast`, activeClass: 'bg-amber-500 text-white', accent: 'bg-amber-500', iconActive: 'bg-amber-600' },
+  { key: 'reviews', label: 'Reviews', icon: Star, path: `${ADMIN_PATH}/reviews`, activeClass: 'bg-rose-500 text-white', accent: 'bg-rose-500', iconActive: 'bg-rose-600' },
 ];
 
 const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
@@ -38,7 +39,7 @@ const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
 
               {/* Logo */}
               <button
-                onClick={() => navigate('/admin/dashboard')}
+                onClick={() => navigate(`${ADMIN_PATH}/dashboard`)}
                 className="flex items-center gap-2 sm:gap-2.5 shrink-0 group"
               >
                 <div className="relative">

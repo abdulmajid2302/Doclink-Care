@@ -5,6 +5,7 @@ import Footer from "../../components/common/Footer";
 import { Megaphone, Trash2, Plus, X, Users, Stethoscope, Globe, Info, AlertTriangle, CheckCircle2, AlertCircle, Zap } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../utils/api";
+import { ADMIN_PATH } from "../../utils/config";
 
 const TYPE_CONFIG = {
     info: { label: 'Info', icon: Info, color: 'text-[#38b6ff]', bg: 'bg-[#38b6ff]/10', border: 'border-[#38b6ff]/20' },
@@ -29,9 +30,9 @@ const AdminBroadcast = () => {
 
     useEffect(() => {
         const adminData = localStorage.getItem("adminData");
-        if (!adminData) { navigate("/admin/login"); return; }
+        if (!adminData) { navigate(`${ADMIN_PATH}/login`); return; }
         const parsed = JSON.parse(adminData);
-        if (parsed.role !== "admin") { navigate("/admin/login"); return; }
+        if (parsed.role !== `admin`) { navigate(`${ADMIN_PATH}/login`); return; }
         setAdminInfo(parsed);
     }, [navigate]);
 
@@ -40,7 +41,7 @@ const AdminBroadcast = () => {
     const fetchAnnouncements = async () => {
         setLoading(true);
         try {
-            const res = await api("/api/admin/announcements");
+            const res = await api(`/api${ADMIN_PATH}/announcements`);
             if (res.success) setAnnouncements(res.data);
         } catch (err) {
             toast.error("Failed to load announcements");
@@ -56,7 +57,7 @@ const AdminBroadcast = () => {
         }
         setSubmitting(true);
         try {
-            const res = await api("/api/admin/announcements", {
+            const res = await api(`/api${ADMIN_PATH}/announcements`, {
                 method: "POST",
                 body: JSON.stringify(form)
             });
@@ -87,7 +88,7 @@ const AdminBroadcast = () => {
 
     const confirmDelete = async (id) => {
         try {
-            await api(`/api/admin/announcements/${id}`, { method: "DELETE" });
+            await api(`/api${ADMIN_PATH}/announcements/${id}`, { method: "DELETE" });
             toast.success("Deleted");
             setAnnouncements(prev => prev.filter(a => a._id !== id));
         } catch {
@@ -95,7 +96,7 @@ const AdminBroadcast = () => {
         }
     };
 
-    const handleLogout = () => { localStorage.removeItem("adminData"); navigate("/admin/login"); };
+    const handleLogout = () => { localStorage.removeItem("adminData"); navigate(`${ADMIN_PATH}/login`); };
 
     return (
         <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">

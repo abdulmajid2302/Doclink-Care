@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, Sun, Moon } from 'lucide-react';
 import { useTheme } from "../../contexts/ThemeContext";
+import { ADMIN_PATH } from "../../utils/config";
 
 const AdminSignup = () => {
   const [name, setName] = useState("");
@@ -24,7 +25,7 @@ const AdminSignup = () => {
 
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api/admin/signup`, {
+      const response = await fetch(`${API_URL}/api${ADMIN_PATH}/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: 'include',
@@ -54,7 +55,7 @@ const AdminSignup = () => {
 
       setMessage({ type: 'success', text: 'Admin account created successfully! Redirecting to login...' });
       setTimeout(() => {
-        navigate("/admin/login");
+        navigate(`${ADMIN_PATH}/login`);
       }, 1500);
     } catch (err) {
       const errorMessage = err.message || "An error occurred while creating the admin account. Please try again.";

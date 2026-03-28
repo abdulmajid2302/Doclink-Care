@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
-import { Phone, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User, Eye, EyeOff } from 'lucide-react';
+import { Mail, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 

@@ -5,6 +5,7 @@ import Footer from "../../components/common/Footer";
 import { Star, Trash2, Search, Users, Stethoscope, MessageSquare, Filter } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../utils/api";
+import { ADMIN_PATH } from "../../utils/config";
 
 const StarRating = ({ rating }) => (
     <div className="flex gap-0.5">
@@ -27,9 +28,9 @@ const AdminReviews = () => {
 
     useEffect(() => {
         const adminData = localStorage.getItem("adminData");
-        if (!adminData) { navigate("/admin/login"); return; }
+        if (!adminData) { navigate(`${ADMIN_PATH}/login`); return; }
         const parsed = JSON.parse(adminData);
-        if (parsed.role !== "admin") { navigate("/admin/login"); return; }
+        if (parsed.role !== `admin`) { navigate(`${ADMIN_PATH}/login`); return; }
         setAdminInfo(parsed);
     }, [navigate]);
 
@@ -38,7 +39,7 @@ const AdminReviews = () => {
     const fetchReviews = async () => {
         setLoading(true);
         try {
-            const res = await api("/api/admin/reviews");
+            const res = await api(`/api${ADMIN_PATH}/reviews`);
             if (res.success) setReviews(res.data);
         } catch (err) {
             toast.error("Failed to load reviews");
@@ -61,7 +62,7 @@ const AdminReviews = () => {
 
     const confirmDelete = async (id) => {
         try {
-            await api(`/api/admin/reviews/${id}`, { method: "DELETE" });
+            await api(`/api${ADMIN_PATH}/reviews/${id}`, { method: "DELETE" });
             toast.success("Review removed");
             setReviews(prev => prev.filter(r => r._id !== id));
         } catch {
@@ -69,7 +70,7 @@ const AdminReviews = () => {
         }
     };
 
-    const handleLogout = () => { localStorage.removeItem("adminData"); navigate("/admin/login"); };
+    const handleLogout = () => { localStorage.removeItem("adminData"); navigate(`${ADMIN_PATH}/login`); };
 
     const filteredReviews = reviews.filter(r => {
         const matchSearch =

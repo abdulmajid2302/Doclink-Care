@@ -22,10 +22,12 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://translate.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https:", "http:"],
-      scriptSrc: ["'self'", "'unsafe-inline'"]
+      imgSrc: ["'self'", "data:", "https:", "http:", "https://translate.google.com", "https://www.gstatic.com", "https://www.google.com"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://translate.google.com", "https://translate.googleapis.com"],
+      connectSrc: ["'self'", "https://translate.googleapis.com", "http://localhost:5000", "https://doclink-api.vercel.app"],
+      frameSrc: ["'self'", "https://translate.google.com"]
     }
   },
   crossOriginResourcePolicy: { policy: "cross-origin" }
@@ -58,7 +60,8 @@ app.use("/api/patient/signup", signupLimiter);
 app.use("/api/patient/login", loginLimiter);
 app.use("/api/doctor/signup", signupLimiter);
 app.use("/api/doctor/login", loginLimiter);
-app.use("/api/admin/login", loginLimiter);
+const adminPath = process.env.ADMIN_PATH || "/admin";
+app.use(`/api${adminPath}/login`, loginLimiter);
 
 // CORS Configuration
 app.use(cors({
@@ -77,7 +80,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.set("trust proxy", 1);
 
 // Route Registration
-app.use("/api/admin", adminRoutes);
+app.use(`/api${adminPath}`, adminRoutes);
 app.use("/api/doctor", doctorRoutes);
 app.use("/api/patient", patientRoutes);
 
