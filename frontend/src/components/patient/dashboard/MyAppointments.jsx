@@ -30,6 +30,39 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
         }
     };
 
+    const handleDelete = async (appointmentId) => {
+        try {
+            const result = await api(`/api/patient/appointments/${appointmentId}`, {
+                method: 'DELETE'
+            });
+
+            if (result.success) {
+                toast.success('Record removed from history', { duration: 2000 });
+                if (onRefresh) onRefresh();
+            } else {
+                toast.error(result.message || 'Failed to remove record');
+            }
+        } catch (error) {
+            toast.error('Network error during deletion');
+        }
+    };
+
+    const confirmDelete = (appId) => {
+        toast((t) => (
+            <div className="flex flex-col gap-3 p-1">
+                <div className="flex items-center gap-2 text-red-500">
+                    <Trash2 className="w-5 h-5" />
+                    <p className="font-black uppercase tracking-widest text-xs">Remove from History?</p>
+                </div>
+                <p className="text-xs text-slate-500 font-medium font-semibold tracking-tight">This will permanently delete this record from your history.</p>
+                <div className="flex gap-2 justify-end">
+                    <button onClick={() => toast.dismiss(t.id)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">Keep Record</button>
+                    <button onClick={() => { toast.dismiss(t.id); handleDelete(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 rounded-lg shadow-lg shadow-red-500/30 transition-all">Delete</button>
+                </div>
+            </div>
+        ), { duration: 4000 });
+    };
+
     const confirmCancel = (appId) => {
         toast((t) => (
             <div className="flex flex-col gap-3 p-1">
@@ -77,11 +110,22 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                             </span>
                                         </div>
                                     </div>
-                                    <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
-                                        app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
-                                            app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
-                                        }`}>
-                                        {app.status}
+                                    <div className="flex items-center gap-2">
+                                        {(app.status === 'completed' || app.status === 'cancelled') && (
+                                            <button
+                                                onClick={() => confirmDelete(app._id)}
+                                                className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-all"
+                                                title="Delete from history"
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        )}
+                                        <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
+                                            app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
+                                                app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
+                                            }`}>
+                                            {app.status}
+                                        </div>
                                     </div>
                                 </div>
 

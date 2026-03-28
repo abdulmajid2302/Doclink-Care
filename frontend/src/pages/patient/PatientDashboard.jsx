@@ -235,9 +235,24 @@ const PatientDashboard = () => {
     navigate('/role-selection');
   };
 
-  const handleViewProfile = (doc) => {
-    setProfileDoctor(doc);
-    setShowProfileModal(true);
+  const handleViewProfile = async (doc) => {
+    const doctorId = typeof doc === 'object' ? (doc.id || doc._id) : doc;
+    try {
+      setLoading(true);
+      const res = await api(`/api/doctor/${doctorId}`);
+      if (res.success && res.data) {
+        setProfileDoctor(res.data);
+        setShowProfileModal(true);
+      } else {
+        setProfileDoctor(doc);
+        setShowProfileModal(true);
+      }
+    } catch (err) {
+      setProfileDoctor(doc);
+      setShowProfileModal(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleFeedbackDismiss = () => {
@@ -290,18 +305,24 @@ const PatientDashboard = () => {
       return;
     }
 
-    const doctor = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => d.id === doctorOrId);
-    if (!doctor) {
-      console.error("Doctor not found for booking:", doctorOrId);
-      return;
-    }
+    const doctorId = typeof doctorOrId === 'object' ? (doctorOrId.id || doctorOrId._id) : doctorOrId;
 
     try {
-      setSelectedDoctor(doctor);
+      setLoading(true);
+      const res = await api(`/api/doctor/${doctorId}`);
+      if (res.success && res.data) {
+        setSelectedDoctor(res.data);
+      } else {
+        const fallback = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => d.id === doctorOrId);
+        setSelectedDoctor(fallback);
+      }
       setShowBookingModal(true);
     } catch (error) {
-      setSelectedDoctor(doctor);
+      const fallback = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => d.id === doctorOrId);
+      setSelectedDoctor(fallback);
       setShowBookingModal(true);
+    } finally {
+      setLoading(false);
     }
   };
 

@@ -44,7 +44,7 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
           <p>Your doctor registration has been <strong style="color: #7ed957;">approved</strong> by the admin.</p>
           <p>You can now login to your account and start accepting appointments.</p>
           <p style="margin-top: 30px;">
-            <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/doctor/login" 
+            <a href="${process.env.FRONTEND_URL || 'https://doclink.life'}/doctor/login" 
                style="background-color: #38b6ff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
               Login Now
             </a>
@@ -106,12 +106,14 @@ export const sendAppointmentConfirmationEmail = async (patientEmail, patientName
   }
 
   try {
-    const formattedDate = new Date(appointmentDate).toLocaleDateString('en-US', {
+    const validDate = appointmentDate ? new Date(appointmentDate) : null;
+    const isDateValid = validDate && !isNaN(validDate.getTime());
+    const formattedDate = isDateValid ? validDate.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
       day: 'numeric'
-    });
+    }) : 'Pending Verification';
 
     const mailOptions = {
       from: process.env.EMAIL_USER,
@@ -402,11 +404,11 @@ export const sendPatientWelcomeEmail = async (patientEmail, patientName) => {
       subject: 'Welcome to DocLink! - Account Created',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
-          <h2 style="color: #38b6ff;">Welcome, \${patientName}!</h2>
+          <h2 style="color: #38b6ff;">Welcome, ${patientName}!</h2>
           <p>Your patient account on <strong>DocLink</strong> has been successfully created.</p>
           <p>You can now book appointments with our top doctors, manage your medical records, and more.</p>
           <div style="margin-top: 30px; text-align: center;">
-            <a href="\${process.env.FRONTEND_URL || 'http://localhost:5173'}/login" 
+            <a href="${process.env.FRONTEND_URL || 'https://doclink.life'}/login" 
                style="background-color: #38b6ff; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; font-weight: bold;">
               Sign In to Your Dashboard
             </a>
@@ -425,6 +427,69 @@ export const sendPatientWelcomeEmail = async (patientEmail, patientName) => {
   }
 };
 
+// Send email update notification
+export const sendEmailUpdateNotification = async (oldEmail, newEmail, name, role) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Skipping email update notification.');
+    return { success: false, error: 'Email service not configured' };
+  }
+
+  try {
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: [oldEmail, newEmail], // Send to both old and new email
+      replyTo: 'contact@doclink.life',
+      subject: 'Account Email Updated - DocLink',
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 24px;">Email Updated Successfully</h1>
+          </div>
+          <div style="padding: 30px; background-color: #ffffff;">
+            <p style="font-size: 16px; color: #475569;">Hello <strong>${name}</strong>,</p>
+            <p style="font-size: 16px; color: #475569; line-height: 1.6;">
+              This is to inform you that your account email address has been updated by an administrator.
+            </p>
+            
+            <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; margin: 25px 0;">
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Role:</strong> ${role.charAt(0).toUpperCase() + role.slice(1)}</p>
+              <p style="margin: 5px 0; color: #64748b;"><strong>Old Email:</strong> ${oldEmail}</p>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>New Email:</strong> ${newEmail}</p>
+            </div>
+
+            <p style="font-size: 16px; color: #475569; line-height: 1.6;">
+              Please use your <strong>new email address</strong> to log in from now on. Your password remains unchanged.
+            </p>
+
+            <div style="text-align: center; margin-top: 30px;">
+              <a href="${process.env.FRONTEND_URL || 'https://doclink.life'}/login" 
+                 style="background-color: #38b6ff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: 600;">
+                Login to Your Account
+              </a>
+            </div>
+
+            <p style="font-size: 14px; color: #ef4444; font-weight: 600; margin-top: 25px;">
+              If you did not authorize this change or have any concerns, please contact our support team immediately at <a href="mailto:contact@doclink.life">contact@doclink.life</a>.
+            </p>
+          </div>
+          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Email update notification sent:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending email update notification:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 // Send Welcome/Registration email to doctor
 export const sendDoctorWelcomeEmail = async (doctorEmail, doctorName) => {
   if (!transporter) return { success: false, error: 'Email service not configured' };
@@ -435,7 +500,7 @@ export const sendDoctorWelcomeEmail = async (doctorEmail, doctorName) => {
       subject: 'DocLink Registration Received - Pending Approval',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
-          <h2 style="color: #1e293b;">Hello Dr. \${doctorName},</h2>
+          <h2 style="color: #1e293b;">Hello Dr. ${doctorName},</h2>
           <p>Thank you for registering on <strong>DocLink</strong>. We have received your application.</p>
           <p>Your account is currently <strong style="color: #f59e0b;">pending admin approval</strong>. This process typically takes 24-48 hours while we verify your credentials.</p>
           <p>Once approved, you will receive a second email with login instructions.</p>

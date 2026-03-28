@@ -4,7 +4,7 @@ import Doctor from "../Models/Doctor.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
-import { sendApprovalEmail, sendRejectionEmail } from "../config/emailService.js";
+import { sendApprovalEmail, sendRejectionEmail, sendEmailUpdateNotification } from "../config/emailService.js";
 
 // ✅ Admin Signup - FIXED VERSION
 
@@ -1040,29 +1040,76 @@ export const updateDoctorDetails = async (req, res) => {
     const { id } = req.params;
     const updateData = { ...req.body };
 
-    // Prevent direct password updates here
+    // Prevent direct password and role updates
     delete updateData.password;
     delete updateData.role;
 
-    // Check email availability if it's being changed
-    if (updateData.email) {
-      const existing = await Doctor.findOne({
-        email: updateData.email,
-        _id: { $ne: id }
-      });
-      if (existing) {
+    // Fetch original doctor to check for email changes
+    const originalDoctor = await Doctor.findById(id);
+    if (!originalDoctor) return res.status(404).json({ success: false, message: "Doctor not found" });
+
+    const dbEmail = originalDoctor.email;
+    const oldEmail = dbEmail.toLowerCase().trim();
+    const isEmailChanging = updateData.email && updateData.email.toLowerCase().trim() !== oldEmail;
+    let newEmail = oldEmail;
+
+    if (isEmailChanging) {
+      newEmail = updateData.email.toLowerCase().trim();
+
+      // 1. Check if email already used by ANOTHER doctor
+      const existingDoc = await Doctor.findOne({ email: newEmail, _id: { $ne: id } });
+      if (existingDoc) {
         return res.status(400).json({ success: false, message: "This email is already registered to another doctor" });
       }
     }
 
-    const doctor = await Doctor.findByIdAndUpdate(id, updateData, { new: true }).select("-password");
+    // Sync consultation fee with the first clinic if it exists (Ensures Patient Booking Modal reflects the change)
+    if (updateData.consultationFee && originalDoctor.clinics && originalDoctor.clinics.length > 0) {
+      updateData["clinics.0.consultationFee"] = updateData.consultationFee;
+    }
 
-    if (!doctor) return res.status(404).json({ success: false, message: "Doctor not found" });
+    // Use findByIdAndUpdate to bypass accidental validation blocks on unrelated fields
+    const doctor = await Doctor.findByIdAndUpdate(id, { $set: updateData }, { new: true }).select("-password");
+    console.log(`[UPDATE] Doctor ${id} updated. New Email: ${doctor.email}`);
+
+    // If email changed, sync with User collection (for dual-role users) and send notification
+    if (isEmailChanging) {
+      try {
+        // Find if this doctor also has a Patient account with the OLD email
+        // We search by the exact DB string OR the normalized version to be extra sure
+        const usersToSync = await User.find({
+          $or: [
+            { email: dbEmail },
+            { email: oldEmail },
+            { email: new RegExp("^" + oldEmail + "$", "i") }
+          ]
+        });
+
+        if (usersToSync.length > 0) {
+          console.log(`[SYNC] Found ${usersToSync.length} User records potentially matching ${oldEmail}. Syncing...`);
+          for (const u of usersToSync) {
+            await User.findByIdAndUpdate(u._id, { $set: { email: newEmail } });
+          }
+          console.log(`[SYNC] Done. Synced ${usersToSync.length} User records to ${newEmail}`);
+        } else {
+          console.log(`[SYNC] No matching User records found for email: ${oldEmail}`);
+        }
+      } catch (syncError) {
+        console.error('[SYNC ERROR] Failed to sync email update with User collection:', syncError.message);
+      }
+
+      // Send notifications
+      try {
+        await sendEmailUpdateNotification(oldEmail, newEmail, doctor.name, 'doctor');
+      } catch (emailError) {
+        console.error('[NOTIFY ERROR] Failed to send notification email:', emailError.message);
+      }
+    }
 
     res.json({ success: true, message: "Professional updated successfully", data: doctor });
   } catch (error) {
     console.error('Admin doctor update error:', error);
-    res.status(500).json({ success: false, message: "Update failed" });
+    res.status(500).json({ success: false, message: "Update failed", error: error.message });
   }
 };
 
@@ -1072,34 +1119,65 @@ export const updatePatientDetails = async (req, res) => {
     const { id } = req.params;
     const updateData = { ...req.body };
 
-    // Prevent direct password updates here
     delete updateData.password;
     delete updateData.role;
 
-    // Check email availability
-    if (updateData.email) {
-      const existing = await User.findOne({
-        email: updateData.email,
-        _id: { $ne: id },
-        role: 'patient'
-      });
-      if (existing) {
-        return res.status(400).json({ success: false, message: "This email is already registered to another patient" });
+    const originalPatientRecord = await User.findOne({ _id: id, role: 'patient' });
+    if (!originalPatientRecord) return res.status(404).json({ success: false, message: "Patient not found" });
+
+    const dbEmail = originalPatientRecord.email;
+    const oldEmail = dbEmail.toLowerCase().trim();
+    const isEmailChanging = updateData.email && updateData.email.toLowerCase().trim() !== oldEmail;
+    let newEmail = oldEmail;
+
+    if (isEmailChanging) {
+      newEmail = updateData.email.toLowerCase().trim();
+      const existingUser = await User.findOne({ email: newEmail, _id: { $ne: id } });
+      if (existingUser) {
+        return res.status(400).json({ success: false, message: "This email is already registered to another user" });
       }
+      updateData.email = newEmail;
     }
 
     const patient = await User.findOneAndUpdate(
       { _id: id, role: 'patient' },
-      updateData,
+      { $set: updateData },
       { new: true }
     ).select("-password");
+    console.log(`[UPDATE] Patient ${id} updated. New Email: ${patient.email}`);
 
-    if (!patient) return res.status(404).json({ success: false, message: "Patient not found" });
+    if (isEmailChanging) {
+      try {
+        // Find if this patient also has a doctor account
+        const doctorToSync = await Doctor.findOne({
+          $or: [
+            { email: dbEmail },
+            { email: oldEmail },
+            { email: new RegExp("^" + oldEmail + "$", "i") }
+          ]
+        });
+
+        if (doctorToSync) {
+          await Doctor.findByIdAndUpdate(doctorToSync._id, { $set: { email: newEmail } });
+          console.log(`[SYNC] Synced email update for Doctor record: ${oldEmail} -> ${newEmail}`);
+        } else {
+          console.log(`[SYNC] No matching Doctor record found for email: ${oldEmail}`);
+        }
+      } catch (syncError) {
+        console.error('[SYNC ERROR] Failed to sync email update with Doctor collection:', syncError.message);
+      }
+
+      try {
+        await sendEmailUpdateNotification(oldEmail, newEmail, patient.name, 'patient');
+      } catch (emailError) {
+        console.error('[NOTIFY ERROR] Failed to send notification email:', emailError.message);
+      }
+    }
 
     res.json({ success: true, message: "Patient updated successfully", data: patient });
   } catch (error) {
     console.error('Admin patient update error:', error);
-    res.status(500).json({ success: false, message: "Update failed" });
+    res.status(500).json({ success: false, message: "Update failed", error: error.message });
   }
 };
 

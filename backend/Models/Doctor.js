@@ -456,6 +456,18 @@ doctorSchema.pre('save', async function () {
   // Update timestamp
   this.updatedAt = Date.now();
 
+  // Sync consultationFee between top-level and first clinic for UI consistency
+  const activeClinics = this.clinics ? this.clinics.filter(c => !c.isDeleted) : [];
+  if (activeClinics.length > 0) {
+    if (this.isModified('consultationFee') && this.consultationFee >= 500) {
+      // If top-level fee was updated, sync to first clinic
+      this.clinics[0].consultationFee = this.consultationFee;
+    } else if (activeClinics[0].consultationFee >= 500) {
+      // Otherwise ensure top-level matches first clinic
+      this.consultationFee = activeClinics[0].consultationFee;
+    }
+  }
+
   // Hash password if it's modified (only for new documents or when password changes)
   if (this.isModified('password')) {
     try {

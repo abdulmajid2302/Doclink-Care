@@ -158,13 +158,13 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     const sessionSlots = getSessionSlots();
 
     /* ── Doctor display helpers ── */
-    const doctorName = doctor.name || 'Doctor';
+    const doctorName = (doctor.name || 'Doctor').replace(/^(Dr\.\s*|Dr\s*|Doctor\s*)+/i, '').trim();
     const specialty = doctor.specialty || doctor.specialization || '';
     const experience = doctor.experience ? `${doctor.experience} yrs exp.` : '';
     const city = doctor.clinics?.[0]?.city || doctor.displayCity || doctor.city || '';
     const clinicName = doctor.clinics?.[0]?.clinicName || doctor.clinicName || '';
     const address = doctor.clinics?.[0]?.address || doctor.address || '';
-    const fee = doctor.clinics?.[0]?.consultationFee || doctor.displayFee || doctor.fees || doctor.consultationFee || 0;
+    const fee = doctor.fees || doctor.consultationFee || (doctor.clinics && doctor.clinics.length > 0 ? doctor.clinics[0].consultationFee : 0) || 0;
     const timings = doctor.clinics?.[0]?.timings || doctor.timings || {};
     const rating = doctor.rating || null;
 

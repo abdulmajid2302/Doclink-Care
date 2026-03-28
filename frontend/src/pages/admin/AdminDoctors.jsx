@@ -33,6 +33,7 @@ const AdminDoctors = () => {
     phone: '',
     city: '',
     address: '',
+    consultationFee: '',
     verificationStatus: ''
   });
   const navigate = useNavigate();
@@ -225,6 +226,7 @@ const AdminDoctors = () => {
       phone: doctor.phone || '',
       city: doctor.city || '',
       address: doctor.address || '',
+      consultationFee: doctor.consultationFee || 500,
       verificationStatus: doctor.verificationStatus || 'pending'
     });
     setShowEditModal(true);
@@ -421,6 +423,9 @@ const AdminDoctors = () => {
                         Joined Date
                       </th>
                       <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
+                        Consultation Fee
+                      </th>
+                      <th className="px-6 py-4 text-left text-[10px] font-black text-[#0f172a]/60 dark:text-slate-400 uppercase tracking-widest">
                         Actions
                       </th>
                     </tr>
@@ -461,6 +466,9 @@ const AdminDoctors = () => {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                           {doctor.createdAt ? new Date(doctor.createdAt).toLocaleDateString() : 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-black text-[#38b6ff]">
+                          PKR {doctor.consultationFee || 500}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex items-center gap-2">
@@ -924,6 +932,19 @@ const AdminDoctors = () => {
                         type="text"
                         value={editFormData.city}
                         onChange={(e) => setEditFormData({ ...editFormData, city: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
+                      />
+                    </div>
+
+                    {/* Consultation Fee */}
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest px-1">Consultation Fee (PKR)</label>
+                      <input
+                        type="number"
+                        min="500"
+                        step="100"
+                        value={editFormData.consultationFee}
+                        onChange={(e) => setEditFormData({ ...editFormData, consultationFee: e.target.value })}
                         className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff] focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-bold text-gray-800 dark:text-white"
                       />
                     </div>

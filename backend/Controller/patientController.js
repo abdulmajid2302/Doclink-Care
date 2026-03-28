@@ -169,13 +169,17 @@ export const patientLogin = async (req, res) => {
       });
     }
 
+    const cleanedEmail = email.toString().toLowerCase().trim();
+    console.log(`[PATIENT LOGIN] Attempting login for: ${cleanedEmail}`);
+
     // Find patient with password field included
     const patient = await User.findOne({
-      email: email.toLowerCase(),
+      email: cleanedEmail,
       role: 'patient'
     }).select('+password');
 
     if (!patient) {
+      console.log(`[PATIENT LOGIN] Patient not found in User collection with email: ${cleanedEmail}`);
       return res.status(401).json({
         success: false,
         message: 'Invalid or wrong email',
@@ -722,6 +726,20 @@ export const bookAppointment = async (req, res) => {
       });
     }
 
+    // Limit patient to 3 total active (pending/confirmed) appointments
+    const activeAppointmentsCount = await Appointment.countDocuments({
+      patientId: req.user._id,
+      status: { $in: ['pending', 'confirmed'] }
+    });
+
+    if (activeAppointmentsCount >= 3) {
+      console.log(`[BOOKING_LIMIT] User ${req.user.email} has ${activeAppointmentsCount} active appointments.`);
+      return res.status(400).json({
+        success: false,
+        message: `Appointment limit reached. You currently have ${activeAppointmentsCount} active sessions (Pending or Confirmed). Please wait for these to be completed before booking more.`
+      });
+    }
+
     // Check for overlapping appointments (same date and time)
     if (preferredDate && preferredTime) {
       const targetDate = new Date(preferredDate);
@@ -912,6 +930,43 @@ export const cancelAppointment = async (req, res) => {
   } catch (error) {
     console.error('Cancel appointment error:', error);
     res.status(500).json({ success: false, message: 'Failed to cancel appointment' });
+  }
+};
+
+// Delete Appointment (Patient - Only for Cancelled or Completed)
+export const deleteAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const patientId = req.user._id;
+
+    const appointment = await Appointment.findById(id);
+
+    if (!appointment) {
+      return res.status(404).json({ success: false, message: 'Appointment not found' });
+    }
+
+    if (appointment.patientId.toString() !== patientId.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to delete this appointment' });
+    }
+
+    // Only allow deletion of cancelled or completed appointments
+    if (appointment.status === 'pending' || appointment.status === 'confirmed') {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot delete a ${appointment.status} appointment. Please cancel it first if not needed.`
+      });
+    }
+
+    await Appointment.findByIdAndDelete(id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Appointment record removed from history'
+    });
+
+  } catch (error) {
+    console.error('Delete appointment error:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete appointment' });
   }
 };
 

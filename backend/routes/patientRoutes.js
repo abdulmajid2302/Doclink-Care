@@ -19,7 +19,8 @@ import {
   updatePatientProfile,
   uploadProfileImage,
   deleteProfileImage,
-  cancelAppointment
+  cancelAppointment,
+  deleteAppointment
 } from '../Controller/patientController.js';
 import { getAIRecommendation } from '../Controller/aiController.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
@@ -54,9 +55,9 @@ router.get('/appointments/check', requireAuth, checkAppointments);
 router.post('/appointments/book', requireAuth, bookAppointment);
 router.get('/appointments', requireAuth, getPatientAppointments);
 router.put('/appointments/:id/cancel', requireAuth, cancelAppointment);
+router.delete('/appointments/:id', requireAuth, deleteAppointment);
 router.post('/appointments/review', requireAuth, submitReview);
 router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
 router.post('/ai-recommend', getAIRecommendation);
-
 
 export default router;

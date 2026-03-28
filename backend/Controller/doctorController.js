@@ -589,10 +589,14 @@ export const login = async (req, res) => {
       });
     }
 
+    const cleanedEmail = email.toString().toLowerCase().trim();
+    console.log(`[LOGIN] Attempting login for: ${cleanedEmail}`);
+
     // Find doctor with password field included
-    const doctor = await Doctor.findOne({ email: email.toLowerCase() }).select('+password');
+    const doctor = await Doctor.findOne({ email: cleanedEmail }).select('+password');
 
     if (!doctor) {
+      console.log(`[LOGIN] Doctor not found in Doctor collection: ${cleanedEmail}`);
       return res.status(401).json({
         success: false,
         message: 'Invalid or wrong email',
