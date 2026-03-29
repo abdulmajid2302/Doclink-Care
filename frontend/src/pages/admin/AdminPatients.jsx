@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 import { ADMIN_PATH } from "../../utils/config";
+import api, { API_URL } from "../../utils/api";
 
 const AdminPatients = () => {
   const [patients, setPatients] = useState([]);

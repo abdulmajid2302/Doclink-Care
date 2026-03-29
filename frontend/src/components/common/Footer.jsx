@@ -1,5 +1,6 @@
 ﻿import { Mail, Phone, Facebook, Twitter, Instagram, Linkedin, Heart, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ADMIN_PATH } from '../../utils/config';
 
 const Footer = ({ role }) => {
     const currentYear = new Date().getFullYear();
@@ -16,9 +17,9 @@ const Footer = ({ role }) => {
                 ];
             case 'admin':
                 return [
-                    { name: 'System Overview', link: '/admin/dashboard' },
-                    { name: 'Doctor Verifications', link: '/admin/doctors' },
-                    { name: 'Patient Directory', link: '/admin/patients' },
+                    { name: 'System Overview', link: `${ADMIN_PATH}/dashboard` },
+                    { name: 'Doctor Verifications', link: `${ADMIN_PATH}/doctors` },
+                    { name: 'Patient Directory', link: `${ADMIN_PATH}/patients` },
                     { name: 'Security Logs', link: '#' }
                 ];
             case 'patient':

@@ -446,7 +446,7 @@ const AdminDashboard = () => {
           {/* Quick Management Section */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
             <button
-              onClick={() => navigate('/admin/doctors')}
+              onClick={() => navigate(`${ADMIN_PATH}/doctors`)}
               className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-[#38b6ff] to-[#3888ff] rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-blue-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
@@ -457,7 +457,7 @@ const AdminDashboard = () => {
             </button>
 
             <button
-              onClick={() => navigate('/admin/patients')}
+              onClick={() => navigate(`${ADMIN_PATH}/patients`)}
               className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-[#7ed957] to-[#68b548] rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-green-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
@@ -468,7 +468,7 @@ const AdminDashboard = () => {
             </button>
 
             <button
-              onClick={() => navigate('/admin/analytics')}
+              onClick={() => navigate(`${ADMIN_PATH}/analytics`)}
               className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-indigo-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
@@ -479,7 +479,7 @@ const AdminDashboard = () => {
             </button>
 
             <button
-              onClick={() => navigate('/admin/broadcast')}
+              onClick={() => navigate(`${ADMIN_PATH}/broadcast`)}
               className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-amber-400 to-orange-500 rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-amber-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
             >
               <div>
@@ -494,7 +494,7 @@ const AdminDashboard = () => {
             <div className="lg:col-span-2 space-y-6 sm:space-y-8">
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <button
-                  onClick={() => navigate('/admin/reviews')}
+                  onClick={() => navigate(`${ADMIN_PATH}/reviews`)}
                   className="flex items-center justify-between p-4 sm:p-5 bg-gradient-to-r from-rose-500 to-pink-600 rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-rose-500/10 hover:scale-[1.02] transition-all active:scale-95 text-left"
                 >
                   <div>
@@ -586,7 +586,7 @@ const AdminDashboard = () => {
                   </div>
 
                   <button
-                    onClick={() => navigate('/admin/analytics')}
+                    onClick={() => navigate(`${ADMIN_PATH}/analytics`)}
                     className="w-full mt-4 py-4 bg-white text-slate-900 rounded-2xl font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-blue-50 transition-all active:scale-95"
                   >
                     View Analytics <ArrowRight className="w-4 h-4" />

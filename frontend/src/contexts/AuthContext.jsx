@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../utils/api';
+import { ADMIN_PATH } from '../utils/config';
 
 // -----------------------------------------------------------------------------
 // Auth Context & Hook
@@ -59,7 +60,7 @@ export const AuthProvider = ({ children }) => {
             let endpoint = '';
             if (patientData) endpoint = '/api/patient/profile';
             else if (doctorData) endpoint = '/api/doctor/profile';
-            else if (adminData) endpoint = '/api/admin/me';
+            else if (adminData) endpoint = `/api${ADMIN_PATH}/me`;
 
             if (endpoint) {
                 try {
