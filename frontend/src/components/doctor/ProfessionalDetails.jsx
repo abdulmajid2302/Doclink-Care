@@ -168,7 +168,7 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
                   : 'border-gray-100 dark:border-slate-700 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff]'
                 }`}
               placeholder="e.g. 12345-P"
-              maxLength="50"
+              maxLength="15"
             />
             {/* Validation Icon Overlay */}
             <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">

@@ -203,15 +203,19 @@ const DoctorSignup = () => {
           errors.experience = 'Please enter valid experience in years';
         }
 
-        // Either PMDC or License required
+        const pmdcRegex = /^[A-Z0-9-]{6,15}$/;
         const cleanedPmdc = pmdcNumber ? pmdcNumber.trim().toUpperCase() : '';
-        const hasValidPmdc = cleanedPmdc && cleanedPmdc.length >= 6;
         const hasLicense = licenseFile && licenseFile.size > 0;
 
-        if (!hasValidPmdc && !hasLicense) {
-          errors.verification = 'Please provide either a PMDC number (minimum 6 characters) OR upload a license certificate. At least one is required.';
-        } else if (cleanedPmdc && cleanedPmdc.length > 0 && cleanedPmdc.length < 6) {
-          errors.pmdcNumber = 'PMDC number must be at least 6 characters long';
+        if (!cleanedPmdc && !hasLicense) {
+          errors.pmdcNumber = 'Please provide either a PMDC number OR upload a license certificate.';
+          errors.license = 'At least one is required.';
+        } else if (cleanedPmdc) {
+          if (cleanedPmdc.length < 6 || cleanedPmdc.length > 15) {
+            errors.pmdcNumber = 'PMDC number must be 6-15 characters';
+          } else if (!pmdcRegex.test(cleanedPmdc)) {
+            errors.pmdcNumber = 'PMDC number must be 6-15 alphanumeric characters (hyphens allowed)';
+          }
         }
         break;
 

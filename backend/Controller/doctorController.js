@@ -748,7 +748,13 @@ export const validateDoctor = async (req, res) => {
 
     if (pmdcNumber) {
       const cleanedPmdc = pmdcNumber.trim().toUpperCase();
-      if (cleanedPmdc.length >= 6) {
+      const pmdcRegex = /^[A-Z0-9-]{6,15}$/;
+
+      if (cleanedPmdc.length > 0 && (cleanedPmdc.length < 6 || cleanedPmdc.length > 15)) {
+        errors.pmdcNumber = 'PMDC number must be between 6 and 15 characters';
+      } else if (cleanedPmdc.length > 0 && !pmdcRegex.test(cleanedPmdc)) {
+        errors.pmdcNumber = 'PMDC number must be 6-15 alphanumeric characters (hyphens allowed)';
+      } else if (cleanedPmdc.length >= 6) {
         const existingPmdc = await Doctor.findOne({ pmdcNumber: cleanedPmdc });
 
         const doctorExists = existingPmdc ? existingPmdc.verificationStatus !== 'rejected' : false;
