@@ -254,7 +254,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
     const canFilterNearby = locationStatus === 'found' && userCity;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center overflow-hidden">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden p-4">
             {/* Backdrop */}
             <div
                 className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
@@ -312,10 +312,9 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                 </div>
             )}
 
-            <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl h-[92vh] sm:h-auto sm:max-h-[90vh] rounded-t-[3rem] sm:rounded-[2.5rem] shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-full sm:zoom-in-95 overflow-hidden">
+            <div className="relative bg-white dark:bg-slate-950 w-full max-w-2xl h-auto max-h-[85vh] rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in zoom-in-95 overflow-hidden">
 
-                {/* Mobile drag indicator */}
-                <div className="w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto my-3 sm:hidden shadow-inner" />
+                {/* Mobile drag indicator (removed since it's now a centered modal) */}
 
                 {/* ── Header ── */}
                 <div className="px-5 py-4 sm:px-8 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-950 sticky top-0 z-20">
