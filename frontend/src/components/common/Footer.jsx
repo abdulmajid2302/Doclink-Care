@@ -20,14 +20,14 @@ const Footer = ({ role }) => {
                     { name: 'System Overview', link: `${ADMIN_PATH}/dashboard` },
                     { name: 'Doctor Verifications', link: `${ADMIN_PATH}/doctors` },
                     { name: 'Patient Directory', link: `${ADMIN_PATH}/patients` },
-                    { name: 'Security Logs', link: '#' }
+                    { name: 'System Analytics', link: `${ADMIN_PATH}/analytics` }
                 ];
             case 'patient':
                 return [
-                    { name: 'Find Doctors', link: '/patient' },
-                    { name: 'Book Sessions', link: '/patient' },
-                    { name: 'Appointment History', link: '/patient' },
-                    { name: 'Health Library', link: '#' }
+                    { name: 'Find Doctors', link: '/patient#doctors' },
+                    { name: 'Book Sessions', link: '/patient#doctors' },
+                    { name: 'Appointment History', link: '/patient#appointments' },
+                    { name: 'Patient Profile', link: '/patient#profile' }
                 ];
             default:
                 return [
@@ -134,13 +134,13 @@ const Footer = ({ role }) => {
                     <p className="text-slate-500 dark:text-slate-400 text-xs">
                         © {currentYear} DocLink Marketplace. All rights reserved.
                     </p>
-                    <div className="flex items-center space-x-1 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-widest font-bold">
+                    {/* <div className="flex items-center space-x-1 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-widest font-bold">
                         <span>Made </span>
                         <span>for a healthier world</span>
-                    </div>
+                    </div> */}
                     <div className="flex space-x-6">
-                        <a href="#" className="text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] text-xs transition-colors">Privacy Policy</a>
-                        <a href="#" className="text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] text-xs transition-colors">Terms of Service</a>
+                        <Link to="/privacy-policy" className="text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] text-xs transition-colors">Privacy Policy</Link>
+                        <Link to="/terms-of-service" className="text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] text-xs transition-colors">Terms of Service</Link>
                     </div>
                 </div>
             </div>
