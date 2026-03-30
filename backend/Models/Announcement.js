@@ -25,7 +25,7 @@ const announcementSchema = new mongoose.Schema({
     },
     createdBy: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
+        ref: 'Patient',
         required: true
     },
     isActive: {

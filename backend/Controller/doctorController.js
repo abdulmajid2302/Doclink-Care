@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import User from '../Models/user.js';
+import Patient from '../Models/Patient.js';
+import Admin from '../Models/Admin.js';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import fs from 'fs';
@@ -104,6 +105,19 @@ export const signup = async (req, res) => {
     const cleanedPhone = normalizePhone(phone);
     const cleanedCnic = cnic?.replace(/\D/g, '');
 
+    // ❌ Block re-registration from admin-deleted accounts
+    const deletedAccount = await Doctor.findOne({ email: cleanedEmail, isDeleted: true });
+    if (deletedAccount) {
+      if (req.file?.path) {
+        fs.unlink(req.file.path, () => { });
+      }
+      return res.status(403).json({
+        success: false,
+        message: 'This email address has been permanently removed from our system and cannot be used to register again. Please contact support.',
+        field: 'email'
+      });
+    }
+
     let [
       doctorByEmail, userByEmail,
       doctorByPhone, userByPhone,
@@ -111,9 +125,9 @@ export const signup = async (req, res) => {
       doctorByPmdc
     ] = await Promise.all([
       cleanedEmail ? Doctor.findOne({ email: cleanedEmail }) : null,
-      cleanedEmail ? User.findOne({ email: cleanedEmail }) : null,
+      cleanedEmail ? Patient.findOne({ email: cleanedEmail }) : null,
       cleanedPhone ? Doctor.findOne({ phone: cleanedPhone }) : null,
-      cleanedPhone ? User.findOne({ phone: cleanedPhone }) : null,
+      cleanedPhone ? Patient.findOne({ phone: cleanedPhone }) : null,
       cleanedCnic ? Doctor.findOne({ cnic: cleanedCnic }) : null,
       cleanedPmdc && cleanedPmdc.length >= 6 ? Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null
     ]);
@@ -137,12 +151,16 @@ export const signup = async (req, res) => {
     // Check for existing DOCTOR accounts (blocking)
     if (doctorByEmail) {
       if (req.file?.path) {
-        uploadedFile = req.file.path;
         fs.unlink(req.file.path, () => { });
       }
+
+      const isSuspended = doctorByEmail.isSuspended;
+
       return res.status(409).json({
         success: false,
-        message: 'This email address is already registered as a doctor.',
+        message: isSuspended
+          ? 'This account has been suspended by the administration. Please contact us to recover your account.'
+          : 'This email address is already registered as a doctor.',
         field: 'email'
       });
     }
@@ -592,6 +610,21 @@ export const login = async (req, res) => {
     const cleanedEmail = email.toString().toLowerCase().trim();
     console.log(`[LOGIN] Attempting login for: ${cleanedEmail}`);
 
+    // Check if this email belongs to a deleted (admin-removed) account
+    const deletedAccount = await Doctor.findOne({
+      email: cleanedEmail,
+      isDeleted: true
+    });
+
+    if (deletedAccount) {
+      console.log(`[LOGIN] Blocked — doctor account deleted by admin: ${cleanedEmail}`);
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been permanently removed by an administrator. Please contact support for assistance.',
+        field: 'email'
+      });
+    }
+
     // Find doctor with password field included
     const doctor = await Doctor.findOne({ email: cleanedEmail }).select('+password');
 
@@ -611,6 +644,16 @@ export const login = async (req, res) => {
         success: false,
         message: 'Incorrect password',
         field: 'password'
+      });
+    }
+
+    // Check if account is suspended
+    if (doctor.isSuspended) {
+      console.log(`[LOGIN] Blocked — doctor account suspended by admin: ${cleanedEmail}`);
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been suspended by the administration. Please contact us to recover your account.',
+        field: 'email'
       });
     }
 
@@ -1068,6 +1111,8 @@ export const getAllApprovedDoctors = async (req, res) => {
     const result = await Doctor.find({
       isApproved: true,
       verificationStatus: 'approved',
+      isDeleted: { $ne: true },
+      isSuspended: { $ne: true },
       clinics: { $exists: true, $not: { $size: 0 } },
       'settings.profileVisibility': { $ne: 'private' }
     })
@@ -1113,12 +1158,12 @@ export const getAllApprovedDoctors = async (req, res) => {
 export const getDoctorById = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id)
-      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService isVerified isApproved rating totalReviews city address clinicName coordinates');
+      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService isVerified isApproved rating totalReviews city address clinicName coordinates isDeleted isSuspended');
 
-    if (!doctor || !doctor.isApproved) {
+    if (!doctor || !doctor.isApproved || doctor.isDeleted || doctor.isSuspended) {
       return res.status(404).json({
         success: false,
-        message: 'Doctor not found or not approved'
+        message: 'Doctor not found, suspended, or not approved'
       });
     }
 
@@ -1526,6 +1571,7 @@ export const getReviews = async (req, res) => {
   try {
     const doctorId = req.user._id;
     const Review = (await import('../Models/Review.js')).default;
+    const Patient = (await import('../Models/Patient.js')).default;
 
     const reviews = await Review.find({ doctorId })
       .populate('patientId', 'name profilePicture')
@@ -1994,7 +2040,7 @@ export const getMyPatients = async (req, res) => {
 
     // Import Appointment model lazily
     const Appointment = (await import('../Models/Appointment.js')).default;
-    const User = (await import('../Models/user.js')).default;
+    const Patient = (await import('../Models/Patient.js')).default;
 
     console.log(`GetMyPatients [DEBUG]: Fetching completed appointments for doctor: ${doctorIdStr}`);
 

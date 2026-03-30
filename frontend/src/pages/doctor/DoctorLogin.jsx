@@ -28,6 +28,15 @@ const DoctorLogin = () => {
     }
   }, [location.state]);
 
+  // Check for session storage errors (e.g., from deleted account auto-logout)
+  useEffect(() => {
+    const errorMsg = sessionStorage.getItem('authError');
+    if (errorMsg) {
+      toast.error(errorMsg, { duration: 6000 });
+      sessionStorage.removeItem('authError');
+    }
+  }, []);
+
   // If already logged in, skip login page
   useEffect(() => {
     const doctorData = localStorage.getItem('doctorData');

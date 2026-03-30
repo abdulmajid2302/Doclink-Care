@@ -1,0 +1,104 @@
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+import { normalizePhone } from "../utils/phoneNormalization.js";
+
+const patientSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: [true, "Name is required"],
+        trim: true
+    },
+    email: {
+        type: String,
+        required: [true, "Email is required"],
+        unique: true,
+        lowercase: true,
+        trim: true,
+        match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, "Please enter a valid email"]
+    },
+    password: {
+        type: String,
+        required: [true, "Password is required"],
+        minlength: [6, "Password must be at least 6 characters"]
+    },
+    phone: {
+        type: String,
+        trim: true,
+        unique: true,
+        sparse: true
+    },
+    role: {
+        type: String,
+        enum: ["patient", "deleted_patient"],
+        default: "patient"
+    },
+    dateOfBirth: Date,
+    gender: {
+        type: String,
+        enum: ["male", "female", "other"]
+    },
+    bloodGroup: {
+        type: String,
+        enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+    },
+    profilePicture: {
+        filename: String,
+        path: String,
+        mimetype: String
+    },
+    profileImage: {
+        type: String
+    },
+    lastLogin: Date,
+    otp: String,
+    otpExpiry: Date,
+    googleId: String,
+    isSuspended: {
+        type: Boolean,
+        default: false
+    },
+    suspendedReason: {
+        type: String,
+        trim: true,
+        default: ''
+    },
+    isDeleted: {
+        type: Boolean,
+        default: false,
+        index: true
+    },
+    deletedAt: {
+        type: Date,
+        default: null
+    }
+}, {
+    timestamps: true
+});
+
+// Pre-save middleware - combined password hashing and timestamp update
+patientSchema.pre("save", async function () {
+    // Normalize phone number
+    if (this.phone) {
+        this.phone = normalizePhone(this.phone);
+    }
+
+    // Only hash password if it's modified
+    if (this.isModified("password")) {
+        const salt = await bcrypt.genSalt(10);
+        this.password = await bcrypt.hash(this.password, salt);
+    }
+});
+
+// Compare password method
+patientSchema.methods.comparePassword = async function (candidatePassword) {
+    return await bcrypt.compare(candidatePassword, this.password);
+};
+
+// Virtual for full name
+patientSchema.virtual("fullName").get(function () {
+    return this.name;
+});
+
+const Patient = mongoose.model("Patient", patientSchema);
+
+export default Patient;

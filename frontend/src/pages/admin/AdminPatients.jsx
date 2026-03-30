@@ -18,6 +18,7 @@ const AdminPatients = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteAdminCode, setDeleteAdminCode] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState({
     name: '',
@@ -141,6 +142,7 @@ const AdminPatients = () => {
   // Delete patient (initiate)
   const handleDelete = (id, name) => {
     setDeleteTarget({ id, name });
+    setDeleteAdminCode('');
     setShowDeleteModal(true);
   };
 
@@ -148,9 +150,15 @@ const AdminPatients = () => {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
 
+    if (!deleteAdminCode) {
+      setMessage({ type: 'error', text: 'Please enter the admin security code.' });
+      return;
+    }
+
     try {
       await api(`/api${ADMIN_PATH}/patients/delete/${deleteTarget.id}`, {
-        method: "DELETE"
+        method: "DELETE",
+        body: JSON.stringify({ adminCode: deleteAdminCode })
       });
 
       setMessage({ type: 'success', text: 'Patient removed successfully!' });
@@ -158,6 +166,7 @@ const AdminPatients = () => {
       fetchPatients();
       setShowDeleteModal(false);
       setDeleteTarget(null);
+      setDeleteAdminCode('');
     } catch (error) {
       console.error(error);
       if (error.status === 401 || error.status === 403) {
@@ -505,6 +514,19 @@ const AdminPatients = () => {
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 font-medium leading-relaxed px-4 text-center">
                     Are you sure you want to permanently remove <span className="font-bold text-gray-800 dark:text-gray-200">{deleteTarget?.name}</span>? This process cannot be undone.
                   </p>
+
+                  <div className="mb-6 text-left">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+                      Admin Secret Key
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="Enter the admin secret key..."
+                      value={deleteAdminCode}
+                      onChange={(e) => setDeleteAdminCode(e.target.value)}
+                      className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-red-100 dark:border-red-900/30 rounded-xl focus:ring-0 focus:border-red-500 shadow-sm transition-colors text-sm font-medium text-gray-900 dark:text-white placeholder-gray-400"
+                    />
+                  </div>
 
                   <div className="flex gap-3 justify-center">
                     <button

@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const appointmentSchema = new mongoose.Schema({
   patientId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'Patient',
     required: [true, 'Patient ID is required'],
     index: true
   },

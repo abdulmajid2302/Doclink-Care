@@ -1,4 +1,4 @@
-﻿import User from '../Models/user.js';
+﻿import Patient from '../Models/Patient.js';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import bcrypt from 'bcryptjs';
@@ -34,11 +34,20 @@ export const patientSignup = async (req, res) => {
     const cleanedPhone = phone.trim();
 
     // ❌ Block re-registration from admin-deleted accounts
-    const deletedAccount = await User.findOne({ email: cleanedEmail, isDeleted: true });
+    const deletedAccount = await Patient.findOne({ email: cleanedEmail, isDeleted: true });
     if (deletedAccount) {
       return res.status(403).json({
         success: false,
         message: 'This email address has been permanently removed from our system and cannot be used to register again. Please contact support.',
+        field: 'email'
+      });
+    }
+
+    const suspendedAccount = await Patient.findOne({ email: cleanedEmail, isSuspended: true });
+    if (suspendedAccount) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been suspended by the administration. Please contact us to recover your account.',
         field: 'email'
       });
     }
@@ -49,8 +58,8 @@ export const patientSignup = async (req, res) => {
       doctorByEmail,
       doctorByPhone
     ] = await Promise.all([
-      User.findOne({ email: cleanedEmail }),
-      User.findOne({
+      Patient.findOne({ email: cleanedEmail }),
+      Patient.findOne({
         $or: [
           { phone: cleanedPhone },
           { phone: cleanedPhone.replace(/^\+920?/, '0') },
@@ -191,7 +200,7 @@ export const googleLogin = async (req, res) => {
 
     if (!user) {
       // Create new patient account
-      user = await User.create({
+      user = await Patient.create({
         name,
         email: email.toLowerCase(),
         password: Math.random().toString(36).slice(-10), // Random password for social login
@@ -245,7 +254,7 @@ export const patientLogin = async (req, res) => {
     console.log(`[PATIENT LOGIN] Attempting login for: ${cleanedEmail}`);
 
     // Check if this email belongs to a deleted (admin-removed) account
-    const deletedAccount = await User.findOne({
+    const deletedAccount = await Patient.findOne({
       email: cleanedEmail,
       isDeleted: true
     });
@@ -260,7 +269,7 @@ export const patientLogin = async (req, res) => {
     }
 
     // Find patient with password field included
-    const patient = await User.findOne({
+    const patient = await Patient.findOne({
       email: cleanedEmail,
       role: 'patient'
     }).select('+password');
@@ -281,6 +290,16 @@ export const patientLogin = async (req, res) => {
         success: false,
         message: 'Incorrect password',
         field: 'password'
+      });
+    }
+
+    // Check if account is suspended
+    if (patient.isSuspended) {
+      console.log(`[PATIENT LOGIN] Blocked — account suspended by admin: ${cleanedEmail}`);
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been suspended by the administration. Please contact us to recover your account.',
+        field: 'email'
       });
     }
 
@@ -560,7 +579,7 @@ export const uploadProfileImage = async (req, res) => {
       });
     }
 
-    const patient = await User.findById(req.user._id);
+    const patient = await Patient.findById(req.user._id);
     if (!patient) {
       return res.status(404).json({
         success: false,
@@ -640,7 +659,7 @@ export const deleteProfileImage = async (req, res) => {
       });
     }
 
-    const patient = await User.findById(req.user._id);
+    const patient = await Patient.findById(req.user._id);
     if (!patient) {
       return res.status(404).json({
         success: false,
@@ -687,7 +706,7 @@ export const updatePatientProfile = async (req, res) => {
     const { name, phone, city, age, gender, bloodGroup } = req.body;
 
     // Find and update the patient
-    const patient = await User.findById(req.user._id);
+    const patient = await Patient.findById(req.user._id);
 
     if (!patient || patient.role !== 'patient') {
       return res.status(404).json({
@@ -858,7 +877,7 @@ export const bookAppointment = async (req, res) => {
     }
 
     // Get patient details
-    const patient = await User.findById(req.user._id);
+    const patient = await Patient.findById(req.user._id);
     if (!patient || patient.role !== 'patient') {
       return res.status(404).json({
         success: false,
@@ -1312,7 +1331,7 @@ export const requirePatientAuth = async (req, res, next) => {
     }
 
     // Verify patient still exists (in case they were deleted)
-    const patient = await User.findById(req.user._id);
+    const patient = await Patient.findById(req.user._id);
 
     if (!patient || patient.role !== 'patient') {
       // Patient account has been deleted

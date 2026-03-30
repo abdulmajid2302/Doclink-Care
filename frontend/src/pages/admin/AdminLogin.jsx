@@ -196,13 +196,6 @@ const AdminLogin = () => {
                   )}
                 </span>
               </button>
-
-              <div className="pt-4 text-center">
-                <div className="inline-block px-4 py-2 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700 transition-colors">
-                  <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mb-1">Testing Credentials</p>
-                  <p className="text-[10px] text-[#0f172a] dark:text-white font-black">admin@system.com / Admin@123</p>
-                </div>
-              </div>
             </form>
           </div>
         </div>

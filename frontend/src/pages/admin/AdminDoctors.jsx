@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
-import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown, Edit, Save, X } from "lucide-react";
+import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown, Edit, Save, X, Shield, ShieldOff } from "lucide-react";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
@@ -24,6 +24,8 @@ const AdminDoctors = () => {
   const [viewingDoctorId, setViewingDoctorId] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteAdminCode, setDeleteAdminCode] = useState('');
+  const [suspendingId, setSuspendingId] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState({
     name: '',
@@ -87,6 +89,7 @@ const AdminDoctors = () => {
   // Delete doctor (initiate)
   const handleDelete = (id, name) => {
     setDeleteTarget({ id, name });
+    setDeleteAdminCode('');
     setShowDeleteModal(true);
   };
 
@@ -94,9 +97,15 @@ const AdminDoctors = () => {
   const confirmDelete = async () => {
     if (!deleteTarget) return;
 
+    if (!deleteAdminCode) {
+      setMessage({ type: 'error', text: 'Please enter the admin security code.' });
+      return;
+    }
+
     try {
       await api(`/api${ADMIN_PATH}/doctors/delete/${deleteTarget.id}`, {
-        method: "DELETE"
+        method: "DELETE",
+        body: JSON.stringify({ adminCode: deleteAdminCode })
       });
 
       setMessage({ type: 'success', text: 'Doctor removed successfully!' });
@@ -104,6 +113,7 @@ const AdminDoctors = () => {
       fetchDoctors();
       setShowDeleteModal(false);
       setDeleteTarget(null);
+      setDeleteAdminCode('');
     } catch (error) {
       console.error(error);
       setMessage({ type: 'error', text: error.message || 'Failed to remove doctor' });
@@ -119,6 +129,25 @@ const AdminDoctors = () => {
   };
 
   // View license (opens in modal)
+  // Toggle Doctor Suspend Status
+  const handleToggleSuspend = async (doctor) => {
+    try {
+      setSuspendingId(doctor._id);
+      const action = doctor.isSuspended ? 'unsuspend' : 'suspend';
+
+      await api(`/api${ADMIN_PATH}/doctors/suspend/${doctor._id}`, {
+        method: "PUT"
+      });
+
+      toast.success(`Doctor ${doctor.name} ${action}ed successfully`);
+      fetchDoctors();
+    } catch (error) {
+      toast.error(error.message || `Failed to modify doctor status`);
+    } finally {
+      setSuspendingId(null);
+    }
+  };
+
   const handleViewLicense = async (doctor) => {
     const docPath = doctor.verificationDocument?.path;
     const isExternalUrl = docPath && (docPath.startsWith('http://') || docPath.startsWith('https://'));
@@ -488,10 +517,19 @@ const AdminDoctors = () => {
                               Review
                             </button>
                             <button
+                              onClick={() => handleToggleSuspend(doctor)}
+                              disabled={suspendingId === doctor._id}
+                              className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1 ${doctor.isSuspended ? 'bg-[#7ed957]/10 text-[#7ed957] hover:bg-[#7ed957]/20' : 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40'}`}
+                            >
+                              {doctor.isSuspended ? <Shield className="h-3 w-3" /> : <ShieldOff className="h-3 w-3" />}
+                              {suspendingId === doctor._id ? '...' : doctor.isSuspended ? 'Unsuspend' : 'Suspend'}
+                            </button>
+                            <button
                               onClick={() => handleDelete(doctor._id, doctor.name)}
-                              className="text-red-500/80 dark:text-red-400 hover:text-red-600 inline-flex items-center px-2 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-[10px] font-bold uppercase tracking-widest"
+                              className="text-red-500/80 dark:text-red-400 hover:text-red-600 inline-flex items-center gap-1 px-2 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-[10px] font-bold uppercase tracking-widest"
                             >
                               <Trash2 className="h-4 w-4" />
+                              Delete
                             </button>
                           </div>
                         </td>
@@ -709,6 +747,20 @@ const AdminDoctors = () => {
                     </div>
                   </div>
 
+                  {/* Danger Zone */}
+                  <div className="mt-8 pt-6 border-t border-red-100 dark:border-red-900/30">
+                    <button
+                      onClick={() => {
+                        setShowDetailsModal(false);
+                        handleDelete(selectedDoctor._id, selectedDoctor.name);
+                      }}
+                      className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/50 hover:bg-red-100 dark:hover:bg-red-900/40 transition-all text-xs font-black uppercase tracking-widest"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete This Doctor Permanently
+                    </button>
+                  </div>
+
                 </div>
               </div>
             </div>
@@ -727,6 +779,19 @@ const AdminDoctors = () => {
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 font-medium leading-relaxed px-4 text-center">
                     Are you sure you want to permanently remove <span className="font-bold text-gray-800 dark:text-gray-200">{deleteTarget?.name}</span>? This process cannot be undone.
                   </p>
+
+                  <div className="mb-6 text-left">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-2">
+                      Admin Secret Key
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="Enter the admin secret key..."
+                      value={deleteAdminCode}
+                      onChange={(e) => setDeleteAdminCode(e.target.value)}
+                      className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-red-100 dark:border-red-900/30 rounded-xl focus:ring-0 focus:border-red-500 shadow-sm transition-colors text-sm font-medium text-gray-900 dark:text-white placeholder-gray-400"
+                    />
+                  </div>
 
                   <div className="flex gap-3 justify-center">
                     <button

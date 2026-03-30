@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
-import User from "../Models/user.js";
+import Patient from "../Models/Patient.js";
+import Admin from "../Models/Admin.js";
 
 /**
  * JWT Authentication Middleware
@@ -23,8 +24,8 @@ export const requireAuth = async (req, res, next) => {
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Get user from database
-    const user = await User.findById(decoded.userId).select("-password");
+    // Get user/patient from database
+    const user = await Patient.findById(decoded.userId).select("-password");
 
     if (!user) {
       return res.status(401).json({
@@ -81,8 +82,8 @@ export const requireAdmin = async (req, res, next) => {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Get user from database
-    const user = await User.findById(decoded.userId);
+    // Get admin from database
+    const user = await Admin.findById(decoded.userId);
 
     if (!user) {
       return res.status(401).json({
@@ -134,10 +135,8 @@ export const requireDoctor = async (req, res, next) => {
       });
     }
 
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.userId);
+    // Verify assuming doctor or admin check
+    const user = (await Doctor.findById(decoded.userId)) || (await Admin.findById(decoded.userId));
 
     if (!user) {
       return res.status(401).json({
@@ -188,10 +187,8 @@ export const requirePatient = async (req, res, next) => {
       });
     }
 
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.userId);
+    // Get patient from database
+    const user = await Patient.findById(decoded.userId);
 
     if (!user) {
       return res.status(401).json({

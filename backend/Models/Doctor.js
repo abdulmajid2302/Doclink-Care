@@ -353,6 +353,21 @@ const doctorSchema = new mongoose.Schema({
     default: ''
   },
 
+  // Soft Delete Fields
+  isDeleted: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
+  deletedAt: {
+    type: Date,
+    default: null
+  },
+  role: {
+    type: String,
+    default: 'doctor'
+  },
+
   createdAt: {
     type: Date,
     default: Date.now

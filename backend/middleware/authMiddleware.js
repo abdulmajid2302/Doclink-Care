@@ -1,7 +1,7 @@
-
 import jwt from 'jsonwebtoken';
 import Doctor from '../Models/Doctor.js';
-import User from '../Models/user.js';
+import Patient from '../Models/Patient.js';
+import Admin from '../Models/Admin.js';
 
 export const requireAuth = async (req, res, next) => {
     let token;
@@ -24,8 +24,10 @@ export const requireAuth = async (req, res, next) => {
         // Determine model based on role attached to token
         if (decoded.role === 'doctor') {
             req.user = await Doctor.findById(decoded.userId).select('-password');
+        } else if (decoded.role === 'admin') {
+            req.user = await Admin.findById(decoded.userId).select('-password');
         } else {
-            req.user = await User.findById(decoded.userId).select('-password');
+            req.user = await Patient.findById(decoded.userId).select('-password');
         }
 
         if (!req.user) {

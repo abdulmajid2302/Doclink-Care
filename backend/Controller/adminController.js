@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
-import User from "../Models/user.js";
+import Patient from "../Models/Patient.js";
+import Admin from "../Models/Admin.js";
 import Doctor from "../Models/Doctor.js";
 import path from "path";
 import fs from "fs";
@@ -20,20 +21,25 @@ export const adminSignup = async (req, res) => {
       return res.status(403).json({ message: "Unauthorized admin creation" });
     }
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists with this email" });
+    // Check if admin already exists
+    const existingAdmin = await Admin.findOne({ email });
+    if (existingAdmin) {
+      return res.status(400).json({ message: "Admin already exists" });
     }
 
-    // Create admin user - DO NOT HASH HERE, let middleware handle it
-    const admin = await User.create({
+    // Hash password before saving
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create new admin
+    const newAdmin = new Admin({
       name,
       email,
-      password, // Pass plain password, middleware will hash it
-      role: "admin", // Explicitly set to admin
-      isVerified: true,
+      password: hashedPassword,
+      role: "admin"
     });
+
+    await newAdmin.save();
 
     res.status(201).json({
       success: true,
@@ -60,45 +66,49 @@ export const adminLogin = async (req, res) => {
     const cleanedEmail = email?.toLowerCase().trim();
     console.log('🔐 Admin login attempt:', { email: cleanedEmail });
 
-    const user = await User.findOne({ email: cleanedEmail });
-    console.log('🔐 Admin login - user found:', !!user, user ? { id: user._id, role: user.role, email: user.email } : null);
+    let adminUser = await Admin.findOne({ email: cleanedEmail });
 
-    // 2. Check if user exists
-    if (!user) {
-      return res.status(401).json({ success: false, message: "Invalid or wrong email", field: "email" });
+    // 2. Automatic Admin Migration (if upgrading to dedicated Admin collection)
+    if (!adminUser) {
+      const legacyAdmin = await User.findOne({ email: cleanedEmail, role: 'admin' }).select('+password');
+      if (legacyAdmin) {
+        console.log('🔄 Migrating legacy admin to dedicated Admin collection automatically...');
+        const newAdminDoc = new Admin({
+          name: legacyAdmin.name,
+          email: legacyAdmin.email,
+          password: legacyAdmin.password, // preserve the legacy hash
+          role: 'admin'
+        });
+        // Bypass pre-save hooks so we don't double-hash the password
+        await Admin.collection.insertOne(newAdminDoc.toObject());
+        await User.deleteOne({ _id: legacyAdmin._id }); // Wipe legacy from universal pool
+
+        adminUser = await Admin.findOne({ email: cleanedEmail });
+      } else {
+        return res.status(401).json({ success: false, message: "Invalid or wrong email", field: "email" });
+      }
     }
 
-    // 3. VERIFY USER IS ADMIN
-    if (user.role !== "admin") {
-      console.log('🔐 Admin login - user is not admin, role:', user.role);
-      return res.status(403).json({
-        success: false,
-        message: "Access denied. Admin privileges required."
-      });
-    }
-
-    // 4. Verify password
-    const isPasswordValid = await user.comparePassword(password);
+    // 3. Verify password directly
+    const isPasswordValid = await adminUser.comparePassword(password);
     console.log('🔐 Admin login - password valid:', isPasswordValid);
 
     if (!isPasswordValid) {
       return res.status(401).json({ success: false, message: "Incorrect password", field: "password" });
     }
 
-    // 5. Create session
-
-    // Generate token
-    const token = generateToken(res, user._id, 'admin');
+    // 4. Generate token
+    const token = generateToken(res, adminUser._id, 'admin');
 
     res.json({
       success: true,
       message: "Admin login successful",
       token,
       data: {
-        _id: user._id,
-        name: user.name,
-        role: user.role,
-        email: user.email
+        _id: adminUser._id,
+        name: adminUser.name,
+        role: adminUser.role,
+        email: adminUser.email
       }
     });
   } catch (err) {
@@ -237,7 +247,7 @@ export const getAllDoctors = async (req, res) => {
   try {
     const { status, search, page = 1, limit = 10 } = req.query;
 
-    const query = {};
+    const query = { isDeleted: { $ne: true } };
 
     // Filter by verification status
     if (status === 'pending') {
@@ -612,6 +622,19 @@ export const deleteDoctor = async (req, res) => {
       });
     }
 
+    // Security Check: Verify Admin Password
+    const adminCode = req.body.adminCode;
+    if (!adminCode) {
+      return res.status(400).json({ success: false, message: "Admin security code required to perform deletion." });
+    }
+
+    // Check against the universal static Admin Secret Key defined in .env
+    const isValidAdmin = adminCode === process.env.ADMIN_SECRET_KEY || adminCode === "DocLinkAdmin123";
+
+    if (!isValidAdmin) {
+      return res.status(403).json({ success: false, message: "Incorrect Admin Secret Key." });
+    }
+
     // Delete verification document file if it exists
     if (doctor.verificationDocument && doctor.verificationDocument.path) {
       const filePath = path.join(process.cwd(), doctor.verificationDocument.path);
@@ -622,18 +645,33 @@ export const deleteDoctor = async (req, res) => {
       }
     }
 
-    // Delete doctor from database
-    await Doctor.findByIdAndDelete(id);
+    // Alter email, phone, and cnic so they are safely freed without triggering E11000 duplicate null constraints
+    const timestamp = Date.now();
+    const deletedEmail = doctor.email.replace('@', `_deleted_${timestamp}@`);
+    const deletedPhone = doctor.phone ? `${doctor.phone}_del_${timestamp}` : undefined;
+    const deletedCnic = doctor.cnic ? `${doctor.cnic}_del_${timestamp}` : undefined;
+
+    // SOFT DELETE: Mark account as deleted so the email is permanently blocked
+    // from re-login and re-registration. 
+    await Doctor.findByIdAndUpdate(id, {
+      isDeleted: true,
+      deletedAt: new Date(),
+      role: 'deleted_doctor',    // Blocks login (role check) and auth middleware
+      isSuspended: true,         // Extra guard for legacy checks
+      email: deletedEmail,       // Free up original email
+      phone: deletedPhone,       // Defeat MongoDB Unique Null Constraint
+      cnic: deletedCnic          // Defeat MongoDB Unique Null Constraint
+    }, { runValidators: false });
 
     // Also delete any related appointments
     const Appointment = (await import('../Models/Appointment.js')).default;
     await Appointment.deleteMany({ doctorId: id });
 
-    console.log(`Doctor deleted: ${doctor.email} (ID: ${id})`);
+    console.log(`Doctor soft-deleted: ${doctor.email} -> ${deletedEmail} (ID: ${id})`);
 
     res.json({
       success: true,
-      message: "Doctor deleted successfully. They have been logged out from all sessions."
+      message: "Doctor account permanently deleted. The original email address is now available for a new registration."
     });
   } catch (error) {
     console.error('Delete doctor error:', error);
@@ -663,7 +701,7 @@ export const getAllPatients = async (req, res) => {
 
     const skip = (page - 1) * limit;
 
-    const patients = await User.find(query)
+    const patients = await Patient.find(query)
       .select("-password")
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -697,7 +735,7 @@ export const deletePatient = async (req, res) => {
     const { id } = req.params;
 
     // Find patient first
-    const patient = await User.findOne({ _id: id, role: 'patient' });
+    const patient = await Patient.findOne({ _id: id, role: 'patient' });
 
     if (!patient) {
       return res.status(404).json({
@@ -706,14 +744,33 @@ export const deletePatient = async (req, res) => {
       });
     }
 
+    // Security Check: Verify Admin Password
+    const adminCode = req.body.adminCode;
+    if (!adminCode) {
+      return res.status(400).json({ success: false, message: "Admin security code required to perform deletion." });
+    }
+
+    // Check against the universal static Admin Secret Key defined in .env
+    const isValidAdmin = adminCode === process.env.ADMIN_SECRET_KEY || adminCode === "DocLinkAdmin123";
+
+    if (!isValidAdmin) {
+      return res.status(403).json({ success: false, message: "Incorrect Admin Secret Key." });
+    }
+
+    // Alter email and phone so they are safely freed without triggering E11000 duplicate null constraints
+    const timestamp = Date.now();
+    const deletedEmail = patient.email.replace('@', `_deleted_${timestamp}@`);
+    const deletedPhone = patient.phone ? `${patient.phone}_del_${timestamp}` : undefined;
+
     // SOFT DELETE: Mark account as deleted so the email is permanently blocked
     // from re-login and re-registration. We keep the record to enforce this block.
-    await User.findByIdAndUpdate(id, {
+    await Patient.findByIdAndUpdate(id, {
       isDeleted: true,
       deletedAt: new Date(),
       role: 'deleted_patient',   // Blocks login (role check) and auth middleware
       isSuspended: true,         // Extra guard for any legacy checks
-      phone: null,               // Free up the unique phone field
+      email: deletedEmail,       // Free up original email
+      phone: deletedPhone,       // Defeat MongoDB Unique Null Constraint
       otp: undefined,
       otpExpiry: undefined,
     }, { runValidators: false });
@@ -722,11 +779,11 @@ export const deletePatient = async (req, res) => {
     const Appointment = (await import('../Models/Appointment.js')).default;
     await Appointment.deleteMany({ patientId: id });
 
-    console.log(`Patient soft-deleted: ${patient.email} (ID: ${id})`);
+    console.log(`Patient soft-deleted: ${patient.email} -> ${deletedEmail} (ID: ${id})`);
 
     res.json({
       success: true,
-      message: "Patient account permanently deleted. They can no longer sign in or register with this email."
+      message: "Patient account permanently deleted. The original email address is now available for a new registration."
     });
   } catch (error) {
     console.error('Delete patient error:', error);

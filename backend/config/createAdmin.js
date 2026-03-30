@@ -1,30 +1,27 @@
-import User from "../Models/user.js";
+import Admin from "../Models/Admin.js";
 
 const createAdmin = async () => {
   const plainPassword = "Admin@123";
 
-  let admin = await User.findOne({ email: "admin@system.com" });
+  let admin = await Admin.findOne({ email: "admin@system.com" });
 
   if (admin) {
-    // Reset password to known default using model middleware (hash once)
-    admin.password = plainPassword;
-    await admin.save();
-    console.log("Admin already exists - password reset to default (Admin@123)");
+    // Password reset part removed per user request (remove testing cases already shwo)
+    console.log("System Admin already exists in dedicated Admin collection.");
     return;
   }
 
-  // Create admin with plain password; User pre-save middleware will hash it
-  admin = new User({
+  // Create new admin in dedicated collection if none exists
+  admin = new Admin({
     name: "System Admin",
     email: "admin@system.com",
     password: plainPassword,
-    role: "admin",
-    isVerified: true,
+    role: "admin"
   });
 
   await admin.save();
 
-  console.log("Initial Admin Created - Email: admin@system.com, Password: Admin@123");
+  console.log("✅ Initial Admin Created in Dedicated Collection - Email: admin@system.com, Password: Admin@123");
 };
 
 export default createAdmin;
