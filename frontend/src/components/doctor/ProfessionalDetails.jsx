@@ -5,12 +5,23 @@ import {
   Stethoscope,
   FileText,
   Upload,
-  AlertCircle
+  AlertCircle,
+  CheckCircle,
+  Loader2
 } from 'lucide-react';
 
-const ProfessionalDetails = ({ validationErrors = {}, onFileSelect }) => {
+const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, pmdcValidationStatus }) => {
   const [licenseFile, setLicenseFile] = useState(null);
   const [licensePreview, setLicensePreview] = useState(null);
+  const [pmdcValue, setPmdcValue] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('doctorSignupDraft');
+      if (saved) {
+        try { return JSON.parse(saved).pmdcNumber || ''; } catch (e) { }
+      }
+    }
+    return '';
+  });
   const [errors, setErrors] = useState({});
 
   // Merge validation errors from parent
@@ -147,13 +158,27 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect }) => {
             <input
               type="text"
               name="pmdcNumber"
-              className={`pl-10 w-full px-4 py-3 sm:py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 ${allErrors.pmdcNumber || allErrors.verification
+              value={pmdcValue}
+              onChange={(e) => setPmdcValue(e.target.value.toUpperCase())}
+              onBlur={() => onPmdcBlur && onPmdcBlur(pmdcValue)}
+              className={`pl-10 pr-10 w-full px-4 py-3 sm:py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl focus:ring-4 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 ${allErrors.pmdcNumber || allErrors.verification
                 ? 'border-red-400 focus:ring-red-500/10 focus:border-red-400'
-                : 'border-gray-100 dark:border-slate-700 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff]'
+                : pmdcValidationStatus === 'valid'
+                  ? 'border-green-400 focus:ring-green-500/10 focus:border-green-400'
+                  : 'border-gray-100 dark:border-slate-700 focus:ring-[#38b6ff]/5 dark:focus:ring-[#38b6ff]/10 focus:border-[#38b6ff]'
                 }`}
               placeholder="e.g. 12345-P"
               maxLength="50"
             />
+            {/* Validation Icon Overlay */}
+            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+              {pmdcValidationStatus === 'checking' && (
+                <Loader2 className="w-5 h-5 text-blue-500 animate-spin" />
+              )}
+              {pmdcValidationStatus === 'valid' && !allErrors.pmdcNumber && (
+                <CheckCircle className="w-5 h-5 text-green-500" />
+              )}
+            </div>
           </div>
           {allErrors.pmdcNumber && (
             <p className="mt-1 text-xs sm:text-sm text-red-600 flex items-center">

@@ -29,6 +29,7 @@ const DoctorSignup = () => {
   const [phoneValue, setPhoneValue] = useState('');
   const [licenseFile, setLicenseFile] = useState(null);
   const [singleTimings, setSingleTimings] = useState({});
+  const [pmdcValidationStatus, setPmdcValidationStatus] = useState(null); // 'checking', 'valid', 'invalid'
 
   // Handle phone change with strict Pakistani format rules
   const handlePhoneChange = (e) => {
@@ -61,6 +62,29 @@ const DoctorSignup = () => {
     const value = e.target.value;
     setDoctorName(value);
     setValidationErrors(prev => ({ ...prev, name: undefined }));
+  };
+
+  // Real-time PMDC validation on blur
+  const handlePmdcBlur = async (pmdcNumber) => {
+    if (!pmdcNumber || pmdcNumber.trim().length < 6) {
+      setPmdcValidationStatus(null);
+      return;
+    }
+
+    setPmdcValidationStatus('checking');
+    try {
+      const data = await api(`/api/doctor/validate?pmdcNumber=${encodeURIComponent(pmdcNumber.trim())}`);
+      if (data.success && !data.valid && data.errors?.pmdcNumber) {
+        setPmdcValidationStatus('invalid');
+        setValidationErrors(prev => ({ ...prev, pmdcNumber: data.errors.pmdcNumber }));
+      } else {
+        setPmdcValidationStatus('valid');
+        setValidationErrors(prev => ({ ...prev, pmdcNumber: undefined }));
+      }
+    } catch (error) {
+      console.error('PMDC validation error:', error);
+      setPmdcValidationStatus(null);
+    }
   };
 
   // Handle CNIC change with exactly 13 digits format rules
@@ -1401,6 +1425,8 @@ const DoctorSignup = () => {
             <ProfessionalDetails
               validationErrors={validationErrors}
               onFileSelect={setLicenseFile}
+              onPmdcBlur={handlePmdcBlur}
+              pmdcValidationStatus={pmdcValidationStatus}
             />
           </div>
 
