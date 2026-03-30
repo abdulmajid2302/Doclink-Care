@@ -14,7 +14,7 @@ const GoogleTranslate = ({ className = "" }) => {
                     new window.google.translate.TranslateElement({
                         pageLanguage: 'en',
                         includedLanguages: 'en,ur,sd,ar,fr,es,hi,bn',
-                        layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+                        layout: window.google.translate.TranslateElement.InlineLayout?.SIMPLE || 1,
                         autoDisplay: false,
                     }, elementId);
                     initializedRef.current = true;

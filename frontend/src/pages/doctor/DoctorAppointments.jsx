@@ -66,12 +66,16 @@ const DoctorAppointments = () => {
 
             if (result.success) {
                 // Refresh list
-                const updatedList = appointments.map(apt =>
-                    apt._id === id ? { ...apt, status: status === 'rejected' ? 'cancelled' : status, prescription: prescription || apt.prescription } : apt
-                );
+                const updatedList = appointments.map(apt => {
+                    if (apt._id === id) {
+                        const newPrescription = (prescription && !prescription.skipped) ? prescription : apt.prescription;
+                        return { ...apt, status: status === 'rejected' ? 'cancelled' : status, prescription: newPrescription };
+                    }
+                    return apt;
+                });
                 setAppointments(updatedList);
 
-                if (status === 'completed' && prescription) {
+                if (status === 'completed' && prescription && !prescription.skipped) {
                     toast.success('Prescription sent and appointment completed!');
                     downloadPrescription(doctor, selectedAppointment, prescription);
                 } else {

@@ -69,7 +69,7 @@ export const generatePrescriptionPDF = (doctor, patient, prescription) => {
     doc.setTextColor(56, 182, 255);
     doc.text('Rx', 20, 175);
 
-    const tableData = prescription.medicines.map(med => [
+    const tableData = (prescription.medicines || []).map(med => [
         med.name?.toUpperCase(),
         med.dosage,
         med.timing,
