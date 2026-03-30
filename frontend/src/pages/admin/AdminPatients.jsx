@@ -51,28 +51,11 @@ const AdminPatients = () => {
   const fetchPatients = async () => {
     setLoading(true);
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const url = searchTerm
-        ? `${API_URL}/api${ADMIN_PATH}/patients/all?search=${encodeURIComponent(searchTerm)}`
-        : `${API_URL}/api${ADMIN_PATH}/patients/all`;
+      const endpoint = searchTerm
+        ? `/api${ADMIN_PATH}/patients/all?search=${encodeURIComponent(searchTerm)}`
+        : `/api${ADMIN_PATH}/patients/all`;
 
-      const response = await fetch(url, {
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
-      });
-
-      if (response.status === 401 || response.status === 403) {
-        localStorage.removeItem("adminData");
-        navigate(`${ADMIN_PATH}/login`);
-        return;
-      }
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Failed to fetch patients: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await api(endpoint);
 
       if (data.success && data.data) {
         setPatients(data.data || []);
@@ -81,6 +64,11 @@ const AdminPatients = () => {
       }
     } catch (error) {
       console.error('Error fetching patients:', error);
+      if (error.message?.includes('401') || error.message?.includes('403') || error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate(`${ADMIN_PATH}/login`);
+        return;
+      }
       setMessage({ type: 'error', text: error.message || 'Failed to load patients' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       setPatients([]);
@@ -133,17 +121,10 @@ const AdminPatients = () => {
   const handleToggleSuspend = async (patient) => {
     setSuspendingId(patient._id);
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api${ADMIN_PATH}/patients/suspend/${patient._id}`, {
+      const data = await api(`/api${ADMIN_PATH}/patients/suspend/${patient._id}`, {
         method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("token")}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ reason: patient.isSuspended ? '' : 'Suspended by admin' }),
-        credentials: "include"
+        body: JSON.stringify({ reason: patient.isSuspended ? '' : 'Suspended by admin' })
       });
-      const data = await response.json();
       if (data.success) {
         toast.success(data.message);
         fetchPatients();
@@ -168,21 +149,9 @@ const AdminPatients = () => {
     if (!deleteTarget) return;
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api${ADMIN_PATH}/patients/delete/${deleteTarget.id}`, {
-        method: "DELETE",
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
+      await api(`/api${ADMIN_PATH}/patients/delete/${deleteTarget.id}`, {
+        method: "DELETE"
       });
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          localStorage.removeItem("adminData");
-          navigate(`${ADMIN_PATH}/login`);
-          return;
-        }
-        throw new Error("Failed to delete patient");
-      }
 
       setMessage({ type: 'success', text: 'Patient removed successfully!' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
@@ -191,6 +160,11 @@ const AdminPatients = () => {
       setDeleteTarget(null);
     } catch (error) {
       console.error(error);
+      if (error.status === 401 || error.status === 403) {
+        localStorage.removeItem("adminData");
+        navigate(`${ADMIN_PATH}/login`);
+        return;
+      }
       setMessage({ type: 'error', text: 'Failed to remove patient' });
       setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       setShowDeleteModal(false);
@@ -239,12 +213,7 @@ const AdminPatients = () => {
 
   const performLogout = async () => {
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      await fetch(`${API_URL}/api${ADMIN_PATH}/logout`, {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
-        credentials: "include"
-      });
+      await api(`/api${ADMIN_PATH}/logout`, { method: "POST" });
     } catch (error) {
       console.error("Logout error:", error);
     }
@@ -418,9 +387,10 @@ const AdminPatients = () => {
                             </button>
                             <button
                               onClick={() => handleDelete(patient._id, patient.name)}
-                              className="text-red-500/80 dark:text-red-400 hover:text-red-600 inline-flex items-center px-2 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-[10px] font-bold uppercase tracking-widest"
+                              className="text-red-500/80 dark:text-red-400 hover:text-red-600 inline-flex items-center gap-1 px-2 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-[10px] font-bold uppercase tracking-widest"
                             >
                               <Trash2 className="h-4 w-4" />
+                              Delete
                             </button>
                           </div>
                         </td>
@@ -503,6 +473,20 @@ const AdminPatients = () => {
                       </p>
                     </div>
                   </div>
+
+                  {/* Danger Zone */}
+                  <div className="mt-6 pt-6 border-t border-red-100 dark:border-red-900/30">
+                    <button
+                      onClick={() => {
+                        setShowDetailsModal(false);
+                        handleDelete(selectedPatient._id, selectedPatient.name);
+                      }}
+                      className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/50 hover:bg-red-100 dark:hover:bg-red-900/40 transition-all text-xs font-black uppercase tracking-widest"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete This Patient Permanently
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -517,9 +501,9 @@ const AdminPatients = () => {
                     <Trash2 className="h-8 w-8 text-red-600 dark:text-red-500" />
                   </div>
 
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Remove Patient</h3>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Confirm Account Deletion</h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 font-medium leading-relaxed px-4 text-center">
-                    Are you sure you want to remove <span className="font-bold text-gray-800 dark:text-gray-200">{deleteTarget?.name}</span>? This account and all its appointments will be permanently deleted.
+                    Are you sure you want to permanently remove <span className="font-bold text-gray-800 dark:text-gray-200">{deleteTarget?.name}</span>? This process cannot be undone.
                   </p>
 
                   <div className="flex gap-3 justify-center">
@@ -534,7 +518,7 @@ const AdminPatients = () => {
                       className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold shadow-lg shadow-red-200 dark:shadow-none transition-colors text-sm flex items-center gap-2"
                     >
                       <Trash2 className="h-4 w-4" />
-                      Confirm Delete
+                      Delete Permanently
                     </button>
                   </div>
                 </div>

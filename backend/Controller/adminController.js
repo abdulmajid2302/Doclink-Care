@@ -650,7 +650,7 @@ export const getAllPatients = async (req, res) => {
     console.log('Getting all patients, query:', req.query);
     const { search, page = 1, limit = 50 } = req.query;
 
-    const query = { role: 'patient' };
+    const query = { role: 'patient', isDeleted: { $ne: true } };
 
     // Search functionality - only add if search term is provided and not empty
     if (search && search.trim() !== '') {
@@ -691,16 +691,13 @@ export const getAllPatients = async (req, res) => {
   }
 };
 
-// ✅ Delete Patient
+// ✅ Delete Patient (Soft Delete — permanently blocks re-login and re-registration)
 export const deletePatient = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Find patient first to get their email for logging
-    const patient = await User.findOne({
-      _id: id,
-      role: 'patient'
-    });
+    // Find patient first
+    const patient = await User.findOne({ _id: id, role: 'patient' });
 
     if (!patient) {
       return res.status(404).json({
@@ -709,30 +706,27 @@ export const deletePatient = async (req, res) => {
       });
     }
 
-    // Delete patient from database
-    await User.findOneAndDelete({
-      _id: id,
-      role: 'patient'
-    });
+    // SOFT DELETE: Mark account as deleted so the email is permanently blocked
+    // from re-login and re-registration. We keep the record to enforce this block.
+    await User.findByIdAndUpdate(id, {
+      isDeleted: true,
+      deletedAt: new Date(),
+      role: 'deleted_patient',   // Blocks login (role check) and auth middleware
+      isSuspended: true,         // Extra guard for any legacy checks
+      phone: null,               // Free up the unique phone field
+      otp: undefined,
+      otpExpiry: undefined,
+    }, { runValidators: false });
 
-    // Also delete any related appointments
+    // Delete all related appointments
     const Appointment = (await import('../Models/Appointment.js')).default;
     await Appointment.deleteMany({ patientId: id });
 
-    // Clear their sessions if store is available
-    if (req.sessionStore && typeof req.sessionStore.destroy === 'function') {
-      // Note: req.sessionStore in connect-mongodb-session usually doesn't have a direct "delete by userId"
-      // but the middleware checks will fail once they attempt to find the user in DB on next request.
-      // However, we can try to find and destroy the session if we had the sessionID.
-      // For now, the requireAuth middleware will handle it by checking if the user exists in DB.
-      console.log(`Patient ${id} deleted. Next request with their session will be unauthorized.`);
-    }
-
-    console.log(`Patient deleted: ${patient.email} (ID: ${id})`);
+    console.log(`Patient soft-deleted: ${patient.email} (ID: ${id})`);
 
     res.json({
       success: true,
-      message: "Patient deleted successfully. They will be logged out on their next action."
+      message: "Patient account permanently deleted. They can no longer sign in or register with this email."
     });
   } catch (error) {
     console.error('Delete patient error:', error);

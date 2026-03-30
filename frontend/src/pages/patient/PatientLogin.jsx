@@ -20,6 +20,15 @@ const PatientLogin = () => {
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
 
+  // Show deletion/auth error message if redirected here by api.js
+  useEffect(() => {
+    const authError = sessionStorage.getItem('authError');
+    if (authError) {
+      sessionStorage.removeItem('authError');
+      toast.error(authError, { duration: 6000, icon: '🚫' });
+    }
+  }, []);
+
   useEffect(() => {
     const patientData = localStorage.getItem('patientData');
     if (patientData) {

@@ -30,7 +30,7 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ["admin", "doctor", "patient"],
+    enum: ["admin", "doctor", "patient", "deleted_patient"],
     default: "patient"
   },
 
@@ -151,6 +151,17 @@ const userSchema = new mongoose.Schema({
     type: String,
     trim: true,
     default: ''
+  },
+
+  // Soft delete (admin-deleted accounts — blocked from re-login/signup)
+  isDeleted: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
+  deletedAt: {
+    type: Date,
+    default: null
   },
 
   // Timestamps

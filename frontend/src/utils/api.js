@@ -54,20 +54,26 @@ const api = async (endpoint, options = {}) => {
         }
 
         if (response.status === 401 || response.status === 403) {
-            // Session expired or user removed/blocked
+            // Session expired, user removed, or blocked
             console.warn('Session expired or unauthorized. Logging out...');
+
+            // If account was permanently deleted by admin, force-redirect immediately
+            if (data.deleted) {
+                localStorage.removeItem('patientData');
+                localStorage.removeItem('doctorData');
+                localStorage.removeItem('token');
+                sessionStorage.setItem('authError', data.message || 'Your account has been permanently removed by an administrator.');
+                window.location.href = '/patient/login';
+                const error = new Error(data.message || 'Account deleted');
+                error.field = data.field;
+                error.data = data;
+                throw error;
+            }
+
             localStorage.removeItem('patientData');
             localStorage.removeItem('doctorData');
             localStorage.removeItem('adminData');
             localStorage.removeItem('token');
-
-            // Only redirect if not already on a login/welcome page
-            const publicPaths = ['/login', '/signup', '/welcome', '/role-selection', '/'];
-            const currentPath = window.location.pathname;
-
-            if (!publicPaths.some(path => currentPath.endsWith(path))) {
-                // window.location.href = '/role-selection'; // User requested to disable this redirect
-            }
 
             const error = new Error(data.message || 'Unauthorized');
             error.field = data.field;

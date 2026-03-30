@@ -33,6 +33,16 @@ export const patientSignup = async (req, res) => {
     const cleanedEmail = email.toLowerCase().trim();
     const cleanedPhone = phone.trim();
 
+    // ❌ Block re-registration from admin-deleted accounts
+    const deletedAccount = await User.findOne({ email: cleanedEmail, isDeleted: true });
+    if (deletedAccount) {
+      return res.status(403).json({
+        success: false,
+        message: 'This email address has been permanently removed from our system and cannot be used to register again. Please contact support.',
+        field: 'email'
+      });
+    }
+
     const [
       userByEmail,
       userByPhone,
@@ -233,6 +243,21 @@ export const patientLogin = async (req, res) => {
 
     const cleanedEmail = email.toString().toLowerCase().trim();
     console.log(`[PATIENT LOGIN] Attempting login for: ${cleanedEmail}`);
+
+    // Check if this email belongs to a deleted (admin-removed) account
+    const deletedAccount = await User.findOne({
+      email: cleanedEmail,
+      isDeleted: true
+    });
+
+    if (deletedAccount) {
+      console.log(`[PATIENT LOGIN] Blocked — account deleted by admin: ${cleanedEmail}`);
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been permanently removed by an administrator. Please contact support for assistance.',
+        field: 'email'
+      });
+    }
 
     // Find patient with password field included
     const patient = await User.findOne({
