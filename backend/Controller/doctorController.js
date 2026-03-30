@@ -1697,11 +1697,17 @@ export const resetDoctorPassword = async (req, res) => {
     }
 
     // Update password
-    doctor.password = newPassword;
-    doctor.otp = undefined;
-    doctor.otpExpiry = undefined;
+    const salt = await bcrypt.genSalt(12);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
 
-    await doctor.save();
+    // Use updateOne to bypass full document validation (old records may have validation issues)
+    await Doctor.updateOne(
+      { _id: doctor._id },
+      {
+        $set: { password: hashedPassword },
+        $unset: { otp: "", otpExpiry: "" }
+      }
+    );
 
     res.status(200).json({
       success: true,
