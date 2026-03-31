@@ -709,19 +709,18 @@ export const validateDoctor = async (req, res) => {
 
     if (email) {
       const cleanedEmail = email.toLowerCase().trim();
-      const [existingDoctor, existingUser] = await Promise.all([
-        Doctor.findOne({ email: cleanedEmail }),
-        User.findOne({ email: cleanedEmail })
+      const [existingDoctor, existingPatient] = await Promise.all([
+        Doctor.findOne({ email: cleanedEmail }).select('_id verificationStatus email'),
+        Patient.findOne({ email: cleanedEmail }).select('_id email')
       ]);
 
-      // Ignore rejected doctors in validation checks to allow re-registration
       const doctorExists = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
 
       if (doctorExists) {
         const fullEmail = existingDoctor.email;
         const masked = fullEmail.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length));
         errors.email = `An account with this email ${masked} already exists as a doctor.`;
-      } else if (existingUser) {
+      } else if (existingPatient) {
         // If it exists as a patient, we ALLOW it but can provide info if needed.
         // Currently, we don't set an error to allow Step 1 to proceed for dual-role.
         console.log(`Validation: Email ${cleanedEmail} exists as a patient. Allowing dual-role signup.`);
@@ -730,9 +729,9 @@ export const validateDoctor = async (req, res) => {
 
     if (phone) {
       const cleanedPhone = normalizePhone(phone);
-      const [existingDoctor, existingUser] = await Promise.all([
-        Doctor.findOne({ phone: cleanedPhone }),
-        User.findOne({ phone: cleanedPhone })
+      const [existingDoctor, existingPatient] = await Promise.all([
+        Doctor.findOne({ phone: cleanedPhone }).select('_id verificationStatus phone'),
+        Patient.findOne({ phone: cleanedPhone }).select('_id phone')
       ]);
 
       const doctorExists = existingDoctor ? existingDoctor.verificationStatus !== 'rejected' : false;
@@ -741,7 +740,7 @@ export const validateDoctor = async (req, res) => {
         const p = existingDoctor.phone;
         const maskedPhone = p.substring(0, 4) + '*'.repeat(p.length - 8) + p.substring(p.length - 4);
         errors.phone = `This phone number is already registered to a doctor (${maskedPhone})`;
-      } else if (existingUser) {
+      } else if (existingPatient) {
         console.log(`Validation: Phone ${cleanedPhone} exists as a patient. Allowing dual-role signup.`);
       }
     }
@@ -755,7 +754,7 @@ export const validateDoctor = async (req, res) => {
       } else if (cleanedPmdc.length > 0 && !pmdcRegex.test(cleanedPmdc)) {
         errors.pmdcNumber = 'PMDC number must be 6-15 alphanumeric characters (hyphens allowed)';
       } else if (cleanedPmdc.length >= 6) {
-        const existingPmdc = await Doctor.findOne({ pmdcNumber: cleanedPmdc });
+        const existingPmdc = await Doctor.findOne({ pmdcNumber: cleanedPmdc }).select('_id verificationStatus');
 
         const doctorExists = existingPmdc ? existingPmdc.verificationStatus !== 'rejected' : false;
 
