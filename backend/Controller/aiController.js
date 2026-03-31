@@ -1,5 +1,6 @@
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
 import Doctor from "../Models/Doctor.js";
+import fs from "fs";
 
 export const getAIRecommendation = async (req, res) => {
     try {
@@ -147,5 +148,45 @@ IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, back
     } catch (error) {
         console.error("General AI Recommendation Error:", error);
         res.status(500).json({ success: false, message: "We couldn't get a recommendation right now. Please try again later." });
+    }
+};
+
+export const transcribeAudio = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: "No audio file provided." });
+        }
+
+        if (!process.env.OPENAI_API_KEY) {
+            console.error("Missing OPENAI_API_KEY for transcription");
+            return res.status(500).json({ success: false, message: "Transcription service unavailable." });
+        }
+
+        const openai = new OpenAI({
+            apiKey: process.env.OPENAI_API_KEY.trim(),
+        });
+
+        // Use toFile if needed for some environments, but Whisper usually handles ReadStream fine
+        const transcription = await openai.audio.transcriptions.create({
+            file: fs.createReadStream(req.file.path),
+            model: "whisper-1",
+        });
+
+        // Clean up
+        if (fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+
+        return res.json({
+            success: true,
+            text: transcription.text
+        });
+
+    } catch (error) {
+        console.error("Transcription Error:", error);
+        if (req.file && fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+        res.status(500).json({ success: false, message: "Could not transcribe audio. Please try again or type manually." });
     }
 };

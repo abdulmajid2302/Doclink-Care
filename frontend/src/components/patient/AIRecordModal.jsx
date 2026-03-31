@@ -130,44 +130,75 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
         toast.success(`Location set to ${city}`);
     };
 
-    // Speech recognition setup
-    useEffect(() => {
-        if (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognitionRef.current = new SpeechRecognition();
-            recognitionRef.current.continuous = true;
-            recognitionRef.current.interimResults = true;
-            recognitionRef.current.lang = 'en-US';
+    const mediaRecorderRef = useRef(null);
+    const audioChunksRef = useRef([]);
+    const [isTranscribing, setIsTranscribing] = useState(false);
 
-            recognitionRef.current.onresult = (event) => {
-                let finalTranscript = '';
-                for (let i = event.resultIndex; i < event.results.length; ++i) {
-                    if (event.results[i].isFinal) {
-                        finalTranscript += event.results[i][0].transcript;
-                    }
-                }
-                if (finalTranscript) {
-                    setDescription(prev => prev + ' ' + finalTranscript);
+    const startRecording = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mediaRecorder = new MediaRecorder(stream);
+            mediaRecorderRef.current = mediaRecorder;
+            audioChunksRef.current = [];
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    audioChunksRef.current.push(event.data);
                 }
             };
-            recognitionRef.current.onend = () => setIsRecording(false);
-            recognitionRef.current.onerror = () => {
-                setIsRecording(false);
-                toast.error('Voice capture failed. Please check microphone permissions.');
+
+            mediaRecorder.onstop = async () => {
+                const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+                await handleTranscription(audioBlob);
+                stream.getTracks().forEach(track => track.stop());
             };
+
+            mediaRecorder.start();
+            setIsRecording(true);
+        } catch (err) {
+            console.error("Error accessing microphone:", err);
+            toast.error("Microphone access denied or not available.");
         }
-    }, []);
+    };
+
+    const stopRecording = () => {
+        if (mediaRecorderRef.current && isRecording) {
+            mediaRecorderRef.current.stop();
+            setIsRecording(false);
+        }
+    };
+
+    const handleTranscription = async (blob) => {
+        setIsTranscribing(true);
+        const loadingId = toast.loading("Transcribing your voice...");
+        try {
+            const formData = new FormData();
+            formData.append('audio', blob, 'recording.webm');
+
+            const res = await api('/api/patient/ai/transcribe', {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (res.success && res.text) {
+                setDescription(prev => prev + (prev.trim() ? ' ' : '') + res.text);
+                toast.success("Transcription successful", { id: loadingId });
+            } else {
+                throw new Error(res.message || "Failed to transcribe");
+            }
+        } catch (error) {
+            console.error("Transcription error:", error);
+            toast.error("Could not understand the audio. Please try typing.", { id: loadingId });
+        } finally {
+            setIsTranscribing(false);
+        }
+    };
 
     const toggleRecording = () => {
         if (isRecording) {
-            recognitionRef.current?.stop();
+            stopRecording();
         } else {
-            if (!recognitionRef.current) {
-                toast.error('Voice input is not supported by your browser.');
-                return;
-            }
-            setIsRecording(true);
-            recognitionRef.current.start();
+            startRecording();
         }
     };
 
@@ -402,11 +433,31 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     readOnly={isRecording}
                                 />
                                 <div className="px-5 py-3 flex justify-between items-center bg-white dark:bg-slate-900 border-t border-slate-50 dark:border-slate-800/50">
-                                    {description ? (
-                                        <button onClick={() => setDescription('')} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    ) : <div />}
+                                    <div className="flex items-center gap-2">
+                                        {description ? (
+                                            <button onClick={() => setDescription('')} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        ) : null}
+
+                                        {!uploadedImage && (
+                                            <label
+                                                htmlFor="symptom-image-input"
+                                                className="p-2 text-slate-400 hover:text-[#38b6ff] cursor-pointer transition-colors"
+                                            >
+                                                <ImagePlus className="w-5 h-5" />
+                                                <input
+                                                    id="symptom-image-input"
+                                                    ref={fileInputRef}
+                                                    type="file"
+                                                    accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                                                    className="hidden"
+                                                    onChange={handleImageSelect}
+                                                />
+                                            </label>
+                                        )}
+                                    </div>
+
                                     <button
                                         onClick={toggleRecording}
                                         className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black text-[9px] uppercase tracking-widest transition-all ${isRecording
@@ -415,144 +466,96 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                             }`}
                                     >
                                         <Mic className={`w-3 h-3 ${isRecording ? 'animate-bounce' : ''}`} />
-                                        {isRecording ? 'Listening' : 'Voice Input'}
+                                        {isRecording ? 'Listening' : isTranscribing ? 'Processing...' : 'Voice Input'}
                                     </button>
                                 </div>
                             </div>
 
-                            {/* ── Image Upload Section ── */}
-                            <div>
-                                <p className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">
-                                    📸 Symptom Photo <span className="normal-case text-slate-300 font-bold tracking-normal">(optional)</span>
-                                </p>
-
-                                {!uploadedImage ? (
-                                    /* Drop / click zone */
-                                    <label
-                                        htmlFor="symptom-image-input"
-                                        className="group flex flex-col items-center justify-center gap-2 p-5 rounded-[2rem] border-2 border-dashed border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 hover:border-[#38b6ff] hover:bg-blue-50/40 dark:hover:bg-blue-900/10 cursor-pointer transition-all duration-300"
-                                    >
-                                        <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform duration-300">
-                                            <ImagePlus className="w-6 h-6 text-[#38b6ff]" />
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-xs font-black text-slate-700 dark:text-slate-200">
-                                                Tap to upload a photo
-                                            </p>
-                                            <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
-                                                Skin, eyes, reports (Max 5MB)
-                                            </p>
-                                        </div>
-                                        <input
-                                            id="symptom-image-input"
-                                            ref={fileInputRef}
-                                            type="file"
-                                            accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
-                                            className="hidden"
-                                            onChange={handleImageSelect}
-                                            capture="environment"
-                                        />
-                                    </label>
-                                ) : (
-                                    /* Image preview card */
-                                    <div className="relative rounded-[2rem] overflow-hidden border-2 border-[#38b6ff]/40 bg-white dark:bg-slate-900 shadow-sm">
-                                        <div className="flex items-center gap-3 p-3">
-                                            <div
-                                                className="w-14 h-14 rounded-xl overflow-hidden border border-slate-100 dark:border-slate-800 shrink-0 cursor-pointer"
-                                                onClick={() => setImagePreviewOpen(true)}
-                                            >
-                                                <img src={uploadedImage.preview} alt="Symptom" className="w-full h-full object-cover" />
-                                            </div>
-
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-[11px] font-black text-slate-700 dark:text-slate-200 truncate uppercase">
-                                                    {uploadedImage.file.name.slice(0, 15)}...
-                                                </p>
-                                                <div className="flex items-center gap-2 mt-1">
-                                                    <span className="text-[8px] font-black text-[#38b6ff] bg-blue-50 dark:bg-blue-900/40 px-1.5 py-0.5 rounded-md uppercase">
-                                                        {(uploadedImage.file.size / 1024).toFixed(0)} KB
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex gap-1.5 shrink-0">
-                                                <button
-                                                    onClick={() => setImagePreviewOpen(true)}
-                                                    className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg text-slate-400 hover:text-[#38b6ff] transition-colors"
-                                                >
-                                                    <Eye className="w-4 h-4" />
-                                                </button>
-                                                <button
-                                                    onClick={removeImage}
-                                                    className="p-2 bg-slate-50 dark:bg-slate-800 rounded-lg text-slate-400 hover:text-red-500 transition-colors"
-                                                >
-                                                    <XCircle className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <label
-                                            htmlFor="symptom-image-input-replace"
-                                            className="block w-full text-center py-2 text-[8px] font-black text-[#38b6ff] uppercase tracking-[0.2em] border-t border-slate-50 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            {/* ── Compact Image Preview ── */}
+                            {uploadedImage && (
+                                <div className="flex animate-in fade-in slide-in-from-left-2">
+                                    <div className="relative group/img">
+                                        <div
+                                            className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-[#38b6ff] shadow-md cursor-pointer"
+                                            onClick={() => setImagePreviewOpen(true)}
                                         >
-                                            Replace Photo
-                                            <input
-                                                id="symptom-image-input-replace"
-                                                type="file"
-                                                accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
-                                                className="hidden"
-                                                onChange={handleImageSelect}
-                                                capture="environment"
-                                            />
-                                        </label>
+                                            <img src={uploadedImage.preview} alt="Symptom" className="w-full h-full object-cover" />
+                                        </div>
+                                        <button
+                                            onClick={removeImage}
+                                            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg active:scale-90 transition-transform"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                                            <Eye className="w-5 h-5 text-white" />
+                                        </div>
                                     </div>
-                                )}
-                            </div>
+                                    <div className="ml-4 flex flex-col justify-center">
+                                        <p className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest truncate max-w-[120px]">
+                                            {uploadedImage.file.name}
+                                        </p>
+                                        <p className="text-[8px] font-black text-[#38b6ff] uppercase tracking-widest mt-1">
+                                            Ready for analysis
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+
 
                             {/* ── Action Buttons (Redesigned for Clarity) ── */}
-                            <div className="flex flex-col gap-3">
-                                {/* Option 1: Nearest Doctors */}
-                                <button
-                                    onClick={() => handleFindDoctor('nearest')}
-                                    disabled={isLoading || !canSubmit}
-                                    className={`relative py-4 rounded-2xl font-black uppercase tracking-[0.15em] text-[10px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-3
-                                        ${canSubmit && !isLoading
-                                            ? 'bg-[#38b6ff] text-white shadow-blue-400/20'
-                                            : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800 shadow-none'
-                                        }`}
-                                >
-                                    {isLoading && activeFilter === 'nearest' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Navigation className="w-5 h-5" />}
-                                    <span>Doctors Near Me</span>
-                                </button>
-
-                                {/* Option 2: All in City */}
-                                {canFilterNearby && (
+                            <div className="pt-2">
+                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3 px-1 text-center">
+                                    Choose Search Scope
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {/* Option 1: Nearest Doctors */}
                                     <button
-                                        onClick={() => handleFindDoctor('city')}
+                                        onClick={() => handleFindDoctor('nearest')}
                                         disabled={isLoading || !canSubmit}
-                                        className={`relative py-4 rounded-2xl font-black uppercase tracking-[0.15em] text-[10px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-3
+                                        className={`relative py-3.5 rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 sm:col-span-2
                                             ${canSubmit && !isLoading
-                                                ? 'bg-slate-100 dark:bg-slate-800 text-[#38b6ff] border border-[#38b6ff]/20'
-                                                : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800 shadow-none'
+                                                ? 'bg-[#38b6ff] text-white shadow-blue-400/20 hover:brightness-110'
+                                                : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800'
                                             }`}
                                     >
-                                        {isLoading && activeFilter === 'city' ? <Loader2 className="w-5 h-5 animate-spin" /> : <MapPin className="w-5 h-5" />}
-                                        <span>All Doctors in {userCity}</span>
+                                        {isLoading && activeFilter === 'nearest' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
+                                        <span>Find Doctors Near Me</span>
                                     </button>
-                                )}
 
-                                {/* Option 3: All Available (Pakistan Wide) */}
-                                <button
-                                    onClick={() => handleFindDoctor('all')}
-                                    disabled={isLoading || !canSubmit}
-                                    className={`relative py-4 rounded-2xl font-black uppercase tracking-[0.15em] text-[10px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-3
-                                        ${canSubmit && !isLoading
-                                            ? 'bg-slate-900 dark:bg-slate-200 text-white dark:text-black shadow-slate-900/10'
-                                            : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800 shadow-none'
-                                        }`}
-                                >
-                                    {isLoading && activeFilter === 'all' ? <Loader2 className="w-5 h-5 animate-spin" /> : <Globe className="w-5 h-5" />}
-                                    <span>All Available Doctors</span>
-                                </button>
+                                    {/* Option 2: All in City */}
+                                    {canFilterNearby ? (
+                                        <button
+                                            onClick={() => handleFindDoctor('city')}
+                                            disabled={isLoading || !canSubmit}
+                                            className={`relative py-3.5 rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2.5
+                                                ${canSubmit && !isLoading
+                                                    ? 'bg-white dark:bg-slate-800 text-[#38b6ff] border border-[#38b6ff]/30 hover:bg-blue-50/50'
+                                                    : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800'
+                                                }`}
+                                        >
+                                            {isLoading && activeFilter === 'city' ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
+                                            <span className="truncate">In {userCity}</span>
+                                        </button>
+                                    ) : (
+                                        <div className="hidden sm:block" /> // spacer
+                                    )}
+
+                                    {/* Option 3: All Available (Pakistan Wide) */}
+                                    <button
+                                        onClick={() => handleFindDoctor('all')}
+                                        disabled={isLoading || !canSubmit}
+                                        className={`relative py-3.5 rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2.5
+                                            ${canSubmit && !isLoading
+                                                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800'
+                                                : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800'
+                                            } ${!canFilterNearby ? 'sm:col-span-2' : ''}`}
+                                    >
+                                        {isLoading && activeFilter === 'all' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
+                                        <span>Overall Pakistan</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ) : (

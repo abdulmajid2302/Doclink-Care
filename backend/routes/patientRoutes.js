@@ -23,7 +23,8 @@ import {
   googleLogin,
   updatePatientProfile
 } from '../Controller/patientController.js';
-import { getAIRecommendation } from '../Controller/aiController.js';
+import { getAIRecommendation, transcribeAudio } from '../Controller/aiController.js';
+import uploadAudio from '../config/multerAudio.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
 const router = express.Router();
@@ -61,5 +62,6 @@ router.delete('/appointments/:id', requireAuth, deleteAppointment);
 router.post('/appointments/review', requireAuth, submitReview);
 router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
 router.post('/ai-recommend', getAIRecommendation);
+router.post('/ai/transcribe', uploadAudio.single('audio'), transcribeAudio);
 
 export default router;
