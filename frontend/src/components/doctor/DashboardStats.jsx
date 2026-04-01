@@ -1,6 +1,7 @@
 ﻿
-import { Users, Calendar, DollarSign, Clock, ArrowRight, TrendingUp, CheckCircle } from 'lucide-react';
+import { Users, Calendar, Clock, ArrowRight, TrendingUp, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import CurrencyIcon from '../common/CurrencyIcon';
 
 const StatCard = ({ icon: Icon, label, value, trend, trendUp, color, onClick, clickable = false, subtitle }) => {
     const CardWrapper = clickable ? 'button' : 'div';
@@ -92,7 +93,7 @@ const DashboardStats = ({ stats }) => {
                 subtitle="Scheduled appointments"
             />
             <StatCard
-                icon={DollarSign}
+                icon={CurrencyIcon}
                 label="Total Revenue"
                 value={`PKR ${(stats.totalEarnings || 0).toLocaleString()}`}
                 color="#10b981"

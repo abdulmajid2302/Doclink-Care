@@ -2,7 +2,6 @@
 import {
     Users,
     Calendar,
-    DollarSign,
     Activity,
     Clock,
     Bell,

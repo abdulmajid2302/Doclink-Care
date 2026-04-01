@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, Building, DollarSign, MapPin, Clock, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, Building, MapPin, Clock, AlertTriangle } from 'lucide-react';
 import AddressPicker from '../patient/AddressPicker';
 import TimingsSection from '../doctor/TimingsSection';
+import CurrencyIcon from '../common/CurrencyIcon';
 
 const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   const [timingConflicts, setTimingConflicts] = useState([]);
@@ -357,7 +358,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <DollarSign className="h-5 w-5 text-gray-400" />
+                  <CurrencyIcon className="h-5 w-5 text-gray-400" />
                 </div>
                 <input
                   type="number"

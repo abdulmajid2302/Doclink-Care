@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { Building, DollarSign, MapPin, AlertCircle } from 'lucide-react';
+import { Building, MapPin, AlertCircle } from 'lucide-react';
 import AddressPicker from '../patient/AddressPicker';
+import CurrencyIcon from '../common/CurrencyIcon';
 
 const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
   const [addressData, setAddressData] = useState({});
@@ -78,7 +79,7 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <DollarSign className="h-5 w-5 text-gray-400" />
+              <CurrencyIcon className="h-5 w-5 text-gray-400" />
             </div>
             <input
               type="number"

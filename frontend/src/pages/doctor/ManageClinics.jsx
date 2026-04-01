@@ -2,9 +2,10 @@
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import TimingsSection from '../../components/doctor/TimingsSection';
-import { MapPin, Plus, Edit2, Trash2, Save, X, Building2, DollarSign, Clock, Loader2 } from 'lucide-react';
+import { MapPin, Plus, Edit2, Trash2, Save, X, Building2, Clock, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
+import CurrencyIcon from '../../components/common/CurrencyIcon';
 
 const ManageClinics = () => {
     const navigate = useNavigate();
@@ -273,7 +274,7 @@ const ManageClinics = () => {
                                             <p className="text-slate-600 dark:text-slate-400">{clinic.address}</p>
                                         </div>
                                         <div className="flex items-center gap-2 text-sm">
-                                            <DollarSign className="w-4 h-4 text-green-500" />
+                                            <CurrencyIcon className="w-4 h-4 text-green-500" />
                                             <p className="text-slate-600 dark:text-slate-400 font-bold">Rs. {clinic.consultationFee}</p>
                                         </div>
                                         {clinic.timings && Object.keys(clinic.timings).length > 0 && (
