@@ -115,7 +115,7 @@ export const patientSignup = async (req, res) => {
     }
 
     // Create patient user
-    const patient = await User.create({
+    const patient = await Patient.create({
       name: name.trim(),
       email: email.toLowerCase().trim(),
       phone: phone.trim(),
@@ -196,7 +196,7 @@ export const googleLogin = async (req, res) => {
     const { email, name, picture, sub: googleId } = payload;
 
     // Find or create user
-    let user = await User.findOne({ email: email.toLowerCase() });
+    let user = await Patient.findOne({ email: email.toLowerCase() });
 
     if (!user) {
       // Create new patient account
@@ -355,7 +355,7 @@ export const findAccountByEmail = async (req, res) => {
       });
     }
 
-    const patient = await User.findOne({
+    const patient = await Patient.findOne({
       email: email.toLowerCase().trim(),
       role: 'patient'
     }).select('name email');
@@ -387,7 +387,7 @@ export const sendOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
-    const patient = await User.findOne({ email: email.toLowerCase().trim(), role: 'patient' });
+    const patient = await Patient.findOne({ email: email.toLowerCase().trim(), role: 'patient' });
     if (!patient) {
       return res.status(404).json({ success: false, message: 'Account not found' });
     }
@@ -428,7 +428,7 @@ export const verifyOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email and verification code are required' });
     }
 
-    const patient = await User.findOne({
+    const patient = await Patient.findOne({
       email: email.toLowerCase().trim(),
       otp,
       otpExpiry: { $gt: Date.now() },
@@ -478,7 +478,7 @@ export const resetPassword = async (req, res) => {
       });
     }
 
-    const patient = await User.findOne({
+    const patient = await Patient.findOne({
       email: email.toLowerCase().trim(),
       otp,
       otpExpiry: { $gt: Date.now() },
@@ -535,7 +535,7 @@ export const getPatientProfile = async (req, res) => {
       });
     }
 
-    const patient = await User.findById(req.user._id)
+    const patient = await Patient.findById(req.user._id)
       .select('-password');
 
     if (!patient || patient.role !== 'patient') {
@@ -608,7 +608,7 @@ export const uploadProfileImage = async (req, res) => {
     }
 
     // Use findByIdAndUpdate to bypass pre-save hooks and complex validation for simple image update
-    const updatedPatient = await User.findByIdAndUpdate(
+    const updatedPatient = await Patient.findByIdAndUpdate(
       req.user._id,
       { profileImage },
       { new: true, runValidators: false }

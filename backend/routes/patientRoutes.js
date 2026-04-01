@@ -23,6 +23,7 @@ import {
   googleLogin,
   updatePatientProfile
 } from '../Controller/patientController.js';
+import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getAIRecommendation, transcribeAudio } from '../Controller/aiController.js';
 import uploadAudio from '../config/multerAudio.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
@@ -62,6 +63,10 @@ router.delete('/appointments/:id', requireAuth, deleteAppointment);
 router.post('/appointments/review', requireAuth, submitReview);
 router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
 router.post('/ai-recommend', getAIRecommendation);
+router.get('/announcements', (req, res) => {
+  req.query.role = 'patients';
+  getPublicAnnouncements(req, res);
+});
 router.post('/ai/transcribe', uploadAudio.single('audio'), transcribeAudio);
 
 export default router;

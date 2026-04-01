@@ -14,6 +14,7 @@ import BookingModal from "../../components/patient/BookingModal";
 import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AIRecordModal from "../../components/patient/AIRecordModal";
 import Footer from "../../components/common/Footer";
+import AnnouncementBanner from "../../components/common/AnnouncementBanner";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
@@ -370,6 +371,8 @@ const PatientDashboard = () => {
           profileImage={patient.profileImage}
           onLogout={handleLogout}
         />
+
+        {/* ANNOUNCEMENT BANNER REMOVED */}
 
         {/* HEADER SECTION - COMPACT & FUNCTIONAL */}
         <div className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 sticky top-16 z-30 transition-all duration-300">

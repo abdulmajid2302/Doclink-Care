@@ -14,9 +14,7 @@ const TYPE_CONFIG = {
     urgent: { label: 'Urgent', icon: Zap, color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-900/20', border: 'border-red-200 dark:border-red-800' },
 };
 const TARGET_CONFIG = {
-    all: { label: 'Everyone', icon: Globe },
     doctors: { label: 'Doctors Only', icon: Stethoscope },
-    patients: { label: 'Patients Only', icon: Users },
 };
 
 const AdminBroadcast = () => {
@@ -24,7 +22,7 @@ const AdminBroadcast = () => {
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [adminInfo, setAdminInfo] = useState(null);
-    const [form, setForm] = useState({ title: '', message: '', target: 'all', type: 'info' });
+    const [form, setForm] = useState({ title: '', message: '', target: 'doctors', type: 'info' });
     const [submitting, setSubmitting] = useState(false);
     const navigate = useNavigate();
 
@@ -64,7 +62,7 @@ const AdminBroadcast = () => {
             if (res.success) {
                 toast.success("Announcement broadcast successfully!");
                 setShowModal(false);
-                setForm({ title: '', message: '', target: 'all', type: 'info' });
+                setForm({ title: '', message: '', target: 'doctors', type: 'info' });
                 fetchAnnouncements();
             }
         } catch (err) {
@@ -110,7 +108,7 @@ const AdminBroadcast = () => {
                                 Broadcast <span className="text-[#38b6ff]">Announcements</span>
                             </h1>
                             <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mt-2">
-                                Send notices to patients, doctors, or everyone
+                                Send notices strictly to the doctor portal
                             </p>
                         </div>
                         <button
@@ -225,9 +223,7 @@ const AdminBroadcast = () => {
                                         onChange={e => setForm(f => ({ ...f, target: e.target.value }))}
                                         className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-700 dark:text-slate-300 text-sm focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                                     >
-                                        <option value="all">Everyone</option>
                                         <option value="doctors">Doctors Only</option>
-                                        <option value="patients">Patients Only</option>
                                     </select>
                                 </div>
                                 <div>

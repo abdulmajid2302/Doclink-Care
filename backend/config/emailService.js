@@ -63,6 +63,7 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
     return { success: false, error: error.message };
   }
 };
+
 // Send rejection email to doctor
 export const sendRejectionEmail = async (doctorEmail, doctorName, rejectionReason) => {
   if (!transporter) {
@@ -490,7 +491,65 @@ export const sendEmailUpdateNotification = async (oldEmail, newEmail, name, role
   }
 };
 
-// Send Welcome/Registration email to doctor
+// Send Broadcast Email to any recipient(s) — used for announcements
+export const sendBroadcastEmail = async (recipients, title, message, type = 'info') => {
+  if (!transporter) return { success: false, error: 'Email service not configured' };
+
+  // Custom colors for different broadcast types
+  const typeColors = {
+    urgent: '#ef4444', // Red
+    warning: '#ff914d', // DocLink Orange
+    info: '#38b6ff',    // DocLink Blue
+    success: '#7ed957'  // DocLink Green
+  };
+  const accentColor = typeColors[type.toLowerCase()] || '#38b6ff';
+
+  try {
+    const mailOptions = {
+      from: `DocLink Portal <${process.env.EMAIL_USER}>`,
+      to: process.env.EMAIL_USER, // Send to self
+      bcc: recipients, // Hide all recipients from each other (Privacy)
+      replyTo: 'contact@doclink.life',
+      subject: `[DocLink Broadcast] ${title}`,
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff;">
+          <div style="background-color: ${accentColor}; padding: 30px; text-align: center;">
+            <p style="text-transform: uppercase; letter-spacing: 2px; font-weight: 800; color: white; margin-bottom: 5px; font-size: 10px;">Official Broadcast</p>
+            <h1 style="color: white; margin: 0; font-size: 24px; font-weight: 800;">${title}</h1>
+          </div>
+          <div style="padding: 40px 30px;">
+            <p style="font-size: 16px; color: #475569; line-height: 1.8; white-space: pre-line;">
+              ${message}
+            </p>
+            
+            <div style="margin-top: 40px; text-align: center;">
+              <a href="${process.env.FRONTEND_URL || 'https://doclink.life'}/doctor/login" 
+                 style="background-color: ${accentColor}; color: white; padding: 14px 30px; text-decoration: none; border-radius: 25px; font-weight: bold; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                View Details on Dashboard
+              </a>
+            </div>
+          </div>
+          <div style="background-color: #f8fafc; padding: 25px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 11px; color: #94a3b8; font-weight: 500;">
+              This is a mandatory broadcast message sent to all DocLink professionals.
+            </p>
+            <p style="margin: 5px 0 0; font-size: 11px; color: #cbd5e1;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Portal. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`[BROADCAST EMAIL] Sent to ${Array.isArray(recipients) ? recipients.length : 1} recipients.`);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending broadcast email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 export const sendDoctorWelcomeEmail = async (doctorEmail, doctorName) => {
   if (!transporter) return { success: false, error: 'Email service not configured' };
   try {

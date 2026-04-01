@@ -1930,7 +1930,7 @@ export const uploadProfileImage = async (req, res) => {
     // [DUAL-ROLE SYNC] If doctor has a patient account with same email, sync the profile picture
     try {
       if (updatedDoctor.email) {
-        await User.findOneAndUpdate(
+        await Patient.findOneAndUpdate(
           { email: updatedDoctor.email.toLowerCase().trim(), role: 'patient' },
           { profileImage },
           { new: true, runValidators: false }
@@ -2098,7 +2098,7 @@ export const getMyPatients = async (req, res) => {
     console.log(`GetMyPatients [DEBUG]: Fetching profiles for ${patientIds.length} unique patients`);
 
     // Fetch user profiles with explicit ObjectId
-    const userProfiles = await User.find({ _id: { $in: patientObjectIds } })
+    const userProfiles = await Patient.find({ _id: { $in: patientObjectIds } })
       .select('name email phone profileImage profilePicture gender dateOfBirth bloodGroup')
       .lean();
 

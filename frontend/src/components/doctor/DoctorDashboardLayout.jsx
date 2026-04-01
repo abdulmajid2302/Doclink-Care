@@ -21,6 +21,7 @@ import logo from '../../assets/logo.png';
 import DoctorAvatar from './DoctorAvatar';
 import Breadcrumbs from '../Breadcrumbs';
 import Footer from '../common/Footer';
+import AnnouncementBanner from '../common/AnnouncementBanner';
 import GoogleTranslate from '../common/GoogleTranslate';
 import api from '../../utils/api';
 
@@ -429,8 +430,8 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 </header>
 
                 {/* Content Area */}
-                {/* Content Area */}
-                <main className="flex-1 min-w-0 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col h-[calc(100vh-5rem)]">
+                <main className="flex-1 min-w-0 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+                    <AnnouncementBanner role="doctors" />
                     <div className="p-4 lg:p-10 flex-grow flex flex-col">
                         <div className="flex-grow">
                             {activePage && activePage !== 'dashboard' && (

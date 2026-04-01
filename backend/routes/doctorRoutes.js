@@ -34,6 +34,7 @@ import {
   requestClinicDeletionOTP,
   verifyClinicDeletionOTP
 } from '../Controller/doctorController.js';
+import { getPublicAnnouncements } from '../Controller/adminController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
@@ -85,6 +86,10 @@ router.post('/verify-profile-otp', requireAuth, verifyOTP);
 router.put('/change-password', requireAuth, changePassword);
 router.put('/settings', requireAuth, updateSettings);
 router.post('/logout', requireAuth, logout);
+router.get('/announcements', (req, res) => {
+  req.query.role = 'doctors';
+  getPublicAnnouncements(req, res);
+});
 
 // Clinic management
 router.post('/clinics/request-deletion', requireAuth, requestClinicDeletionOTP);

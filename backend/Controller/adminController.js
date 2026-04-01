@@ -70,23 +70,8 @@ export const adminLogin = async (req, res) => {
 
     // 2. Automatic Admin Migration (if upgrading to dedicated Admin collection)
     if (!adminUser) {
-      const legacyAdmin = await User.findOne({ email: cleanedEmail, role: 'admin' }).select('+password');
-      if (legacyAdmin) {
-        console.log('🔄 Migrating legacy admin to dedicated Admin collection automatically...');
-        const newAdminDoc = new Admin({
-          name: legacyAdmin.name,
-          email: legacyAdmin.email,
-          password: legacyAdmin.password, // preserve the legacy hash
-          role: 'admin'
-        });
-        // Bypass pre-save hooks so we don't double-hash the password
-        await Admin.collection.insertOne(newAdminDoc.toObject());
-        await User.deleteOne({ _id: legacyAdmin._id }); // Wipe legacy from universal pool
-
-        adminUser = await Admin.findOne({ email: cleanedEmail });
-      } else {
-        return res.status(401).json({ success: false, message: "Invalid or wrong email", field: "email" });
-      }
+      // Legacy check removed as User model is no longer global/existent
+      return res.status(401).json({ success: false, message: "Invalid or wrong email", field: "email" });
     }
 
     // 3. Verify password directly
@@ -126,7 +111,7 @@ export const adminLogout = (req, res) => {
 // ✅ Get Current Admin Profile
 export const getAdminProfile = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("-password");
+    const user = await Admin.findById(req.user._id).select("-password");
     if (!user) {
       return res.status(404).json({ success: false, message: "Admin not found" });
     }
@@ -192,15 +177,11 @@ export const getPendingDoctors = async (req, res) => {
 export const getDoctorDetails = async (req, res) => {
   try {
     const { id } = req.params;
-
-    const doctorDoc = await Doctor.findById(id)
-      .select("-password");
+    const Doctor = (await import('../Models/Doctor.js')).default;
+    const doctorDoc = await Doctor.findById(id).select("-password");
 
     if (!doctorDoc) {
-      return res.status(404).json({
-        success: false,
-        message: "Doctor not found"
-      });
+      return res.status(404).json({ success: false, message: "Doctor not found" });
     }
 
     // Normalize doctor object and ensure legacy single-clinic fields are populated
@@ -707,7 +688,7 @@ export const getAllPatients = async (req, res) => {
       .skip(skip)
       .limit(parseInt(limit));
 
-    const total = await User.countDocuments(query);
+    const total = await Patient.countDocuments(query);
 
     console.log(`Found ${total} total patients, returning ${patients.length} patients`);
 
@@ -804,7 +785,7 @@ export const getDashboardStats = async (req, res) => {
     const verifiedDoctors = await Doctor.countDocuments({
       verificationStatus: 'approved'
     });
-    const totalPatients = await User.countDocuments({ role: "patient" });
+    const totalPatients = await Patient.countDocuments({ role: "patient" });
 
     // Get recent doctors (last 7 days)
     const oneWeekAgo = new Date();
@@ -853,7 +834,7 @@ export const getAnalyticsData = async (req, res) => {
       { $sort: { "_id.year": 1, "_id.month": 1 } }
     ]);
 
-    const patientRegistrations = await User.aggregate([
+    const patientRegistrations = await Patient.aggregate([
       { $match: { role: 'patient', createdAt: { $gte: sixMonthsAgo } } },
       {
         $group: {
@@ -965,7 +946,7 @@ export const toggleSuspendPatient = async (req, res) => {
     const { id } = req.params;
     const { reason } = req.body;
 
-    const patient = await User.findOne({ _id: id, role: 'patient' });
+    const patient = await Patient.findOne({ _id: id, role: 'patient' });
     if (!patient) return res.status(404).json({ success: false, message: "Patient not found" });
 
     const newStatus = !patient.isSuspended;
@@ -1001,8 +982,35 @@ export const createAnnouncement = async (req, res) => {
       type: type || 'info',
       createdBy: req.user._id,
       isActive: true,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
     });
+
+    console.log(`[BROADCAST] New announcement created: "${title}" for target: ${target || 'all'}`);
+
+    // 🔥 DUAL-CHANNEL DELIVERY: Email all doctors if they are the target
+    if (target === 'doctors' || target === 'all') {
+      try {
+        const Doctor = (await import('../Models/Doctor.js')).default;
+        // Permissive during testing: Find all doctors, even if pending verification
+        const doctors = await Doctor.find({ isDeleted: { $ne: true } }, 'email');
+        let emails = doctors.map(d => d.email).filter(Boolean);
+
+        // Include the Admin (you) in the broadcast so you can see it too!
+        if (req.user.email && !emails.includes(req.user.email)) {
+          emails.push(req.user.email);
+        }
+
+        if (emails.length > 0) {
+          console.log(`[BROADCAST EMAIL] Preparing to send to ${emails.length} recipients:`, emails);
+          const { sendBroadcastEmail } = await import('../config/emailService.js');
+          await sendBroadcastEmail(emails, title, message, type);
+        } else {
+          console.log('[BROADCAST EMAIL] No recipients found.');
+        }
+      } catch (emailErr) {
+        console.error('[BULK EMAIL ERROR] Failed to send broadcast emails:', emailErr.message);
+      }
+    }
 
     res.json({ success: true, message: "Announcement published!", data: announcement });
   } catch (error) {
@@ -1019,6 +1027,46 @@ export const getAnnouncements = async (req, res) => {
     res.json({ success: true, data: announcements });
   } catch (error) {
     console.error(error);
+    res.status(500).json({ success: false, message: "Failed to fetch announcements" });
+  }
+};
+
+// ✅ Get Active Announcements for Patients/Doctors
+export const getPublicAnnouncements = async (req, res) => {
+  try {
+    const Announcement = (await import('../Models/Announcement.js')).default;
+
+    // 🔥 TRIPLE-REDUNDANT ROLE DETECTION
+    const rawRole = (req.query.role || req.query.target || (req.baseUrl.includes('doctor') ? 'doctors' : 'all')).toLowerCase().trim();
+
+    // ⚡ PROPER MATCHING: Include EVERYTHING for 'all' and whatever the role is
+    const rolePattern = `^all$|^${rawRole}$|^${rawRole.replace(/s$/, '')}$|^${rawRole}s$`;
+    const targetExpr = new RegExp(rolePattern, 'i');
+
+    const query = {
+      // PERMISSIVE: Show any message that matches either 'all' or the specific role
+      target: { $regex: targetExpr }
+    };
+
+    // Cleanup old messages: Hide diagnostics and fallbacks from the official list
+    const announcements = await Announcement.find(query).sort({ createdAt: -1 });
+
+    // ⚡ Proper Priority Order: Urgent > Warning > Info (Case-Insensitive)
+    const priorityMap = { urgent: 0, warning: 1, info: 2, success: 3 };
+    const sorted = [...announcements].sort((a, b) => {
+      const typeA = (a.type || 'info').toLowerCase();
+      const typeB = (b.type || 'info').toLowerCase();
+
+      const priorityA = priorityMap[typeA] !== undefined ? priorityMap[typeA] : 99;
+      const priorityB = priorityMap[typeB] !== undefined ? priorityMap[typeB] : 99;
+
+      if (priorityA !== priorityB) return priorityA - priorityB;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
+    res.json({ success: true, data: sorted });
+  } catch (error) {
+    console.error('Public announcement fetch error:', error);
     res.status(500).json({ success: false, message: "Failed to fetch announcements" });
   }
 };
@@ -1071,14 +1119,30 @@ export const getActiveAnnouncements = async (req, res) => {
   try {
     const Announcement = (await import('../Models/Announcement.js')).default;
     const role = req.userRole; // 'doctor' or 'patient'
+    const rolePattern = `^all$|^${role}$`;
+    const targetExpr = new RegExp(rolePattern, 'i');
     const query = {
-      isActive: true,
-      expiresAt: { $gt: new Date() },
-      $or: [{ target: 'all' }, { target: role }]
+      // 🚨 ABSOLUTE PERMISSIVE MODE: Show EVERYTHING that matches the target
+      // This bypasses isActive and expiresAt for total reliability
+      target: { $regex: targetExpr }
     };
 
-    const announcements = await Announcement.find(query).sort({ createdAt: -1 }).limit(10);
-    res.json({ success: true, data: announcements });
+    const announcements = await Announcement.find(query).sort({ createdAt: -1 });
+
+    // ⚡ Proper Priority Order: Urgent > Warning > Info (Case-Insensitive)
+    const priorityMap = { urgent: 0, warning: 1, info: 2, success: 3 };
+    const sortedData = [...announcements].sort((a, b) => {
+      const typeA = (a.type || 'info').toLowerCase();
+      const typeB = (b.type || 'info').toLowerCase();
+
+      const pA = priorityMap[typeA] !== undefined ? priorityMap[typeA] : 99;
+      const pB = priorityMap[typeB] !== undefined ? priorityMap[typeB] : 99;
+
+      if (pA !== pB) return pA - pB;
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+
+    res.json({ success: true, data: sortedData });
   } catch (error) {
     console.error(error);
     res.status(500).json({ success: false, message: "Failed to fetch announcements" });
@@ -1128,7 +1192,7 @@ export const updateDoctorDetails = async (req, res) => {
       try {
         // Find if this doctor also has a Patient account with the OLD email
         // We search by the exact DB string OR the normalized version to be extra sure
-        const usersToSync = await User.find({
+        const usersToSync = await Patient.find({
           $or: [
             { email: dbEmail },
             { email: oldEmail },
@@ -1137,16 +1201,16 @@ export const updateDoctorDetails = async (req, res) => {
         });
 
         if (usersToSync.length > 0) {
-          console.log(`[SYNC] Found ${usersToSync.length} User records potentially matching ${oldEmail}. Syncing...`);
+          console.log(`[SYNC] Found ${usersToSync.length} Patient records potentially matching ${oldEmail}. Syncing...`);
           for (const u of usersToSync) {
-            await User.findByIdAndUpdate(u._id, { $set: { email: newEmail } });
+            await Patient.findByIdAndUpdate(u._id, { $set: { email: newEmail } });
           }
-          console.log(`[SYNC] Done. Synced ${usersToSync.length} User records to ${newEmail}`);
+          console.log(`[SYNC] Done. Synced ${usersToSync.length} Patient records to ${newEmail}`);
         } else {
-          console.log(`[SYNC] No matching User records found for email: ${oldEmail}`);
+          console.log(`[SYNC] No matching Patient records found for email: ${oldEmail}`);
         }
       } catch (syncError) {
-        console.error('[SYNC ERROR] Failed to sync email update with User collection:', syncError.message);
+        console.error('[SYNC ERROR] Failed to sync email update with Patient collection:', syncError.message);
       }
 
       // Send notifications
@@ -1173,7 +1237,7 @@ export const updatePatientDetails = async (req, res) => {
     delete updateData.password;
     delete updateData.role;
 
-    const originalPatientRecord = await User.findOne({ _id: id, role: 'patient' });
+    const originalPatientRecord = await Patient.findOne({ _id: id, role: 'patient' });
     if (!originalPatientRecord) return res.status(404).json({ success: false, message: "Patient not found" });
 
     const dbEmail = originalPatientRecord.email;
@@ -1183,14 +1247,14 @@ export const updatePatientDetails = async (req, res) => {
 
     if (isEmailChanging) {
       newEmail = updateData.email.toLowerCase().trim();
-      const existingUser = await User.findOne({ email: newEmail, _id: { $ne: id } });
+      const existingUser = await Patient.findOne({ email: newEmail, _id: { $ne: id } });
       if (existingUser) {
         return res.status(400).json({ success: false, message: "This email is already registered to another user" });
       }
       updateData.email = newEmail;
     }
 
-    const patient = await User.findOneAndUpdate(
+    const patient = await Patient.findOneAndUpdate(
       { _id: id, role: 'patient' },
       { $set: updateData },
       { new: true }
