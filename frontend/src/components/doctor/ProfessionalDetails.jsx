@@ -203,9 +203,34 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
           <textarea
             name="bio"
             rows="3"
-            className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-[#0f172a] dark:text-slate-200 placeholder:text-gray-400 dark:placeholder:text-slate-500"
-            placeholder="Brief introduction about your medical practice, qualifications, and experience..."
+            defaultValue={(() => {
+              if (typeof window !== 'undefined') {
+                const saved = localStorage.getItem('doctorSignupDraft');
+                try { return JSON.parse(saved).bio || ''; } catch (e) { }
+              }
+              return '';
+            })()}
+            className={`w-full px-4 py-3 rounded-lg border ${allErrors.bio ? 'border-red-300 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent'} text-[#0f172a] dark:text-slate-200 placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+            placeholder="Brief introduction about your medical practice, qualifications, and experience... (Minimum 150 characters)"
+            onChange={(e) => {
+              const val = e.target.value;
+              if (allErrors.bio) {
+                setErrors(prev => ({ ...prev, bio: undefined }));
+              }
+              // Force update to show current length
+              e.target.parentElement.querySelector('.char-counter').textContent = `${val.length} / 150 (min) / 500 (max)`;
+            }}
           />
+          <div className="flex justify-between items-center mt-1">
+            <span className="char-counter text-[10px] sm:text-xs text-gray-500 font-medium">
+              0 / 150 (min) / 500 (max)
+            </span>
+            {allErrors.bio && (
+              <p className="text-xs sm:text-sm text-red-600 flex items-center">
+                <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1" />{allErrors.bio}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Emergency Service */}

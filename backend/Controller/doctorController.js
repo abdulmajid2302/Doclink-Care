@@ -26,7 +26,9 @@ export const signup = async (req, res) => {
       name,
       email,
       phone,
+      idType,
       cnic,
+      passcode,
       password,
       gender,
       dob,
@@ -87,7 +89,7 @@ export const signup = async (req, res) => {
     // ============================================
     // MODULE 1: PERSONAL DETAILS VALIDATION
     // ============================================
-    const personalValidation = validatePersonalDetails({ name, email, phone, cnic, password });
+    const personalValidation = validatePersonalDetails({ name, email, phone, cnic, passcode, idType, password });
     if (!personalValidation.isValid) {
       if (req.file?.path) {
         uploadedFile = req.file.path;
@@ -104,6 +106,7 @@ export const signup = async (req, res) => {
     const cleanedPmdc = pmdcNumber?.trim().toUpperCase();
     const cleanedPhone = normalizePhone(phone);
     const cleanedCnic = cnic?.replace(/\D/g, '');
+    const cleanedPasscode = passcode?.trim();
 
     // ❌ Block re-registration from admin-deleted accounts
     const deletedAccount = await Doctor.findOne({ email: cleanedEmail, isDeleted: true });
@@ -122,6 +125,7 @@ export const signup = async (req, res) => {
       doctorByEmail, userByEmail,
       doctorByPhone, userByPhone,
       doctorByCnic,
+      doctorByPasscode,
       doctorByPmdc
     ] = await Promise.all([
       cleanedEmail ? Doctor.findOne({ email: cleanedEmail }) : null,
@@ -129,12 +133,13 @@ export const signup = async (req, res) => {
       cleanedPhone ? Doctor.findOne({ phone: cleanedPhone }) : null,
       cleanedPhone ? Patient.findOne({ phone: cleanedPhone }) : null,
       cleanedCnic ? Doctor.findOne({ cnic: cleanedCnic }) : null,
+      cleanedPasscode ? Doctor.findOne({ passcode: cleanedPasscode }) : null,
       cleanedPmdc && cleanedPmdc.length >= 6 ? Doctor.findOne({ pmdcNumber: cleanedPmdc }) : null
     ]);
 
     // Handle re-registration: If a doctor was previously rejected, delete the old record
-    // to allow them to submit a fresh application with the same email/phone/cnic.
-    const rejectedDocsFound = [doctorByEmail, doctorByPhone, doctorByCnic, doctorByPmdc].filter(
+    // to allow them to submit a fresh application with the same email/phone/cnic/passcode.
+    const rejectedDocsFound = [doctorByEmail, doctorByPhone, doctorByCnic, doctorByPasscode, doctorByPmdc].filter(
       d => d && d.verificationStatus === 'rejected'
     );
 
@@ -145,6 +150,7 @@ export const signup = async (req, res) => {
       if (doctorByEmail && doctorByEmail.verificationStatus === 'rejected') doctorByEmail = null;
       if (doctorByPhone && doctorByPhone.verificationStatus === 'rejected') doctorByPhone = null;
       if (doctorByCnic && doctorByCnic.verificationStatus === 'rejected') doctorByCnic = null;
+      if (doctorByPasscode && doctorByPasscode.verificationStatus === 'rejected') doctorByPasscode = null;
       if (doctorByPmdc && doctorByPmdc.verificationStatus === 'rejected') doctorByPmdc = null;
     }
 
@@ -177,7 +183,7 @@ export const signup = async (req, res) => {
       });
     }
 
-    if (doctorByCnic) {
+    if (doctorByCnic && idType === 'cnic') {
       if (req.file?.path) {
         uploadedFile = req.file.path;
         fs.unlink(req.file.path, () => { });
@@ -186,6 +192,18 @@ export const signup = async (req, res) => {
         success: false,
         message: 'This CNIC is already registered to another doctor.',
         field: 'cnic'
+      });
+    }
+
+    if (doctorByPasscode && idType === 'passcode') {
+      if (req.file?.path) {
+        uploadedFile = req.file.path;
+        fs.unlink(req.file.path, () => { });
+      }
+      return res.status(409).json({
+        success: false,
+        message: 'This Passcode is already registered to another doctor.',
+        field: 'passcode'
       });
     }
 
@@ -471,7 +489,9 @@ export const signup = async (req, res) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       phone: phone.trim(),
-      cnic: cleanedCnic,
+      idType: idType || 'cnic',
+      cnic: idType === 'passcode' ? undefined : cleanedCnic,
+      passcode: idType === 'passcode' ? cleanedPasscode : undefined,
       password, // Will be hashed by pre-save middleware
       gender,
       dob,
@@ -704,7 +724,7 @@ export const login = async (req, res) => {
 // Add new endpoint for form validation
 export const validateDoctor = async (req, res) => {
   try {
-    const { email, pmdcNumber, phone } = req.query;
+    const { email, pmdcNumber, phone, cnic, passcode } = req.query;
     const errors = {};
 
     if (email) {
@@ -760,6 +780,28 @@ export const validateDoctor = async (req, res) => {
 
         if (doctorExists) {
           errors.pmdcNumber = 'PMDC number already registered';
+        }
+      }
+    }
+
+    if (cnic) {
+      const cleanedCnic = cnic.replace(/\D/g, '');
+      if (cleanedCnic.length === 13) {
+        const existingCnic = await Doctor.findOne({ cnic: cleanedCnic }).select('_id verificationStatus');
+        const doctorExists = existingCnic ? existingCnic.verificationStatus !== 'rejected' : false;
+        if (doctorExists) {
+          errors.cnic = 'CNIC number already registered';
+        }
+      }
+    }
+
+    if (passcode) {
+      const cleanedPasscode = passcode.trim();
+      if (cleanedPasscode.length >= 6) {
+        const existingPasscode = await Doctor.findOne({ passcode: cleanedPasscode }).select('_id verificationStatus');
+        const doctorExists = existingPasscode ? existingPasscode.verificationStatus !== 'rejected' : false;
+        if (doctorExists) {
+          errors.passcode = 'Passcode already registered';
         }
       }
     }

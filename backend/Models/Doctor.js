@@ -87,12 +87,40 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     match: [/^[+]?[\d\s-]{10,20}$/, 'Please enter a valid phone number']
   },
+  idType: {
+    type: String,
+    enum: ['cnic', 'passcode'],
+    default: 'cnic'
+  },
   cnic: {
     type: String,
-    required: [true, 'CNIC number is required'],
+    required: false,
     unique: true,
+    sparse: true,
     trim: true,
-    match: [/^\d{13}$/, 'CNIC must be exactly 13 digits without dashes']
+    validate: {
+      validator: function (v) {
+        if (!v && this.idType === 'cnic') return false;
+        if (!v) return true;
+        return /^\d{13}$/.test(v);
+      },
+      message: 'CNIC must be exactly 13 digits without dashes'
+    }
+  },
+  passcode: {
+    type: String,
+    required: false,
+    unique: true,
+    sparse: true,
+    trim: true,
+    validate: {
+      validator: function (v) {
+        if (!v && this.idType === 'passcode') return false;
+        if (!v) return true;
+        return v.length >= 6;
+      },
+      message: 'Passcode must be at least 6 characters'
+    }
   },
   password: {
     type: String,
@@ -164,7 +192,16 @@ const doctorSchema = new mongoose.Schema({
   bio: {
     type: String,
     trim: true,
-    maxlength: [500, 'Bio cannot exceed 500 characters']
+    maxlength: [500, 'Bio cannot exceed 500 characters'],
+    validate: {
+      validator: function (v) {
+        if (this.isNew && (!v || v.trim().length < 150)) {
+          return false;
+        }
+        return true;
+      },
+      message: 'Doctor bio must be at least 150 characters'
+    }
   },
   emergencyService: {
     type: Boolean,

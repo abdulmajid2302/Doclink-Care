@@ -24,7 +24,9 @@ const DoctorSignup = () => {
   const [multipleClinics, setMultipleClinics] = useState([]);
   const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
   const [emailValue, setEmailValue] = useState('');
+  const [idType, setIdType] = useState('cnic');
   const [cnicValue, setCnicValue] = useState('');
+  const [passcodeValue, setPasscodeValue] = useState('');
   const [doctorName, setDoctorName] = useState('');
   const [phoneValue, setPhoneValue] = useState('');
   const [licenseFile, setLicenseFile] = useState(null);
@@ -161,12 +163,21 @@ const DoctorSignup = () => {
             errors.dob = 'Doctor must be between 23 and 80 years old';
           }
         }
-        const cnic = formData.get('cnic');
-        const cleanedCnic = cnicValue || (cnic ? cnic.replace(/\D/g, '') : '');
-        if (!cleanedCnic) {
-          errors.cnic = 'CNIC number is required';
-        } else if (cleanedCnic.length !== 13) {
-          errors.cnic = 'CNIC must be exactly 13 digits';
+
+        const idTypeField = formData.get('idType') || idType;
+        if (idTypeField === 'passcode') {
+          const passcode = formData.get('passcode');
+          if (!passcode || passcode.trim().length < 6) {
+            errors.passcode = 'Passcode must be at least 6 characters';
+          }
+        } else {
+          const cnic = formData.get('cnic');
+          const cleanedCnic = cnicValue || (cnic ? cnic.replace(/\D/g, '') : '');
+          if (!cleanedCnic) {
+            errors.cnic = 'CNIC number is required';
+          } else if (cleanedCnic.length !== 13) {
+            errors.cnic = 'CNIC must be exactly 13 digits';
+          }
         }
         // Pakistan phone validation - must be 11 digits starting with 0
         const cleanedPhone = phoneValue || (phone ? phone.replace(/\s/g, '') : '');
@@ -186,6 +197,11 @@ const DoctorSignup = () => {
           errors.password = 'Password must be at least 8 characters';
         } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
           errors.password = 'Password must contain uppercase, lowercase, and numbers';
+        }
+
+        const confirmPassword = formData.get('confirmPassword');
+        if (password && confirmPassword !== password) {
+          errors.confirmPassword = 'Passwords do not match';
         }
         break;
 
@@ -216,6 +232,11 @@ const DoctorSignup = () => {
           } else if (!pmdcRegex.test(cleanedPmdc)) {
             errors.pmdcNumber = 'PMDC number must be 6-15 alphanumeric characters (hyphens allowed)';
           }
+        }
+
+        const bio = formData.get('bio') || '';
+        if (!bio || bio.trim().length < 150) {
+          errors.bio = 'Doctor bio must be at least 150 characters';
         }
         break;
 
@@ -333,9 +354,15 @@ const DoctorSignup = () => {
           const formData = new FormData(formRef.current);
           const email = formData.get('email');
           const phone = formData.get('phone');
+          const cnic = formData.get('cnic');
+          const passcode = formData.get('passcode');
 
           const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-          const data = await api(`/api/doctor/validate?email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}`);
+          let query = `/api/doctor/validate?email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}`;
+          if (idType === 'cnic' && cnic) query += `&cnic=${encodeURIComponent(cnic)}`;
+          if (idType === 'passcode' && passcode) query += `&passcode=${encodeURIComponent(passcode)}`;
+
+          const data = await api(query);
 
           if (data.success && !data.valid) {
             Object.assign(errors, data.errors);
@@ -473,6 +500,15 @@ const DoctorSignup = () => {
       }
       console.log('addressData state:', addressData);
       console.log('===========================');
+
+      formData.set('idType', idType);
+      if (idType === 'passcode') {
+        formData.set('passcode', passcodeValue);
+        formData.delete('cnic');
+      } else {
+        formData.set('cnic', cnicValue);
+        formData.delete('passcode');
+      }
 
       // Phone number cleanup
       const rawPhone = formData.get('phone');
@@ -829,7 +865,7 @@ const DoctorSignup = () => {
           // Navigate to appropriate step based on errors
           if (newValidationErrors.name || newValidationErrors.email || newValidationErrors.phone || newValidationErrors.password) {
             setCurrentStep(1);
-          } else if (newValidationErrors.specialization || newValidationErrors.experience || newValidationErrors.pmdcNumber || newValidationErrors.verification) {
+          } else if (newValidationErrors.specialization || newValidationErrors.experience || newValidationErrors.pmdcNumber || newValidationErrors.verification || newValidationErrors.bio) {
             setCurrentStep(2);
           } else if (newValidationErrors.clinicType) {
             setCurrentStep(3);
@@ -952,6 +988,9 @@ const DoctorSignup = () => {
       const savedData = localStorage.getItem('doctorSignupDraft');
       if (savedData) {
         const parsedData = JSON.parse(savedData);
+        if (parsedData.idType) {
+          setIdType(parsedData.idType);
+        }
         Object.entries(parsedData).forEach(([name, value]) => {
           const element = form.elements[name];
           if (!element) return;
@@ -960,8 +999,14 @@ const DoctorSignup = () => {
           if (element.type === 'file') return;
 
           element.value = value;
-        });
 
+          // Trigger state updates for controlled inputs
+          if (name === 'cnic') setCnicValue(value);
+          if (name === 'passcode') setPasscodeValue(value);
+          if (name === 'email') setEmailValue(value);
+          if (name === 'name') setDoctorName(value);
+          if (name === 'phone') setPhoneValue(value);
+        });
       }
 
       return () => {
@@ -1065,9 +1110,9 @@ const DoctorSignup = () => {
     const filteredErrors = {};
 
     Object.entries(validationErrors).forEach(([field, message]) => {
-      if (currentStep === 1 && ['name', 'email', 'phone', 'password'].includes(field)) {
+      if (currentStep === 1 && ['name', 'email', 'phone', 'password', 'confirmPassword', 'cnic', 'passcode'].includes(field)) {
         filteredErrors[field] = message;
-      } else if (currentStep === 2 && ['specialization', 'experience', 'pmdcNumber', 'verification', 'licenseFile'].includes(field)) {
+      } else if (currentStep === 2 && ['specialization', 'experience', 'pmdcNumber', 'verification', 'licenseFile', 'bio'].includes(field)) {
         filteredErrors[field] = message;
       } else if (currentStep === 3 && ['clinicType'].includes(field)) {
         filteredErrors[field] = message;
@@ -1328,24 +1373,67 @@ const DoctorSignup = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    CNIC Number *
+                    Identity Document *
                   </label>
-                  <div>
-                    <input
-                      type="text"
-                      name="cnic"
-                      value={cnicValue}
-                      required
-                      maxLength="13"
-                      className={`w-full px-4 py-3 rounded-lg border ${validationErrors.cnic ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                      placeholder="4210112345671"
-                      onChange={handleCnicChange}
-                    />
+                  <div className="flex gap-4 mb-3">
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="idType"
+                        value="cnic"
+                        checked={idType === 'cnic'}
+                        onChange={() => setIdType('cnic')}
+                        className="w-4 h-4 text-[#38b6ff] focus:ring-[#38b6ff] border-gray-300"
+                      />
+                      <span className="ml-2 text-sm text-gray-700 dark:text-slate-300">CNIC</span>
+                    </label>
+                    <label className="flex items-center cursor-pointer">
+                      <input
+                        type="radio"
+                        name="idType"
+                        value="passcode"
+                        checked={idType === 'passcode'}
+                        onChange={() => setIdType('passcode')}
+                        className="w-4 h-4 text-[#38b6ff] focus:ring-[#38b6ff] border-gray-300"
+                      />
+                      <span className="ml-2 text-sm text-gray-700 dark:text-slate-300">Passport / Passcode</span>
+                    </label>
                   </div>
-                  {validationErrors.cnic && (
-                    <p className="mt-1 text-sm text-red-600">{validationErrors.cnic}</p>
+                  {idType === 'cnic' ? (
+                    <div>
+                      <input
+                        type="text"
+                        name="cnic"
+                        value={cnicValue}
+                        maxLength="13"
+                        className={`w-full px-4 py-3 rounded-lg border ${validationErrors.cnic ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+                        placeholder="4220112345671"
+                        onChange={handleCnicChange}
+                      />
+                      {validationErrors.cnic && (
+                        <p className="mt-1 text-sm text-red-600">{validationErrors.cnic}</p>
+                      )}
+                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">13 digits without dashes</p>
+                    </div>
+                  ) : (
+                    <div>
+                      <input
+                        type="text"
+                        name="passcode"
+                        value={passcodeValue}
+                        className={`w-full px-4 py-3 rounded-lg border ${validationErrors.passcode ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+                        placeholder="Passport or Unique Passcode"
+                        onChange={(e) => {
+                          setPasscodeValue(e.target.value);
+                          setValidationErrors(prev => ({ ...prev, passcode: undefined }));
+                        }}
+                      />
+                      {validationErrors.passcode && (
+                        <p className="mt-1 text-sm text-red-600">{validationErrors.passcode}</p>
+                      )}
+                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Minimum 6 alphanumeric characters</p>
+                    </div>
                   )}
-                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Enter your 13-digit CNIC without dashes</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
@@ -1385,6 +1473,22 @@ const DoctorSignup = () => {
                     <p className="mt-1 text-sm text-red-600">{validationErrors.password}</p>
                   )}
                   <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Must contain uppercase, lowercase, and numbers</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
+                    Confirm Password *
+                  </label>
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    required
+                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.confirmPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+                    placeholder="Verify your password"
+                    onChange={() => setValidationErrors(prev => ({ ...prev, confirmPassword: undefined }))}
+                  />
+                  {validationErrors.confirmPassword && (
+                    <p className="mt-1 text-sm text-red-600">{validationErrors.confirmPassword}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
