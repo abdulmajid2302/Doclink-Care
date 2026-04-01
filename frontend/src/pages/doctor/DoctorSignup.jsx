@@ -5,7 +5,7 @@ import ClinicInformation from '../../components/doctor/ClinicInformation';
 import ClinicSelection from '../../components/doctor/ClinicSelection';
 import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
 import TimingsSection from '../../components/doctor/TimingsSection';
-import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Mail, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Mail, X, Eye, EyeOff } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
@@ -28,6 +28,8 @@ const DoctorSignup = () => {
   const [cnicValue, setCnicValue] = useState('');
   const [passcodeValue, setPasscodeValue] = useState('');
   const [doctorName, setDoctorName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [phoneValue, setPhoneValue] = useState('');
   const [licenseFile, setLicenseFile] = useState(null);
   const [singleTimings, setSingleTimings] = useState({});
@@ -1460,15 +1462,24 @@ const DoctorSignup = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Password *
                   </label>
-                  <input
-                    type="password"
-                    name="password"
-                    required
-                    minLength="8"
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                    placeholder="Minimum 8 characters"
-                    onChange={() => setValidationErrors(prev => ({ ...prev, password: undefined }))}
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      required
+                      minLength="8"
+                      className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 pr-12`}
+                      placeholder="Minimum 8 characters"
+                      onChange={() => setValidationErrors(prev => ({ ...prev, password: undefined }))}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 focus:outline-none"
+                    >
+                      {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+                    </button>
+                  </div>
                   {validationErrors.password && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.password}</p>
                   )}
@@ -1478,14 +1489,23 @@ const DoctorSignup = () => {
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
                     Confirm Password *
                   </label>
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    required
-                    className={`w-full px-4 py-3 rounded-lg border ${validationErrors.confirmPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                    placeholder="Verify your password"
-                    onChange={() => setValidationErrors(prev => ({ ...prev, confirmPassword: undefined }))}
-                  />
+                  <div className="relative">
+                    <input
+                      type={showConfirmPassword ? "text" : "password"}
+                      name="confirmPassword"
+                      required
+                      className={`w-full px-4 py-3 rounded-lg border ${validationErrors.confirmPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 pr-12`}
+                      placeholder="Verify your password"
+                      onChange={() => setValidationErrors(prev => ({ ...prev, confirmPassword: undefined }))}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-gray-600 focus:outline-none"
+                    >
+                      {showConfirmPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+                    </button>
+                  </div>
                   {validationErrors.confirmPassword && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.confirmPassword}</p>
                   )}
