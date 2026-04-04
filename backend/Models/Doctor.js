@@ -27,13 +27,13 @@ const normalizeTimings = (t) => {
   // Ensure all days are present with at least defaults
   const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
   const defaults = {
-    monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
-    sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
+    monday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
+    tuesday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
+    wednesday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
+    thursday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
+    friday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
+    saturday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
+    sunday: { start: '', end: '', isAvailable: false, slotLimit: 1 }
   };
 
   days.forEach(day => {
@@ -46,11 +46,11 @@ const normalizeTimings = (t) => {
     } else {
       // Ensure all required fields exist in existing day object
       const timing = parsed[dayKey];
-      if (!timing.hasOwnProperty('start')) timing.start = defaults[day].start;
-      if (!timing.hasOwnProperty('end')) timing.end = defaults[day].end;
-      if (!timing.hasOwnProperty('isAvailable')) timing.isAvailable = defaults[day].isAvailable;
+      if (!timing.hasOwnProperty('start')) timing.start = '';
+      if (!timing.hasOwnProperty('end')) timing.end = '';
+      if (!timing.hasOwnProperty('isAvailable')) timing.isAvailable = false;
       if (!timing.hasOwnProperty('slotLimit') || timing.slotLimit === '' || timing.slotLimit === null) {
-        timing.slotLimit = 30;
+        timing.slotLimit = 1;
       }
 
       // If we used a capitalized key, maybe normalize it to lowercase
@@ -279,13 +279,13 @@ const doctorSchema = new mongoose.Schema({
     timings: {
       type: Object,
       default: {
-        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
-        sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
+        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 1 },
+        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 1 },
+        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 1 },
+        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 1 },
+        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 1 },
+        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 1 },
+        sunday: { start: '', end: '', isAvailable: false, slotLimit: 1 }
       }
     },
     visitDuration: {
@@ -444,10 +444,14 @@ const doctorSchema = new mongoose.Schema({
   toJSON: {
     virtuals: true,
     transform: function (doc, ret) {
-      if (ret.timings) ret.timings = normalizeTimings(ret.timings);
+      if (ret.timings) {
+        try { ret.timings = normalizeTimings(ret.timings); } catch (e) { console.error('Error normalizing root timings:', e); }
+      }
       if (ret.clinics && Array.isArray(ret.clinics)) {
         ret.clinics.forEach(clinic => {
-          if (clinic.timings) clinic.timings = normalizeTimings(clinic.timings);
+          if (clinic && clinic.timings) {
+            try { clinic.timings = normalizeTimings(clinic.timings); } catch (e) { console.error('Error normalizing clinic timings:', e); }
+          }
         });
       }
       return ret;
@@ -456,10 +460,14 @@ const doctorSchema = new mongoose.Schema({
   toObject: {
     virtuals: true,
     transform: function (doc, ret) {
-      if (ret.timings) ret.timings = normalizeTimings(ret.timings);
+      if (ret.timings) {
+        try { ret.timings = normalizeTimings(ret.timings); } catch (e) { console.error('Error normalizing root timings:', e); }
+      }
       if (ret.clinics && Array.isArray(ret.clinics)) {
         ret.clinics.forEach(clinic => {
-          if (clinic.timings) clinic.timings = normalizeTimings(clinic.timings);
+          if (clinic && clinic.timings) {
+            try { clinic.timings = normalizeTimings(clinic.timings); } catch (e) { console.error('Error normalizing clinic timings:', e); }
+          }
         });
       }
       return ret;

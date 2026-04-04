@@ -61,6 +61,20 @@ const appointmentSchema = new mongoose.Schema({
     type: String,
     required: false
   },
+  duration: {
+    type: Number,
+    default: 30
+  },
+  clinicName: {
+    type: String,
+    trim: true,
+    default: 'Main Clinic'
+  },
+  city: {
+    type: String,
+    trim: true,
+    default: ''
+  },
   status: {
     type: String,
     enum: ['pending', 'confirmed', 'cancelled', 'completed'],

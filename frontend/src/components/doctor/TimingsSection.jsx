@@ -139,6 +139,15 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
                       onChange={(e) => handleTimingChange(key, 'end', e.target.value)}
                       className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 sm:py-2 border border-gray-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 transition-all text-xs sm:text-sm font-medium shadow-sm hover:border-gray-300 dark:hover:border-slate-600"
                     />
+
+                    {/* Real-time Slot Calculator - Now mirrors the Doctor's Intent (Slot Limit) */}
+                    {timings[key]?.isAvailable && (
+                      <div className="ml-2 hidden md:flex items-center px-2 py-1 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800/30">
+                        <span className="text-[10px] font-black text-[#38b6ff] uppercase tracking-tighter whitespace-nowrap">
+                          {timings[key]?.slotLimit || 0} Slots
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Improved Slot Input */}

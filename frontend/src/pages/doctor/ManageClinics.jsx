@@ -21,7 +21,8 @@ const ManageClinics = () => {
         city: '',
         address: '',
         coordinates: { lat: null, lng: null },
-        timings: {}
+        timings: {},
+        visitDuration: 20 // Default duration
     });
 
     // Deletion states
@@ -42,9 +43,20 @@ const ManageClinics = () => {
             if (result.success) {
                 setDoctor(result.data);
                 setClinics(result.data.clinics || []);
+            } else {
+                toast.error(result.message || 'Failed to load clinics');
             }
         } catch (error) {
-            toast.error('Failed to load clinics');
+            console.error('Fetch clinics error:', error);
+            const isAuthError = error.status === 401 || error.status === 403 ||
+                error.message?.toLowerCase().includes('authorized') ||
+                error.message?.toLowerCase().includes('token');
+
+            if (isAuthError) {
+                console.warn('Authentication failure during clinic load.');
+            } else {
+                toast.error(error.message || 'Failed to load clinics');
+            }
         } finally {
             setLoading(false);
         }
@@ -66,7 +78,8 @@ const ManageClinics = () => {
             city: '',
             address: '',
             coordinates: { lat: null, lng: null },
-            timings: {}
+            timings: {},
+            visitDuration: 20
         });
         setEditingClinic(null);
         setShowAddModal(true);
@@ -74,12 +87,14 @@ const ManageClinics = () => {
 
     const handleEditClinic = (clinic, index) => {
         setFormData({
+            _id: clinic._id, // Preserve ID for backend matching
             clinicName: clinic.clinicName || '',
             consultationFee: clinic.consultationFee || '',
             city: clinic.city || '',
             address: clinic.address || '',
             coordinates: clinic.coordinates || { lat: null, lng: null },
-            timings: clinic.timings || {}
+            timings: clinic.timings || {},
+            visitDuration: clinic.visitDuration || 20
         });
         setEditingClinic(index);
         setShowAddModal(true);
@@ -181,9 +196,20 @@ const ManageClinics = () => {
                 setClinics(updatedClinics);
                 setShowAddModal(false);
                 toast.success(editingClinic !== null ? 'Clinic updated successfully' : 'Clinic added successfully');
+            } else {
+                toast.error(result.message || 'Failed to save clinic');
             }
         } catch (error) {
-            toast.error('Failed to save clinic');
+            console.error('Save clinic error:', error);
+            const isAuthError = error.status === 401 || error.status === 403 ||
+                error.message.toLowerCase().includes('authorized') ||
+                error.message.toLowerCase().includes('token');
+
+            if (isAuthError) {
+                console.warn('Authentication failure during clinic save.');
+            } else {
+                toast.error(error.message || 'Failed to save clinic');
+            }
         } finally {
             setSaving(false);
         }
