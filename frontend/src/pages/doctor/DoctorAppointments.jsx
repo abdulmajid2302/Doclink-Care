@@ -166,10 +166,22 @@ const DoctorAppointments = () => {
                                 <td className="px-6 py-4">
                                     <div
                                         className="flex items-center cursor-pointer group"
-                                        onClick={() => setSelectedPatient({ ...(apt.patientId || {}), name: apt.patientName })}
+                                        onClick={() => {
+                                            const patientData = (typeof apt.patientId === 'object' && apt.patientId !== null) ? apt.patientId : {};
+                                            setSelectedPatient({
+                                                ...patientData,
+                                                name: apt.patientName,
+                                                email: patientData.email || apt.patientEmail,
+                                                phone: patientData.phone || apt.patientPhone
+                                            });
+                                        }}
                                     >
-                                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold mr-3 group-hover:bg-blue-200 dark:group-hover:bg-[#38b6ff]/20 transition-colors">
-                                            {apt.patientName.charAt(0)}
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold mr-3 group-hover:bg-blue-200 dark:group-hover:bg-[#38b6ff]/20 transition-colors overflow-hidden border border-slate-200 dark:border-slate-700">
+                                            {apt.patientId?.profileImage ? (
+                                                <img src={apt.patientId.profileImage} alt={apt.patientName} className="w-full h-full object-cover" />
+                                            ) : (
+                                                apt.patientName.charAt(0).toUpperCase()
+                                            )}
                                         </div>
                                         <div>
                                             <div className="text-sm font-medium text-gray-900 dark:text-slate-200 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</div>

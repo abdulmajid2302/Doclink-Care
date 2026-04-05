@@ -1371,11 +1371,35 @@ export const getDashboardStats = async (req, res) => {
     const totalPatients = patientsResult.length;
 
     // Get recent appointments (last 5)
-    const recentAppointments = await Appointment.find({ doctorId })
+    let recentAppointments = await Appointment.find({ doctorId })
       .populate('patientId', 'name email phone gender dateOfBirth age bloodGroup profileImage')
       .sort({ createdAt: -1 })
       .limit(5)
-      .select('patientId patientName appointmentDate appointmentTime preferredDate preferredTime status consultationFee');
+      .select('patientId patientName appointmentDate appointmentTime preferredDate preferredTime status consultationFee')
+      .lean();
+
+    const Doctor = (await import('../Models/Doctor.js')).default;
+
+    // Fallback for patients who are registered as Doctors
+    for (let apt of recentAppointments) {
+      if ((!apt.patientId || !apt.patientId.email) && apt.patientEmail) {
+        const docUser = await Doctor.findOne({ email: apt.patientEmail }).select('name email phone gender dob profileImage').lean();
+        if (docUser) {
+          apt.patientId = {
+            _id: docUser._id,
+            name: docUser.name,
+            email: docUser.email,
+            phone: docUser.phone,
+            gender: docUser.gender,
+            dateOfBirth: docUser.dob,
+            profileImage: docUser.profileImage
+          };
+        } else {
+          apt.patientId = null;
+        }
+      }
+    }
+
 
     // Calculate monthly analytics (last 6 months)
     const sixMonthsAgo = new Date();
@@ -1514,9 +1538,32 @@ export const getDoctorAppointments = async (req, res) => {
       query.status = status;
     }
 
-    const appointments = await Appointment.find(query)
+    let appointments = await Appointment.find(query)
       .populate('patientId', 'name email phone gender dateOfBirth bloodGroup profileImage')
-      .sort({ appointmentDate: 1, preferredDate: 1, createdAt: -1 });
+      .sort({ appointmentDate: 1, preferredDate: 1, createdAt: -1 })
+      .lean();
+
+    const Doctor = (await import('../Models/Doctor.js')).default;
+
+    // Fallback for patients who are registered as Doctors
+    for (let apt of appointments) {
+      if ((!apt.patientId || !apt.patientId.email) && apt.patientEmail) {
+        const docUser = await Doctor.findOne({ email: apt.patientEmail }).select('name email phone gender dob profileImage').lean();
+        if (docUser) {
+          apt.patientId = {
+            _id: docUser._id,
+            name: docUser.name,
+            email: docUser.email,
+            phone: docUser.phone,
+            gender: docUser.gender,
+            dateOfBirth: docUser.dob,
+            profileImage: docUser.profileImage
+          };
+        } else {
+          apt.patientId = null;
+        }
+      }
+    }
 
     res.status(200).json({
       success: true,
