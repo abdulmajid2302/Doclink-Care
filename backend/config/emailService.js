@@ -16,13 +16,15 @@ if (process.env.EMAIL_PASSWORD && process.env.EMAIL_USER) {
   });
 
   // Verify connection at startup
-  transporter.verify((error, success) => {
-    if (error) {
-      console.error('❌ Email transporter error:', error);
-    } else {
-      console.log('✅ Email service ready to send messages');
-    }
-  });
+  if (process.env.NODE_ENV !== 'test') {
+    transporter.verify((error, success) => {
+      if (error) {
+        console.error('❌ Email transporter error:', error);
+      } else {
+        console.log('✅ Email service ready to send messages');
+      }
+    });
+  }
 } else {
   console.warn('⚠️ EMAIL_USER or EMAIL_PASSWORD not set in .env file. Email notifications will be disabled.');
 }

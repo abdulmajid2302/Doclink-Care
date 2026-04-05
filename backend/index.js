@@ -12,10 +12,17 @@ import { fileURLToPath } from "url";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
+import http from "http";
+import { initSocket } from "./config/socket.js";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const httpServer = http.createServer(app);
+
+// Initialize Socket.io
+initSocket(httpServer);
 
 // Security middleware
 app.use(helmet({
@@ -101,12 +108,16 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Database and Server Start
-connectDB().then(() => {
-  createAdmin();
-  const PORT = process.env.PORT || 5000;
-  app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
-}).catch(err => {
-  console.error('❌ Connection failure:', err);
-  process.exit(1);
-});
+// Database and Server Start conditionally
+if (process.env.NODE_ENV !== 'test') {
+  connectDB().then(() => {
+    createAdmin();
+    const PORT = process.env.PORT || 5000;
+    httpServer.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+  }).catch(err => {
+    console.error('❌ Connection failure:', err);
+    process.exit(1);
+  });
+}
+
+export default httpServer;

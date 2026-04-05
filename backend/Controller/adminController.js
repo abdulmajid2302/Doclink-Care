@@ -1012,6 +1012,13 @@ export const createAnnouncement = async (req, res) => {
       }
     }
 
+    // Broadcast instantly to active clients via Socket.io
+    try {
+      const { getIO } = await import('../config/socket.js');
+      getIO().emit('new-announcement', announcement);
+    } catch (err) {
+      console.log('Socket broadcast error:', err.message);
+    }
     res.json({ success: true, message: "Announcement published!", data: announcement });
   } catch (error) {
     console.error(error);

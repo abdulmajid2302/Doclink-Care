@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Megaphone, X, Info, AlertTriangle, CheckCircle, AlertOctagon } from 'lucide-react';
 import api from '../../utils/api';
+import { socket } from '../../utils/socket';
 
 const AnnouncementBanner = ({ role, top = "0px" }) => {
     const [announcements, setAnnouncements] = useState([{
@@ -38,9 +39,14 @@ const AnnouncementBanner = ({ role, top = "0px" }) => {
 
         fetchAnnouncements();
 
-        // 🚀 Ultra-Fast Polling: Check for new updates every 5 seconds
-        const poll = setInterval(fetchAnnouncements, 5000);
-        return () => clearInterval(poll);
+        // Listen for real-time announcements instead of polling
+        socket.on('new-announcement', () => {
+            fetchAnnouncements();
+        });
+
+        return () => {
+            socket.off('new-announcement');
+        };
     }, [role]);
 
     // 🔄 Auto-Cycle Logic: Rotates messages every 5 seconds

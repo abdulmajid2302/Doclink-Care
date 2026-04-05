@@ -2,9 +2,12 @@
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import bcrypt from 'bcryptjs';
-import path from 'path';
 import fs from 'fs';
+import path from 'path';
 import { fileURLToPath } from 'url';
+
+// 🚀 High-Speed Slot Cache
+export const docSlotsCache = new Map();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -912,6 +915,11 @@ export const bookAppointment = async (req, res) => {
       status: 'pending'
     });
 
+    // ⚡ INVALIDATE CACHE TO PREVENT OVERBOOKING
+    if (docSlotsCache.has(doctorId.toString())) {
+      docSlotsCache.delete(doctorId.toString());
+    }
+
     // Send notification email to patient
     sendAppointmentRequestEmail(
       patient.email,
@@ -1001,6 +1009,11 @@ export const cancelAppointment = async (req, res) => {
 
     await appointment.save();
 
+    // ⚡ INVALIDATE CACHE TO RE-OPEN THE SLOT
+    if (docSlotsCache.has(appointment.doctorId.toString())) {
+      docSlotsCache.delete(appointment.doctorId.toString());
+    }
+
     // Notify Patient
     sendCancellationEmail(
       appointment.patientEmail,
@@ -1067,6 +1080,11 @@ export const deleteAppointment = async (req, res) => {
     }
 
     await Appointment.findByIdAndDelete(id);
+
+    // ⚡ INVALIDATE CACHE
+    if (docSlotsCache.has(appointment.doctorId.toString())) {
+      docSlotsCache.delete(appointment.doctorId.toString());
+    }
 
     res.status(200).json({
       success: true,
@@ -1135,6 +1153,15 @@ export const submitReview = async (req, res) => {
 export const getDoctorSlots = async (req, res) => {
   try {
     const { doctorId } = req.params;
+
+    // 🚀 High-Speed Memory Cache: Return in 1ms if available and fresh (under 5 mins)
+    const cacheKey = doctorId.toString();
+    const cachedData = docSlotsCache.get(cacheKey);
+    if (cachedData && (Date.now() - cachedData.timestamp < 5 * 60 * 1000)) {
+      console.log(`[SLOTS CACHE] HIT for Doctor ${doctorId}`);
+      return res.status(200).json({ success: true, data: cachedData.data, source: 'cache' });
+    }
+
     const Doctor = (await import('../Models/Doctor.js')).default;
     const Appointment = (await import('../Models/Appointment.js')).default;
 
@@ -1364,7 +1391,10 @@ export const getDoctorSlots = async (req, res) => {
       slotsData.push(daySlots);
     }
 
-    res.status(200).json({ success: true, data: slotsData });
+    // 🚀 Store generated slots in high-speed map
+    docSlotsCache.set(cacheKey, { timestamp: Date.now(), data: slotsData });
+
+    res.status(200).json({ success: true, data: slotsData, source: 'database' });
   } catch (error) {
     console.error('Get doctor slots error:', error);
     res.status(500).json({ success: false, message: 'Schedule sync failed' });
