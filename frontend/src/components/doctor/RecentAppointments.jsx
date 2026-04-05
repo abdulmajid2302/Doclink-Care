@@ -1,11 +1,13 @@
 ﻿
-import { Clock, CheckCircle, XCircle, Check, X, Trash2, FileText } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, Check, X, Trash2, FileText, User } from 'lucide-react';
 import { useState } from 'react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import PatientDetailsModal from './PatientDetailsModal';
 
 const RecentAppointments = ({ appointments, onRefresh, onViewPrescription }) => {
     const [loading, setLoading] = useState({});
+    const [selectedPatient, setSelectedPatient] = useState(null);
 
     if (!appointments || appointments.length === 0) {
         return (
@@ -121,11 +123,14 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription }) => 
                             return (
                                 <tr key={apt._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="flex items-center">
-                                            <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold text-xs mr-3">
+                                        <div
+                                            className="flex items-center cursor-pointer group"
+                                            onClick={() => setSelectedPatient({ ...(apt.patientId || {}), name: apt.patientName })}
+                                        >
+                                            <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold text-xs mr-3 group-hover:bg-blue-200 dark:group-hover:bg-[#38b6ff]/20 transition-colors">
                                                 {apt.patientName?.charAt(0) || 'P'}
                                             </div>
-                                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-200">{apt.patientName}</span>
+                                            <span className="text-sm font-semibold text-gray-900 dark:text-slate-200 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
@@ -222,6 +227,12 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription }) => 
                     </tbody>
                 </table>
             </div>
+
+            <PatientDetailsModal
+                isOpen={!!selectedPatient}
+                onClose={() => setSelectedPatient(null)}
+                patient={selectedPatient}
+            />
         </div>
     );
 };

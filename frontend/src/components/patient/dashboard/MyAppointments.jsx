@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, CheckCircle, FileText, XCircle, AlertCircle, Trash2 } from 'lucide-react';
+import { Calendar, Clock, CheckCircle, FileText, XCircle, AlertCircle, Trash2, Stethoscope, Clock4 } from 'lucide-react';
 import { AppointmentCardSkeleton } from '../SkeletonLoaders';
 import PrescriptionView from '../../doctor/PrescriptionView';
 import api from '../../../utils/api';
 import toast from 'react-hot-toast';
+import AppointmentReceipt from '../AppointmentReceipt';
 
 const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, onViewProfile }) => {
     const [viewingPrescription, setViewingPrescription] = useState(null);
+    const [viewingReceipt, setViewingReceipt] = useState(null);
     const [cancellingId, setCancellingId] = useState(null);
 
     const handleCancel = async (appointmentId) => {
@@ -155,38 +157,82 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                         </div>
                                     </div>
 
-                                    {app.status === 'completed' && app.prescription ? (
-                                        <div className="space-y-4">
-                                            <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
-                                                <CheckCircle className="w-4 h-4" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">Medical Report Ready</span>
+                                    {/* ─── PENDING: Awaiting doctor acceptance ─── */}
+                                    {app.status === 'pending' && (
+                                        <div className="space-y-3">
+                                            <div className="w-full p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 rounded-2xl flex items-center gap-3">
+                                                <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
+                                                <div className="flex-1">
+                                                    <p className="text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest">Awaiting Acceptance</p>
+                                                    <p className="text-[10px] font-semibold text-amber-700/70 dark:text-amber-500/70 mt-0.5">Your receipt will appear here once the doctor accepts this request.</p>
+                                                </div>
                                             </div>
                                             <button
-                                                onClick={() => setViewingPrescription(app)}
-                                                className="w-full py-4.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl md:shadow-2xl transform hover:-translate-y-1 active:translate-y-0 transition-all flex items-center justify-center gap-3"
+                                                onClick={() => confirmCancel(app._id)}
+                                                disabled={cancellingId === app._id}
+                                                className="w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                                             >
-                                                <FileText className="w-4 h-4" />
-                                                View Full Report
+                                                <XCircle className="w-3.5 h-3.5" /> Cancel Request
                                             </button>
                                         </div>
-                                    ) : (
-                                        <div className="space-y-4">
-                                            <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl">
-                                                <div className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
-                                                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                                                    {app.status === 'cancelled' ? 'Session Terminated' : 'Awaiting Physician Input'}
+                                    )}
+
+                                    {/* ─── CONFIRMED: Doctor accepted, receipt ready ─── */}
+                                    {app.status === 'confirmed' && (
+                                        <div className="space-y-3">
+                                            <div className="flex items-center gap-2 text-[#38b6ff] bg-blue-50 dark:bg-blue-950/20 p-3 rounded-xl border border-blue-100 dark:border-blue-900/30">
+                                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                                <span className="text-[10px] font-black uppercase tracking-widest">Accepted — Receipt Ready</span>
+                                            </div>
+                                            <button
+                                                onClick={() => setViewingReceipt(app)}
+                                                className="w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                            >
+                                                <FileText className="w-4 h-4" /> View Official Receipt
+                                            </button>
+                                            <button
+                                                onClick={() => confirmCancel(app._id)}
+                                                disabled={cancellingId === app._id}
+                                                className="w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                            >
+                                                <XCircle className="w-3.5 h-3.5" /> Cancel Appointment
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {/* ─── COMPLETED: Appointment done, full records ─── */}
+                                    {app.status === 'completed' && (
+                                        <div className="space-y-3">
+                                            <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                                                <CheckCircle className="w-4 h-4 shrink-0" />
+                                                <span className="text-[10px] font-black uppercase tracking-widest">
+                                                    {app.prescription ? 'Medical Report Ready' : 'Session Completed'}
                                                 </span>
                                             </div>
-                                            {(app.status === 'pending' || app.status === 'confirmed') && (
+                                            <div className={`grid gap-3 ${app.prescription ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                                 <button
-                                                    onClick={() => confirmCancel(app._id)}
-                                                    disabled={cancellingId === app._id}
-                                                    className="w-full py-3.5 border border-red-500/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                                    onClick={() => setViewingReceipt(app)}
+                                                    className="py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all"
                                                 >
-                                                    <XCircle className="w-3.5 h-3.5" />
-                                                    Cancel Appointment
+                                                    <FileText className="w-3.5 h-3.5" /> Receipt
                                                 </button>
-                                            )}
+                                                {app.prescription && (
+                                                    <button
+                                                        onClick={() => setViewingPrescription(app)}
+                                                        className="py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                                    >
+                                                        <Stethoscope className="w-3.5 h-3.5" /> Report
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* ─── CANCELLED ─── */}
+                                    {app.status === 'cancelled' && (
+                                        <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
+                                            <XCircle className="w-4 h-4 text-red-400" />
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Session Terminated</span>
                                         </div>
                                     )}
                                 </div>
@@ -216,6 +262,15 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                         onClose={() => setViewingPrescription(null)}
                         appointment={viewingPrescription}
                         doctor={viewingPrescription.doctorId}
+                    />
+                )
+            }
+            {
+                viewingReceipt && (
+                    <AppointmentReceipt
+                        isOpen={!!viewingReceipt}
+                        onClose={() => setViewingReceipt(null)}
+                        appointment={viewingReceipt}
                     />
                 )
             }

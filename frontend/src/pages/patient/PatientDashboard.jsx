@@ -18,6 +18,7 @@ import AnnouncementBanner from "../../components/common/AnnouncementBanner";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
+import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 
 import toast from 'react-hot-toast';
 
@@ -87,6 +88,8 @@ const PatientDashboard = () => {
   const [showAIModal, setShowAIModal] = useState(false);
   const [feedbackAppointment, setFeedbackAppointment] = useState(null);
 
+  // Auto receipt popup — fires when doctor accepts
+  const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
 
   // --- RECOVERY & SYNC LOGIC ---
   const syncProfileData = async () => {
@@ -190,6 +193,39 @@ const PatientDashboard = () => {
     checkFeedback();
     const interval = setInterval(checkFeedback, 60000);
     return () => clearInterval(interval);
+  }, [isLoggedIn]);
+
+  // ─── Auto-receipt: poll every 5s, fire popup when doctor confirms ───
+  useEffect(() => {
+    if (!isLoggedIn) return;
+
+    const checkNewlyConfirmed = async () => {
+      try {
+        const result = await api('/api/patient/appointments');
+        if (!result.success) return;
+
+        const shownReceipts = JSON.parse(localStorage.getItem('shownReceiptPopups') || '[]');
+        const newlyConfirmed = result.data.find(
+          apt => (apt.status === 'confirmed' || apt.status === 'completed') && !shownReceipts.includes(apt._id)
+        );
+
+        if (newlyConfirmed) {
+          // Mark as shown so it only pops once
+          shownReceipts.push(newlyConfirmed._id);
+          localStorage.setItem('shownReceiptPopups', JSON.stringify(shownReceipts));
+
+          // Update the appointments list and trigger the receipt modal
+          setMyAppointments(result.data);
+          setAutoReceiptAppointment(newlyConfirmed);
+        }
+      } catch (err) {
+        // Silently fail — polling must never break the UI
+      }
+    };
+
+    const pollInterval = setInterval(checkNewlyConfirmed, 5000);
+    checkNewlyConfirmed(); // Call immediately on mount!
+    return () => clearInterval(pollInterval);
   }, [isLoggedIn]);
 
   const fetchDoctors = async () => {
@@ -310,22 +346,22 @@ const PatientDashboard = () => {
 
     const doctorId = typeof doctorOrId === 'object' ? (doctorOrId.id || doctorOrId._id) : doctorOrId;
 
+    // ⚡ INSTANT OPEN: Use whatever data we already have — no waiting
+    const cachedDoctor = typeof doctorOrId === 'object'
+      ? doctorOrId
+      : doctors.find(d => (d.id || d._id) === doctorId);
+
+    setSelectedDoctor(cachedDoctor || null);
+    setShowBookingModal(true); // Modal opens IMMEDIATELY
+
+    // 🔄 Background refresh: Silently update with fresh data after modal is visible
     try {
-      setLoading(true);
       const res = await api(`/api/doctor/${doctorId}`);
       if (res.success && res.data) {
-        setSelectedDoctor(res.data);
-      } else {
-        const fallback = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => d.id === doctorOrId);
-        setSelectedDoctor(fallback);
+        setSelectedDoctor(res.data); // Updates modal content silently
       }
-      setShowBookingModal(true);
-    } catch (error) {
-      const fallback = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => d.id === doctorOrId);
-      setSelectedDoctor(fallback);
-      setShowBookingModal(true);
-    } finally {
-      setLoading(false);
+    } catch {
+      // Silently fail — the modal already has cached data
     }
   };
 
@@ -499,6 +535,13 @@ const PatientDashboard = () => {
               handleBookAppointment(profileDoctor.id || profileDoctor._id);
             }
           }}
+        />
+
+        {/* AUTO RECEIPT POPUP — fires when doctor accepts appointment */}
+        <AppointmentReceipt
+          isOpen={!!autoReceiptAppointment}
+          onClose={() => { setAutoReceiptAppointment(null); fetchAppointments(); }}
+          appointment={autoReceiptAppointment}
         />
       </div>
       <Footer role="patient" />

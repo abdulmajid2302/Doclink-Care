@@ -1372,9 +1372,10 @@ export const getDashboardStats = async (req, res) => {
 
     // Get recent appointments (last 5)
     const recentAppointments = await Appointment.find({ doctorId })
+      .populate('patientId', 'name email phone gender dateOfBirth age bloodGroup profileImage')
       .sort({ createdAt: -1 })
       .limit(5)
-      .select('patientName appointmentDate appointmentTime preferredDate preferredTime status consultationFee');
+      .select('patientId patientName appointmentDate appointmentTime preferredDate preferredTime status consultationFee');
 
     // Calculate monthly analytics (last 6 months)
     const sixMonthsAgo = new Date();

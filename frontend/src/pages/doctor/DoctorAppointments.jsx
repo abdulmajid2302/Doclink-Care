@@ -9,6 +9,7 @@ import { downloadPrescription } from '../../utils/prescriptionPDF';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../../components/patient/SkeletonLoaders';
+import PatientDetailsModal from '../../components/doctor/PatientDetailsModal';
 
 const DoctorAppointments = () => {
     const navigate = useNavigate();
@@ -18,6 +19,7 @@ const DoctorAppointments = () => {
     const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
     const [selectedAppointment, setSelectedAppointment] = useState(null);
     const [viewingPrescription, setViewingPrescription] = useState(null);
+    const [selectedPatient, setSelectedPatient] = useState(null);
 
     // Get filter from URL query parameter or default to 'all'
     const queryParams = new URLSearchParams(location.search);
@@ -162,13 +164,16 @@ const DoctorAppointments = () => {
                         {appointments.map((apt) => (
                             <tr key={apt._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors duration-200">
                                 <td className="px-6 py-4">
-                                    <div className="flex items-center">
-                                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold mr-3">
+                                    <div
+                                        className="flex items-center cursor-pointer group"
+                                        onClick={() => setSelectedPatient({ ...(apt.patientId || {}), name: apt.patientName })}
+                                    >
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold mr-3 group-hover:bg-blue-200 dark:group-hover:bg-[#38b6ff]/20 transition-colors">
                                             {apt.patientName.charAt(0)}
                                         </div>
                                         <div>
-                                            <div className="text-sm font-medium text-gray-900 dark:text-slate-200">{apt.patientName}</div>
-                                            <div className="text-xs text-gray-500 dark:text-slate-400">{apt.patientPhone}</div>
+                                            <div className="text-sm font-medium text-gray-900 dark:text-slate-200 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</div>
+                                            <div className="text-xs text-gray-500 dark:text-slate-400 group-hover:text-[#38b6ff]/70 transition-colors">{apt.patientPhone || (apt.patientId?.phone) || ''}</div>
                                         </div>
                                     </div>
                                 </td>
@@ -277,6 +282,12 @@ const DoctorAppointments = () => {
                     doctor={doctor}
                 />
             )}
+
+            <PatientDetailsModal
+                isOpen={!!selectedPatient}
+                onClose={() => setSelectedPatient(null)}
+                patient={selectedPatient}
+            />
         </DoctorDashboardLayout>
     );
 };
