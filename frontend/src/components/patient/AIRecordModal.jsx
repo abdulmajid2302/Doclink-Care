@@ -38,6 +38,17 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [recommendations, setRecommendations] = useState(null);
+    const [chatHistory, setChatHistory] = useState([
+        { role: 'ai', content: "Hi! How are you feeling today? Tell me about your symptoms or upload a photo." }
+    ]);
+    const chatEndRef = useRef(null);
+
+    // Auto-scroll to bottom of chat
+    useEffect(() => {
+        if (chatEndRef.current) {
+            chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [chatHistory, isLoading]);
 
     // Image upload state
     const [uploadedImage, setUploadedImage] = useState(null);   // { file, preview, base64, mimeType }
@@ -87,14 +98,13 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                 try {
                     const { latitude, longitude } = pos.coords;
                     const geoRes = await fetch(
-                        `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`
+                        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
                     );
                     const geoData = await geoRes.json();
                     const city =
-                        geoData?.address?.city ||
-                        geoData?.address?.town ||
-                        geoData?.address?.village ||
-                        geoData?.address?.county ||
+                        geoData?.city ||
+                        geoData?.locality ||
+                        geoData?.principalSubdivision ||
                         null;
                     if (city) {
                         setUserCity(city);
@@ -181,7 +191,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
             });
 
             if (res.success && res.text) {
-                setDescription(prev => prev + (prev.trim() ? ' ' : '') + res.text);
+                setDescription(res.text); // Place transcribed text into the input box
                 toast.success("Transcription successful", { id: loadingId });
             } else {
                 throw new Error(res.message || "Failed to transcribe");
@@ -233,7 +243,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
         setUploadedImage(null);
     };
 
-    const canSubmit = description.trim() || uploadedImage;
+    const canSubmit = description.trim() || uploadedImage || chatHistory.length > 1;
 
     const handleFindDoctor = async (filterOverride) => {
         if (!canSubmit) {
@@ -241,17 +251,29 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
             return;
         }
 
-        const filter = filterOverride || activeFilter; // nearest, city, or all
+        const filter = filterOverride || activeFilter;
         setIsLoading(true);
         setActiveFilter(filter);
 
+        let currentDescription = description.trim();
+        const newHistory = [...chatHistory];
+
+        // Add the current input to the chat history if it's not empty
+        if (currentDescription || uploadedImage) {
+            newHistory.push({ role: 'user', content: currentDescription, image: uploadedImage?.preview });
+            setChatHistory(newHistory);
+            // Clear input
+            setDescription('');
+        }
+
+        // Build the full context for the AI from the history
+        const contextDescription = newHistory.map(m => `${m.role.toUpperCase()}: ${m.content}`).join('\n');
+
         try {
             const payload = {
-                description: description.trim() || '',
-                // Map UI filter to backend 'nearby' or 'all'
+                description: contextDescription,
                 filterType: (filter === 'nearest' || filter === 'city') ? 'nearby' : 'all',
                 userCity: (filter === 'nearest' || filter === 'city') ? userCity : null,
-                // Send image data if present
                 imageBase64: uploadedImage?.base64 || null,
                 imageMimeType: uploadedImage?.mimeType || null,
             };
@@ -262,7 +284,14 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
             });
 
             if (res.success) {
-                setRecommendations({ ...res.data, activeFilter: filter });
+                if (res.data.isClarificationNeeded && res.data.followUpQuestion) {
+                    // Chat-like flow: push the AI's question to the chat history
+                    setChatHistory(prev => [...prev, { role: 'ai', content: res.data.followUpQuestion }]);
+                    setUploadedImage(null); // clear uploaded image state so it's not reused
+                } else {
+                    // Success! Display results
+                    setRecommendations({ ...res.data, activeFilter: filter });
+                }
             } else {
                 toast.error(res.message || 'Symptom analysis failed.');
             }
@@ -423,84 +452,112 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                 </div>
                             )}
 
-                            {/* ── Text Input ── */}
-                            <div className="relative border-2 border-slate-100 dark:border-slate-800 rounded-[2rem] sm:rounded-3xl overflow-hidden focus-within:border-[#38b6ff] transition-all bg-slate-50 dark:bg-slate-900/50">
-                                <textarea
-                                    className="w-full min-h-[120px] sm:min-h-[170px] p-5 sm:p-7 bg-transparent text-slate-800 dark:text-slate-100 text-sm sm:text-base font-bold placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:outline-none resize-none leading-relaxed"
-                                    placeholder="How are you feeling? Tell us about your health problem..."
-                                    value={description}
-                                    onChange={(e) => setDescription(e.target.value)}
-                                    readOnly={isRecording}
-                                />
-                                <div className="px-5 py-3 flex justify-between items-center bg-white dark:bg-slate-900 border-t border-slate-50 dark:border-slate-800/50">
-                                    <div className="flex items-center gap-2">
-                                        {description ? (
-                                            <button onClick={() => setDescription('')} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
-                                        ) : null}
+                            {/* ── ChatGPT-Style History Area ── */}
+                            <div className="flex-1 w-full bg-white dark:bg-slate-950 rounded-3xl p-4 sm:p-6 overflow-y-auto min-h-[300px] max-h-[350px] space-y-4 no-scrollbar">
+                                {chatHistory.map((msg, index) => (
+                                    <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2`}>
+                                        <div className={`max-w-[85%] rounded-3xl p-4 sm:px-5 sm:py-4 ${msg.role === 'user'
+                                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-br-sm shadow-none'
+                                            : 'bg-transparent text-slate-800 dark:text-slate-100 shadow-none border-none p-0 sm:px-0 sm:py-2'}`}>
 
-                                        {!uploadedImage && (
-                                            <label
-                                                htmlFor="symptom-image-input"
-                                                className="p-2 text-slate-400 hover:text-[#38b6ff] cursor-pointer transition-colors"
-                                            >
-                                                <ImagePlus className="w-5 h-5" />
-                                                <input
-                                                    id="symptom-image-input"
-                                                    ref={fileInputRef}
-                                                    type="file"
-                                                    accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
-                                                    className="hidden"
-                                                    onChange={handleImageSelect}
-                                                />
-                                            </label>
-                                        )}
+                                            {msg.role === 'ai' && (
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <Sparkles className="w-4 h-4 text-[#38b6ff]" />
+                                                    <span className="text-[10px] font-black uppercase tracking-widest text-[#38b6ff]">Assistant AI</span>
+                                                </div>
+                                            )}
+
+                                            {msg.image && (
+                                                <img src={msg.image} className="w-32 h-32 object-cover rounded-xl mb-3 shadow-md border-2 border-white/20" alt="Uploaded symptom" />
+                                            )}
+
+                                            <p className="text-sm font-semibold leading-relaxed whitespace-pre-wrap">
+                                                {msg.role === 'ai' && index === chatHistory.length - 1 ? (
+                                                    <TypingMessage message={msg.content} />
+                                                ) : (
+                                                    msg.content
+                                                )}
+                                            </p>
+                                        </div>
                                     </div>
+                                ))}
 
-                                    <button
-                                        onClick={toggleRecording}
-                                        className={`flex items-center gap-2 px-4 py-2 rounded-xl font-black text-[9px] uppercase tracking-widest transition-all ${isRecording
-                                            ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 active:scale-95'
-                                            }`}
-                                    >
-                                        <Mic className={`w-3 h-3 ${isRecording ? 'animate-bounce' : ''}`} />
-                                        {isRecording ? 'Listening' : isTranscribing ? 'Processing...' : 'Voice Input'}
-                                    </button>
-                                </div>
+                                {isLoading && (
+                                    <div className="flex justify-start">
+                                        <div className="bg-white dark:bg-slate-800 p-4 rounded-[1.2rem] rounded-bl-sm border border-slate-100 dark:border-slate-700 flex items-center gap-3">
+                                            <Loader2 className="w-4 h-4 animate-spin text-[#38b6ff]" />
+                                            <span className="text-xs font-black uppercase tracking-widest text-slate-400">Thinking...</span>
+                                        </div>
+                                    </div>
+                                )}
+                                <div ref={chatEndRef} />
                             </div>
 
-                            {/* ── Compact Image Preview ── */}
-                            {uploadedImage && (
-                                <div className="flex animate-in fade-in slide-in-from-left-2">
-                                    <div className="relative group/img">
-                                        <div
-                                            className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-[#38b6ff] shadow-md cursor-pointer"
-                                            onClick={() => setImagePreviewOpen(true)}
-                                        >
+                            {/* ── ChatGPT-Style Input Bar ── */}
+                            <div className="relative flex items-end gap-2 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus-within:border-[#38b6ff] dark:focus-within:border-[#38b6ff] rounded-[1.5rem] p-2 transition-all shadow-sm">
+                                {!uploadedImage && (
+                                    <label htmlFor="symptom-image-input" className="p-3 text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-xl cursor-pointer transition-colors shrink-0">
+                                        <ImagePlus className="w-5 h-5" />
+                                        <input
+                                            id="symptom-image-input"
+                                            ref={fileInputRef}
+                                            type="file"
+                                            accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                                            className="hidden"
+                                            onChange={handleImageSelect}
+                                        />
+                                    </label>
+                                )}
+
+                                {uploadedImage && (
+                                    <div className="relative group shrink-0 ml-2 mt-2">
+                                        <div className="w-10 h-10 rounded-xl overflow-hidden border-2 border-[#38b6ff] cursor-pointer" onClick={() => setImagePreviewOpen(true)}>
                                             <img src={uploadedImage.preview} alt="Symptom" className="w-full h-full object-cover" />
                                         </div>
-                                        <button
-                                            onClick={removeImage}
-                                            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg active:scale-90 transition-transform"
-                                        >
-                                            <X className="w-3.5 h-3.5" />
+                                        <button onClick={removeImage} className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform">
+                                            <X className="w-2.5 h-2.5" />
                                         </button>
-                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                                            <Eye className="w-5 h-5 text-white" />
-                                        </div>
                                     </div>
-                                    <div className="ml-4 flex flex-col justify-center">
-                                        <p className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-widest truncate max-w-[120px]">
-                                            {uploadedImage.file.name}
-                                        </p>
-                                        <p className="text-[8px] font-black text-[#38b6ff] uppercase tracking-widest mt-1">
-                                            Ready for analysis
-                                        </p>
-                                    </div>
+                                )}
+
+                                <div className="flex-1 w-full relative">
+                                    <textarea
+                                        className="w-full max-h-[120px] min-h-[44px] py-3 px-2 bg-transparent text-slate-800 dark:text-slate-100 text-sm font-bold placeholder:text-slate-400 focus:outline-none resize-none leading-relaxed"
+                                        placeholder="Reply to the AI..."
+                                        value={description}
+                                        onChange={(e) => setDescription(e.target.value)}
+                                        readOnly={isRecording}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && !e.shiftKey) {
+                                                e.preventDefault();
+                                                handleFindDoctor(activeFilter);
+                                            }
+                                        }}
+                                        style={{ height: '44px' }}
+                                    />
                                 </div>
-                            )}
+
+                                <button
+                                    onClick={toggleRecording}
+                                    className={`p-3 rounded-xl transition-all shrink-0 ${isRecording
+                                        ? 'bg-red-50 text-red-500 animate-pulse'
+                                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200 dark:hover:bg-slate-800'
+                                        }`}
+                                >
+                                    {isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
+                                </button>
+
+                                <button
+                                    onClick={() => handleFindDoctor(activeFilter)}
+                                    disabled={!description.trim() && !uploadedImage}
+                                    className={`p-3 rounded-xl transition-all shrink-0 ${description.trim() || uploadedImage
+                                        ? 'bg-[#38b6ff] text-white shadow-md hover:bg-blue-500 active:scale-95'
+                                        : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+                                        }`}
+                                >
+                                    <ArrowRight className="w-5 h-5" />
+                                </button>
+                            </div>
 
 
 
@@ -514,9 +571,9 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                     <button
                                         onClick={() => handleFindDoctor('nearest')}
                                         disabled={isLoading || !canSubmit}
-                                        className={`relative py-3.5 rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 sm:col-span-2
+                                        className={`relative py-3.5 rounded-2xl font-black uppercase tracking-[0.15em] text-[9px] shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 sm:col-span-2
                                             ${canSubmit && !isLoading
-                                                ? 'bg-[#38b6ff] text-white shadow-blue-400/20 hover:brightness-110'
+                                                ? 'bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] border border-blue-100 dark:border-blue-800'
                                                 : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600 cursor-not-allowed border border-slate-100 dark:border-slate-800'
                                             }`}
                                     >

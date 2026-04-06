@@ -24,12 +24,28 @@ export const getAIRecommendation = async (req, res) => {
         // ── Build doctor query (with optional city filter) ──
         let doctorQuery = {
             isApproved: true,
-            clinics: { $exists: true, $not: { $size: 0 } }
+            // (Wait, some doctors might just have root city even if no clinics)
+            // But we already required clinics, let's keep it robust.
+            $or: [
+                { clinics: { $exists: true, $not: { $size: 0 } } },
+                { city: { $exists: true, $ne: '' } }
+            ]
         };
 
         if (filterType === 'nearby' && userCity) {
             const cityRegex = new RegExp(userCity.trim(), 'i');
-            doctorQuery['clinics.city'] = { $regex: cityRegex };
+            // Ensure we strictly enforce the city filter across both clinic locations and root profiles!
+            doctorQuery = {
+                $and: [
+                    doctorQuery,
+                    {
+                        $or: [
+                            { 'clinics.city': { $regex: cityRegex } },
+                            { city: { $regex: cityRegex } }
+                        ]
+                    }
+                ]
+            };
         }
 
         const doctors = await Doctor.find(doctorQuery)
@@ -54,14 +70,17 @@ ${imageBase64
                 : `A patient has described their symptoms/disease: "${description}"`
             }
 
-Based on ${imageBase64 ? 'the visual analysis of the image' : 'this description'}${description && imageBase64 ? ' and the patient description' : ''}, recommend at most 3 doctors from the following list that best match what the patient needs.
-If no doctor is suitable, explain why briefly.
+Evaluate the patient's symptoms. If the symptoms are too vague or generic (e.g. "I am sick", "I have pain", "It hurts") and you cannot accurately determine the specialist required, set "isClarificationNeeded" to true and provide a "followUpQuestion" that asks for specific missing details. 
+If the symptoms are adequately clear, set "isClarificationNeeded" to false, and recommend at most 3 doctors from the following list that best match what the patient needs.
+If no doctor is suitable, explain why briefly in the message.
 
 Doctor List:
 ${JSON.stringify(doctorContext, null, 2)}
 
 Return the response in EXACTLY this JSON format:
 {
+  "isClarificationNeeded": boolean, // true ONLY if the generic description prevents a safe specific recommendation
+  "followUpQuestion": "null if false, or a friendly question asking for more details if true",
   "recommendations": [
     { "id": "doctor_id", "reason": "why this doctor suits this patient's condition" }
   ],
@@ -69,8 +88,8 @@ Return the response in EXACTLY this JSON format:
 }
 
 LANGUAGE & TONE INSTRUCTIONS:
-1. Respond in the EXACT SAME LANGUAGE the patient used in their description (or English if only an image was uploaded).
-2. If the patient wrote in Roman Urdu, your "message" and "reason" fields MUST be in Roman Urdu.
+1. Respond in the EXACT SAME LANGUAGE the patient used in their description.
+2. If the patient wrote in Roman Urdu, your "followUpQuestion" and "message" MUST be in Roman Urdu.
 3. Keep explanations VERY SIMPLE, clear, and easy for a common person to understand.
 4. Be professional but very friendly and supportive.
 5. If analyzing an image: briefly describe what you see medically before recommending the doctor.
@@ -142,6 +161,8 @@ IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, back
                 filterType: filterType || 'all',
                 userCity: userCity || null,
                 analyzedImage: !!imageBase64,
+                isClarificationNeeded: recommendation.isClarificationNeeded || false,
+                followUpQuestion: recommendation.followUpQuestion || null
             }
         });
 
