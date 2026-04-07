@@ -27,15 +27,11 @@ export const adminSignup = async (req, res) => {
       return res.status(400).json({ message: "Admin already exists" });
     }
 
-    // Hash password before saving
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
     // Create new admin
     const newAdmin = new Admin({
       name,
       email,
-      password: hashedPassword,
+      password: password,
       role: "admin"
     });
 
@@ -45,10 +41,10 @@ export const adminSignup = async (req, res) => {
       success: true,
       message: "Admin account created successfully",
       data: {
-        id: admin._id,
-        name: admin.name,
-        email: admin.email,
-        role: admin.role
+        id: newAdmin._id,
+        name: newAdmin.name,
+        email: newAdmin.email,
+        role: newAdmin.role
       }
     });
   } catch (err) {
