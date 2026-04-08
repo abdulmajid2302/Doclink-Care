@@ -526,7 +526,7 @@ const PatientDashboard = () => {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full mb-6">
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto justify-start">
-                <div className="h-10 w-10 md:h-14 md:w-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform border-2 border-white dark:border-slate-800 shrink-0">
+                <div className="h-10 w-10 md:h-14 md:w-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
                   <Activity className="w-5 h-5 md:w-7 md:h-7" />
                 </div>
                 <div className="text-left">

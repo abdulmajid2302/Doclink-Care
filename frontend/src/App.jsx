@@ -65,7 +65,37 @@ function AppContent() {
   return (
     <>
       <ScrollToTop />
-      <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 3000 }} />
+      <Toaster
+        position="top-right"
+        containerStyle={{ zIndex: 100001 }}
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: '#ffffff',
+            color: '#1e293b',
+            padding: '10px 16px',
+            borderRadius: '1rem',
+            fontSize: '11px',
+            fontWeight: '900',
+            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
+            boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)',
+            border: '1px solid #f1f5f9',
+            opacity: 1,
+            minWidth: 'auto',
+          },
+          success: {
+            style: {
+              borderLeft: '4px solid #7ed957',
+            },
+          },
+          error: {
+            style: {
+              borderLeft: '4px solid #ff4b4b',
+            },
+          },
+        }}
+      />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/admin/*" element={<Navigate to="/" replace />} />

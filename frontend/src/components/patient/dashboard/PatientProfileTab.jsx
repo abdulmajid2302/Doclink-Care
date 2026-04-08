@@ -169,25 +169,25 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
     return (
         <>
             <div className="animate-in fade-in slide-in-from-bottom-8 duration-700">
-                <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-xl border border-slate-50 dark:border-slate-800 max-w-4xl mx-auto">
+                <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-xl border border-slate-50 dark:border-slate-800 max-w-4xl mx-auto mt-20 md:mt-32">
                     <div className="text-center mb-10">
-                        <div className="relative inline-block mb-6">
+                        <div className="relative inline-block mb-10 md:mb-14 -mt-[5rem] md:-mt-[7rem] z-10">
                             {patient.profileImage && !patient.profileImage.includes('dicebear') ? (
                                 <img
                                     src={getProfileImageUrl(patient.profileImage)}
                                     alt="Profile"
-                                    className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-slate-50 shadow-lg bg-white"
+                                    className="w-24 h-24 md:w-36 md:h-36 rounded-full object-cover shadow-2xl bg-white"
                                 />
                             ) : (
-                                <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-slate-50 shadow-lg flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50">
-                                    <User className="w-12 h-12 md:w-16 md:h-16 text-blue-200" />
+                                <div className="w-24 h-24 md:w-36 md:h-36 rounded-full shadow-2xl flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50">
+                                    <User className="w-12 h-12 md:w-20 md:h-20 text-blue-200" />
                                 </div>
                             )}
                             <button
                                 onClick={() => fileInputRef.current?.click()}
-                                className="absolute bottom-0 right-0 p-3 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-all shadow-md"
+                                className="absolute bottom-1 right-1 md:bottom-2 md:right-2 p-3 md:p-4 bg-[#38b6ff] text-white rounded-full hover:bg-[#7ed957] hover:scale-110 hover:shadow-[0_0_20px_rgba(126,217,87,0.6)] active:scale-90 transition-all shadow-xl z-20"
                             >
-                                <Camera className="w-5 h-5" />
+                                <Camera className="w-5 h-5 md:w-6 md:h-6" />
                             </button>
                             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageSelect} />
                         </div>
@@ -291,7 +291,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 <button
                                     onClick={handleUpdateProfile}
                                     disabled={saving}
-                                    className="w-full py-5 md:py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black uppercase tracking-widest hover:scale-[1.01] active:scale-[0.98] transition-all shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] text-sm md:text-xl border-b-[6px] border-black/20"
+                                    className="w-full py-5 md:py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] hover:from-[#7ed957] hover:to-[#6bc24a] text-white rounded-[2rem] font-black uppercase tracking-widest hover:scale-[1.01] active:scale-[0.98] transition-all shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] hover:shadow-[0_20px_50px_-15px_rgba(126,217,87,0.4)] text-sm md:text-xl border-b-[6px] border-black/20"
                                 >
                                     {saving ? 'Processing...' : 'Save Profile Changes'}
                                 </button>
