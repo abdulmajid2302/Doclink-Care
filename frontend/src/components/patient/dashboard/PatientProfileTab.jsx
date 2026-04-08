@@ -1,5 +1,5 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Moon, Sun, User, XCircle, ShieldCheck, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Camera, Moon, Sun, User, XCircle, ShieldCheck, Mail, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
 import { useTheme } from '../../../contexts/ThemeContext';
 import api, { API_URL } from '../../../utils/api';
 import { compressImage } from '../../../utils/imageCompression';
@@ -26,7 +26,6 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
     const [otp, setOtp] = useState('');
     const [otpSent, setOtpSent] = useState(false);
     const [verifying, setVerifying] = useState(false);
-    const [verificationMethod] = useState('email');
 
     const getProfileImageUrl = (url) => {
         if (!url) return null;
@@ -35,7 +34,6 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
         return `${baseUrl}/${url.replace(/\\/g, '/').replace(/^\//, '')}`;
     };
 
-    // Update local edit state when patient prop updates (e.g. from initial fetch)
     useEffect(() => {
         setPatientEdit({ ...patient });
     }, [patient]);
@@ -43,7 +41,6 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
     const handleSendOTP = async () => {
         try {
             setVerifying(true);
-            // Patients use /api/patient/send-otp which needs email
             const result = await api('/api/patient/send-otp', {
                 method: 'POST',
                 body: JSON.stringify({ email: patientData?.email })
@@ -70,7 +67,6 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
         try {
             setVerifying(true);
-            // Patients use /api/patient/verify-otp
             const result = await api('/api/patient/verify-otp', {
                 method: 'POST',
                 body: JSON.stringify({
@@ -97,8 +93,6 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
     const handleUpdateProfile = (e) => {
         if (e) e.preventDefault();
-
-        // Check for changes (name, phone, location, gender, bloodGroup)
         const fields = ['name', 'phone', 'location', 'gender', 'bloodGroup'];
         let hasChanges = false;
 
@@ -151,10 +145,10 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
             setSaving(false);
         }
     };
+
     const handleImageSelect = async (e) => {
         const file = e.target.files?.[0];
         if (file) {
-            // Compress image (WhatsApp style: max 1024px, 0.7 quality)
             try {
                 const compressedFile = await compressImage(file, {
                     maxWidth: 1024,
@@ -201,29 +195,14 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                         {patientData?.email && <p className="text-xs md:text-sm text-slate-400 font-bold">{patientData.email}</p>}
                     </div>
 
-                    <div className="space-y-6">
-                        {patientData?.email ? (
-                            <button
-                                onClick={handleUpdateProfile}
-                                disabled={saving}
-                                className="w-full py-4 md:py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-xl md:rounded-2xl font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg text-xs md:text-base mb-4"
-                            >
-                                {saving ? 'Saving...' : 'Save Profile Changes'}
-                            </button>
-                        ) : (
-                            <div className="p-6 bg-blue-50 dark:bg-blue-900/10 rounded-2xl border border-blue-100 dark:border-blue-800 text-center mb-4">
-                                <p className="text-sm font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">You are browsing as a guest</p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Please log in or sign up to save your profile and book appointments.</p>
-                            </div>
-                        )}
-
+                    <div className="space-y-8">
                         <div>
                             <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Full Name</label>
                             <input
                                 type="text"
                                 value={patientEdit.name}
                                 onChange={(e) => setPatientEdit({ ...patientEdit, name: e.target.value })}
-                                className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 mb-2"
+                                className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
                             />
                         </div>
 
@@ -235,7 +214,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                         type="email"
                                         value={patientData.email}
                                         disabled
-                                        className="w-full px-6 py-4 bg-slate-100/50 dark:bg-slate-800/50 rounded-2xl font-bold text-slate-500 dark:text-slate-400 cursor-not-allowed border-2 border-slate-100 dark:border-slate-800 mb-1"
+                                        className="w-full px-6 py-4 bg-slate-100/50 dark:bg-slate-800/50 rounded-2xl font-bold text-slate-500 dark:text-slate-400 cursor-not-allowed border-2 border-slate-100 dark:border-slate-800 mb-1 shadow-inner"
                                     />
                                     <div className="flex items-center gap-1.5 ml-2 text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest opacity-80">
                                         <AlertCircle className="w-3 h-3" />
@@ -244,10 +223,12 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 </div>
                             </div>
                         )}
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <div className="flex">
-                                    <div className="inline-flex items-center px-4 py-4 bg-slate-50 dark:bg-slate-800 border border-r-0 border-slate-100 dark:border-slate-700 rounded-l-2xl text-slate-400 font-black text-xs">
+                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Phone Number</label>
+                                <div className="flex shadow-sm rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-700">
+                                    <div className="inline-flex items-center px-4 py-4 bg-slate-100 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 text-slate-400 font-black text-xs">
                                         +92
                                     </div>
                                     <input
@@ -255,7 +236,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                         value={patientEdit.phone?.replace(/^\+92/, '') || ''}
                                         onChange={(e) => setPatientEdit({ ...patientEdit, phone: e.target.value })}
                                         maxLength="11"
-                                        className="flex-1 px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-r-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                                        className="flex-1 px-6 py-4 bg-slate-50 dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                                         placeholder="03XXXXXXXXX"
                                     />
                                 </div>
@@ -267,7 +248,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                     list="pakistani-cities"
                                     value={patientEdit.location}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, location: e.target.value })}
-                                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
                                     placeholder="Enter your city"
                                 />
                                 <datalist id="pakistani-cities">
@@ -284,7 +265,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 <select
                                     value={patientEdit.gender}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, gender: e.target.value })}
-                                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
                                 >
                                     <option value="male">Male</option>
                                     <option value="female">Female</option>
@@ -296,7 +277,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 <select
                                     value={patientEdit.bloodGroup}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, bloodGroup: e.target.value })}
-                                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                                    className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
                                 >
                                     <option value="" disabled>Select Blood Type</option>
                                     {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
@@ -304,28 +285,49 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             </div>
                         </div>
 
+                        {/* PREFERRED SAVE ACTION POSITION: AT THE END OF FORM INFORMATION */}
+                        <div className="pt-6">
+                            {patientData?.email ? (
+                                <button
+                                    onClick={handleUpdateProfile}
+                                    disabled={saving}
+                                    className="w-full py-5 md:py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black uppercase tracking-widest hover:scale-[1.01] active:scale-[0.98] transition-all shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] text-sm md:text-xl border-b-[6px] border-black/20"
+                                >
+                                    {saving ? 'Processing...' : 'Save Profile Changes'}
+                                </button>
+                            ) : (
+                                <div className="p-8 bg-blue-50/50 dark:bg-blue-900/10 rounded-[2rem] border-2 border-dashed border-blue-200 dark:border-blue-800 text-center">
+                                    <p className="text-sm font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">You are browsing as a guest</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-bold italic">Please log in or sign up to save your profile and book appointments.</p>
+                                </div>
+                            )}
+                        </div>
+
                         {/* Appearance Settings Section */}
-                        <div className="mt-12 pt-8 border-t border-slate-100 dark:border-slate-800">
-                            <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight mb-6">Appearance</h3>
-                            <div className="flex items-center justify-between p-4 md:p-6 bg-slate-50 dark:bg-slate-800 rounded-2xl md:rounded-3xl border border-slate-100 dark:border-slate-700">
-                                <div className="flex items-center gap-3 md:gap-4">
-                                    <div className={`w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl flex items-center justify-center ${isDark ? 'bg-blue-500/20 text-blue-400' : 'bg-yellow-100 text-yellow-600'}`}>
-                                        {isDark ? <Moon className="w-5 h-5 md:w-6 md:h-6" /> : <Sun className="w-5 h-5 md:w-6 md:h-6" />}
+                        <div className="mt-12 pt-10 border-t-2 border-slate-100 dark:border-slate-800">
+                            <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight mb-6 flex items-center gap-3">
+                                <Sparkles className="w-6 h-6 text-[#38b6ff]" />
+                                Appearance Settings
+                            </h3>
+                            <div className="flex items-center justify-between p-4 md:p-8 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800 dark:to-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-sm group">
+                                <div className="flex items-center gap-4 md:gap-6">
+                                    <div className={`w-12 h-12 md:w-16 md:h-16 rounded-[1.5rem] md:rounded-[2rem] flex items-center justify-center transition-all duration-500 ${isDark ? 'bg-blue-500/20 text-blue-400 shadow-lg shadow-blue-500/10' : 'bg-amber-100 text-amber-600 shadow-lg shadow-amber-500/10'}`}>
+                                        {isDark ? <Moon className="w-6 h-6 md:w-8 md:h-8" /> : <Sun className="w-6 h-6 md:w-8 md:h-8" />}
                                     </div>
                                     <div>
-                                        <p className="text-sm md:text-base font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Theme Mode</p>
-                                        <p className="text-[9px] md:text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest">
-                                            {isDark ? 'Dark' : 'Light'} Mode
+                                        <p className="text-base md:text-lg font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Theme Mode</p>
+                                        <p className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">
+                                            Currently: <span className={isDark ? 'text-[#38b6ff]' : 'text-amber-500'}>{isDark ? 'Dark' : 'Light'} Mode</span>
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={toggleTheme}
-                                    className={`relative inline-flex h-9 w-16 items-center rounded-full transition-all duration-300 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 ${isDark ? 'bg-blue-600' : 'bg-slate-200'
+                                    className={`relative inline-flex h-10 w-20 items-center rounded-full transition-all duration-500 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 ${isDark ? 'bg-blue-600' : 'bg-slate-200 shadow-inner'
                                         }`}
                                 >
                                     <span
-                                        className={`inline-block h-7 w-7 transform rounded-full bg-white shadow-lg transition-transform duration-300 ${isDark ? 'translate-x-8' : 'translate-x-1'
+                                        className={`inline-block h-8 w-8 transform rounded-full bg-white shadow-xl transition-transform duration-500 ${isDark ? 'translate-x-11 scale-90' : 'translate-x-1'
                                             }`}
                                     />
                                 </button>
@@ -336,61 +338,54 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
             </div>
 
             {/* MODALS */}
-            {
-                showPreviewModal && (
-                    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[9999] p-6">
-                        <div className="bg-white rounded-[4rem] shadow-2xl max-w-lg w-full overflow-hidden p-12 space-y-12">
-                            <div className="text-center space-y-4">
-                                <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">Photo Preview</h2>
-                                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Looks good? Confirm to update your profile photo.</p>
-                            </div>
-                            <div className="flex justify-center">
-                                <img src={previewUrl} className="h-64 w-64 rounded-[3.5rem] object-cover ring-[12px] ring-slate-50 shadow-2xl" alt="" />
-                            </div>
-                            <div className="flex gap-4">
-                                <button
-                                    onClick={() => setShowPreviewModal(false)}
-                                    className="flex-1 py-6 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={async () => {
-                                        setUploading(true);
-                                        const fd = new FormData();
-                                        fd.append('profileImage', selectedFile);
-                                        try {
-                                            const res = await api('/api/patient/profile/upload-image', { method: 'POST', body: fd });
-                                            if (res.success) {
-                                                const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `${API_URL.replace(/\/$/, "")}/${res.data.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
-
-                                                setPatient(prev => ({ ...prev, profileImage: newImg }));
-
-                                                // Update LocalStorage to reflect changes globally
-                                                const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
-                                                localStorage.setItem('patientData', JSON.stringify({ ...stored, profileImage: newImg }));
-
-                                                setShowPreviewModal(false);
-                                                toast.success("Profile photo updated!");
-                                            }
-                                        } catch (err) { toast.error(err.message); }
-                                        setUploading(false);
-                                    }}
-                                    className="flex-[2] py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20"
-                                >
-                                    {uploading ? 'Updating...' : 'Update Photo'}
-                                </button>
-                            </div>
+            {showPreviewModal && (
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[9999] p-6">
+                    <div className="bg-white rounded-[4rem] shadow-2xl max-w-lg w-full overflow-hidden p-12 space-y-12">
+                        <div className="text-center space-y-4">
+                            <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">Photo Preview</h2>
+                            <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Looks good? Confirm to update your profile photo.</p>
+                        </div>
+                        <div className="flex justify-center">
+                            <img src={previewUrl} className="h-64 w-64 rounded-[3.5rem] object-cover ring-[12px] ring-slate-50 shadow-2xl" alt="" />
+                        </div>
+                        <div className="flex gap-4">
+                            <button
+                                onClick={() => setShowPreviewModal(false)}
+                                className="flex-1 py-6 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={async () => {
+                                    setUploading(true);
+                                    const fd = new FormData();
+                                    fd.append('profileImage', selectedFile);
+                                    try {
+                                        const res = await api('/api/patient/profile/upload-image', { method: 'POST', body: fd });
+                                        if (res.success) {
+                                            const newImg = res.data.profileImage.startsWith('http') ? res.data.profileImage : `${API_URL.replace(/\/$/, "")}/${res.data.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
+                                            setPatient(prev => ({ ...prev, profileImage: newImg }));
+                                            const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
+                                            localStorage.setItem('patientData', JSON.stringify({ ...stored, profileImage: newImg }));
+                                            setShowPreviewModal(false);
+                                            toast.success("Profile photo updated!");
+                                        }
+                                    } catch (err) { toast.error(err.message); }
+                                    setUploading(false);
+                                }}
+                                className="flex-[2] py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20"
+                            >
+                                {uploading ? 'Updating...' : 'Update Photo'}
+                            </button>
                         </div>
                     </div>
-                )
-            }
+                </div>
+            )}
 
             {/* Verification Modal */}
             {showVerificationModal && (
                 <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
                     <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[3rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden animate-scale-up">
-                        {/* Header */}
                         <div className="p-8 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
@@ -415,7 +410,6 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             </div>
                         </div>
 
-                        {/* Content */}
                         <div className="p-8 space-y-8">
                             <div className="p-5 bg-blue-50 dark:bg-blue-900/20 rounded-3xl border border-blue-100 dark:border-blue-900/30">
                                 <p className="text-sm text-slate-700 dark:text-slate-300 font-bold leading-relaxed">
