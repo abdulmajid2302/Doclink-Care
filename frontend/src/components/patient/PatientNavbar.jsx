@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity } from 'lucide-react';
+import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import GoogleTranslate from '../common/GoogleTranslate';
 import { useState, useRef, useEffect } from 'react';
@@ -40,7 +40,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
   return (
     <nav className="bg-white dark:bg-slate-950 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-8 lg:px-12">
         <div className="flex justify-between items-center h-16">
           {/* Logo and Brand */}
           <div
@@ -66,6 +66,15 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 <div className="flex items-center">
                   <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1 sm:mr-4" />
+
+                  <button
+                    onClick={() => navigate('/doctor/login')}
+                    className="flex px-3 py-2 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-2 sm:mr-4"
+                  >
+                    <Landmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform" />
+                    <span className="hidden xs:inline">Join as Doctor</span>
+                    <span className="xs:hidden">Doctor?</span>
+                  </button>
                 </div>
                 {/* Desktop Profile Dropdown */}
                 <div className="hidden md:block relative" ref={dropdownRef}>
@@ -73,22 +82,28 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
                     className="flex items-center space-x-3 p-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl transition-all border border-transparent hover:border-gray-100 dark:hover:border-slate-700"
                   >
-                    <div className="w-9 h-9 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow-sm overflow-hidden">
-                      {(profileImage && !profileImage.includes('dicebear')) ? (
-                        <img
-                          src={getProfileImageUrl(profileImage)}
-                          alt="Profile"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-blue-50/50 flex items-center justify-center">
-                          <User className="w-5 h-5 text-blue-400" />
+                    <div className="relative">
+                      <div className="w-10 h-10 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow-md overflow-hidden ring-4 ring-slate-50 dark:ring-slate-900/50">
+                        {(profileImage && !profileImage.includes('dicebear')) ? (
+                          <img
+                            src={getProfileImageUrl(profileImage)}
+                            alt="Profile"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-blue-50/50 flex items-center justify-center">
+                            <User className="w-5 h-5 text-blue-400" />
+                          </div>
+                        )}
+                      </div>
+                      {/* Overlapping Verified Badge */}
+                      <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center shadow-sm">
+                        <Activity className="hidden" />
+                        <Landmark className="hidden" />
+                        <div className="flex items-center justify-center">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-white"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         </div>
-                      )}
-                    </div>
-                    <div className="text-left">
-                      <p className="text-sm font-bold text-gray-800 dark:text-slate-200 leading-none">{patientName || 'Patient'}</p>
-                      <p className="text-[10px] text-[#7ed957] font-black mt-1 uppercase tracking-wider">Verified Account</p>
+                      </div>
                     </div>
                     <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
                   </button>
@@ -145,20 +160,74 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
               </>
             ) : (
-              <div className="flex items-center space-x-1 sm:space-x-3">
-                <GoogleTranslate className="scale-75 sm:scale-100 origin-right" />
-                <button
-                  onClick={() => navigate('/patient/login')}
-                  className="px-2 sm:px-4 py-2 text-xs sm:text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300 whitespace-nowrap"
-                >
-                  Sign In
-                </button>
-                <button
-                  onClick={() => navigate('/patient/signup')}
-                  className="px-3 sm:px-5 py-2 sm:py-2.5 bg-[#38b6ff] text-white text-[10px] sm:text-sm font-bold rounded-lg sm:rounded-xl hover:bg-[#38b6ff]/90 transition-all shadow-lg shadow-blue-100 active:scale-95 whitespace-nowrap"
-                >
-                  Sign Up
-                </button>
+              <div className="flex items-center space-x-2 sm:space-x-4">
+                <GoogleTranslate className="scale-[0.8] sm:scale-100 origin-right" />
+
+                {/* DESKTOP VIEW: Individual Buttons */}
+                <div className="hidden sm:flex items-center space-x-3">
+                  <button
+                    onClick={() => navigate('/doctor/login')}
+                    className="flex px-3 py-2 text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-2 group"
+                  >
+                    <Stethoscope className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                    <span>Join as Doctor</span>
+                  </button>
+
+                  <button
+                    onClick={() => navigate('/patient/login')}
+                    className="px-4 py-2 text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300 whitespace-nowrap"
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    onClick={() => navigate('/patient/signup')}
+                    className="px-5 py-2.5 bg-[#38b6ff] text-white text-sm font-bold rounded-xl hover:bg-[#38b6ff]/90 transition-all shadow-lg shadow-blue-100 active:scale-95 whitespace-nowrap"
+                  >
+                    Sign Up
+                  </button>
+                </div>
+
+                {/* MOBILE VIEW: Compact Dropdown */}
+                <div className="sm:hidden relative" ref={dropdownRef}>
+                  <button
+                    onClick={() => setIsProfileOpen(!isProfileOpen)}
+                    className="flex items-center gap-2 px-3 py-2 bg-[#38b6ff] text-white rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition-all"
+                  >
+                    <User className="w-4 h-4" />
+                    <span className="text-xs whitespace-nowrap">Join Us</span>
+                    <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {isProfileOpen && (
+                    <div className="absolute right-0 mt-3 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-3 animate-in fade-in zoom-in duration-200 z-[100]">
+                      <button
+                        onClick={() => { navigate('/patient/login'); setIsProfileOpen(false); }}
+                        className="w-full flex items-center gap-3 px-5 py-3 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff] transition-all font-bold text-sm"
+                      >
+                        <LogIn className="w-4 h-4" />
+                        <span>Sign In</span>
+                      </button>
+
+                      <button
+                        onClick={() => { navigate('/patient/signup'); setIsProfileOpen(false); }}
+                        className="w-full flex items-center gap-3 px-5 py-3 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff] transition-all font-bold text-sm"
+                      >
+                        <User className="w-4 h-4" />
+                        <span>Sign Up</span>
+                      </button>
+
+                      <div className="h-px bg-slate-100 dark:bg-slate-800 my-2 mx-5" />
+
+                      <button
+                        onClick={() => { navigate('/doctor/login'); setIsProfileOpen(false); }}
+                        className="w-full flex items-center gap-3 px-5 py-3 text-[#7ed957] hover:bg-[#7ed957]/5 transition-all font-bold text-sm"
+                      >
+                        <Stethoscope className="w-4 h-4" />
+                        <span>Join as Doctor</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -207,7 +276,10 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   </div>
                   <div>
                     <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight">{patientName || 'Patient'}</p>
-                    <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest mt-1 uppercase">Verified Client</p>
+                    <div className="flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit">
+                      <Activity className="w-3 h-3 text-emerald-500" />
+                      <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">Verified Account</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -234,6 +306,16 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 >
                   <User className="w-5 h-5" />
                   <span>My Profile</span>
+                </button>
+
+                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+
+                <button
+                  onClick={() => { navigate('/doctor/login'); setIsMobileMenuOpen(false); }}
+                  className="w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold"
+                >
+                  <Landmark className="w-5 h-5" />
+                  <span>Join as Doctor</span>
                 </button>
 
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>

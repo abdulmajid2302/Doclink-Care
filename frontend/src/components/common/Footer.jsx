@@ -27,7 +27,8 @@ const Footer = ({ role }) => {
                     { name: 'Find Doctors', link: '/patient#doctors' },
                     { name: 'Book Sessions', link: '/patient#doctors' },
                     { name: 'Appointment History', link: '/patient#appointments' },
-                    { name: 'Patient Profile', link: '/patient#profile' }
+                    { name: 'Patient Profile', link: '/patient#profile' },
+                    { name: 'Doctor Portal', link: '/doctor/login' }
                 ];
             default:
                 return [
@@ -43,7 +44,7 @@ const Footer = ({ role }) => {
 
     return (
         <footer className="w-full bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 transition-colors duration-300">
-            <div className="max-w-7xl mx-auto px-4 py-12 md:px-6 lg:px-8 ">
+            <div className="max-w-[1920px] mx-auto px-4 py-12 md:px-8 lg:px-12 ">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
                     {/* Brand Section */}
                     <div className="space-y-6">

@@ -423,34 +423,8 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                     {!recommendations ? (
                         <div className="space-y-5 sm:space-y-6">
 
-                            {/* ── Instruction Card ── */}
-                            <div className="flex gap-3 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl border border-blue-100 dark:border-blue-900/20">
-                                <Info className="w-4 h-4 text-[#38b6ff] shrink-0 mt-0.5" />
-                                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-bold">
-                                    Tell us your <span className="text-[#38b6ff]">health problem</span> or upload <span className="text-[#38b6ff]">photos</span> to find the right doctor instantly.
-                                </p>
-                            </div>
+                            {/* ── Instruction and Location Banners Removed for Minimalist Look ── */}
 
-                            {/* ── Location Banner ── */}
-                            {locationStatus === 'denied' && (
-                                <div className="flex items-center gap-3 p-3.5 bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-900/20">
-                                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-                                    <p className="text-[11px] text-amber-700 dark:text-amber-400 font-bold flex-1">
-                                        Location access denied — showing all available doctors.
-                                    </p>
-                                    <button onClick={detectLocation} className="text-[10px] font-black text-amber-600 uppercase tracking-wider hover:underline shrink-0">
-                                        Retry
-                                    </button>
-                                </div>
-                            )}
-                            {locationStatus === 'found' && (
-                                <div className="flex items-center gap-3 p-3.5 bg-emerald-50 dark:bg-emerald-900/10 rounded-2xl border border-emerald-100 dark:border-emerald-900/20">
-                                    <Navigation className="w-4 h-4 text-emerald-500 shrink-0" />
-                                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold flex-1">
-                                        Location detected: <span className="font-black">{userCity}</span>. We'll prioritize nearby doctors first.
-                                    </p>
-                                </div>
-                            )}
 
                             {/* ── ChatGPT-Style History Area ── */}
                             <div className="flex-1 w-full bg-white dark:bg-slate-950 rounded-3xl p-4 sm:p-6 overflow-y-auto min-h-[300px] max-h-[350px] space-y-4 no-scrollbar">

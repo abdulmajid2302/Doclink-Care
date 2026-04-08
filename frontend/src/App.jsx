@@ -66,8 +66,8 @@ function AppContent() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/admin/*" element={<Navigate to="/" replace />} />
-          <Route path="/" element={<WelcomePage />} />
-          <Route path="/role-selection" element={<RoleSelectionPage />} />
+          <Route path="/" element={<Navigate to="/patient" replace />} />
+          <Route path="/role-selection" element={<Navigate to="/patient" replace />} />
 
           {/* Patient Routes */}
           <Route path="/patient" element={<PatientDashboard />} />
