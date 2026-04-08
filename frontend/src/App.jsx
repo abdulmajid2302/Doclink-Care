@@ -59,9 +59,12 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 
 
 
+import ScrollToTop from './components/common/ScrollToTop';
+
 function AppContent() {
   return (
     <>
+      <ScrollToTop />
       <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 3000 }} />
       <Suspense fallback={<PageLoader />}>
         <Routes>

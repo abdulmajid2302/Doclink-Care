@@ -503,6 +503,10 @@ const PatientDashboard = () => {
   const specialties = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
 
 
+  useEffect(() => {
+    // AUTO-SCROLL TO TOP ON VIEW CHANGE
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentView]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
