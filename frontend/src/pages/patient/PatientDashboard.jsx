@@ -9,7 +9,11 @@ import {
   Sparkles,
   ChevronDown,
   Navigation,
-  ArrowUp
+  ArrowUp,
+  LogOut,
+  Settings,
+  LayoutGrid,
+  ChevronRight
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -23,6 +27,7 @@ import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery"
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
 import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
+import logo from '../../assets/logo.png';
 
 import toast from 'react-hot-toast';
 
@@ -103,7 +108,9 @@ const PatientDashboard = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isSpecialtyOpen, setIsSpecialtyOpen] = useState(false);
-  const specialtyRef = React.useRef(null);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const specialtyRef = useRef(null);
+  const profileDropdownRef = useRef(null);
 
   // Scroll and Click-outside listeners
   useEffect(() => {
@@ -114,6 +121,9 @@ const PatientDashboard = () => {
     const handleClickOutside = (event) => {
       if (specialtyRef.current && !specialtyRef.current.contains(event.target)) {
         setIsSpecialtyOpen(false);
+      }
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target)) {
+        setIsProfileOpen(false);
       }
     };
 
@@ -520,31 +530,31 @@ const PatientDashboard = () => {
 
         {/* HEADER SECTION - ULTRA COMPACT MOBILE / PREMIUM DESKTOP */}
         <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-30 transition-all duration-300 shadow-sm">
-          <div className="max-w-[1920px] mx-auto px-4 md:px-8 py-3 md:py-6">
+          <div className="max-w-[1920px] mx-auto px-4 md:px-8 py-2 md:py-3">
 
             {/* TOP BAR: GREETING & NAV - LOCKED TO SAME LINE ON DESKTOP */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 w-full mb-6">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full mb-3 md:mb-4">
               {/* Left: Greeting */}
-              <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto justify-start">
-                <div className="h-10 w-10 md:h-14 md:w-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
-                  <Activity className="w-5 h-5 md:w-7 md:h-7" />
+              <div className="flex items-center gap-3 md:gap-4 w-full sm:w-auto justify-start">
+                <div className="h-9 w-9 md:h-11 md:w-11 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
+                  <Activity className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
                 <div className="text-left">
-                  <h1 className="text-xl md:text-2xl lg:text-3xl font-black text-slate-900 dark:text-slate-50 tracking-tight leading-none">
+                  <h1 className="text-lg md:text-xl lg:text-2xl font-black text-slate-900 dark:text-slate-50 tracking-tight leading-none">
                     Hi, <span className="text-[#38b6ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
                   </h1>
-                  <div className="flex items-center gap-2 mt-1">
-                    <div className="relative flex h-1.5 w-1.5">
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <div className="relative flex h-1 w-1">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                      <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-500"></span>
                     </div>
-                    <p className="text-[9px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">Secure Access</p>
+                    <p className="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">Secure Access</p>
                   </div>
                 </div>
               </div>
 
               {/* Right: Premium Nav Menu - STRICTLY CORNERED ON DESKTOP */}
-              <div className="hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-12 md:h-14 shrink-0">
+              <div className="hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-10 md:h-11 shrink-0">
                 <button
                   onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'doctors'
@@ -616,8 +626,8 @@ const PatientDashboard = () => {
 
             {/* Search Console - Labels & Filter Restored */}
             {currentView === 'doctors' && (
-              <div className="animate-in fade-in slide-in-from-top-2 duration-500 z-50 pb-2 md:pb-4">
-                <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-stretch md:items-center gap-2 md:gap-4 relative">
+              <div className="animate-in fade-in slide-in-from-top-2 duration-500 z-50">
+                <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-stretch md:items-center gap-2 md:gap-3 relative">
 
                   {/* Integrated Console Box - WITH CATEGORY SELECTOR */}
                   <div className="flex-1 w-full relative group">
@@ -625,11 +635,11 @@ const PatientDashboard = () => {
 
                       {/* Search Input */}
                       <div className="flex-1 flex items-center px-3 md:px-4">
-                        <Search className="w-4 h-4 md:w-5 md:h-5 text-slate-300 group-focus-within:text-[#38b6ff]" />
+                        <Search className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-300 group-focus-within:text-[#38b6ff]" />
                         <input
                           type="text"
                           placeholder="Search..."
-                          className="w-full pl-3 md:pl-4 pr-3 py-2.5 md:py-4 bg-transparent outline-none text-sm md:text-base font-bold text-slate-700 dark:text-slate-200"
+                          className="w-full pl-2 md:pl-3 pr-2 py-2 md:py-3 bg-transparent outline-none text-xs md:text-sm font-bold text-slate-700 dark:text-slate-200"
                           value={searchTerm}
                           onFocus={() => setShowSuggestions(true)}
                           onChange={(e) => {
@@ -640,10 +650,10 @@ const PatientDashboard = () => {
                       </div>
 
                       {/* Specialty Selector Dropdown - RESTORED TO MOBILE */}
-                      <div className="relative flex items-center min-w-[120px] md:min-w-[200px]" ref={specialtyRef}>
+                      <div className="relative flex items-center min-w-[110px] md:min-w-[180px]" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                          className="w-full flex items-center justify-between px-3 md:px-6 py-2.5 md:py-4 text-[9px] md:text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] border-l border-slate-100 dark:border-slate-800 transition-colors"
+                          className="w-full flex items-center justify-between px-3 md:px-5 py-2 md:py-3 text-[8px] md:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] border-l border-slate-100 dark:border-slate-800 transition-colors"
                         >
                           <span className="truncate">
                             {selectedSpecialty === 'all'
@@ -733,7 +743,7 @@ const PatientDashboard = () => {
                   {/* Near Me Toggle */}
                   <button
                     onClick={handleLocationClick}
-                    className={`w-full md:w-auto flex items-center justify-center gap-2 px-6 h-[48px] md:h-[72px] rounded-xl md:rounded-[1.5rem] font-black text-[9px] md:text-xs uppercase tracking-widest transition-all shadow-md active:scale-95 border-b-4 ${showNearbyOnly
+                    className={`w-full md:w-auto flex items-center justify-center gap-2 px-5 h-[40px] md:h-[54px] rounded-xl md:rounded-2xl font-black text-[8px] md:text-[10px] uppercase tracking-widest transition-all shadow-md active:scale-95 border-b-4 ${showNearbyOnly
                       ? 'bg-[#38b6ff] text-white border-[#21a6f0] shadow-[#38b6ff]/20'
                       : 'bg-white dark:bg-slate-900 text-slate-400 border-slate-200 dark:border-slate-800'
                       }`}
