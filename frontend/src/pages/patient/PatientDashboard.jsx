@@ -109,6 +109,7 @@ const PatientDashboard = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isSpecialtyOpen, setIsSpecialtyOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const specialtyRef = useRef(null);
   const profileDropdownRef = useRef(null);
 
@@ -116,6 +117,7 @@ const PatientDashboard = () => {
   useEffect(() => {
     const handleScroll = () => {
       setShowScrollTop(window.scrollY > 400);
+      setIsHeaderScrolled(window.scrollY > 80);
     };
 
     const handleClickOutside = (event) => {
@@ -521,19 +523,21 @@ const PatientDashboard = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
       <div className="flex-1 flex flex-col">
-        <PatientNavbar
-          isLoggedIn={isLoggedIn}
-          patientName={patientData?.name}
-          profileImage={patient.profileImage}
-          onLogout={handleLogout}
-        />
+        <div className={`transition-all duration-500 transform ${isHeaderScrolled ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} sticky top-0 z-[60]`}>
+          <PatientNavbar
+            isLoggedIn={isLoggedIn}
+            patientName={patientData?.name}
+            profileImage={patient.profileImage}
+            onLogout={handleLogout}
+          />
+        </div>
 
         {/* HEADER SECTION - ULTRA COMPACT MOBILE / PREMIUM DESKTOP */}
-        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-30 transition-all duration-300 shadow-sm">
-          <div className="max-w-[1920px] mx-auto px-4 md:px-8 py-2 md:py-3">
+        <div className={`bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky ${isHeaderScrolled ? 'top-0 shadow-xl' : 'top-16 shadow-sm'} z-30 transition-all duration-500`}>
+          <div className={`max-w-[1920px] mx-auto px-4 md:px-8 transition-all duration-500 ${isHeaderScrolled ? 'py-1 md:py-2' : 'py-2 md:py-3'}`}>
 
             {/* TOP BAR: GREETING & NAV - LOCKED TO SAME LINE ON DESKTOP */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full mb-3 md:mb-4">
+            <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-[200px] opacity-100 mb-3 md:mb-4'}`}>
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-4 w-full sm:w-auto justify-start">
                 <div className="h-9 w-9 md:h-11 md:w-11 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
@@ -591,7 +595,7 @@ const PatientDashboard = () => {
             </div>
 
             {/* Mobile Navigation Row (Standalone - ONLY ON TINY SCREENS) */}
-            <div className="flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 mb-6">
+            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-all duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-12 opacity-100 mb-6'}`}>
               <button
                 onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'doctors'
