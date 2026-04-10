@@ -1,5 +1,9 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Search, MapPin, Sparkles, Star, Shield, Calendar, Navigation, User, ChevronDown, Phone, Activity, ArrowRight } from 'lucide-react';
+import {
+    Search, MapPin, Sparkles, Star, ShieldCheck,
+    Calendar, Navigation, User, ChevronDown,
+    Phone, Activity, ArrowRight
+} from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
 import aiHeroImage from "../../../assets/AI_image.png";
@@ -17,7 +21,14 @@ const DoctorDiscovery = ({
     showNearbyOnly,
     setShowNearbyOnly,
     userCoords,
-    setUserCoords
+    setUserCoords,
+    hideHero = false,
+    showInstantDoctorCard = false,
+    onInstantDoctorClick = null,
+    showCareJourneyCard = false,
+    showHealthInsightsCard = false,
+    limitCount = null,
+    onShowMoreDoctors = null
 }) => {
     const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
 
@@ -118,71 +129,142 @@ const DoctorDiscovery = ({
         .sort((a, b) => b._score - a._score);
 
     return (
-        <div className="space-y-5 md:space-y-10 animate-in fade-in slide-in-from-bottom-8 duration-700">
+        <div className="space-y-5 md:space-y-10">
             {/* UI Redesign: Ultra-Compact Structured AI Widget */}
-            <div className="relative mb-12 md:mb-24 flex justify-center px-2 md:px-0">
-                {/* Main Hero Card - Compact Structured Widget */}
-                <div className="relative overflow-hidden bg-[#0f172a] rounded-[2rem] md:rounded-[2.5rem] p-4 md:p-8 text-white shadow-[0_20px_40px_rgba(0,0,0,0.4)] border border-white/5 w-full max-w-6xl">
-                    {/* Background Accents */}
-                    <div className="absolute top-0 right-0 w-[200px] h-[200px] md:w-[300px] md:h-[300px] bg-blue-600/10 blur-[60px] md:blur-[90px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+            {!hideHero && (
+                <div className="relative mb-12 md:mb-24 flex justify-center px-2 md:px-0">
+                    {/* Main Hero Card - Compact Structured Widget */}
+                    <div className="relative overflow-hidden bg-[#0f172a] rounded-[2rem] md:rounded-[2.5rem] p-4 md:p-8 text-white shadow-[0_20px_40px_rgba(0,0,0,0.4)] border border-white/5 w-full max-w-5xl">
+                        {/* Background Accents */}
+                        <div className="absolute top-0 right-0 w-[200px] h-[200px] md:w-[300px] md:h-[300px] bg-blue-600/10 blur-[60px] md:blur-[90px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
-                    <div className="relative z-20 flex flex-col md:flex-row items-center gap-6 md:gap-14">
-                        {/* LEFT CONTENT AREA */}
-                        <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left gap-3 md:gap-6">
-                            {/* AI Badge - Centered on Mobile */}
-                            <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 md:px-4 md:py-2 rounded-full backdrop-blur-xl">
-                                <div className="relative flex h-1.5 w-1.5">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#38b6ff] opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#38b6ff]"></span>
-                                </div>
-                                <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] text-[#38b6ff]">Smart AI Assistant</span>
-                            </div>
-
-                            {/* Headline - Balanced focus */}
-                            <div className="space-y-1 md:space-y-2">
-                                <h2 className="text-2xl md:text-5xl font-black tracking-tighter leading-tight text-white">
-                                    Analyze Your <br className="hidden md:block" />
-                                    <span className="text-[#38b6ff]">Symptoms</span>
-                                </h2>
-                                <p className="text-[10px] md:text-lg text-slate-400 font-bold leading-tight max-w-[240px] md:max-w-md mx-auto md:mx-0">
-                                    Get instant specialist recommendations based on how you feel.
-                                </p>
-                            </div>
-
-                            {/* Command Bar - The main mobile action */}
-                            <div className="w-full mt-1 md:mt-4">
-                                <div
-                                    onClick={onShowAIModal}
-                                    className="group relative cursor-pointer flex flex-col md:flex-row items-stretch md:items-center bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#38b6ff]/40 rounded-2xl md:rounded-full p-1.5 md:p-1 transition-all duration-300 shadow-xl backdrop-blur-2xl overflow-hidden"
-                                >
-                                    <div className="flex-1 px-4 md:px-8 py-3 md:py-0 border-b border-white/5 md:border-none">
-                                        <span className="text-[11px] md:text-base font-bold text-slate-400 group-hover:text-white transition-colors">
-                                            How are you feeling?
-                                        </span>
+                        <div className="relative z-20 flex flex-col md:flex-row items-center gap-6 md:gap-14">
+                            {/* LEFT CONTENT AREA */}
+                            <div className="flex-1 flex flex-col items-center md:items-start text-center md:text-left gap-3 md:gap-6">
+                                {/* AI Badge - Centered on Mobile */}
+                                <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 md:px-4 md:py-2 rounded-full backdrop-blur-xl">
+                                    <div className="relative flex h-1.5 w-1.5">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#38b6ff] opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#38b6ff]"></span>
                                     </div>
+                                    <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] text-[#38b6ff]">Smart AI Assistant</span>
+                                </div>
 
-                                    <button className="flex items-center justify-center gap-2 bg-[#38b6ff] hover:bg-white hover:text-[#38b6ff] px-6 md:px-10 py-3.5 md:py-3.5 rounded-xl md:rounded-full text-white font-black uppercase tracking-[0.1em] text-[10px] md:text-xs shadow-lg group-hover:scale-[1.02] active:scale-95 transition-all duration-500">
-                                        <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                                        Analyze Now
-                                    </button>
+                                {/* Headline - Balanced focus */}
+                                <div className="space-y-1 md:space-y-2">
+                                    <h2 className="text-2xl md:text-5xl font-black tracking-tighter leading-tight text-white">
+                                        Analyze Your <br className="hidden md:block" />
+                                        <span className="text-[#38b6ff]">Symptoms</span>
+                                    </h2>
+                                    <p className="text-[10px] md:text-lg text-slate-400 font-bold leading-tight max-w-[240px] md:max-w-md mx-auto md:mx-0">
+                                        Get instant specialist recommendations based on how you feel.
+                                    </p>
+                                </div>
+
+                                {/* Command Bar - The main mobile action */}
+                                <div className="w-full mt-1 md:mt-4">
+                                    <div
+                                        onClick={onShowAIModal}
+                                        className="group relative cursor-pointer flex flex-col md:flex-row items-stretch md:items-center bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#38b6ff]/40 rounded-2xl md:rounded-full p-1.5 md:p-1 transition-all duration-300 shadow-xl backdrop-blur-2xl overflow-hidden"
+                                    >
+                                        <div className="flex-1 px-4 md:px-8 py-3 md:py-0 border-b border-white/5 md:border-none">
+                                            <span className="text-[11px] md:text-base font-bold text-slate-400 group-hover:text-white transition-colors">
+                                                How are you feeling?
+                                            </span>
+                                        </div>
+
+                                        <button className="flex items-center justify-center gap-2 bg-[#38b6ff] hover:bg-white hover:text-[#38b6ff] px-6 md:px-10 py-3.5 md:py-3.5 rounded-xl md:rounded-full text-white font-black uppercase tracking-[0.1em] text-[10px] md:text-xs shadow-lg group-hover:scale-[1.02] active:scale-95 transition-all duration-500">
+                                            <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                                            Analyze Now
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* RIGHT IMAGE AREA - HIDDEN ON MOBILE FOR BEST UX */}
-                        <div className="hidden md:flex flex-shrink-0 relative w-full md:w-auto items-center justify-center">
-                            <div className="relative w-72 h-72 animate-in fade-in zoom-in duration-1000">
-                                <div className="absolute inset-0 bg-[#38b6ff]/10 blur-[60px] rounded-full" />
-                                <img
-                                    src={aiHeroImage}
-                                    alt="Medical AI Assistant"
-                                    className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_40px_rgba(0,0,0,0.5)] animate-float"
-                                />
+                            {/* RIGHT IMAGE AREA - HIDDEN ON MOBILE FOR BEST UX */}
+                            <div className="hidden md:flex flex-shrink-0 relative w-full md:w-auto items-center justify-center">
+                                <div className="relative w-72 h-72 animate-in fade-in zoom-in duration-1000">
+                                    <div className="absolute inset-0 bg-[#38b6ff]/10 blur-[60px] rounded-full" />
+                                    <img
+                                        src={aiHeroImage}
+                                        alt="Medical AI Assistant"
+                                        className="w-full h-full object-contain relative z-10 drop-shadow-[0_20px_40px_rgba(0,0,0,0.5)] animate-float"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            )}
+
+            {/* SIDE-BY-SIDE HUMAN-CENTRIC ACTION GRID */}
+            {(showInstantDoctorCard || showCareJourneyCard) && (
+                <div className="max-w-6xl mx-auto px-2 md:px-0 mb-10 md:mb-16">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
+
+                        {/* 1. CLINICAL CONSULTATION CARD */}
+                        {showInstantDoctorCard && (
+                            <div
+                                onClick={onInstantDoctorClick}
+                                className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 text-slate-800 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 hover:shadow-xl hover:border-blue-500/30 h-full flex flex-col justify-center"
+                            >
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-[40px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+
+                                <div className="relative z-10 flex items-center justify-between">
+                                    <div className="flex items-center gap-6">
+                                        <div className="w-16 h-16 bg-[#38b6ff] text-white rounded-2xl flex items-center justify-center shadow-md transition-transform group-hover:scale-105">
+                                            <Phone className="w-8 h-8" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none">Consult Specialist</h3>
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Speak with a professional now</p>
+                                        </div>
+                                    </div>
+                                    <ChevronDown className="w-5 h-5 text-slate-300 -rotate-90 group-hover:text-blue-500 transition-colors" />
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 2. CLINICAL PATHWAY JOURNEY */}
+                        {showCareJourneyCard && (
+                            <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 p-8 shadow-sm h-full flex flex-col justify-center">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-[40px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+
+                                <div className="relative z-10 space-y-6">
+                                    <div className="flex items-center gap-3">
+                                        <ShieldCheck className="w-5 h-5 text-emerald-500" />
+                                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Medical Care Pathway</h4>
+                                    </div>
+
+                                    <div className="grid grid-cols-4 gap-4 relative">
+                                        {[
+                                            { icon: Activity, step: "Step 01", label: "Describe" },
+                                            { icon: User, step: "Step 02", label: "Analyze" },
+                                            { icon: Search, step: "Step 03", label: "Connect" },
+                                            { icon: Calendar, step: "Step 04", label: "Confirm" }
+                                        ].map((item, idx) => (
+                                            <div key={idx} className="relative flex flex-col items-center gap-3 group">
+                                                {/* Connecting Path */}
+                                                {idx < 3 && (
+                                                    <div className="hidden md:block absolute top-[20px] left-[70%] w-[30%] h-[1px] bg-slate-200 dark:bg-slate-800" />
+                                                )}
+
+                                                <div className="w-11 h-11 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 flex items-center justify-center text-[#38b6ff] group-hover:bg-[#38b6ff] group-hover:text-white transition-all shadow-sm z-10">
+                                                    <item.icon className="w-6 h-6" />
+                                                </div>
+                                                <div className="text-center space-y-0.5">
+                                                    <p className="text-[7px] font-black text-[#38b6ff] uppercase tracking-widest">{item.step}</p>
+                                                    <p className="text-[10px] md:text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">{item.label}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* Custom Float Animation Styles */}
             <style dangerouslySetInnerHTML={{
@@ -216,136 +298,136 @@ const DoctorDiscovery = ({
                             </button>
                         </div>
                     ) : (
-                        filtered.map((doc) => (
-                            <div
-                                key={doc.id}
-                                className="group relative bg-white dark:bg-slate-950 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col h-full cursor-pointer"
-                                onClick={() => onViewProfile(doc)}
-                            >
-                                {/* Top Section - Image/Initial */}
-                                <div className="h-[140px] md:h-[180px] bg-[#38b6ff] relative flex items-center justify-center overflow-hidden shrink-0 transition-all duration-300">
-                                    {/* Pattern Overlay */}
-                                    <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_1px_1px,#fff_1px,transparent_0)] [background-size:20px_20px]" />
-
-                                    {doc.profileImage ? (
-                                        <img
-                                            src={getProfileImageUrl(doc.profileImage)}
-                                            alt={doc.name}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                                        />
-                                    ) : (
-                                        <div className="w-full h-full bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center">
-                                            <User className="w-20 h-20 md:w-24 md:h-24 text-blue-200/80 group-hover:scale-110 transition-transform duration-700" />
+                        <>
+                            {(limitCount ? filtered.slice(0, limitCount) : filtered).map((doc) => (
+                                <div
+                                    key={doc.id}
+                                    className="group relative bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-[0_15px_45px_rgba(0,0,0,0.03)] hover:shadow-[0_25px_60px_rgba(56,182,255,0.15)] transition-all duration-500 overflow-hidden flex flex-col h-full cursor-pointer"
+                                    onClick={() => onViewProfile(doc)}
+                                >
+                                    {/* Elite Header: Integrated Portrait & Verified Status */}
+                                    <div className="relative p-6 pb-0 flex items-center gap-5">
+                                        <div className="relative shrink-0">
+                                            <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl group-hover:scale-105 transition-transform duration-500">
+                                                {doc.profileImage ? (
+                                                    <img
+                                                        src={getProfileImageUrl(doc.profileImage)}
+                                                        alt={doc.name}
+                                                        className="w-full h-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center text-[#38b6ff]">
+                                                        <User size={40} />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white dark:bg-slate-900 rounded-full flex items-center justify-center shadow-lg border-2 border-slate-50 dark:border-slate-800 text-blue-500">
+                                                <ShieldCheck size={16} className="fill-blue-500/10" />
+                                            </div>
                                         </div>
-                                    )}
 
-                                    {/* Rating Badge */}
-                                    <div className="absolute top-3 left-3 md:top-5 md:left-5 bg-white/95 backdrop-blur-md px-2 md:px-3 py-1 md:py-1.5 rounded-full flex items-center gap-1 md:gap-1.5 shadow-sm">
-                                        <Star className="w-3 h-3 md:w-3.5 md:h-3.5 fill-yellow-400 text-yellow-400" />
-                                        <span className="font-bold text-slate-800 text-[10px] md:text-xs">{doc.rating > 0 ? doc.rating : '4.9'}</span>
-                                    </div>
-                                </div>
-
-                                {/* Content Section */}
-                                <div className="flex-1 p-4 md:p-6 flex flex-col bg-white dark:bg-slate-950 relative z-10">
-
-                                    {/* Header: Name & Spec */}
-                                    <div className="flex justify-between items-start mb-4 md:mb-6">
-                                        <div className="space-y-0.5 md:space-y-1">
-                                            <h3 className="text-base md:text-lg font-black text-slate-900 dark:text-slate-50 uppercase tracking-tight leading-none group-hover:text-[#38b6ff] transition-colors line-clamp-2">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Available</span>
+                                            </div>
+                                            <h3 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tighter leading-none group-hover:text-[#38b6ff] transition-colors truncate">
                                                 Dr. {doc.name.replace(/^(Dr\.|Dr)\s*/i, '')}
                                             </h3>
-                                            <p className="text-[10px] md:text-xs font-bold text-[#38b6ff] tracking-[0.15em] uppercase pt-1">
+                                            <p className="text-[10px] font-bold text-[#38b6ff] uppercase tracking-[0.2em] mt-2">
                                                 {doc.specialty}
                                             </p>
                                         </div>
-                                        {/* Verified Icon */}
-                                        <div className="text-blue-500">
-                                            <Shield className="w-5 h-5 md:w-6 md:h-6 fill-blue-50" />
+                                    </div>
+
+                                    {/* Discovery Pods: Experience & Fee */}
+                                    <div className="p-6 grid grid-cols-2 gap-4">
+                                        <div className="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-3xl border border-slate-100 dark:border-slate-700/50 flex flex-col items-center text-center group-hover:bg-white dark:group-hover:bg-slate-800 transition-colors shadow-sm">
+                                            <Star className="w-5 h-5 text-yellow-400 fill-yellow-400 mb-2" />
+                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Rating</p>
+                                            <p className="text-sm font-black text-slate-900 dark:text-white">{doc.rating || '4.9'}</p>
+                                        </div>
+                                        <div className="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-3xl border border-slate-100 dark:border-slate-700/50 flex flex-col items-center text-center group-hover:bg-white dark:group-hover:bg-slate-800 transition-colors shadow-sm">
+                                            <Activity className="w-5 h-5 text-[#38b6ff] mb-2" />
+                                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Practice</p>
+                                            <p className="text-sm font-black text-slate-900 dark:text-white">{doc.experience || 5}Y+</p>
                                         </div>
                                     </div>
 
-                                    {/* Stats Grid - Clean Professional Look */}
-                                    <div className="grid grid-cols-2 gap-2 md:gap-3 mb-4 md:mb-6">
-                                        {/* Experience */}
-                                        <div className="bg-white dark:bg-slate-900 p-2 md:p-3 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-0.5 md:gap-1 shadow-sm">
-                                            <p className="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Experience</p>
-                                            <p className="text-sm md:text-base font-black text-slate-800 dark:text-slate-200">{doc.experience || 5}+ Years</p>
-                                        </div>
-
-                                        {/* Fee */}
-                                        <div className="bg-white dark:bg-slate-900 p-2 md:p-3 rounded-2xl border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-0.5 md:gap-1 shadow-sm">
-                                            <p className="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Fee</p>
-                                            <p className="text-sm md:text-base font-black text-emerald-600 dark:text-emerald-400">{doc.fees} <span className="text-[8px] md:text-[10px] text-slate-400">PKR</span></p>
-                                        </div>
-                                    </div>
-
-                                    {/* Location & Contact */}
-                                    <div className="space-y-2 mb-4 md:mb-6">
-                                        {/* Location */}
-                                        <div className="flex items-center gap-2 md:gap-3 p-2 md:p-3 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-100 dark:border-slate-800">
-                                            <MapPin className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-400 shrink-0" />
-                                            <div className="min-w-0">
-                                                <p className="text-xs md:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{doc.city}</p>
-                                                <p className="text-[9px] md:text-[10px] font-medium text-slate-500 truncate uppercase">{doc.location}</p>
-                                            </div>
-                                        </div>
-
-                                        {/* Contact Phone */}
+                                    {/* Clinical Details Strip */}
+                                    <div className="px-6 pb-6 space-y-3">
+                                        {/* Direct Contact Row */}
                                         {doc.phone && (
-                                            <div className="flex items-center gap-2 md:gap-3 p-2 md:p-3 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-100 dark:border-emerald-900/10">
-                                                <Phone className="w-3.5 h-3.5 md:w-4 md:h-4 text-emerald-500 shrink-0" />
-                                                <div className="min-w-0">
-                                                    <p className="text-xs md:text-sm font-black text-emerald-600 dark:text-emerald-400 truncate">{doc.phone}</p>
-                                                    <p className="text-[8px] md:text-[9px] font-bold text-emerald-500/70 truncate uppercase">Direct Contact</p>
+                                            <div className="flex items-center gap-3 p-3 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-100 dark:border-emerald-800/10 mb-1">
+                                                <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
+                                                    <Phone size={14} />
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">{doc.phone}</p>
+                                                    <p className="text-[8px] font-bold text-emerald-500/60 uppercase">Direct Booking Contact</p>
                                                 </div>
                                             </div>
                                         )}
-                                    </div>
 
-                                    {/* Availability Status - Enhances Interaction */}
-                                    <div className="flex items-center justify-between mb-4 md:mb-6 px-1">
-                                        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                                            <div className="relative flex h-2 w-2">
-                                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                        <div className="flex items-center justify-between p-3 bg-slate-900 dark:bg-slate-800 text-white rounded-2xl shadow-lg shadow-slate-900/10">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="p-2 bg-white/10 rounded-xl">
+                                                    <MapPin size={14} />
+                                                </div>
+                                                <div className="truncate">
+                                                    <p className="text-xs font-black uppercase tracking-tight truncate">{doc.city}</p>
+                                                    <p className="text-[9px] opacity-60 truncate uppercase tracking-widest">{doc.location || 'Consultant'}</p>
+                                                </div>
                                             </div>
-                                            <span className="text-[10px] md:text-xs font-bold uppercase tracking-wider">Available Today</span>
+                                            <p className="text-xs font-black text-emerald-400 whitespace-nowrap ml-4">{doc.fees} PKR</p>
                                         </div>
-                                        <span className="text-[10px] md:text-xs font-medium text-slate-400">Next: 4:00 PM</span>
+
+                                        {/* Action Control Hub */}
+                                        <div className="flex gap-2 pt-2">
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
+                                                className="flex-[2] h-12 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] flex items-center justify-center gap-3 hover:bg-slate-900 dark:hover:bg-white dark:hover:text-slate-900 transition-all duration-300 shadow-lg shadow-[#38b6ff]/20"
+                                            >
+                                                Book Profile
+                                            </button>
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    const lat = doc.coordinates?.coordinates?.[1] || doc.coordinates?.[1];
+                                                    const lng = doc.coordinates?.coordinates?.[0] || doc.coordinates?.[0];
+                                                    const url = (lat && lng)
+                                                        ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+                                                        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${doc.location || 'Clinic'}, ${doc.city}`)}`;
+                                                    window.open(url, '_blank');
+                                                }}
+                                                className="flex-1 h-12 bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 hover:bg-white dark:hover:bg-slate-700 hover:text-[#38b6ff] hover:border-[#38b6ff]/50 transition-all duration-300"
+                                            >
+                                                <Navigation size={14} />
+                                                <span className="text-[9px] font-black uppercase tracking-widest">Map</span>
+                                            </button>
+                                        </div>
                                     </div>
-
-                                    {/* Footer Actions */}
-                                    <div className="mt-auto flex gap-2 md:gap-3">
-                                        <button
-                                            className="flex-1 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 py-3 md:py-3.5 rounded-xl font-bold uppercase tracking-widest text-[10px] md:text-[11px] shadow-lg hover:bg-[#38b6ff] dark:hover:bg-[#38b6ff] hover:text-white transition-all flex items-center justify-center gap-2"
-                                            onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                        >
-                                            <Calendar className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                                            Book Session
-                                        </button>
-
-                                        <button
-                                            className="w-10 md:w-12 bg-slate-50 dark:bg-slate-800 text-slate-400 rounded-xl flex items-center justify-center hover:bg-white hover:text-[#38b6ff] hover:shadow-md border border-slate-100 dark:border-slate-700 transition-all"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                const lat = doc.coordinates?.coordinates?.[1] || doc.coordinates?.[1];
-                                                const lng = doc.coordinates?.coordinates?.[0] || doc.coordinates?.[0];
-                                                if (lat && lng) {
-                                                    window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
-                                                } else {
-                                                    const query = encodeURIComponent(`${doc.location || 'Clinic'}, ${doc.city}`);
-                                                    window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
-                                                }
-                                            }}
-                                        >
-                                            <Navigation className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                                        </button>
-                                    </div>
-
                                 </div>
-                            </div>
-                        ))
+                            ))}
+
+                            {/* SHOW MORE BUTTON - APPEARS ONLY IN LIMITED VIEW */}
+                            {limitCount && filtered.length > limitCount && (
+                                <div className="col-span-full flex justify-center py-10">
+                                    <button
+                                        onClick={onShowMoreDoctors}
+                                        className="group relative flex items-center gap-4 bg-white dark:bg-slate-950 px-10 py-5 rounded-[2rem] border-2 border-slate-100 dark:border-slate-800 hover:border-[#38b6ff] transition-all duration-500 shadow-xl"
+                                    >
+                                        <div className="flex flex-col items-center">
+                                            <span className="text-[10px] font-black text-[#38b6ff] uppercase tracking-[0.3em] mb-1">Discovery Hub</span>
+                                            <span className="text-lg font-black text-slate-900 dark:text-white uppercase tracking-tighter">Explore All Specialists</span>
+                                        </div>
+                                        <div className="w-12 h-12 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:bg-[#38b6ff] group-hover:text-white transition-all duration-500">
+                                            <ArrowRight size={20} />
+                                        </div>
+                                    </button>
+                                </div>
+                            )}
+                        </>
                     )}
             </div >
         </div >

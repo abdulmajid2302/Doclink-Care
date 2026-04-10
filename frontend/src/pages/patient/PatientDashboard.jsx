@@ -13,7 +13,8 @@ import {
   LogOut,
   Settings,
   LayoutGrid,
-  ChevronRight
+  ChevronRight,
+  ArrowRight
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -86,7 +87,7 @@ const PatientDashboard = () => {
   const [myAppointmentsLoading, setMyAppointmentsLoading] = useState(false);
 
   // View states
-  const [currentView, setCurrentView] = useState("doctors"); // doctors, appointments, profile
+  const [currentView, setCurrentView] = useState("home"); // home, doctors, appointments, profile
 
   // Modal states
   const [showBookingModal, setShowBookingModal] = useState(false);
@@ -114,10 +115,21 @@ const PatientDashboard = () => {
   const profileDropdownRef = useRef(null);
 
   // Scroll and Click-outside listeners
+  const lastScrollY = useRef(0);
   useEffect(() => {
     const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 400);
-      setIsHeaderScrolled(window.scrollY > 80);
+      const currentScrollY = window.scrollY;
+      setShowScrollTop(currentScrollY > 400);
+
+      // Hysteresis Logic: Prevents "Blinking" loops
+      // If we are currently scrolled, we only un-scroll if we go back ABOVE 150px
+      // If we are NOT scrolled, we only scroll if we go BELOW 250px
+      setIsHeaderScrolled(prev => {
+        if (prev) return currentScrollY > 150;
+        return currentScrollY > 250;
+      });
+
+      lastScrollY.current = currentScrollY;
     };
 
     const handleClickOutside = (event) => {
@@ -523,21 +535,24 @@ const PatientDashboard = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
       <div className="flex-1 flex flex-col">
-        <div className={`transition-all duration-500 transform ${isHeaderScrolled ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} sticky top-0 z-[60]`}>
-          <PatientNavbar
-            isLoggedIn={isLoggedIn}
-            patientName={patientData?.name}
-            profileImage={patient.profileImage}
-            onLogout={handleLogout}
-          />
-        </div>
+        {/* STICKY GLOBAL HEADER CONTAINER - LOCKED TO TOP FOR STABILITY */}
+        <div className="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-shadow duration-300 shadow-sm">
 
-        {/* HEADER SECTION - ULTRA COMPACT MOBILE / PREMIUM DESKTOP */}
-        <div className={`bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky ${isHeaderScrolled ? 'top-0 shadow-xl' : 'top-16 shadow-sm'} z-30 transition-all duration-500`}>
+          {/* 1. Global Navbar - Slides up when scrolled */}
+          <div className={`transition-all duration-500 transform ${isHeaderScrolled ? '-translate-y-full h-0 opacity-0 overflow-hidden' : 'translate-y-0 h-auto opacity-100'}`}>
+            <PatientNavbar
+              isLoggedIn={isLoggedIn}
+              patientName={patientData?.name}
+              profileImage={patient.profileImage}
+              onLogout={handleLogout}
+            />
+          </div>
+
+          {/* 2. Interactive Discovery Console - Stays pinned at top-0 always */}
           <div className={`max-w-[1920px] mx-auto px-4 md:px-8 transition-all duration-500 ${isHeaderScrolled ? 'py-1 md:py-2' : 'py-2 md:py-3'}`}>
 
             {/* TOP BAR: GREETING & NAV - LOCKED TO SAME LINE ON DESKTOP */}
-            <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-[200px] opacity-100 mb-3 md:mb-4'}`}>
+            <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-300 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-[200px] opacity-100 mb-3 md:mb-4'}`}>
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-4 w-full sm:w-auto justify-start">
                 <div className="h-9 w-9 md:h-11 md:w-11 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
@@ -559,6 +574,17 @@ const PatientDashboard = () => {
 
               {/* Right: Premium Nav Menu - STRICTLY CORNERED ON DESKTOP */}
               <div className="hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-10 md:h-11 shrink-0">
+                <button
+                  onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
+                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'home'
+                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
+                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                    }`}
+                >
+                  <Activity className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Home</span>
+                </button>
+
                 <button
                   onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'doctors'
@@ -597,6 +623,16 @@ const PatientDashboard = () => {
             {/* Mobile Navigation Row (Standalone - ONLY ON TINY SCREENS) */}
             <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-all duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-12 opacity-100 mb-6'}`}>
               <button
+                onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
+                className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'home'
+                  ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
+                  : 'text-slate-400'
+                  }`}
+              >
+                <Activity className="w-3.5 h-3.5" />
+                <span className="text-[7px] font-black uppercase tracking-wider">Home</span>
+              </button>
+              <button
                 onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'doctors'
                   ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
@@ -629,21 +665,19 @@ const PatientDashboard = () => {
             </div>
 
             {/* Search Console - Labels & Filter Restored */}
-            {currentView === 'doctors' && (
-              <div className="animate-in fade-in slide-in-from-top-2 duration-500 z-50">
-                <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-stretch md:items-center gap-2 md:gap-3 relative">
-
+            {(currentView === 'doctors' || currentView === 'home') && (
+              <div className="z-50 border-t border-slate-100 dark:border-slate-800 pt-2 pb-1 md:pt-3 md:pb-2">
+                <div className="max-w-4xl mx-auto px-1 md:px-0 relative">
                   {/* Integrated Console Box - WITH CATEGORY SELECTOR */}
-                  <div className="flex-1 w-full relative group">
-                    <div className="flex items-center bg-white dark:bg-slate-900 rounded-xl md:rounded-[1.5rem] shadow-lg hover:shadow-xl p-0.5 md:p-1.5 focus-within:ring-2 focus-within:ring-[#38b6ff]/20 transition-all border border-slate-300 dark:border-slate-800">
-
+                  <div className="group">
+                    <div className="flex items-center bg-white dark:bg-slate-900 rounded-xl md:rounded-[1.5rem] shadow-lg hover:shadow-xl p-0.5 md:p-1 focus-within:ring-2 focus-within:ring-[#38b6ff]/20 transition-all border border-slate-300 dark:border-slate-800 h-10 md:h-14">
                       {/* Search Input */}
-                      <div className="flex-1 flex items-center px-3 md:px-4">
-                        <Search className="w-3.5 h-3.5 md:w-4 md:h-4 text-slate-300 group-focus-within:text-[#38b6ff]" />
+                      <div className="flex-1 flex items-center px-2 md:px-4 min-w-0">
+                        <Search className="w-3 md:w-4 h-3 md:h-4 text-slate-300 shrink-0" />
                         <input
                           type="text"
                           placeholder="Search..."
-                          className="w-full pl-2 md:pl-3 pr-2 py-2 md:py-3 bg-transparent outline-none text-xs md:text-sm font-bold text-slate-700 dark:text-slate-200"
+                          className="w-full pl-1.5 md:pl-3 pr-1 py-1 md:py-3 bg-transparent outline-none text-[10px] md:text-sm font-bold text-slate-700 dark:text-slate-200"
                           value={searchTerm}
                           onFocus={() => setShowSuggestions(true)}
                           onChange={(e) => {
@@ -653,23 +687,23 @@ const PatientDashboard = () => {
                         />
                       </div>
 
-                      {/* Specialty Selector Dropdown - RESTORED TO MOBILE */}
-                      <div className="relative flex items-center min-w-[110px] md:min-w-[180px]" ref={specialtyRef}>
+                      {/* Specialty Selector Dropdown */}
+                      <div className="relative flex items-center h-full" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                          className="w-full flex items-center justify-between px-3 md:px-5 py-2 md:py-3 text-[8px] md:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] border-l border-slate-100 dark:border-slate-800 transition-colors"
+                          className="h-full flex items-center justify-between px-2 md:px-5 text-[8px] md:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] border-l border-slate-100 dark:border-slate-800 transition-colors"
                         >
-                          <span className="truncate">
+                          <span className="truncate max-w-[60px] md:max-w-none">
                             {selectedSpecialty === 'all'
-                              ? 'Select Category'
+                              ? (window.innerWidth < 768 ? 'Category' : 'Select Category')
                               : getSimplifiedName(selectedSpecialty)
                             }
                           </span>
-                          <ChevronDown className={`w-4 h-4 ml-2 transition-transform duration-300 ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
+                          <ChevronDown className="w-3 h-3 md:w-4 md:h-4 ml-1 md:ml-2" />
                         </button>
                         {/* CUSTOM DROPDOWN MENU */}
                         {isSpecialtyOpen && (
-                          <div className="absolute top-full right-0 mt-3 w-64 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 py-3 overflow-hidden z-[70] animate-in fade-in slide-in-from-top-2 duration-300">
+                          <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 py-3 overflow-hidden z-[70] animate-in fade-in slide-in-from-top-2 duration-300">
                             <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
                               {specialties.map((s) => (
                                 <button
@@ -690,9 +724,23 @@ const PatientDashboard = () => {
                           </div>
                         )}
                       </div>
+                      {/* Near Me Integration - IN-PILL ACTION */}
+                      <button
+                        onClick={handleLocationClick}
+                        className={`h-full flex items-center gap-1.5 px-2 md:px-6 transition-all duration-300 border-l border-slate-100 dark:border-slate-800 shrink-0 ${showNearbyOnly
+                          ? 'bg-[#38b6ff]/10 text-[#38b6ff]'
+                          : 'text-slate-400 hover:text-[#38b6ff]'
+                          }`}
+                        title={showNearbyOnly ? "Reset location filter" : "Find experts near you"}
+                      >
+                        <Navigation className={`w-3.5 h-3.5 md:w-4 md:h-4 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
+                        <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap hidden sm:block">
+                          {showNearbyOnly ? "Nearby" : "Near Me"}
+                        </span>
+                      </button>
                     </div>
 
-                    {/* SEARCH SUGGESTIONS DROPDOWN - MOVED INSIDE RELATIVE WRAPPER */}
+                    {/* SEARCH SUGGESTIONS DROPDOWN - RESTORED SYNTAX */}
                     {showSuggestions && searchTerm.length >= 2 && (
                       <div className="absolute top-full left-0 right-0 mt-3 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[60] animate-in fade-in slide-in-from-top-2 duration-300">
                         <div className="flex items-center justify-between px-6 py-3 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
@@ -711,8 +759,8 @@ const PatientDashboard = () => {
                             const list = isGenericDoc
                               ? doctors.slice(0, 8)
                               : doctors.filter(d =>
-                                d.name.toLowerCase().includes(query) ||
-                                d.specialty?.toLowerCase().includes(query)
+                              (d.name.toLowerCase().includes(query) ||
+                                d.specialty?.toLowerCase().includes(query))
                               ).slice(0, 8);
 
                             if (list.length === 0) {
@@ -743,25 +791,42 @@ const PatientDashboard = () => {
                       </div>
                     )}
                   </div>
-
-                  {/* Near Me Toggle */}
-                  <button
-                    onClick={handleLocationClick}
-                    className={`w-full md:w-auto flex items-center justify-center gap-2 px-5 h-[40px] md:h-[54px] rounded-xl md:rounded-2xl font-black text-[8px] md:text-[10px] uppercase tracking-widest transition-all shadow-md active:scale-95 border-b-4 ${showNearbyOnly
-                      ? 'bg-[#38b6ff] text-white border-[#21a6f0] shadow-[#38b6ff]/20'
-                      : 'bg-white dark:bg-slate-900 text-slate-400 border-slate-200 dark:border-slate-800'
-                      }`}
-                  >
-                    <Navigation className={`w-3.5 h-3.5 md:w-4 md:h-4 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
-                    <span>{showNearbyOnly ? 'RESET' : 'NEAR ME'}</span>
-                  </button>
                 </div>
               </div>
             )}
           </div>
-        </div>
+        </div >
 
         <main className="w-full max-w-[1920px] mx-auto px-4 md:px-8 py-8 md:py-12">
+          {/* VIEW 0: OVERVIEW (HOME) */}
+          {currentView === 'home' && (
+            <div className="space-y-8">
+
+              {/* COMPREHENSIVE HUB (AI -> INSTANT DOCTOR -> CARE JOURNEY -> SEARCH/GRID) */}
+              <DoctorDiscovery
+                doctors={doctors}
+                loading={loading}
+                onBookAppointment={handleBookAppointment}
+                onShowAIModal={() => setShowAIModal(true)}
+                onViewProfile={handleViewProfile}
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+                selectedSpecialty={selectedSpecialty}
+                setSelectedSpecialty={setSelectedSpecialty}
+                showNearbyOnly={showNearbyOnly}
+                setShowNearbyOnly={setShowNearbyOnly}
+                userCoords={userCoords}
+                setUserCoords={setUserCoords}
+                hideHero={false}
+                showInstantDoctorCard={true}
+                onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
+                showCareJourneyCard={true}
+                limitCount={3}
+                onShowMoreDoctors={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
+              />
+            </div>
+          )}
+
           {/* VIEW 1: DISCOVERY (FIND DOCTOR) */}
           {currentView === 'doctors' && (
             <DoctorDiscovery
@@ -874,9 +939,9 @@ const PatientDashboard = () => {
           onClose={() => { setAutoReceiptAppointment(null); fetchAppointments(); }}
           appointment={autoReceiptAppointment}
         />
-      </div>
+      </div >
       <Footer role="patient" />
-    </div>
+    </div >
   );
 };
 
