@@ -7,6 +7,10 @@ import {
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
 import aiHeroImage from "../../../assets/AI_image.png";
+import doctorConsultImage from "../../../assets/doctor_consult.png";
+import medicalJourneyImage from "../../../assets/medical_journey.png";
+import carePathwayBg from "../../../assets/care_pathway_bg.png";
+import carePathwayPortrait from "../../../assets/care_pathway_portrait.png";
 
 const DoctorDiscovery = ({
     doctors,
@@ -202,59 +206,81 @@ const DoctorDiscovery = ({
                 <div className="max-w-6xl mx-auto px-2 md:px-0 mb-10 md:mb-16">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
 
-                        {/* 1. CLINICAL CONSULTATION CARD */}
+                        {/* 1. CLINICAL CONSULTATION CARD WITH DOCTOR IMAGE */}
                         {showInstantDoctorCard && (
                             <div
                                 onClick={onInstantDoctorClick}
-                                className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 text-slate-800 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 hover:shadow-xl hover:border-blue-500/30 h-full flex flex-col justify-center"
+                                className="group relative overflow-hidden bg-[#38b6ff] dark:bg-blue-600 rounded-[2.5rem] p-8 text-white cursor-pointer shadow-lg shadow-blue-500/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 h-full flex flex-col justify-center border-0"
                             >
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-[40px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+                                {/* Background glow */}
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-white/20 blur-[60px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
-                                <div className="relative z-10 flex items-center justify-between">
-                                    <div className="flex items-center gap-6">
-                                        <div className="w-16 h-16 bg-[#38b6ff] text-white rounded-2xl flex items-center justify-center shadow-md transition-transform group-hover:scale-105">
-                                            <Phone className="w-8 h-8" />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-none">Consult Specialist</h3>
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Speak with a professional now</p>
-                                        </div>
+                                {/* Professional Doctor Image */}
+                                <div className="absolute right-0 bottom-0 h-full w-[55%] pointer-events-none flex justify-end items-end overflow-hidden">
+                                    {/* Gradient fade overlay so image blends into the blue card background */}
+                                    <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] via-transparent to-transparent z-10" />
+                                    <img
+                                        src={doctorConsultImage}
+                                        alt="Doctor Professional"
+                                        className="h-full w-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                                    />
+                                </div>
+
+                                {/* Content Overlay */}
+                                <div className="relative z-10 w-[65%] md:w-2/3 flex flex-col justify-center h-full">
+                                    <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-inner mb-4 transition-transform group-hover:scale-110 duration-300">
+                                        <Phone className="w-6 h-6 text-white" />
                                     </div>
-                                    <ChevronDown className="w-5 h-5 text-slate-300 -rotate-90 group-hover:text-blue-500 transition-colors" />
+                                    <div className="space-y-2">
+                                        <h3 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-none drop-shadow-md">Instant Consult</h3>
+                                        <p className="text-[10px] md:text-[11px] font-bold text-white/90 uppercase tracking-widest leading-relaxed drop-shadow-sm">Connect with a specialist now</p>
+                                    </div>
                                 </div>
                             </div>
                         )}
 
-                        {/* 2. CLINICAL PATHWAY JOURNEY */}
+                        {/* 2. MEDICAL CARE PATHWAY - Clean Professional Horizontal Design */}
                         {showCareJourneyCard && (
-                            <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 p-8 shadow-sm h-full flex flex-col justify-center">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-[40px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+                            <div className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 p-8 shadow-sm h-full flex flex-col justify-center transition-all duration-300 hover:shadow-lg">
 
-                                <div className="relative z-10 space-y-6">
+                                {/* Doctor image — beautifully faded into the right side */}
+                                <div className="absolute right-0 top-0 h-full w-[45%] md:w-[40%] pointer-events-none overflow-hidden">
+                                    <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent dark:from-slate-900 z-10" />
+                                    <img
+                                        src={carePathwayPortrait}
+                                        alt="Healthcare Professional"
+                                        className="h-full w-full object-cover object-top opacity-90 transition-transform duration-700 group-hover:scale-105"
+                                    />
+                                </div>
+
+                                <div className="relative z-10 w-full md:pr-[25%] space-y-6">
                                     <div className="flex items-center gap-3">
                                         <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Medical Care Pathway</h4>
+                                        <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Medical Care Pathway</h4>
                                     </div>
 
-                                    <div className="grid grid-cols-4 gap-4 relative">
+                                    <div className="grid grid-cols-4 gap-2 relative">
                                         {[
                                             { icon: Activity, step: "Step 01", label: "Describe" },
                                             { icon: User, step: "Step 02", label: "Analyze" },
                                             { icon: Search, step: "Step 03", label: "Connect" },
                                             { icon: Calendar, step: "Step 04", label: "Confirm" }
                                         ].map((item, idx) => (
-                                            <div key={idx} className="relative flex flex-col items-center gap-3 group">
-                                                {/* Connecting Path */}
+                                            <div key={idx} className="relative flex flex-col items-center gap-3 group/step">
+                                                {/* Connecting Line */}
                                                 {idx < 3 && (
-                                                    <div className="hidden md:block absolute top-[20px] left-[70%] w-[30%] h-[1px] bg-slate-200 dark:bg-slate-800" />
+                                                    <div className="hidden md:block absolute top-[22px] left-[65%] w-[70%] h-[1px] bg-slate-100 dark:bg-slate-700/50" />
                                                 )}
 
-                                                <div className="w-11 h-11 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 flex items-center justify-center text-[#38b6ff] group-hover:bg-[#38b6ff] group-hover:text-white transition-all shadow-sm z-10">
-                                                    <item.icon className="w-6 h-6" />
+                                                {/* Icon Circle */}
+                                                <div className="relative w-11 h-11 md:w-12 md:h-12 rounded-full bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm flex items-center justify-center text-[#38b6ff] z-10 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:shadow-md group-hover/step:bg-[#38b6ff] group-hover/step:border-[#38b6ff] group-hover/step:text-white">
+                                                    <item.icon className="w-5 h-5" />
                                                 </div>
-                                                <div className="text-center space-y-0.5">
-                                                    <p className="text-[7px] font-black text-[#38b6ff] uppercase tracking-widest">{item.step}</p>
-                                                    <p className="text-[10px] md:text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">{item.label}</p>
+
+                                                {/* Text block */}
+                                                <div className="text-center space-y-1">
+                                                    <p className="text-[8px] md:text-[9px] font-black text-[#38b6ff] uppercase tracking-widest">{item.step}</p>
+                                                    <p className="text-[10px] md:text-xs font-black text-slate-800 dark:text-white uppercase tracking-tight relative z-20 px-1">{item.label}</p>
                                                 </div>
                                             </div>
                                         ))}
@@ -262,6 +288,7 @@ const DoctorDiscovery = ({
                                 </div>
                             </div>
                         )}
+
                     </div>
                 </div>
             )}
@@ -283,7 +310,7 @@ const DoctorDiscovery = ({
             <div className="max-w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                 {
                     loading ? (
-                        <div className="col-span-full py-20 text-center" >
+                        <div className="col-span-full py-20 text-center">
                             <div className="animate-spin w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full mx-auto mb-4"></div>
                             <p className="text-slate-400 font-bold uppercase tracking-widest">Searching Experts...</p>
                         </div>
@@ -356,7 +383,6 @@ const DoctorDiscovery = ({
 
                                     {/* Clinical Details Strip */}
                                     <div className="px-6 pb-6 space-y-3">
-                                        {/* Direct Contact Row */}
                                         {doc.phone && (
                                             <div className="flex items-center gap-3 p-3 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-100 dark:border-emerald-800/10 mb-1">
                                                 <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
@@ -410,7 +436,7 @@ const DoctorDiscovery = ({
                                 </div>
                             ))}
 
-                            {/* SHOW MORE BUTTON - APPEARS ONLY IN LIMITED VIEW */}
+                            {/* SHOW MORE BUTTON */}
                             {limitCount && filtered.length > limitCount && (
                                 <div className="col-span-full flex justify-center py-10">
                                     <button
@@ -428,9 +454,10 @@ const DoctorDiscovery = ({
                                 </div>
                             )}
                         </>
-                    )}
-            </div >
-        </div >
+                    )
+                }
+            </div>
+        </div>
     );
 };
 

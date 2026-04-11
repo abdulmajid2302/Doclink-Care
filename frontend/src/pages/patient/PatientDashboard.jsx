@@ -14,7 +14,8 @@ import {
   Settings,
   LayoutGrid,
   ChevronRight,
-  ArrowRight
+  ArrowRight,
+  Home
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -112,43 +113,59 @@ const PatientDashboard = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const specialtyRef = useRef(null);
+  const specialtyRefMobile = useRef(null);
+  const specialtyDropdownRef = useRef(null);
   const profileDropdownRef = useRef(null);
+  // isUpdating acts as a re-entry lock so layout-triggered scroll events are ignored
+  const isUpdating = useRef(false);
 
-  // Scroll and Click-outside listeners
-  const lastScrollY = useRef(0);
   useEffect(() => {
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setShowScrollTop(currentScrollY > 400);
+      if (isUpdating.current) return;
 
-      // Hysteresis Logic: Prevents "Blinking" loops
-      // If we are currently scrolled, we only un-scroll if we go back ABOVE 150px
-      // If we are NOT scrolled, we only scroll if we go BELOW 250px
-      setIsHeaderScrolled(prev => {
-        if (prev) return currentScrollY > 150;
-        return currentScrollY > 250;
+      isUpdating.current = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+
+        // HYSTERESIS (DEAD ZONE) FIX:
+        // When the header shrinks, the page height drops by ~60px, causing the browser 
+        // to automatically adjust window.scrollY down by ~60px.
+        // If the gap between collapse(150) and show(50) is larger than 60px,
+        // it is geographically impossible for the browser's adjustment to trigger a loop!
+
+        if (y > 150) {
+          setIsHeaderScrolled(true);  // Collapse
+        } else if (y < 50) {
+          setIsHeaderScrolled(false); // Expand
+        }
+
+        setShowScrollTop(y > 400);
+        isUpdating.current = false;
       });
-
-      lastScrollY.current = currentScrollY;
     };
 
     const handleClickOutside = (event) => {
-      if (specialtyRef.current && !specialtyRef.current.contains(event.target)) {
-        setIsSpecialtyOpen(false);
-      }
+      const isSpecialtyClick =
+        (specialtyRef.current && specialtyRef.current.contains(event.target)) ||
+        (specialtyRefMobile.current && specialtyRefMobile.current.contains(event.target)) ||
+        (specialtyDropdownRef.current && specialtyDropdownRef.current.contains(event.target));
+
+      if (isSpecialtyClick) return;
+      setIsSpecialtyOpen(false);
+
       if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target)) {
         setIsProfileOpen(false);
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     document.addEventListener('mousedown', handleClickOutside);
-
     return () => {
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
+
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -535,11 +552,11 @@ const PatientDashboard = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
       <div className="flex-1 flex flex-col">
-        {/* STICKY GLOBAL HEADER CONTAINER - LOCKED TO TOP FOR STABILITY */}
+        {/* STICKY GLOBAL HEADER CONTAINER */}
         <div className="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-shadow duration-300 shadow-sm">
 
-          {/* 1. Global Navbar - Slides up when scrolled */}
-          <div className={`transition-all duration-500 transform ${isHeaderScrolled ? '-translate-y-full h-0 opacity-0 overflow-hidden' : 'translate-y-0 h-auto opacity-100'}`}>
+          {/* 1. Global Navbar - Always visible */}
+          <div className="transition-all duration-500">
             <PatientNavbar
               isLoggedIn={isLoggedIn}
               patientName={patientData?.name}
@@ -548,11 +565,11 @@ const PatientDashboard = () => {
             />
           </div>
 
-          {/* 2. Interactive Discovery Console - Stays pinned at top-0 always */}
-          <div className={`max-w-[1920px] mx-auto px-4 md:px-8 transition-all duration-500 ${isHeaderScrolled ? 'py-1 md:py-2' : 'py-2 md:py-3'}`}>
+          {/* 2. Interactive Discovery Console */}
+          <div className={`max-w-[1920px] mx-auto px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-2' : 'py-2 md:py-3'}`}>
 
-            {/* TOP BAR: GREETING & NAV - LOCKED TO SAME LINE ON DESKTOP */}
-            <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-300 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-[200px] opacity-100 mb-3 md:mb-4'}`}>
+            {/* TOP BAR: GREETING & NAV */}
+            <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-[300px] opacity-100 mb-2 md:mb-4'}`}>
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-4 w-full sm:w-auto justify-start">
                 <div className="h-9 w-9 md:h-11 md:w-11 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
@@ -581,7 +598,7 @@ const PatientDashboard = () => {
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                     }`}
                 >
-                  <Activity className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  <Home className="w-3.5 h-3.5 md:w-4 md:h-4" />
                   <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Home</span>
                 </button>
 
@@ -621,7 +638,7 @@ const PatientDashboard = () => {
             </div>
 
             {/* Mobile Navigation Row (Standalone - ONLY ON TINY SCREENS) */}
-            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-all duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-12 opacity-100 mb-6'}`}>
+            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-[max-height,opacity,margin] duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-12 opacity-100 mb-3'}`}>
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'home'
@@ -629,7 +646,7 @@ const PatientDashboard = () => {
                   : 'text-slate-400'
                   }`}
               >
-                <Activity className="w-3.5 h-3.5" />
+                <Home className="w-3.5 h-3.5" />
                 <span className="text-[7px] font-black uppercase tracking-wider">Home</span>
               </button>
               <button
@@ -664,47 +681,49 @@ const PatientDashboard = () => {
               </button>
             </div>
 
-            {/* Search Console - Labels & Filter Restored */}
+            {/* Premium Discovery Hub - Responsive Console */}
             {(currentView === 'doctors' || currentView === 'home') && (
-              <div className="z-50 border-t border-slate-100 dark:border-slate-800 pt-2 pb-1 md:pt-3 md:pb-2">
-                <div className="max-w-4xl mx-auto px-1 md:px-0 relative">
-                  {/* Integrated Console Box - WITH CATEGORY SELECTOR */}
-                  <div className="group">
-                    <div className="flex items-center bg-white dark:bg-slate-900 rounded-xl md:rounded-[1.5rem] shadow-lg hover:shadow-xl p-0.5 md:p-1 focus-within:ring-2 focus-within:ring-[#38b6ff]/20 transition-all border border-slate-300 dark:border-slate-800 h-10 md:h-14">
-                      {/* Search Input */}
-                      <div className="flex-1 flex items-center px-2 md:px-4 min-w-0">
-                        <Search className="w-3 md:w-4 h-3 md:h-4 text-slate-300 shrink-0" />
-                        <input
-                          type="text"
-                          placeholder="Search..."
-                          className="w-full pl-1.5 md:pl-3 pr-1 py-1 md:py-3 bg-transparent outline-none text-[10px] md:text-sm font-bold text-slate-700 dark:text-slate-200"
-                          value={searchTerm}
-                          onFocus={() => setShowSuggestions(true)}
-                          onChange={(e) => {
-                            setSearchTerm(e.target.value);
-                            setShowSuggestions(true);
-                          }}
-                        />
-                      </div>
+              <div className="z-50 pt-0 pb-1 md:pt-4 md:pb-6">
+                <div className="max-w-4xl mx-auto px-1 md:px-0 flex flex-col gap-3">
 
-                      {/* Specialty Selector Dropdown */}
-                      <div className="relative flex items-center h-full" ref={specialtyRef}>
+                  {/* SEARCH BAR - THE MAIN PILL */}
+                  <div className="relative group flex items-center bg-white dark:bg-slate-900 rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-500">
+                    <div className="flex-1 flex items-center px-4 md:px-7 min-w-0">
+                      <Search className="w-5 h-5 text-[#38b6ff] shrink-0" />
+                      <input
+                        type="text"
+                        placeholder="Search for doctors, clinic or specialty..."
+                        className="w-full pl-3 md:pl-5 pr-1 py-1.5 md:py-4 bg-transparent outline-none text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300"
+                        value={searchTerm}
+                        onFocus={() => setShowSuggestions(true)}
+                        onChange={(e) => {
+                          setSearchTerm(e.target.value);
+                          setShowSuggestions(true);
+                        }}
+                      />
+                    </div>
+
+                    {/* Desktop Only: Integrated Actions */}
+                    <div className="hidden sm:flex items-center gap-1.5 pr-1.5">
+                      {/* Desktop Specialty Toggle */}
+                      <div className="relative h-11 md:h-12" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                          className="h-full flex items-center justify-between px-2 md:px-5 text-[8px] md:text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] border-l border-slate-100 dark:border-slate-800 transition-colors"
+                          className={`h-full flex items-center gap-3 px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'}`}
                         >
-                          <span className="truncate max-w-[60px] md:max-w-none">
-                            {selectedSpecialty === 'all'
-                              ? (window.innerWidth < 768 ? 'Category' : 'Select Category')
-                              : getSimplifiedName(selectedSpecialty)
-                            }
+                          <LayoutGrid className="w-4 h-4" />
+                          <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">
+                            {selectedSpecialty === 'all' ? 'All Categories' : getSimplifiedName(selectedSpecialty)}
                           </span>
-                          <ChevronDown className="w-3 h-3 md:w-4 md:h-4 ml-1 md:ml-2" />
+                          <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
                         </button>
-                        {/* CUSTOM DROPDOWN MENU */}
+
                         {isSpecialtyOpen && (
-                          <div className="absolute top-full right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 py-3 overflow-hidden z-[70] animate-in fade-in slide-in-from-top-2 duration-300">
-                            <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
+                          <div className="absolute top-full right-0 mt-3 w-72 bg-white dark:bg-slate-900 rounded-[1.75rem] shadow-2xl border border-slate-100 dark:border-slate-800 py-3 overflow-hidden z-[100] animate-in fade-in slide-in-from-top-4 duration-500">
+                            <div className="px-5 py-2 border-b border-slate-50 dark:border-slate-800 mb-2">
+                              <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Select Specialty</p>
+                            </div>
+                            <div className="max-h-[350px] overflow-y-auto custom-scrollbar">
                               {specialties.map((s) => (
                                 <button
                                   key={s}
@@ -712,9 +731,9 @@ const PatientDashboard = () => {
                                     setSelectedSpecialty(s === 'All Specialties' ? 'all' : s.toLowerCase());
                                     setIsSpecialtyOpen(false);
                                   }}
-                                  className={`w-full text-left px-6 py-3 text-[12px] font-semibold transition-all ${(selectedSpecialty === 'all' && s === 'All Specialties') || selectedSpecialty === s.toLowerCase()
+                                  className={`w-full text-left px-6 py-3.5 text-xs font-bold transition-all ${(selectedSpecialty === 'all' && s === 'All Specialties') || selectedSpecialty === s.toLowerCase()
                                     ? 'text-[#38b6ff] bg-[#38b6ff]/5'
-                                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff]'
                                     }`}
                                 >
                                   {getSimplifiedName(s)}
@@ -724,66 +743,53 @@ const PatientDashboard = () => {
                           </div>
                         )}
                       </div>
-                      {/* Near Me Integration - IN-PILL ACTION */}
+
+                      {/* Desktop Near Me */}
                       <button
                         onClick={handleLocationClick}
-                        className={`h-full flex items-center gap-1.5 px-2 md:px-6 transition-all duration-300 border-l border-slate-100 dark:border-slate-800 shrink-0 ${showNearbyOnly
-                          ? 'bg-[#38b6ff]/10 text-[#38b6ff]'
-                          : 'text-slate-400 hover:text-[#38b6ff]'
-                          }`}
-                        title={showNearbyOnly ? "Reset location filter" : "Find experts near you"}
+                        className={`h-11 md:h-12 flex items-center gap-3 px-6 rounded-full transition-all duration-500 border ${showNearbyOnly
+                          ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-500/20'
+                          : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:text-[#38b6ff]'}`}
                       >
-                        <Navigation className={`w-3.5 h-3.5 md:w-4 md:h-4 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
-                        <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap hidden sm:block">
-                          {showNearbyOnly ? "Nearby" : "Near Me"}
+                        <Navigation className={`w-4 h-4 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
+                        <span className="text-[10px] font-black uppercase tracking-widest">
+                          {showNearbyOnly ? "Nearby Mode" : "Near Me"}
                         </span>
                       </button>
                     </div>
 
-                    {/* SEARCH SUGGESTIONS DROPDOWN - RESTORED SYNTAX */}
+                    {/* SUGGESTIONS PANEL */}
                     {showSuggestions && searchTerm.length >= 2 && (
-                      <div className="absolute top-full left-0 right-0 mt-3 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[60] animate-in fade-in slide-in-from-top-2 duration-300">
-                        <div className="flex items-center justify-between px-6 py-3 border-b border-slate-50 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Matches Found</p>
-                          <button
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => setShowSuggestions(false)}
-                            className="text-[10px] font-bold uppercase tracking-widest text-slate-700 dark:text-slate-300 hover:underline"
-                          >Close</button>
+                      <div className="absolute top-full left-0 right-0 mt-4 bg-white dark:bg-slate-950 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[90] animate-in fade-in slide-in-from-top-4 duration-500">
+                        <div className="p-4 px-8 border-b border-slate-50 dark:border-slate-800 bg-slate-50/30 flex justify-between items-center">
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Clinical Matches Found</p>
+                          <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#38b6ff] hover:underline uppercase tracking-widest">Dismiss</button>
                         </div>
-                        <div className="p-2 max-h-[350px] overflow-y-auto">
+                        <div className="p-3 max-h-[400px] overflow-y-auto">
                           {(() => {
                             const query = searchTerm.toLowerCase().trim();
-                            const isGenericDoc = ['dr', 'dr.', 'doc', 'doctor'].includes(query);
+                            const isGenericCheck = ['dr', 'doctor', 'spec'].some(s => query.includes(s));
+                            const results = doctors.filter(d =>
+                              isGenericCheck || d.name.toLowerCase().includes(query) || d.specialty?.toLowerCase().includes(query)
+                            ).slice(0, 6);
 
-                            const list = isGenericDoc
-                              ? doctors.slice(0, 8)
-                              : doctors.filter(d =>
-                              (d.name.toLowerCase().includes(query) ||
-                                d.specialty?.toLowerCase().includes(query))
-                              ).slice(0, 8);
+                            if (results.length === 0) return <div className="p-10 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest">No matching experts located</div>;
 
-                            if (list.length === 0) {
-                              return (
-                                <div className="px-6 py-8 text-center text-slate-400 text-xs font-bold">No matching doctors found</div>
-                              );
-                            }
-
-                            return list.map((doc, idx) => (
+                            return results.map((doc, idx) => (
                               <button
                                 key={doc._id || idx}
                                 onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  setShowSuggestions(false);
-                                  setSearchTerm(doc.name);
-                                  handleViewProfile(doc);
-                                }}
-                                className="w-full flex items-center gap-4 px-6 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-left group"
+                                onClick={() => { setShowSuggestions(false); setSearchTerm(doc.name); handleViewProfile(doc); }}
+                                className="w-full flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all text-left group"
                               >
-                                <div className="flex-1">
-                                  <p className="text-sm font-bold text-slate-700 dark:text-slate-200 transition-colors leading-tight">Dr. {doc.name.replace(/^Dr\.\s*/i, '')}</p>
+                                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#38b6ff] font-bold">
+                                  {doc.name.charAt(0)}
                                 </div>
-                                <Search className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-700 dark:group-hover:text-slate-200 opacity-0 group-hover:opacity-100 transition-all" />
+                                <div className="flex-1">
+                                  <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight">Dr. {doc.name.replace(/^Dr\.\s*/i, '')}</p>
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{doc.specialty}</p>
+                                </div>
+                                <ArrowRight className="w-4 h-4 text-[#38b6ff] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
                               </button>
                             ));
                           })()}
@@ -791,6 +797,63 @@ const PatientDashboard = () => {
                       </div>
                     )}
                   </div>
+
+                  {/* MOBILE CHIPS - SCROLLABLE FILTER BAR */}
+                  <div className="flex sm:hidden items-center gap-3 overflow-x-auto px-1 pb-2 no-scrollbar scroll-smooth">
+                    {/* Near Me Chip */}
+                    <button
+                      onClick={handleLocationClick}
+                      className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-300 ${showNearbyOnly
+                        ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-400/30'
+                        : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800'}`}
+                    >
+                      <Navigation className={`w-3.5 h-3.5 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Near Me</span>
+                    </button>
+
+                    {/* Category Chip Toggle */}
+                    <div className="relative shrink-0" ref={specialtyRefMobile}>
+                      <button
+                        onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-300 ${isSpecialtyOpen || selectedSpecialty !== 'all'
+                          ? 'bg-slate-900 dark:bg-slate-800 text-white border-slate-900 shadow-lg font-black'
+                          : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800 font-bold'}`}
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                        <span className="text-[10px] uppercase tracking-widest">
+                          {selectedSpecialty === 'all' ? 'Category' : getSimplifiedName(selectedSpecialty)}
+                        </span>
+                        <ChevronDown className={`w-3.5 h-3.5 opacity-40 transition-transform ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* MOBILE SPECIALTY DROPDOWN - RENDERED OUTSIDE SCROLLABLE AREA TO PREVENT CLIPPING */}
+                  {isSpecialtyOpen && (
+                    <div
+                      ref={specialtyDropdownRef}
+                      className="sm:hidden absolute top-full left-1 right-1 mt-1 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 py-4 overflow-hidden z-[110] animate-in fade-in slide-in-from-top-2 duration-300"
+                    >
+                      <div className="px-7 py-2 border-b border-slate-50 dark:border-slate-800 mb-2">
+                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Select Specialty</p>
+                      </div>
+                      <div className="max-h-[300px] overflow-y-auto custom-scrollbar px-2">
+                        {specialties.map((s) => (
+                          <button
+                            key={s}
+                            onClick={() => { setSelectedSpecialty(s === 'All Specialties' ? 'all' : s.toLowerCase()); setIsSpecialtyOpen(false); }}
+                            className={`w-full text-left px-5 py-3.5 rounded-2xl text-xs font-bold transition-all ${(selectedSpecialty === 'all' && s === 'All Specialties') || selectedSpecialty === s.toLowerCase()
+                              ? 'text-[#38b6ff] bg-[#38b6ff]/5'
+                              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                              }`}
+                          >
+                            {getSimplifiedName(s)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                 </div>
               </div>
             )}
