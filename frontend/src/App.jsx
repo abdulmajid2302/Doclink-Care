@@ -57,6 +57,7 @@ const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const HelpCenter = lazy(() => import('./pages/legal/HelpCenter'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 import HelpAIModal from './components/common/HelpAIModal';
+import NarratorController from './components/common/NarratorController';
 
 
 
@@ -144,6 +145,7 @@ function AppContent() {
         </Routes>
       </Suspense>
       <HelpAIModal />
+      <NarratorController />
     </>
   );
 }

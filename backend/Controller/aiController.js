@@ -287,3 +287,33 @@ LANGUAGE RULES:
         res.status(500).json({ success: false, message: "Sorry, I am having trouble connecting to the AI guide right now." });
     }
 };
+
+export const getSpeech = async (req, res) => {
+    try {
+        const { text } = req.body;
+        if (!text) return res.status(400).json({ success: false, message: "No text provided." });
+
+        if (!process.env.OPENAI_API_KEY) {
+            return res.status(500).json({ success: false, message: "Speech service unavailable." });
+        }
+
+        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
+
+        const mp3 = await openai.audio.speech.create({
+            model: "tts-1",
+            voice: "alloy", // alloy, echo, fable, onyx, nova, shimmer
+            input: text,
+        });
+
+        const buffer = Buffer.from(await mp3.arrayBuffer());
+        res.set({
+            'Content-Type': 'audio/mpeg',
+            'Content-Length': buffer.length
+        });
+        res.send(buffer);
+
+    } catch (error) {
+        console.error("TTS Error:", error);
+        res.status(500).json({ success: false, message: "Speech generation failed." });
+    }
+};
