@@ -70,7 +70,8 @@ ${imageBase64
                 : `A patient has described their symptoms/disease: "${description}"`
             }
 
-Evaluate the patient's symptoms. If the symptoms are too vague or generic (e.g. "I am sick", "I have pain", "It hurts") and you cannot accurately determine the specialist required, set "isClarificationNeeded" to true and provide a "followUpQuestion" that asks for specific missing details. 
+Evaluate the patient's symptoms. If the symptoms are too vague or generic (e.g. "I am sick", "I have pain", "It hurts") and you cannot accurately determine the specialist required, set "isClarificationNeeded" to true.
+When "isClarificationNeeded" is true, your "followUpQuestion" MUST be highly detailed, proper, and structured. Ask the patient exactly what specific details you need to know (e.g. "How long have you had this pain? Where exactly is the pain located? Are you experiencing any fever or other symptoms?"). Do not just ask a confusing generic question; guide them clearly on what to elaborate on.
 If the symptoms are adequately clear, set "isClarificationNeeded" to false, and recommend at most 3 doctors from the following list that best match what the patient needs.
 If no doctor is suitable, explain why briefly in the message.
 
@@ -80,7 +81,7 @@ ${JSON.stringify(doctorContext, null, 2)}
 Return the response in EXACTLY this JSON format:
 {
   "isClarificationNeeded": boolean, // true ONLY if the generic description prevents a safe specific recommendation
-  "followUpQuestion": "null if false, or a friendly question asking for more details if true",
+  "followUpQuestion": "null if false, or a proper, highly detailed, diagnostic question guiding the user to explain their symptoms if true",
   "recommendations": [
     { "id": "doctor_id", "reason": "why this doctor suits this patient's condition" }
   ],
@@ -88,8 +89,8 @@ Return the response in EXACTLY this JSON format:
 }
 
 LANGUAGE & TONE INSTRUCTIONS:
-1. Respond in the EXACT SAME LANGUAGE the patient used in their description.
-2. If the patient wrote in Roman Urdu, your "followUpQuestion" and "message" MUST be in Roman Urdu.
+1. DETECT the exact language the patient used in their description (e.g., English, Roman Urdu, Sindhi, Urdu script, etc.).
+2. You MUST reply strictly in that EXACT SAME language. If they wrote in Sindhi, reply in Sindhi. If they wrote in English, reply in English. If they wrote in Roman Urdu, reply in Roman Urdu. Do not default to Roman Urdu unless the patient specifically used Roman Urdu.
 3. Keep explanations VERY SIMPLE, clear, and easy for a common person to understand.
 4. Be professional but very friendly and supportive.
 5. If analyzing an image: briefly describe what you see medically before recommending the doctor.

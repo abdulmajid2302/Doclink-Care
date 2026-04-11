@@ -3,7 +3,7 @@ import {
     X, Star, MapPin, Award, Clock,
     Shield, CheckCircle, Globe, Phone,
     Mail, Briefcase, Activity, Landmark, MessageSquare,
-    Calendar, GraduationCap, Stethoscope, Navigation, Users, AlertCircle
+    Calendar, GraduationCap, Stethoscope, Navigation, Users, AlertCircle, FileText
 } from 'lucide-react';
 import api from '../../utils/api';
 import DoctorAvatar from '../doctor/DoctorAvatar';
@@ -54,6 +54,12 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
     // Use fetched data if available, fallback to initial prop
     const doctor = doctorData || initialDoctor;
 
+    // Calculate rating based on real-time locally fetched reviews if available, or fallback to doctor.rating
+    const calculatedRating = reviews.length > 0
+        ? (reviews.reduce((acc, curr) => acc + (curr.rating || 0), 0) / reviews.length)
+        : (doctor.rating || 0);
+    const displayRating = calculatedRating > 0 ? calculatedRating.toFixed(1) : '0';
+
     return (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[9999] flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-300">
             <div className="bg-white dark:bg-slate-950 rounded-3xl md:rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-300 border border-slate-200/50 dark:border-slate-800 relative">
@@ -101,7 +107,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                 </span>
                                 <span className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800">
                                     <Star className="w-3.5 h-3.5 text-amber-400" />
-                                    <span className="text-amber-600 dark:text-amber-400">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'}</span>
+                                    <span className="text-amber-600 dark:text-amber-400">{displayRating}</span>
                                     <span>({reviews.length} reviews)</span>
                                 </span>
                             </div>
@@ -177,7 +183,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                             <div>
                                                 <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-none mb-1">Rating</p>
                                                 <p className="text-lg font-black text-slate-800 dark:text-white leading-none flex items-end gap-1">
-                                                    {doctor.rating > 0 ? doctor.rating : "5.0"}
+                                                    {displayRating}
                                                     <span className="text-xs font-bold text-slate-400 mb-0.5">/ 5.0</span>
                                                 </p>
                                             </div>
@@ -211,10 +217,10 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                 <div className="lg:col-span-2 space-y-8 md:space-y-10">
                                     <div className="space-y-4">
                                         <h3 className="text-lg md:text-xl font-black text-slate-800 dark:text-slate-100 flex items-center gap-2.5">
-                                            <Activity className="w-5 h-5 text-[#38b6ff]" />
+                                            <FileText className="w-5 h-5 text-[#38b6ff]" />
                                             Professional Narrative
                                         </h3>
-                                        <p className="text-sm md:text-base text-slate-600 dark:text-slate-400 leading-relaxed font-medium bg-white dark:bg-slate-900 p-5 md:p-6 rounded-2xl border border-slate-200/60 dark:border-slate-800">
+                                        <p className="text-sm md:text-base text-slate-600 dark:text-slate-400 leading-relaxed font-medium bg-white dark:bg-slate-900 p-5 md:p-6 rounded-2xl border border-slate-200/60 dark:border-slate-800 break-words break-all">
                                             {doctor.bio || `${doctor.name} is a board-certified ${doctor.specialty} with over ${doctor.experience} of experience. Dr. ${doctor.name.split(' ').pop()} is dedicated to providing comprehensive, patient-centered care and specializes in treating a wide range of conditions with the latest medical advancements.`}
                                         </p>
                                     </div>
@@ -226,7 +232,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                         </h3>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             {[
-                                                { icon: <CheckCircle className="w-4 h-4" />, text: "Medical Degree from King Edward Medical University", color: "text-blue-500" },
+                                                { icon: <CheckCircle className="w-4 h-4" />, text: doctor.university ? `Medical Degree from ${doctor.university}` : "Recognized Medical Degree", color: "text-blue-500" },
                                                 { icon: <CheckCircle className="w-4 h-4" />, text: `Specialized Practice in ${doctor.specialty}`, color: "text-blue-500" },
                                                 { icon: <Shield className="w-4 h-4" />, text: "Verified PMC Medical Registration", color: "text-emerald-500" },
                                                 { icon: <Award className="w-4 h-4" />, text: "Certified Premium Health Provider", color: "text-amber-500" }
@@ -337,7 +343,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                 <div className="flex items-center gap-4 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-500 px-6 py-3 rounded-2xl border border-yellow-100 dark:border-yellow-900/30">
                                     <Star className="w-6 h-6 fill-current" />
                                     <div className="leading-none">
-                                        <span className="text-2xl font-black">{doctor.rating > 0 ? doctor.rating.toFixed(1) : 'New'}</span>
+                                        <span className="text-2xl font-black">{displayRating}</span>
                                         <span className="text-xs font-black opacity-60 ml-1">/ 5.0</span>
                                     </div>
                                 </div>

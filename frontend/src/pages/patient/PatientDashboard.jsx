@@ -15,7 +15,8 @@ import {
   LayoutGrid,
   ChevronRight,
   ArrowRight,
-  Home
+  Home,
+  Bot
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -958,7 +959,7 @@ const PatientDashboard = () => {
             title="Open AI Assistant"
           >
             <div className="relative">
-              <Sparkles className="w-5 h-5 md:w-7 md:h-7 text-white animate-pulse" />
+              <Bot className="w-5 h-5 md:w-7 md:h-7 text-white animate-pulse" />
               <div className="absolute inset-0 bg-white/20 rounded-full animate-ping opacity-50" />
             </div>
 
