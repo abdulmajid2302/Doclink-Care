@@ -247,18 +247,25 @@ const HelpCenter = () => {
                             How can we <span className="text-[#38b6ff]">help you</span> today?
                         </h1>
 
-                        <div className="relative group max-w-2xl mx-auto">
-                            <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#38b6ff] transition-colors" size={24} />
-                            <input
-                                type="text"
-                                placeholder="Search for categories or questions..."
-                                className="w-full pl-16 pr-14 py-5 md:py-6 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 text-lg font-bold focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
-                            {searchTerm && (
-                                <button onClick={() => setSearchTerm("")} className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X size={20} /></button>
-                            )}
+                        <div className="flex flex-col md:flex-row gap-4 justify-center">
+                            <button
+                                onClick={() => window.dispatchEvent(new Event('openHelpAI'))}
+                                className="px-8 py-5 bg-gradient-to-r from-[#38b6ff] to-[#7ed957] text-white rounded-2xl font-black uppercase tracking-widest text-sm flex items-center justify-center gap-3 shadow-2xl hover:scale-105 active:scale-95 transition-all group"
+                            >
+                                <Sparkles size={20} className="group-hover:rotate-12 transition-transform" />
+                                Start AI Guidance
+                            </button>
+
+                            <div className="relative group flex-1 max-w-lg">
+                                <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#38b6ff] transition-colors" size={24} />
+                                <input
+                                    type="text"
+                                    placeholder="Search knowledge base..."
+                                    className="w-full pl-16 pr-14 py-5 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 text-lg font-bold focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-400"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
                         </div>
                     </div>
                 </section>

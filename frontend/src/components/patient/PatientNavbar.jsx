@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope } from 'lucide-react';
+import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import GoogleTranslate from '../common/GoogleTranslate';
-import { useState, useRef, useEffect } from 'react';
+import HelpAIModal from '../common/HelpAIModal';
 import logo from '../../assets/logo.png';
 
 
@@ -66,6 +66,15 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 <div className="flex items-center">
                   <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1 sm:mr-4" />
+
+                  <button
+                    onClick={() => window.dispatchEvent(new Event('openHelpAI'))}
+                    className="flex px-3 py-2 text-[10px] sm:text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-2 sm:mr-4"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:rotate-12 transition-transform" />
+                    <span className="hidden xs:inline">Help Me</span>
+                    <span className="xs:hidden">Help</span>
+                  </button>
 
                   <button
                     onClick={() => navigate('/doctor/login')}

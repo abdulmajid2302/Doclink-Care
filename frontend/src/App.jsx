@@ -56,10 +56,12 @@ const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const HelpCenter = lazy(() => import('./pages/legal/HelpCenter'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+import HelpAIModal from './components/common/HelpAIModal';
 
 
 
 import ScrollToTop from './components/common/ScrollToTop';
+import { Sparkles, HelpCircle } from 'lucide-react';
 
 function AppContent() {
   return (
@@ -141,6 +143,7 @@ function AppContent() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+      <HelpAIModal />
     </>
   );
 }

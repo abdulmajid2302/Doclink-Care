@@ -108,10 +108,13 @@ const Footer = ({ role }) => {
                                 </Link>
                             </li>
                             <li>
-                                <Link to="/help-center" className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors">
+                                <button
+                                    onClick={() => window.dispatchEvent(new Event('openHelpAI'))}
+                                    className="flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors w-full"
+                                >
                                     <HelpCircle size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
                                     <span className="text-sm font-medium">Help Center</span>
-                                </Link>
+                                </button>
                             </li>
                         </ul>
                     </div>

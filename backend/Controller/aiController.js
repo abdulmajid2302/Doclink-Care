@@ -1,6 +1,7 @@
-import OpenAI, { toFile } from "openai";
+import OpenAI from "openai";
 import Doctor from "../Models/Doctor.js";
 import fs from "fs";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export const getAIRecommendation = async (req, res) => {
     try {
@@ -188,13 +189,11 @@ export const transcribeAudio = async (req, res) => {
             apiKey: process.env.OPENAI_API_KEY.trim(),
         });
 
-        // Use toFile if needed for some environments, but Whisper usually handles ReadStream fine
         const transcription = await openai.audio.transcriptions.create({
             file: fs.createReadStream(req.file.path),
             model: "whisper-1",
         });
 
-        // Clean up
         if (fs.existsSync(req.file.path)) {
             fs.unlinkSync(req.file.path);
         }
@@ -210,5 +209,81 @@ export const transcribeAudio = async (req, res) => {
             fs.unlinkSync(req.file.path);
         }
         res.status(500).json({ success: false, message: "Could not transcribe audio. Please try again or type manually." });
+    }
+};
+
+export const getAIHelp = async (req, res) => {
+    try {
+        const { message, history } = req.body;
+
+        if (!message) {
+            return res.status(400).json({ success: false, message: "Please ask a question." });
+        }
+
+        if (!process.env.OPENAI_API_KEY) {
+            return res.status(500).json({ success: false, message: "AI Help service is currently undergoes maintenance." });
+        }
+
+        const openai = new OpenAI({
+            apiKey: process.env.OPENAI_API_KEY.trim(),
+        });
+
+        const systemPrompt = `
+You are the EXCLUSIVE DocLink Platform AI Guide. Your sole purpose is to help users navigate and understand the DocLink healthcare platform.
+
+STRICT LIMITATIONS:
+1. ONLY answer questions directly related to DocLink features, usage, or account help.
+2. REFUSE to answer any general knowledge questions, academic questions, essay requests, stories, or non-DocLink topics.
+3. If a user asks something outside of DocLink (e.g., "write an essay", "who is the president", "how to cook"), politely refuse and state that you are only here to help with DocLink platform guidance.
+4. Do NOT provide general medical advice or prescriptions. Only guide them on how to find a doctor or book an appointment within DocLink.
+
+KEY PLATFORM INFORMATION:
+- SECTIONS: Getting Started, Book Appointments, Security & Privacy, Medical Records, Payments, Technical Support.
+- FEATURES:
+  - Search doctors by specialization, city, or "Near Me".
+  - Book real-time appointments.
+  - View doctor ratings and reviews.
+  - Access digital prescriptions in 'Medical Records'.
+- PAYMENT: Supports JazzCash, EasyPaisa, and Cards.
+- SUPPORT: Email contact@doclink.life.
+
+LANGUAGE RULES:
+- Reply strictly in the SAME language the user used (English, Roman Urdu, etc.).
+- Be concise, friendly, and professional.
+- Tell them: "Main sirf DocLink platform ke baare mein aapki madad kar sakta hoon." (if in Urdu/Roman Urdu).
+        `.trim();
+
+        // Convert Gemini-style history to OpenAI-style messages
+        const messages = [
+            { role: "system", content: systemPrompt }
+        ];
+
+        if (history && Array.isArray(history)) {
+            history.forEach(item => {
+                if (item.parts && item.parts[0] && item.parts[0].text) {
+                    messages.push({
+                        role: item.role === 'model' ? 'assistant' : 'user',
+                        content: item.parts[0].text
+                    });
+                }
+            });
+        }
+
+        messages.push({ role: "user", content: message });
+
+        const completion = await openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: messages,
+            max_tokens: 1000,
+        });
+
+        return res.json({
+            success: true,
+            reply: completion.choices[0].message.content
+        });
+
+    } catch (error) {
+        console.error("OpenAI Help Error:", error);
+        res.status(500).json({ success: false, message: "Sorry, I am having trouble connecting to the AI guide right now." });
     }
 };
