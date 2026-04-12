@@ -10,12 +10,12 @@ const __dirname = path.dirname(__filename);
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     const uploadDir = path.join(__dirname, '../uploads/licenses');
-    
+
     // Create directory if it doesn't exist
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
-    
+
     cb(null, uploadDir);
   },
   filename: function (req, file, cb) {
@@ -26,15 +26,21 @@ const storage = multer.diskStorage({
   }
 });
 
-// File filter
+// File filter - secure validation for medical licenses
 const fileFilter = (req, file, cb) => {
-  // Accept images and PDFs only
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'application/pdf'];
-  
-  if (allowedTypes.includes(file.mimetype)) {
+  // Accept images and PDFs only with double-check on extension
+  const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'application/pdf'];
+  const allowedExts = ['.jpg', '.jpeg', '.png', '.gif', '.pdf'];
+
+  const ext = path.extname(file.originalname).toLowerCase();
+  const mime = file.mimetype;
+
+  if (allowedMimes.includes(mime) && allowedExts.includes(ext)) {
+    console.log(`📄 [LICENSE_UPLOAD] Authorized Document: ${file.originalname} (${mime})`);
     cb(null, true);
   } else {
-    cb(new Error('Only JPG, PNG, GIF, and PDF files are allowed'), false);
+    console.error(`🔒 [SECURITY_ALERT] Blocked Illegal Document: ${file.originalname} (Attempted Type: ${mime})`);
+    cb(new Error('Security Block: Only JPG, PNG, GIF, and PDF files are allowed.'), false);
   }
 };
 

@@ -1200,7 +1200,7 @@ export const getAllApprovedDoctors = async (req, res) => {
       clinics: { $exists: true, $not: { $size: 0 } },
       'settings.profileVisibility': { $ne: 'private' }
     })
-      .select('name phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService isVerified isApproved rating totalReviews city address clinicName coordinates')
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating totalReviews city address clinicName coordinates')
       .sort({ createdAt: -1 });
 
     const normalizedDoctors = result.map(doc => {
@@ -1242,7 +1242,7 @@ export const getAllApprovedDoctors = async (req, res) => {
 export const getDoctorById = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id)
-      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService isVerified isApproved rating totalReviews city address clinicName coordinates isDeleted isSuspended');
+      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating totalReviews city address clinicName coordinates');
 
     if (!doctor || !doctor.isApproved || doctor.isDeleted || doctor.isSuspended) {
       return res.status(404).json({

@@ -26,14 +26,20 @@ const storage = multer.diskStorage({
     }
 });
 
-// File filter - only accept images
+// File filter - only accept images with strict extension & mime check
 const fileFilter = (req, file, cb) => {
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
 
-    if (allowedTypes.includes(file.mimetype)) {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mime = file.mimetype;
+
+    if (allowedMimes.includes(mime) && allowedExts.includes(ext)) {
+        console.log(`📸 [FILE_UPLOAD] Authorized Image: ${file.originalname} (${mime})`);
         cb(null, true);
     } else {
-        cb(new Error('Only image files (JPG, PNG, GIF, WEBP) are allowed'), false);
+        console.error(`🔒 [SECURITY_ALERT] Blocked Malicious File: ${file.originalname} (Attempted Type: ${mime})`);
+        cb(new Error('Invalid file type. Only JPG, PNG, GIF, and WEBP images are permitted.'), false);
     }
 };
 

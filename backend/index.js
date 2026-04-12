@@ -70,10 +70,31 @@ app.use("/api/doctor/login", loginLimiter);
 const adminPath = process.env.ADMIN_PATH || "/admin";
 app.use(`/api${adminPath}/login`, loginLimiter);
 
-// CORS Configuration
+// CORS Configuration - Hardened for Security
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "https://doclink.life",
+  "https://www.doclink.life",
+  "https://doclink-api.vercel.app",
+  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
+];
+
 app.use(cors({
   origin: (origin, callback) => {
-    callback(null, true); // Allow all origins for local development and simplified connectivity
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) {
+      console.log('🌐 [CORS] Internal/Mobile Request Allowed (No Origin)');
+      return callback(null, true);
+    }
+
+    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+      console.log(`✅ [CORS] Authorized Access for: ${origin}`);
+      callback(null, true);
+    } else {
+      console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
+      callback(new Error('Access blocked by CORS policy: Non-authorized origin.'));
+    }
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],

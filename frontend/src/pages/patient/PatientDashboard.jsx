@@ -128,13 +128,10 @@ const PatientDashboard = () => {
       requestAnimationFrame(() => {
         const y = window.scrollY;
 
-        // HYSTERESIS (DEAD ZONE) FIX:
-        // When the header shrinks, the page height drops by ~60px, causing the browser 
-        // to automatically adjust window.scrollY down by ~60px.
-        // If the gap between collapse(150) and show(50) is larger than 60px,
-        // it is geographically impossible for the browser's adjustment to trigger a loop!
-
-        if (y > 150) {
+        // 🛡️ STABILITY FIX: WIDE HYSTERESIS GAP
+        // Prevents "Blinking" loop by ensuring the collapse trigger (200) 
+        // is far away from the expand trigger (50).
+        if (y > 200) {
           setIsHeaderScrolled(true);  // Collapse
         } else if (y < 50) {
           setIsHeaderScrolled(false); // Expand
@@ -554,10 +551,12 @@ const PatientDashboard = () => {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
       <div className="flex-1 flex flex-col">
         {/* STICKY GLOBAL HEADER CONTAINER */}
-        <div className="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-shadow duration-300 shadow-sm">
+        <div className={`sticky top-0 z-50 transition-all duration-500 border-b ${isHeaderScrolled
+          ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg border-slate-200/50 dark:border-slate-800'
+          : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 shadow-sm'}`}>
 
           {/* 1. Global Navbar - Always visible */}
-          <div className="transition-all duration-500">
+          <div className="transition-all duration-800 ease-out">
             <PatientNavbar
               isLoggedIn={isLoggedIn}
               patientName={patientData?.name}
@@ -569,10 +568,12 @@ const PatientDashboard = () => {
           {/* 2. Interactive Discovery Console */}
           <div className={`max-w-[1920px] mx-auto px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-2' : 'py-2 md:py-3'}`}>
 
-            {/* TOP BAR: GREETING & NAV */}
-            <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-[300px] opacity-100 mb-2 md:mb-4'}`}>
+            {/* TOP BAR: GREETING & NAV (DESKTOP) */}
+            <div
+              className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-2 md:mb-6 translate-y-0 scale-100'}`}
+            >
               {/* Left: Greeting */}
-              <div className="flex items-center gap-3 md:gap-4 w-full sm:w-auto justify-start">
+              <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto justify-start">
                 <div className="h-9 w-9 md:h-11 md:w-11 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
                   <Activity className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
@@ -639,7 +640,7 @@ const PatientDashboard = () => {
             </div>
 
             {/* Mobile Navigation Row (Standalone - ONLY ON TINY SCREENS) */}
-            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-[max-height,opacity,margin] duration-500 overflow-hidden ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 pointer-events-none' : 'max-h-12 opacity-100 mb-3'}`}>
+            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-12 opacity-100 mb-3 translate-y-0 scale-100'}`}>
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'home'
@@ -688,7 +689,7 @@ const PatientDashboard = () => {
                 <div className="max-w-4xl mx-auto px-1 md:px-0 flex flex-col gap-3">
 
                   {/* SEARCH BAR - THE MAIN PILL */}
-                  <div className="relative group flex items-center bg-white dark:bg-slate-900 rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-500">
+                  <div className={`relative group flex items-center bg-white dark:bg-slate-900 rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-700 ease-in-out ${isHeaderScrolled ? 'translate-y-[-4px]' : 'translate-y-0'}`}>
                     <div className="flex-1 flex items-center px-4 md:px-7 min-w-0">
                       <Search className="w-5 h-5 text-[#38b6ff] shrink-0" />
                       <input
