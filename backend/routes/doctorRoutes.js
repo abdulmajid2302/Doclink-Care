@@ -15,6 +15,7 @@ import {
   getDashboardStats,
   getDoctorAppointments,
   handleAppointment,
+  deleteAppointment,
   getReviews,
   updateProfile,
   findDoctorByEmailAndPmdc,
@@ -76,6 +77,7 @@ router.delete('/profile/delete-image', requireAuth, deleteProfileImage);
 router.get('/dashboard-stats', requireAuth, getDashboardStats);
 router.get('/appointments', requireAuth, getDoctorAppointments);
 router.put('/appointments/:id/status', requireAuth, handleAppointment);
+router.delete('/appointments/:id', requireAuth, deleteAppointment);
 router.get('/reviews', requireAuth, getReviews);
 router.delete('/reviews/:id', requireAuth, deleteReview);
 router.get('/notifications', requireAuth, getNotifications);

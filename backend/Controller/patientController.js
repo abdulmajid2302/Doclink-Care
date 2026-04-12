@@ -897,6 +897,14 @@ export const bookAppointment = async (req, res) => {
       });
     }
 
+    // Prevent self-booking (Doctor booking with themselves)
+    if (patient.email === doctor.email) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot book an appointment with yourself.'
+      });
+    }
+
     // Create appointment
     const appointment = await Appointment.create({
       patientId: req.user._id,

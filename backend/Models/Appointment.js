@@ -99,6 +99,11 @@ const appointmentSchema = new mongoose.Schema({
     default: false,
     index: true
   },
+  isDeletedByDoctor: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
   createdAt: {
     type: Date,
     default: Date.now

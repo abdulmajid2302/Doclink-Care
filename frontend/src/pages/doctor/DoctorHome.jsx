@@ -244,6 +244,7 @@ const DoctorHome = () => {
                 appointments={dashboardData.recentAppointments}
                 onRefresh={fetchDashboardData}
                 onViewPrescription={setViewingPrescription}
+                doctor={doctor}
               />
             </div>
 

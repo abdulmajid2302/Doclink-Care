@@ -1456,16 +1456,21 @@ export const getDashboardStats = async (req, res) => {
       success: true,
       data: {
         stats: {
-          totalAppointments,
-          pendingAppointments,
-          confirmedAppointments,
-          completedAppointments,
+          totalAppointments: await Appointment.countDocuments({ doctorId, isDeletedByDoctor: { $ne: true } }),
+          pendingAppointments: await Appointment.countDocuments({ doctorId, status: 'pending', isDeletedByDoctor: { $ne: true } }),
+          confirmedAppointments: await Appointment.countDocuments({ doctorId, status: 'confirmed', isDeletedByDoctor: { $ne: true } }),
+          completedAppointments: await Appointment.countDocuments({ doctorId, status: 'completed', isDeletedByDoctor: { $ne: true } }),
           totalPatients,
           totalEarnings,
           monthlyAnalytics: formattedMonthlyData,
           popularSlots: slotStats.map(s => ({ slot: s._id || 'TBD', count: s.count }))
         },
-        recentAppointments
+        recentAppointments: await Appointment.find({ doctorId, isDeletedByDoctor: { $ne: true } })
+          .populate('patientId', 'name email phone gender dateOfBirth age bloodGroup profileImage')
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .select('patientId patientName appointmentDate appointmentTime preferredDate preferredTime status consultationFee')
+          .lean()
       }
     });
 
@@ -1533,7 +1538,7 @@ export const getDoctorAppointments = async (req, res) => {
     // Import Appointment lazily
     const Appointment = (await import('../Models/Appointment.js')).default;
 
-    let query = { doctorId };
+    let query = { doctorId, isDeletedByDoctor: { $ne: true } };
     if (status && status !== 'all') {
       query.status = status;
     }
@@ -2610,5 +2615,28 @@ export const verifyClinicDeletionOTP = async (req, res) => {
       success: false,
       message: 'Internal server error'
     });
+  }
+};
+// Delete Appointment (Soft delete from doctor's view)
+export const deleteAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const doctorId = req.user._id;
+
+    const Appointment = (await import('../Models/Appointment.js')).default;
+    const appointment = await Appointment.findOneAndUpdate(
+      { _id: id, doctorId },
+      { isDeletedByDoctor: true },
+      { new: true }
+    );
+
+    if (!appointment) {
+      return res.status(404).json({ success: false, message: 'Appointment not found' });
+    }
+
+    res.status(200).json({ success: true, message: 'Appointment removed' });
+  } catch (error) {
+    console.error('Delete appointment error:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete appointment' });
   }
 };
