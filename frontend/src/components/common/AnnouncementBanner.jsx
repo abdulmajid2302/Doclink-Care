@@ -4,18 +4,11 @@ import api from '../../utils/api';
 import { socket } from '../../utils/socket';
 
 const AnnouncementBanner = ({ role, top = "0px" }) => {
-    const [announcements, setAnnouncements] = useState([{
-        _id: 'init_sync',
-        title: 'DocLink Broadcast',
-        message: 'Establishing secure connection to healthcare network...',
-        type: 'info',
-        createdAt: new Date()
-    }]);
+    const [announcements, setAnnouncements] = useState([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isVisible, setIsVisible] = useState(true);
     const [dismissedIds, setDismissedIds] = useState(() => {
         try {
-            // Using sessionStorage instead of localStorage so messages reappear after browser restart
             return JSON.parse(sessionStorage.getItem(`dismissed_announcements_${role}`)) || [];
         } catch (e) {
             return [];
@@ -39,7 +32,6 @@ const AnnouncementBanner = ({ role, top = "0px" }) => {
 
         fetchAnnouncements();
 
-        // Listen for real-time announcements instead of polling
         socket.on('new-announcement', () => {
             fetchAnnouncements();
         });
@@ -49,26 +41,25 @@ const AnnouncementBanner = ({ role, top = "0px" }) => {
         };
     }, [role]);
 
-    // 🔄 Auto-Cycle Logic: Rotates messages every 5 seconds
     useEffect(() => {
         if (announcements.length <= 1) return;
 
         const interval = setInterval(() => {
             setCurrentIndex((prev) => (prev + 1) % announcements.length);
-        }, 5000);
+        }, 6000); // Slightly longer for readability
 
         return () => clearInterval(interval);
     }, [announcements.length]);
 
-    const handleDismiss = (id) => {
-        const updated = [...dismissedIds, id.toString()];
+    const handleDismiss = () => {
+        const current = announcements[currentIndex];
+        const updated = [...dismissedIds, current._id.toString()];
         setDismissedIds(updated);
         sessionStorage.setItem(`dismissed_announcements_${role}`, JSON.stringify(updated));
 
         if (announcements.length <= 1) {
             setIsVisible(false);
         } else {
-            // Move to next if available
             setCurrentIndex((prev) => (prev + 1) % announcements.length);
         }
     };
@@ -77,39 +68,43 @@ const AnnouncementBanner = ({ role, top = "0px" }) => {
 
     const current = announcements[currentIndex];
 
+    // Filter out dismissed ones if not initial
+    if (dismissedIds.includes(current._id.toString())) {
+        const nextIdx = (currentIndex + 1) % announcements.length;
+        if (nextIdx === currentIndex) return null; // All dismissed
+        setCurrentIndex(nextIdx);
+        return null;
+    }
+
     const getStyles = (type) => {
         switch (type) {
             case 'warning':
                 return {
-                    bg: 'bg-gradient-to-r from-[#ff914d] to-[#ffbd59]', // Vibrant "DocLink Orange"
-                    border: 'border-orange-400/30',
-                    text: 'text-white font-black',
-                    icon: <AlertTriangle className="w-5 h-5 text-white drop-shadow-sm" />,
-                    accent: 'bg-white/40'
+                    bg: 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600',
+                    border: 'border-white/20',
+                    icon: <AlertTriangle className="w-4 h-4 text-white" />,
+                    label: 'Warning'
                 };
             case 'success':
                 return {
-                    bg: 'bg-gradient-to-r from-[#7ed957] to-[#5dbb3e]', // Premium DocLink Green
-                    border: 'border-emerald-400/30',
-                    text: 'text-white font-black',
-                    icon: <CheckCircle className="w-5 h-5 text-white drop-shadow-sm" />,
-                    accent: 'bg-white/40'
+                    bg: 'bg-gradient-to-r from-emerald-500 via-[#7ed957] to-emerald-600',
+                    border: 'border-white/20',
+                    icon: <CheckCircle className="w-4 h-4 text-white" />,
+                    label: 'Update'
                 };
             case 'urgent':
                 return {
-                    bg: 'bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 bg-[length:200%_auto] animate-gradient-scroll',
-                    border: 'border-rose-400/30',
-                    text: 'text-white font-black',
-                    icon: <AlertOctagon className="w-5 h-5 text-white animate-bounce drop-shadow-lg" />,
-                    accent: 'bg-white/50'
+                    bg: 'bg-gradient-to-r from-rose-600 via-red-500 to-rose-600 animate-gradient-scroll bg-[length:200%_auto]',
+                    border: 'border-white/30',
+                    icon: <AlertOctagon className="w-4 h-4 text-white animate-pulse" />,
+                    label: 'Urgent'
                 };
             default:
                 return {
-                    bg: 'bg-gradient-to-r from-[#38b6ff] to-[#004aad]', // Deep DocLink Blue
-                    border: 'border-sky-400/30',
-                    text: 'text-white font-black',
-                    icon: <Info className="w-5 h-5 text-white drop-shadow-sm" />,
-                    accent: 'bg-white/40'
+                    bg: 'bg-gradient-to-r from-[#38b6ff] via-[#1a73e8] to-[#004aad]',
+                    border: 'border-white/20',
+                    icon: <Info className="w-4 h-4 text-white" />,
+                    label: 'Broadcast'
                 };
         }
     };
@@ -119,48 +114,74 @@ const AnnouncementBanner = ({ role, top = "0px" }) => {
     return (
         <div
             style={{ top }}
-            className={`sticky z-30 w-full flex-shrink-0 overflow-hidden ${styles.bg} border-b ${styles.border} shadow-[0_8px_30px_-5px_rgba(0,0,0,0.25)] transition-all duration-700 animate-in slide-in-from-top-full backdrop-blur-md`}
+            className={`sticky z-30 w-full flex-shrink-0 overflow-hidden ${styles.bg} border-b ${styles.border} shadow-xl transition-all duration-700 animate-in slide-in-from-top-full`}
         >
-            {/* Glossy / Shine Effect */}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] animate-shine pointer-events-none"></div>
+            <div className="absolute inset-0 bg-white/5 pointer-events-none"></div>
 
-            <div className="max-w-7xl mx-auto px-6 md:px-10 py-3.5 flex items-center gap-6 relative z-10">
-                <div className="flex-shrink-0 p-2 bg-white/10 rounded-xl backdrop-blur-md border border-white/20 shadow-inner">
-                    {styles.icon}
-                </div>
+            <div className="max-w-[1600px] mx-auto px-4 sm:px-8 py-2.5 flex items-center justify-between gap-4 relative z-10">
 
-                <div className="flex-1 flex flex-col md:flex-row md:items-center gap-1 md:gap-4 leading-tight overflow-hidden">
-                    <span className="font-black text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-white/80 drop-shadow-sm flex items-center gap-2 whitespace-nowrap">
-                        <Megaphone className="w-3 h-3" />
-                        Announcement
-                    </span>
-                    <div className="h-4 w-[1px] bg-white/20 hidden md:block"></div>
-                    <div key={currentIndex} className="animate-in slide-in-from-right-8 fade-in duration-700 flex items-center">
-                        <p className="text-sm md:text-[15px] font-bold text-white drop-shadow-md line-clamp-1 tracking-tight flex items-center">
-                            <span className="font-black mr-2 bg-white/20 px-2 py-0.5 rounded text-[10px] uppercase tracking-widest">{current.type}</span>
-                            <span className="mr-2 opacity-90">{current.title}:</span>
-                            <span className="font-medium opacity-95">{current.message}</span>
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                    {/* Left Icon & Label */}
+                    <div className="hidden sm:flex items-center gap-2 bg-white/15 px-3 py-1 rounded-full border border-white/10 backdrop-blur-md">
+                        <Megaphone className="w-3.5 h-3.5 text-white/90" />
+                        <span className="text-[10px] font-black text-white uppercase tracking-[0.15em] whitespace-nowrap">
+                            Announcement
+                        </span>
+                    </div>
+
+                    <div className="h-6 w-px bg-white/10 hidden sm:block"></div>
+
+                    {/* Content Section */}
+                    <div key={currentIndex} className="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-3 animate-in slide-in-from-right-4 fade-in duration-500 flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                            <div className="flex items-center justify-center p-1.5 bg-white/20 rounded-lg backdrop-blur-sm shadow-inner">
+                                {styles.icon}
+                            </div>
+                            <h3 className="font-black text-xs md:text-sm text-white uppercase tracking-tight drop-shadow-sm whitespace-nowrap">
+                                [ {current.title} ]
+                            </h3>
+                        </div>
+
+                        <div className="hidden md:block h-3 w-px bg-white/20"></div>
+
+                        <p className="text-[13px] md:text-sm text-white/90 font-medium leading-tight truncate tracking-wide opacity-95">
+                            {current.message}
                         </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                {/* Right Controls */}
+                <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
                     {announcements.length > 1 && (
-                        <div className="bg-white/10 px-3 py-1 rounded-full border border-white/10 backdrop-blur-md">
-                            <span className="text-[10px] font-black text-white/90">
-                                {currentIndex + 1} / {announcements.length}
-                            </span>
+                        <div className="bg-black/10 px-2.5 py-1 rounded-lg border border-white/5 backdrop-blur-sm flex items-center gap-2">
+                            <div className="flex gap-1">
+                                {announcements.map((_, idx) => (
+                                    <div
+                                        key={idx}
+                                        className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${idx === currentIndex ? 'bg-white w-3' : 'bg-white/30'}`}
+                                    />
+                                ))}
+                            </div>
                         </div>
                     )}
+
+                    <button
+                        onClick={handleDismiss}
+                        className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all border border-white/10 group active:scale-90"
+                        title="Dismiss"
+                    >
+                        <X className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
+                    </button>
                 </div>
             </div>
 
-            {/* Animated Progress/Cycle Indicator */}
+            {/* Progress Bar */}
             {announcements.length > 1 && (
-                <div className="absolute bottom-0 left-0 w-full h-[3px] bg-white/10">
+                <div className="absolute bottom-0 left-0 w-full h-[2px] bg-white/5">
                     <div
-                        key={currentIndex} // Reset animation on each message
-                        className="h-full bg-white/40 animate-progress-shrink shadow-[0_0_10px_white]"
+                        key={currentIndex}
+                        className="h-full bg-white/40 animate-progress-shrink origin-left"
+                        style={{ animationDuration: '6000ms' }}
                     ></div>
                 </div>
             )}
