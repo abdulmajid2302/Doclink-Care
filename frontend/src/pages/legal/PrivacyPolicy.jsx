@@ -64,8 +64,9 @@ const PrivacyPolicy = () => {
         { id: 'summary', name: '1. Introduction' },
         { id: 'info-collection', name: '2. Information We Collect' },
         { id: 'usage', name: '3. How We Use Your Data' },
-        { id: 'security', name: '4. Security Controls' },
-        { id: 'contact', name: '5. Contact Details' }
+        { id: 'restrictions', name: '4. User Restrictions' },
+        { id: 'security', name: '5. Security Controls' },
+        { id: 'contact', name: '6. Contact Details' }
     ];
 
     return (
@@ -169,8 +170,23 @@ const PrivacyPolicy = () => {
                             </ul>
                         </div>
 
+                        <div id="restrictions" className="scroll-mt-32 mb-16">
+                            <h2 className="text-2xl border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">4. User Restrictions & Data Protection</h2>
+                            <p>
+                                To protect the privacy of our medical professionals and the integrity of our platform data, the following activities are strictly prohibited:
+                            </p>
+                            <ul className="space-y-3 mt-4 text-red-600 dark:text-red-400 font-medium">
+                                <li>Automated data collection, including but not limited to the use of scripts, programs, or tools devised for harvesting doctor profiles and clinical data.</li>
+                                <li>Any unauthorized attempt to access the platform using non-human interfaces or automated mechanisms without our express written permission.</li>
+                                <li>Bypassing or circumventing any security measures, access controls, or rate-limiting safeguards we have implemented to protect the platform.</li>
+                            </ul>
+                            <p className="mt-4">
+                                Any unauthorized data harvesting activity will result in immediate suspension of access and potential legal action to protect platform resources.
+                            </p>
+                        </div>
+
                         <div id="security" className="scroll-mt-32 mb-16">
-                            <h2 className="text-2xl border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">4. Security Control</h2>
+                            <h2 className="text-2xl border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">5. Security Control</h2>
                             <div className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-xl border border-slate-200 dark:border-slate-700 my-6">
                                 <p className="m-0 text-slate-700 dark:text-slate-300 font-medium">
                                     We employ commercially reasonable operational, procedural, and technological measures designed to protect your data from unauthorized access, disclosure, alteration, or destruction. This includes the implementation of AES-256 encryption at rest and TLS encryption in transit. However, no data transmission methodology over the Internet is guaranteed to be entirely secure.
@@ -179,7 +195,7 @@ const PrivacyPolicy = () => {
                         </div>
 
                         <div id="contact" className="scroll-mt-32">
-                            <h2 className="text-2xl border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">5. Contact Details</h2>
+                            <h2 className="text-2xl border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">6. Contact Details</h2>
                             <p className="mb-6">
                                 If you have questions regarding this Privacy Policy, your rights pertaining to your data, or if you wish to exercise your rights to access, manage, or delete your information, please contact our Data Protection Office.
                             </p>

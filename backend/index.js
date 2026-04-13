@@ -42,11 +42,17 @@ app.use(helmet({
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Rate limiting configurations (Using Memory Store by default)
+// Rate limiting configurations (Hardened for Anti-Scraping)
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 500,
-  message: { success: false, message: 'Too many requests, please try again after 15 minutes' }
+  max: 200, // Reduced from 500 to better prevent automated scraping
+  message: { success: false, message: 'Too many requests detected. Automated scraping is prohibited on DocLink.' }
+});
+
+const scraperLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 50, // Strict limit for directory listings
+  message: { success: false, message: 'Excessive directory access detected. Scraping activity has been blocked.' }
 });
 
 const signupLimiter = rateLimit({
@@ -63,6 +69,7 @@ const loginLimiter = rateLimit({
 
 // Apply limiters
 app.use("/api", generalLimiter);
+app.use("/api/doctor/approved", scraperLimiter); // Protect doctor list from scraping
 app.use("/api/patient/signup", signupLimiter);
 app.use("/api/patient/login", loginLimiter);
 app.use("/api/doctor/signup", signupLimiter);
