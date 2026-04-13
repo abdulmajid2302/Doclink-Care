@@ -343,7 +343,6 @@ const PatientDashboard = () => {
       setMyAppointmentsLoading(false);
     }
   };
-
   const handleLogout = () => {
     localStorage.removeItem('patientData');
     setIsLoggedIn(false);
