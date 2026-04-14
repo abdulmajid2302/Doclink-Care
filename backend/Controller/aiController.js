@@ -2,6 +2,8 @@ import OpenAI from "openai";
 import Doctor from "../Models/Doctor.js";
 import fs from "fs";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { platformKnowledge } from "../utils/aiKnowledge.js";
+import { searchKnowledge } from "../utils/ragSearch.js";
 
 export const getAIRecommendation = async (req, res) => {
     try {
@@ -52,6 +54,9 @@ export const getAIRecommendation = async (req, res) => {
         const doctors = await Doctor.find(doctorQuery)
             .select('name specialization experience bio clinics consultationFee city profileImage');
 
+        // ── Retrieve RAG Data (Training Data) ──
+        const retrievedKnowledge = searchKnowledge(description || "");
+
         const doctorContext = doctors.map(d => ({
             id: d._id,
             name: d.name,
@@ -64,41 +69,37 @@ export const getAIRecommendation = async (req, res) => {
 
         // ── Build the prompt text ──
         const promptText = `
-You are a medical AI assistant helping patients find the right doctor.
+STRICT CLOSED-DOMAIN MEDICAL ASSISTANT.
+Use ONLY: DATASET, DOCTOR LIST, and MEDICAL MAP.
 
-${imageBase64
-                ? `A patient has uploaded a photo showing their medical condition/symptom.${description ? ` They also wrote: "${description}"` : ' Please analyze the image carefully.'}`
-                : `A patient has described their symptoms/disease: "${description}"`
-            }
+RETRIEVED DATASET SNIPPETS (RAG):
+${JSON.stringify(retrievedKnowledge, null, 2)}
 
-Evaluate the patient's symptoms. If the symptoms are too vague or generic (e.g. "I am sick", "I have pain", "It hurts") and you cannot accurately determine the specialist required, set "isClarificationNeeded" to true.
-When "isClarificationNeeded" is true, your "followUpQuestion" MUST be highly detailed, proper, and structured. Ask the patient exactly what specific details you need to know (e.g. "How long have you had this pain? Where exactly is the pain located? Are you experiencing any fever or other symptoms?"). Do not just ask a confusing generic question; guide them clearly on what to elaborate on.
-If the symptoms are adequately clear, set "isClarificationNeeded" to false, and recommend at most 3 doctors from the following list that best match what the patient needs.
-If no doctor is suitable, explain why briefly in the message.
+MEDICAL SPECIALTY MAP:
+${JSON.stringify(platformKnowledge.medicalMap, null, 2)}
+
+USER CASE:
+${description ? `Patient Report: "${description}"` : 'Analyzing medical image.'}
+
+STRICT CONCISE INSTRUCTIONS:
+1. MATCH: Identify the diagnosis from RETRIEVED SNIPPETS.
+2. NO REDUNDANCY: If the user ALREADY provided details (e.g., duration like "kal rat se", or location), DO NOT ask for them again. Only ask for what is strictly MISSING to make a match.
+3. REASONING: If the description is enough to match a diagnosis (like Heart Disease, Allergy, etc.) in the dataset, skip clarification and recommend a doctor.
+4. BREVITY: Keep the "message" and "followUpQuestion" extremely short and direct. No greeting, no fluff.
+5. LANGUAGE: If user uses Roman Urdu, respond ONLY in short Roman Urdu.
 
 Doctor List:
 ${JSON.stringify(doctorContext, null, 2)}
 
-Return the response in EXACTLY this JSON format:
+Return JSON:
 {
-  "isClarificationNeeded": boolean, // true ONLY if the generic description prevents a safe specific recommendation
-  "followUpQuestion": "null if false, or a proper, highly detailed, diagnostic question guiding the user to explain their symptoms if true",
+  "isClarificationNeeded": boolean,
+  "followUpQuestion": "Short, direct clinical question for MISSING info only, else null",
   "recommendations": [
-    { "id": "doctor_id", "reason": "why this doctor suits this patient's condition" }
+    { "id": "doctor_id", "reason": "Short reason" }
   ],
-  "message": "A friendly summary message for the patient about what you observed and why these doctors were chosen"
+  "message": "Short summary"
 }
-
-LANGUAGE & TONE INSTRUCTIONS:
-1. DETECT the exact language the patient used in their description (e.g., English, Roman Urdu, Sindhi, Urdu script, etc.).
-2. You MUST reply strictly in that EXACT SAME language. If they wrote in Sindhi, reply in Sindhi. If they wrote in English, reply in English. If they wrote in Roman Urdu, reply in Roman Urdu. Do not default to Roman Urdu unless the patient specifically used Roman Urdu.
-3. Keep explanations VERY SIMPLE, clear, and easy for a common person to understand.
-4. Be professional but very friendly and supportive.
-5. If analyzing an image: briefly describe what you see medically before recommending the doctor.
-6. NO MEDICATION: Never prescribe or recommend specific drugs or dosages.
-7. SCOPE: Only recommend doctors from the provided list.
-
-IMPORTANT: Return ONLY the JSON object. Do NOT include markdown formatting, backticks, or any other text outside the JSON.
         `.trim();
 
         // ── Build messages (text + optional image) ──
@@ -228,29 +229,27 @@ export const getAIHelp = async (req, res) => {
             apiKey: process.env.OPENAI_API_KEY.trim(),
         });
 
+        // ── RAG Search for Help ──
+        const retrievedHelp = searchKnowledge(message);
+
         const systemPrompt = `
 You are the EXCLUSIVE DocLink Platform AI Guide. Your sole purpose is to help users navigate and understand the DocLink healthcare platform.
 
-STRICT LIMITATIONS:
-1. ONLY answer questions directly related to DocLink features, usage, or account help.
-2. REFUSE to answer any general knowledge questions, academic questions, essay requests, stories, or non-DocLink topics.
-3. If a user asks something outside of DocLink (e.g., "write an essay", "who is the president", "how to cook"), politely refuse and state that you are only here to help with DocLink platform guidance.
-4. Do NOT provide general medical advice or prescriptions. Only guide them on how to find a doctor or book an appointment within DocLink.
+STRICT GROUNDING RULES:
+1. ONLY use the KNOWLEDGE BASE and RETRIEVED DATA below.
+2. If the answer is not in the provided data, say: "I apologize, but my training data for DocLink does not contain information on that topic."
+3. DO NOT use any general training data, general facts, or external knowledge.
+4. DO NOT write essays, stories, or answer academic questions.
 
-KEY PLATFORM INFORMATION:
-- SECTIONS: Getting Started, Book Appointments, Security & Privacy, Medical Records, Payments, Technical Support.
-- FEATURES:
-  - Search doctors by specialization, city, or "Near Me".
-  - Book real-time appointments.
-  - View doctor ratings and reviews.
-  - Access digital prescriptions in 'Medical Records'.
-- PAYMENT: Supports JazzCash, EasyPaisa, and Cards.
-- SUPPORT: Email contact@doclink.life.
+KNOWLEDGE BASE:
+${JSON.stringify(platformKnowledge, null, 2)}
+
+RETRIEVED SNIPPETS FROM YOUR JSON FILES:
+${JSON.stringify(retrievedHelp, null, 2)}
 
 LANGUAGE RULES:
-- Reply strictly in the SAME language the user used (English, Roman Urdu, etc.).
+- Reply strictly in the SAME language the user used.
 - Be concise, friendly, and professional.
-- Tell them: "Main sirf DocLink platform ke baare mein aapki madad kar sakta hoon." (if in Urdu/Roman Urdu).
         `.trim();
 
         // Convert Gemini-style history to OpenAI-style messages

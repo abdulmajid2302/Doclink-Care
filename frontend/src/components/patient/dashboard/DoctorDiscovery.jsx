@@ -133,10 +133,10 @@ const DoctorDiscovery = ({
         .sort((a, b) => b._score - a._score);
 
     return (
-        <div className="space-y-5 md:space-y-10">
+        <div className="space-y-4 md:space-y-8">
             {/* UI Redesign: Ultra-Compact Structured AI Widget */}
             {!hideHero && (
-                <div className="relative mb-12 md:mb-24 flex justify-center px-2 md:px-0">
+                <div className="relative mb-8 md:mb-12 flex justify-center px-2 md:px-0">
                     {/* Main Hero Card - Compact Structured Widget */}
                     <div className="relative overflow-hidden bg-[#0f172a] rounded-[2rem] md:rounded-[2.5rem] p-4 md:p-8 text-white shadow-[0_20px_40px_rgba(0,0,0,0.4)] border border-white/5 w-full max-w-5xl">
                         {/* Background Accents */}
@@ -156,11 +156,11 @@ const DoctorDiscovery = ({
 
                                 {/* Headline - Balanced focus */}
                                 <div className="space-y-1 md:space-y-2">
-                                    <h2 className="text-2xl md:text-5xl font-black tracking-tighter leading-tight text-white">
+                                    <h2 className="text-2xl md:text-4xl font-black tracking-tighter leading-tight text-white">
                                         Analyze Your <br className="hidden md:block" />
                                         <span className="text-[#38b6ff]">Symptoms</span>
                                     </h2>
-                                    <p className="text-[10px] md:text-lg text-slate-400 font-bold leading-tight max-w-[240px] md:max-w-md mx-auto md:mx-0">
+                                    <p className="text-[10px] md:text-base text-slate-400 font-bold leading-tight max-w-[240px] md:max-w-md mx-auto md:mx-0">
                                         Get instant specialist recommendations based on how you feel.
                                     </p>
                                 </div>
@@ -203,7 +203,7 @@ const DoctorDiscovery = ({
 
             {/* SIDE-BY-SIDE HUMAN-CENTRIC ACTION GRID */}
             {(showInstantDoctorCard || showCareJourneyCard) && (
-                <div className="max-w-6xl mx-auto px-2 md:px-0 mb-10 md:mb-16">
+                <div className="max-w-6xl mx-auto px-2 md:px-0 mb-8 md:mb-10">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
 
                         {/* 1. CLINICAL CONSULTATION CARD WITH DOCTOR IMAGE */}
@@ -310,12 +310,12 @@ const DoctorDiscovery = ({
             <div className="max-w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                 {
                     loading ? (
-                        <div className="col-span-full py-20 text-center">
+                        <div className="col-span-full py-12 text-center">
                             <div className="animate-spin w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full mx-auto mb-4"></div>
                             <p className="text-slate-400 font-bold uppercase tracking-widest">Searching Experts...</p>
                         </div>
                     ) : filtered.length === 0 ? (
-                        <div className="col-span-full py-20 text-center bg-white dark:bg-slate-950 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                        <div className="col-span-full py-12 text-center bg-white dark:bg-slate-950 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
                             <p className="text-2xl font-black text-slate-300 uppercase mb-4">No Doctors Found</p>
                             <button
                                 onClick={() => { setSearchTerm(''); setSelectedSpecialty('all'); }}

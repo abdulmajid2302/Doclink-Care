@@ -15,11 +15,14 @@ const NarratorController = () => {
 
         const handleGlobalClick = (e) => {
             // Find the closest text-heavy element
-            const target = e.target.closest('p, h1, h2, h3, h4, h5, h6, li, span, blockquote, label');
+            const target = e.target.closest('p, h1, h2, h3, h4, h5, h6, li, span, blockquote, label, button, a');
 
             if (target && target.innerText) {
-                // Prevent reading if it's a button or input (to avoid confusion)
-                if (target.closest('button') || target.closest('input') || target.closest('textarea')) return;
+                // Prevent reading if it's an input or textarea (to avoid confusion)
+                if (target.closest('input') || target.closest('textarea')) return;
+
+                // Don't read the narrator controller itself
+                if (target.closest('.narrator-controller')) return;
 
                 speak(target.innerText);
 
@@ -30,8 +33,8 @@ const NarratorController = () => {
         };
 
         const handleHover = (e) => {
-            const target = e.target.closest('p, h1, h2, h3, h4, h5, h6, li, span, blockquote, label');
-            if (target && !target.closest('button')) {
+            const target = e.target.closest('p, h1, h2, h3, h4, h5, h6, li, span, blockquote, label, button, a');
+            if (target && !target.closest('.narrator-controller')) {
                 target.style.cursor = 'help';
             }
         };
@@ -63,7 +66,7 @@ const NarratorController = () => {
     };
 
     return (
-        <div className="fixed bottom-6 left-6 z-[1000] flex flex-col items-start gap-3 pointer-events-none">
+        <div className="fixed bottom-6 left-6 z-[1000] flex flex-col items-start gap-3 pointer-events-none narrator-controller">
             <button
                 onClick={toggleNarrator}
                 className={`pointer-events-auto p-2 sm:p-3 rounded-2xl shadow-2xl transition-all active:scale-95 group flex items-center gap-2 sm:gap-3 border-4 ${isActive

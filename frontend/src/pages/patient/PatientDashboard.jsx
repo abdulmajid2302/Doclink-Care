@@ -569,7 +569,7 @@ const PatientDashboard = () => {
 
             {/* TOP BAR: GREETING & NAV (DESKTOP) */}
             <div
-              className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-2 md:mb-6 translate-y-0 scale-100'}`}
+              className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-1 md:mb-4 translate-y-0 scale-100'}`}
             >
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto justify-start">
@@ -861,10 +861,10 @@ const PatientDashboard = () => {
           </div>
         </div >
 
-        <main className="w-full max-w-[1920px] mx-auto px-4 md:px-8 py-8 md:py-12">
+        <main className="w-full max-w-[1920px] mx-auto px-4 md:px-8 py-4 md:py-8">
           {/* VIEW 0: OVERVIEW (HOME) */}
           {currentView === 'home' && (
-            <div className="space-y-8">
+            <div className="space-y-6">
 
               {/* COMPREHENSIVE HUB (AI -> INSTANT DOCTOR -> CARE JOURNEY -> SEARCH/GRID) */}
               <DoctorDiscovery
