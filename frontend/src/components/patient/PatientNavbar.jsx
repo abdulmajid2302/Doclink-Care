@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import GoogleTranslate from '../common/GoogleTranslate';
-import HelpAIModal from '../common/HelpAIModal';
+
 import logo from '../../assets/logo.png';
 
 
@@ -80,7 +80,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                     onClick={() => navigate('/doctor/login')}
                     className="flex px-3 py-2 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-2 sm:mr-4"
                   >
-                    <Landmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform" />
+                    <Stethoscope className="w-4 h-4 group-hover:scale-110 transition-transform" />
                     <span className="hidden xs:inline">Join as Doctor</span>
                     <span className="xs:hidden">Doctor?</span>
                   </button>

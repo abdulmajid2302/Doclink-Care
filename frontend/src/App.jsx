@@ -56,8 +56,9 @@ const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const HelpCenter = lazy(() => import('./pages/legal/HelpCenter'));
 const NotFound = lazy(() => import('./pages/NotFound'));
-import HelpAIModal from './components/common/HelpAIModal';
-import NarratorController from './components/common/NarratorController';
+
+const HelpAIModal = lazy(() => import('./components/common/HelpAIModal'));
+const NarratorController = lazy(() => import('./components/common/NarratorController'));
 
 
 
@@ -143,9 +144,9 @@ function AppContent() {
           {/* Catch-all 404 Route */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <HelpAIModal />
+        <NarratorController />
       </Suspense>
-      <HelpAIModal />
-      <NarratorController />
     </>
   );
 }
