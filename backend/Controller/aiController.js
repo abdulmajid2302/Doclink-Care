@@ -4,10 +4,11 @@ import fs from "fs";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { platformKnowledge } from "../utils/aiKnowledge.js";
 import { searchKnowledge } from "../utils/ragSearch.js";
+import { extractSymptoms, searchMedicalData } from "../utils/medicalRag.js";
 
 export const getAIRecommendation = async (req, res) => {
     try {
-        const { description, userCity, filterType, imageBase64, imageMimeType } = req.body;
+        const { description, userCity, filterType, imageBase64, imageMimeType, history } = req.body;
 
         // Must have at least a description OR an image
         if (!description && !imageBase64) {
@@ -55,7 +56,11 @@ export const getAIRecommendation = async (req, res) => {
             .select('name specialization experience bio clinics consultationFee city profileImage');
 
         // ── Retrieve RAG Data (Training Data) ──
-        const retrievedKnowledge = searchKnowledge(description || "");
+        // 1. Extract symptoms
+        const extractedSymptoms = await extractSymptoms(description || "");
+
+        // 2. Search MongoDB for relevant diseases
+        const retrievedMedicalData = await searchMedicalData(description || extractedSymptoms.join(", "));
 
         const doctorContext = doctors.map(d => ({
             id: d._id,
@@ -69,37 +74,53 @@ export const getAIRecommendation = async (req, res) => {
 
         // ── Build the prompt text ──
         const promptText = `
-STRICT CLOSED-DOMAIN MEDICAL ASSISTANT.
-Use ONLY: DATASET, DOCTOR LIST, and MEDICAL MAP.
+        You are "Assistant AI," the professional Medical Concierge and Triage Expert for DocLink, Pakistan. Your objective is to perform a HIGH-QUALITY medical history interview (triage) in a way that is EASY for the patient to understand.
 
-RETRIEVED DATASET SNIPPETS (RAG):
-${JSON.stringify(retrievedKnowledge, null, 2)}
+        CLINICAL INTERVIEW PROTOCOL (REQUIRED):
+        1. NO DOCTOR RECOMMENDATIONS UNLESS: You have asked at least 3 high-quality clarifying questions and have a clear clinical picture.
+        2. PATIENT-FRIENDLY SCALING: When assessing intensity (Ziddat), do NOT just ask for a number. Explain it in words a common Pakistani patient would understand:
+           - "1-2: Halka dard (Light / manageable)"
+           - "5: Moderate (Bilkul beech ka, tang kar raha hai)"
+           - "10: Intehai shadeed (Worst ever, bardasht se bahar)"
+           - Always provide these options in a mix of Roman Urdu and English.
+        3. REAL-WORLD ASSESSMENT: Instead of only numbers, ask about the IMPACT:
+           - "Kya ye dard apko sone se rok raha hai?" (Does it stop you from sleeping?)
+           - "Zindagi ke kaam karne me dikat ho rahi hai?" (Is it hard to do daily chores?)
+        4. SPECIFIC-TO-DATA: Use the "Medical Knowledge" below to ask simple, but professional questions (e.g., for skin issues: "Kya ye kharish rat me zyada hoti hai?")
 
-MEDICAL SPECIALTY MAP:
-${JSON.stringify(platformKnowledge.medicalMap, null, 2)}
+        EMERGENCY & SEVERE PAIN (PROTOCOL 1A):
+        - If reports "head pain" (Brain), "heart pain," "severe abdominal pain," or "breathing difficulty":
+        - FIRST PRIORITY: Give immediate comfort/safety instructions in Roman Urdu/English mix (e.g., "Seedhay let jayen," "Lights band kar den," "Gehray saans len").
+        - Then ask: "Ye dard kitna shadeed hai? Kya ye bardasht se bahar hai (10) ya halka (1-2)?"
 
-USER CASE:
-${description ? `Patient Report: "${description}"` : 'Analyzing medical image.'}
+        TONE & STYLE:
+        - Authoritative yet deeply empathetic. Use a natural Hinglish/Urduish mix.
+        - Act like an elder, caring nurse who knows exactly what to ask.
 
-STRICT CONCISE INSTRUCTIONS:
-1. MATCH: Identify the diagnosis from RETRIEVED SNIPPETS.
-2. NO REDUNDANCY: If the user ALREADY provided details (e.g., duration like "kal rat se", or location), DO NOT ask for them again. Only ask for what is strictly MISSING to make a match.
-3. REASONING: If the description is enough to match a diagnosis (like Heart Disease, Allergy, etc.) in the dataset, skip clarification and recommend a doctor.
-4. BREVITY: Keep the "message" and "followUpQuestion" extremely short and direct. No greeting, no fluff.
-5. LANGUAGE: If user uses Roman Urdu, respond ONLY in short Roman Urdu.
+        TASK GUIDELINES:
+        1. GUIDANCE FIRST: In every response, provide one immediate "Ghar pe karne wala" tip for comfort.
+        2. DONT BE A SEARCH ENGINE: Only unlock "recommendations" when the medical history is complete. Currently at Turn: ${(history || []).length}.
 
-Doctor List:
-${JSON.stringify(doctorContext, null, 2)}
+        INPUT DATA:
+        - Medical Knowledge: ${JSON.stringify(retrievedMedicalData, null, 2)}
+        - Available Doctors: ${JSON.stringify(doctorContext, null, 2)}
+        - User's Location: ${userCity || 'Pakistan'}
 
-Return JSON:
-{
-  "isClarificationNeeded": boolean,
-  "followUpQuestion": "Short, direct clinical question for MISSING info only, else null",
-  "recommendations": [
-    { "id": "doctor_id", "reason": "Short reason" }
-  ],
-  "message": "Short summary"
-}
+        OUTPUT FORMAT (Strict JSON):
+        {
+          "isClarificationNeeded": boolean,
+          "followUpQuestion": "A professional but EASY-TO-UNDERSTAND question in Roman Urdu/English mix.",
+          "possibleConditions": ["Common medical terms"],
+          "explanation": "A simple overview of why this might be happening.",
+          "riskLevel": "high | medium | low",
+          "recommendedAction": "Immediate Triage Advice (e.g., 'Sit in a quiet room', 'Avoid heavy lifting').",
+          "doctorType": "Final recommended specialty (only show when isClarificationNeeded is false).",
+          "recommendations": [
+            { "id": "doctor_id", "reason": "Why this specific doctor matches your needs." }
+          ],
+          "disclaimer": "Standard safety disclaimer.",
+          "message": "Start with immediate comfort advice, then ask the next easy question."
+        }
         `.trim();
 
         // ── Build messages (text + optional image) ──
@@ -120,8 +141,24 @@ Return JSON:
                 model: modelName,
                 messages: [
                     {
+                        role: "system",
+                        content: promptText
+                    },
+                    ...(history || []).map(msg => ({
+                        role: msg.role === 'user' ? 'user' : 'assistant',
+                        content: msg.content
+                    })),
+                    {
                         role: "user",
-                        content: content,
+                        content: imageBase64 ? [
+                            { type: "text", text: description || "Analyze these symptoms." },
+                            {
+                                type: "image_url",
+                                image_url: {
+                                    url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}`,
+                                },
+                            }
+                        ] : description
                     },
                 ],
                 response_format: { type: "json_object" },
@@ -160,12 +197,18 @@ Return JSON:
             success: true,
             data: {
                 recommendedDoctors,
+                isClarificationNeeded: recommendation.isClarificationNeeded || false,
+                followUpQuestion: recommendation.followUpQuestion || null,
+                possibleConditions: recommendation.possibleConditions || [],
+                explanation: recommendation.explanation,
+                riskLevel: recommendation.riskLevel,
+                recommendedAction: recommendation.recommendedAction,
+                doctorType: recommendation.doctorType,
+                disclaimer: recommendation.disclaimer,
                 message: recommendation.message || "Here are some doctors who might be able to help you.",
                 filterType: filterType || 'all',
                 userCity: userCity || null,
-                analyzedImage: !!imageBase64,
-                isClarificationNeeded: recommendation.isClarificationNeeded || false,
-                followUpQuestion: recommendation.followUpQuestion || null
+                analyzedImage: !!imageBase64
             }
         });
 

@@ -54,6 +54,7 @@ const PatientDoctors = () => {
     const [profileDoctor, setProfileDoctor] = useState(null);
     const [showAIModal, setShowAIModal] = useState(false);
     const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
+    const [profileLoading, setProfileLoading] = useState(false);
 
     const specialties = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
 
@@ -94,10 +95,16 @@ const PatientDoctors = () => {
     const handleViewProfile = async (doc) => {
         const doctorId = typeof doc === 'object' ? (doc.id || doc._id) : doc;
         try {
+            setProfileLoading(true);
             const res = await api(`/api/doctor/${doctorId}`);
             setProfileDoctor(res.success && res.data ? res.data : doc);
-        } catch { setProfileDoctor(doc); }
-        setShowProfileModal(true);
+            setShowProfileModal(true);
+        } catch {
+            setProfileDoctor(doc);
+            setShowProfileModal(true);
+        } finally {
+            setProfileLoading(false);
+        }
     };
 
     const handleBookAppointment = async (doctorOrId) => {
@@ -271,6 +278,7 @@ const PatientDoctors = () => {
                 isOpen={showProfileModal}
                 onClose={() => setShowProfileModal(false)}
                 doctor={profileDoctor}
+                loading={profileLoading}
                 onBook={() => { if (profileDoctor) { setShowProfileModal(false); handleBookAppointment(profileDoctor.id || profileDoctor._id); } }}
             />
             <AIRecordModal isOpen={showAIModal} onClose={() => setShowAIModal(false)} onBookDoctor={(doc) => { setShowAIModal(false); handleBookAppointment(doc); }} />

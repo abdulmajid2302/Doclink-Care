@@ -328,8 +328,6 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
 
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
-
-
                 <div className="px-4 py-3">
                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Appearance</p>
                   <ThemeToggle className="w-full" />
@@ -357,6 +355,5 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
     </nav>
   );
 };
-
 export default PatientNavbar;
 

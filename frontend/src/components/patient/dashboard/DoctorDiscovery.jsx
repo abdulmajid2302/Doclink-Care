@@ -310,10 +310,11 @@ const DoctorDiscovery = ({
             <div className="max-w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
                 {
                     loading ? (
-                        <div className="col-span-full py-12 text-center">
-                            <div className="animate-spin w-12 h-12 border-4 border-blue-200 border-t-blue-500 rounded-full mx-auto mb-4"></div>
-                            <p className="text-slate-400 font-bold uppercase tracking-widest">Searching Experts...</p>
-                        </div>
+                        <>
+                            {Array(limitCount || 6).fill(0).map((_, i) => (
+                                <DoctorCardSkeleton key={i} />
+                            ))}
+                        </>
                     ) : filtered.length === 0 ? (
                         <div className="col-span-full py-12 text-center bg-white dark:bg-slate-950 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
                             <p className="text-2xl font-black text-slate-300 uppercase mb-4">No Doctors Found</p>
