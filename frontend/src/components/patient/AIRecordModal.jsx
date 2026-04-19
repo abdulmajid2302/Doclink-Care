@@ -39,7 +39,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [recommendations, setRecommendations] = useState(null);
     const [chatHistory, setChatHistory] = useState([
-        { role: 'ai', content: "Hi! How are you feeling today? Aap mujhse Urdu (اردو), Sindhi (سنڌي), English, ya Roman Urdu mein baat kar sakte hain. Tell me about your symptoms or upload a photo." }
+        { role: 'ai', content: "Hi! How are you feeling today? Aap mujhse Urdu (اردو), Sindhi (سنڌي), English, ya Roman Urdu mein baat kar sakte hain. Aapko kya takleef hai? Tell me how you're feeling or upload a photo." }
     ]);
     const chatEndRef = useRef(null);
 
@@ -247,7 +247,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
     const handleFindDoctor = async (filterOverride) => {
         if (isLoading || !canSubmit) {
-            if (!canSubmit) toast.error('Please describe your symptoms or upload a photo.');
+            if (!canSubmit) toast.error('Aapko kya takleef hai? Please describe how you feel or upload a photo.');
             return;
         }
 
@@ -297,7 +297,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                     setUploadedImage(null);
                 }
             } else {
-                toast.error(res.message || 'Symptom analysis failed.');
+                toast.error(res.message || 'Health analysis failed.');
             }
         } catch {
             toast.error('Network error. Please try again.');
@@ -457,7 +457,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                 <div className="flex justify-start">
                                     <div className="bg-white dark:bg-slate-800 p-4 rounded-[1.5rem] rounded-bl-sm border border-slate-100 dark:border-slate-700 flex items-center gap-3 shadow-lg">
                                         <Loader2 className="w-4 h-4 animate-spin text-[#38b6ff]" />
-                                        <span className="text-xs font-black uppercase tracking-widest text-[#38b6ff]">Analyzing Symptoms...</span>
+                                        <span className="text-xs font-black uppercase tracking-widest text-[#38b6ff]">Analyzing Health...</span>
                                     </div>
                                 </div>
                             )}
@@ -478,7 +478,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                                 <span className="text-[10px] font-black uppercase tracking-widest text-[#38b6ff]">Assistant Advisor</span>
                                                 <div className="ml-auto flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg">
                                                     <span className={`w-1.5 h-1.5 rounded-full ${recommendations.riskLevel?.toLowerCase() === 'high' ? 'bg-red-500' : 'bg-emerald-500'}`} />
-                                                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-tight">{recommendations.riskLevel} Risk</span>
+                                                    <span className="text-[9px] text-slate-500 font-bold uppercase tracking-tight">{recommendations.riskLevel} Risk / خطرہ</span>
                                                 </div>
                                             </div>
 
@@ -503,7 +503,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                             )}
 
                                             <p className="text-[10px] text-slate-400 font-medium italic border-t border-slate-100 dark:border-slate-800 pt-4">
-                                                Note: {recommendations.disclaimer}
+                                                Note / نوٹ: {recommendations.disclaimer}
                                             </p>
                                         </div>
                                     </div>
@@ -543,7 +543,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                                 Top Matches from DocLink ({recommendations.recommendedDoctors.length})
                                             </h5>
                                             <button onClick={() => setRecommendations(null)} className="text-[10px] font-black text-[#38b6ff] uppercase hover:underline">
-                                                Adjust Symptoms
+                                                Adjust My Problem
                                             </button>
                                         </div>
 
@@ -621,7 +621,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                         <div className="flex-1 w-full">
                             <textarea
                                 className="w-full max-h-[140px] min-h-[48px] py-3.5 px-3 bg-transparent text-slate-800 dark:text-slate-100 text-sm sm:text-base font-bold placeholder:text-slate-400 focus:outline-none resize-none leading-relaxed"
-                                placeholder={recommendations ? "Ask for more details..." : "Tell me about your symptoms..."}
+                                placeholder={recommendations ? "Ask for more details..." : "Aapko kya takleef hai? (How are you feeling?)..."}
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 readOnly={isRecording}

@@ -1192,14 +1192,31 @@ export const downloadLicense = async (req, res) => {
 // Get all approved doctors (public endpoint for patients)
 export const getAllApprovedDoctors = async (req, res) => {
   try {
-    const result = await Doctor.find({
+    const { search, disease } = req.query;
+
+    let query = {
       isApproved: true,
       verificationStatus: 'approved',
       isDeleted: { $ne: true },
       isSuspended: { $ne: true },
       clinics: { $exists: true, $not: { $size: 0 } },
       'settings.profileVisibility': { $ne: 'private' }
-    })
+    };
+
+    // If search or disease is provided, add an OR filter for deep matching
+    const searchTerm = search || disease;
+    if (searchTerm) {
+      query.$or = [
+        { name: { $regex: searchTerm, $options: 'i' } },
+        { specialization: { $regex: searchTerm, $options: 'i' } },
+        { bio: { $regex: searchTerm, $options: 'i' } },
+        { city: { $regex: searchTerm, $options: 'i' } },
+        { clinicName: { $regex: searchTerm, $options: 'i' } },
+        { address: { $regex: searchTerm, $options: 'i' } }
+      ];
+    }
+
+    const result = await Doctor.find(query)
       .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating totalReviews city address clinicName coordinates')
       .sort({ createdAt: -1 });
 

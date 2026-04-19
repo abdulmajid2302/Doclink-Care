@@ -16,7 +16,13 @@ import {
   ChevronRight,
   ArrowRight,
   Home,
-  Bot
+  Bot,
+  Thermometer,
+  Zap,
+  Heart,
+  Brain,
+  Baby,
+  Stethoscope
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -114,6 +120,7 @@ const PatientDashboard = () => {
   const [isSpecialtyOpen, setIsSpecialtyOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  const [activeDisease, setActiveDisease] = useState(null);
   const specialtyRef = useRef(null);
   const specialtyRefMobile = useRef(null);
   const specialtyDropdownRef = useRef(null);
@@ -884,6 +891,12 @@ const PatientDashboard = () => {
                 hideHero={false}
                 showInstantDoctorCard={true}
                 onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
+                onDiseaseClick={(disease) => {
+                  setSearchTerm(disease.searchTerm);
+                  setActiveDisease(disease);
+                  setCurrentView('disease');
+                  window.location.hash = `disease/${disease.searchTerm.toLowerCase()}`;
+                }}
                 showCareJourneyCard={true}
                 limitCount={3}
                 onShowMoreDoctors={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
@@ -893,21 +906,95 @@ const PatientDashboard = () => {
 
           {/* VIEW 1: DISCOVERY (FIND DOCTOR) */}
           {currentView === 'doctors' && (
-            <DoctorDiscovery
-              doctors={doctors}
-              loading={loading}
-              onBookAppointment={handleBookAppointment}
-              onShowAIModal={() => setShowAIModal(true)}
-              onViewProfile={handleViewProfile}
-              searchTerm={searchTerm}
-              setSearchTerm={setSearchTerm}
-              selectedSpecialty={selectedSpecialty}
-              setSelectedSpecialty={setSelectedSpecialty}
-              showNearbyOnly={showNearbyOnly}
-              setShowNearbyOnly={setShowNearbyOnly}
-              userCoords={userCoords}
-              setUserCoords={setUserCoords}
-            />
+            <div className="space-y-6">
+              {/* Optional: Add a specialized header if it was redirected from a disease */}
+              {searchTerm && (
+                <div className="bg-[#38b6ff] rounded-[2rem] p-8 text-white mb-8 relative overflow-hidden">
+                  <div className="relative z-10">
+                    <h2 className="text-3xl font-black uppercase tracking-tighter">Elite {searchTerm} Specialists</h2>
+                    <p className="text-sm font-bold opacity-80 uppercase tracking-widest mt-1">Showing top results for your search</p>
+                  </div>
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2" />
+                </div>
+              )}
+              <DoctorDiscovery
+                doctors={doctors}
+                loading={loading}
+                onBookAppointment={handleBookAppointment}
+                onShowAIModal={() => setShowAIModal(true)}
+                onViewProfile={handleViewProfile}
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+                selectedSpecialty={selectedSpecialty}
+                setSelectedSpecialty={setSelectedSpecialty}
+                showNearbyOnly={showNearbyOnly}
+                setShowNearbyOnly={setShowNearbyOnly}
+                userCoords={userCoords}
+                setUserCoords={setUserCoords}
+              />
+            </div>
+          )}
+
+          {/* VIEW 99: DEDICATED DISEASE PAGE VIEW */}
+          {currentView === 'disease' && (
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+              {/* Back Control */}
+              <button
+                onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
+                className="flex items-center gap-3 text-slate-400 hover:text-[#38b6ff] mb-8 font-black uppercase tracking-widest text-[10px] transition-colors"
+              >
+                <ArrowRight className="w-5 h-5 rotate-180" />
+                Back to Dashboard
+              </button>
+
+              {/* Exclusive Disease Header */}
+              <div className="bg-white dark:bg-slate-900 rounded-[3rem] p-10 md:p-16 mb-12 border border-slate-100 dark:border-slate-800 shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+                  <Stethoscope className="w-64 h-64 text-[#38b6ff]" />
+                </div>
+                <div className="relative z-10 max-w-2xl">
+                  <div className="inline-flex items-center gap-3 bg-[#38b6ff]/10 text-[#38b6ff] px-4 py-2 rounded-full mb-6 border border-[#38b6ff]/20">
+                    <div className="w-2 h-2 rounded-full bg-[#38b6ff] animate-pulse" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Specialized Care Hub</span>
+                  </div>
+                  <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6">
+                    Best Doctors for <br />
+                    <span className="text-[#38b6ff]">{activeDisease?.name || 'Your Condition'}</span>
+                  </h1>
+                  <p className="text-slate-500 text-lg font-medium leading-relaxed">
+                    We've curated a list of top-tier medical professionals who specialize specifically in treating {activeDisease?.name?.toLowerCase()}. Explore their profiles, check availability, and book your consultation instantly.
+                  </p>
+                </div>
+              </div>
+
+              {/* Results Section */}
+              <div className="space-y-8">
+                <div className="flex items-center justify-between px-4">
+                  <h3 className="text-xl font-black text-slate-800 dark:text-white uppercase tracking-tight">Verified Specialists</h3>
+                  <div className="h-0.5 flex-1 bg-slate-100 dark:bg-slate-800 mx-8" />
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Current Database</span>
+                </div>
+
+                <DoctorDiscovery
+                  doctors={doctors}
+                  loading={loading}
+                  onBookAppointment={handleBookAppointment}
+                  onShowAIModal={() => setShowAIModal(true)}
+                  onViewProfile={handleViewProfile}
+                  searchTerm={searchTerm}
+                  setSearchTerm={setSearchTerm}
+                  selectedSpecialty={selectedSpecialty}
+                  setSelectedSpecialty={setSelectedSpecialty}
+                  showNearbyOnly={showNearbyOnly}
+                  setShowNearbyOnly={setShowNearbyOnly}
+                  userCoords={userCoords}
+                  setUserCoords={setUserCoords}
+                  hideHero={true} // Hide hero as it's a dedicated page
+                  showInstantDoctorCard={false}
+                  showCareJourneyCard={false}
+                />
+              </div>
+            </div>
           )}
 
           {/* VIEW 2: APPOINTMENTS */}
@@ -965,7 +1052,7 @@ const PatientDashboard = () => {
 
             {/* Desktop Label */}
             <span className="absolute right-full mr-4 px-3 py-1.5 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap hidden md:block border border-white/10">
-              AI Symptom Analysis
+              AI Health Analysis
             </span>
           </button>
         </div>

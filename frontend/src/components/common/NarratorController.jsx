@@ -69,20 +69,20 @@ const NarratorController = () => {
         <div className="fixed bottom-6 left-6 z-[1000] flex flex-col items-start gap-3 pointer-events-none narrator-controller">
             <button
                 onClick={toggleNarrator}
-                className={`pointer-events-auto p-2 sm:p-3 rounded-2xl shadow-2xl transition-all active:scale-95 group flex items-center gap-2 sm:gap-3 border-4 ${isActive
-                    ? 'bg-emerald-500 text-white border-emerald-100 animate-pulse'
-                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-transparent hover:border-slate-50 dark:hover:border-slate-800'
+                className={`pointer-events-auto p-2.5 sm:p-3 rounded-[1.5rem] shadow-xl shadow-blue-500/5 transition-all active:scale-95 group flex flex-col items-center gap-1 border border-slate-100 dark:border-slate-800 ${isActive
+                    ? 'bg-emerald-500 text-white animate-pulse'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:border-[#38b6ff]/30'
                     }`}
                 title={isActive ? "Turn off Voice Guide" : "Turn on Voice Guide (Listen Mode)"}
             >
-                <div className={`p-1.5 sm:p-2 rounded-xl flex items-center justify-center ${isActive ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800 text-[#38b6ff]'}`}>
-                    {isPremiumLoading ? <Loader2 size={20} className="animate-spin" /> : (isActive ? <Volume2 size={20} /> : <Headphones size={20} />)}
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform group-hover:scale-110 ${isActive ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800 text-[#38b6ff]'}`}>
+                    {isPremiumLoading ? <Loader2 size={14} className="animate-spin" /> : (isActive ? <Volume2 size={14} /> : <Headphones size={14} />)}
                 </div>
-                <div className="flex flex-col items-start leading-none pr-1 sm:pr-2">
-                    <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest opacity-70">
+                <div className="flex flex-col items-center text-center leading-none px-1">
+                    <span className="text-[6px] font-black uppercase tracking-[0.15em] opacity-40 mb-0.5">
                         {isPremiumLoading ? 'Loading...' : 'Accessibility'}
                     </span>
-                    <span className="text-xs sm:text-sm font-black uppercase tracking-tight">Voice Guide</span>
+                    <span className="text-[8px] font-black uppercase tracking-tight whitespace-nowrap">Voice Guide</span>
                 </div>
             </button>
 
