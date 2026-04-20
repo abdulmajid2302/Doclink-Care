@@ -2,12 +2,7 @@
 import {
     Search, MapPin, Sparkles, Star, ShieldCheck,
     Calendar, Navigation, User, ChevronDown,
-    Phone, Activity, ArrowRight, Thermometer,
-    Zap, Heart, Brain, Baby, Stethoscope,
-    ChevronLeft, ChevronRight, Eye, Droplets,
-    Activity as StomachIcon, User as MentalIcon,
-    Accessibility as BoneIcon, Smile as ToothIcon,
-    Wind as LungIcon, Ear as EarIcon
+    Phone, Activity, ArrowRight, Stethoscope
 } from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
@@ -17,22 +12,6 @@ import medicalJourneyImage from "../../../assets/medical_journey.png";
 import carePathwayBg from "../../../assets/care_pathway_bg.png";
 import carePathwayPortrait from "../../../assets/care_pathway_portrait.png";
 
-// Custom generated images
-import feverImg from "../../../assets/diseases/fever.png";
-import eyesImg from "../../../assets/diseases/eyes.png";
-import childCareImg from "../../../assets/diseases/child_care.png";
-import skinImg from "../../../assets/diseases/skin.png";
-import stomachImg from "../../../assets/diseases/stomach.png";
-import heartImg from "../../../assets/diseases/heart.png";
-import migraineImg from "../../../assets/diseases/migraine.png";
-import bonesImg from "../../../assets/diseases/bones.png";
-import mentalImg from "../../../assets/diseases/mental.png";
-import headacheImg from "../../../assets/diseases/headache.png";
-import dentalImg from "../../../assets/diseases/dental.png";
-import lungsImg from "../../../assets/diseases/lungs.png";
-import musclesImg from "../../../assets/diseases/muscles.png";
-import earImg from "../../../assets/diseases/ear.png";
-import kidneysImg from "../../../assets/diseases/kidneys.png";
 
 const DoctorDiscovery = ({
     doctors,
@@ -54,28 +33,11 @@ const DoctorDiscovery = ({
     showCareJourneyCard = false,
     showHealthInsightsCard = false,
     limitCount = null,
-    onShowMoreDoctors = null,
-    onDiseaseClick = null
+    onShowMoreDoctors = null
 }) => {
     const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
 
-    const commonDiseases = [
-        { name: "Fever", icon: <Thermometer className="w-4 h-4" />, searchTerm: "Fever", color: "bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400", image: feverImg },
-        { name: "Heart", icon: <Heart className="w-4 h-4" />, searchTerm: "Heart", color: "bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400", image: heartImg },
-        { name: "Migraine", icon: <Zap className="w-4 h-4" />, searchTerm: "Migraine", color: "bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400", image: migraineImg },
-        { name: "Eyes", icon: <Eye className="w-4 h-4" />, searchTerm: "Eye", color: "bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400", image: eyesImg },
-        { name: "Child Care", icon: <Baby className="w-4 h-4" />, searchTerm: "Pediatric", color: "bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400", image: childCareImg },
-        { name: "Skin", icon: <Droplets className="w-4 h-4" />, searchTerm: "Skin", color: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400", image: skinImg },
-        { name: "Stomach", icon: <StomachIcon className="w-4 h-4" />, searchTerm: "Stomach", color: "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400", image: stomachImg },
-        { name: "Bones", icon: <BoneIcon className="w-4 h-4" />, searchTerm: "Bone", color: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400", image: bonesImg },
-        { name: "Mental", icon: <MentalIcon className="w-4 h-4" />, searchTerm: "Mental", color: "bg-violet-100 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400", image: mentalImg },
-        { name: "Headache", icon: <Brain className="w-4 h-4" />, searchTerm: "Headache", color: "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400", image: headacheImg },
-        { name: "Dental", icon: <ToothIcon className="w-4 h-4" />, searchTerm: "Dentist", color: "bg-teal-100 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400", image: dentalImg },
-        { name: "Lungs", icon: <LungIcon className="w-4 h-4" />, searchTerm: "Pulmonologist", color: "bg-cyan-100 text-cyan-600 dark:bg-cyan-900/30 dark:text-cyan-400", image: lungsImg },
-        { name: "Muscles", icon: <Activity className="w-4 h-4" />, searchTerm: "Orthopedic", color: "bg-fuchsia-100 text-fuchsia-600 dark:bg-fuchsia-900/30 dark:text-fuchsia-400", image: musclesImg },
-        { name: "Ear & Throat", icon: <EarIcon className="w-4 h-4" />, searchTerm: "ENT", color: "bg-lime-100 text-lime-600 dark:bg-lime-900/30 dark:text-lime-400", image: earImg },
-        { name: "Kidneys", icon: <Droplets className="w-4 h-4" />, searchTerm: "Urologist", color: "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400", image: kidneysImg },
-    ];
+
 
     const getProfileImageUrl = (profileImage) => {
         if (!profileImage) return null;
@@ -382,7 +344,7 @@ const DoctorDiscovery = ({
 
             {/* 3. DOCTORS GRID SECTION */}
             <div className="max-w-7xl mx-auto px-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
                     {
                         loading ? (
                             <>
@@ -409,9 +371,9 @@ const DoctorDiscovery = ({
                                         onClick={() => onViewProfile(doc)}
                                     >
                                         {/* Elite Header: Integrated Portrait & Verified Status */}
-                                        <div className="relative p-6 pb-0 flex items-center gap-5">
+                                        <div className="relative p-8 pb-0 flex items-center gap-6">
                                             <div className="relative shrink-0">
-                                                <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl group-hover:scale-105 transition-transform duration-500">
+                                                <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white dark:border-slate-800 shadow-xl group-hover:scale-105 transition-transform duration-500">
                                                     {doc.profileImage ? (
                                                         <img
                                                             src={getProfileImageUrl(doc.profileImage)}
@@ -490,7 +452,7 @@ const DoctorDiscovery = ({
                                                     onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
                                                     className="flex-[2] h-12 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-[0.2em] text-[10px] flex items-center justify-center gap-3 hover:bg-slate-900 dark:hover:bg-white dark:hover:text-slate-900 transition-all duration-300 shadow-lg shadow-[#38b6ff]/20"
                                                 >
-                                                    Book Profile
+                                                    Book An Appointment
                                                 </button>
                                                 <button
                                                     onClick={(e) => {

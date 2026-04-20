@@ -67,14 +67,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 <div className="flex items-center">
                   <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1 sm:mr-4" />
 
-                  <button
-                    onClick={() => window.dispatchEvent(new Event('openHelpAI'))}
-                    className="flex px-3 py-2 text-[10px] sm:text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-2 sm:mr-4"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:rotate-12 transition-transform" />
-                    <span className="hidden xs:inline">Help Me</span>
-                    <span className="xs:hidden">Help</span>
-                  </button>
+
 
                   <button
                     onClick={() => navigate('/doctor/login')}
@@ -314,7 +307,18 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
                 >
                   <User className="w-5 h-5" />
-                  <span>My Profile</span>
+                  <span>By Profile</span>
+                </button>
+
+                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Smart Assistant</p>
+                <button
+                  onClick={() => { window.dispatchEvent(new Event('openHelpAI')); setIsMobileMenuOpen(false); }}
+                  className="w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group"
+                >
+                  <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                  <span>AI Help Assistant</span>
                 </button>
 
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>

@@ -68,99 +68,105 @@ const HelpAIModal = ({ isOpen, onClose }) => {
     if (!isOpenState) return null;
 
     return (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 transition-all duration-300">
-            {/* Backdrop */}
+        <div className="fixed inset-0 z-[1000] pointer-events-none">
+            {/* Minimal Backdrop - only captures clicks to close if needed, or we allows interacting with bg */}
             <div
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300"
+                className={`absolute inset-0 bg-slate-900/10 backdrop-blur-[2px] transition-opacity duration-500 pointer-events-auto ${isOpenState ? 'opacity-100' : 'opacity-0'}`}
                 onClick={handleClose}
             ></div>
 
-            {/* Modal Container */}
-            <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col h-[85vh] animate-in zoom-in slide-in-from-bottom-10 duration-500">
+            {/* Chat Window Container */}
+            <div
+                className={`absolute bottom-0 right-0 sm:bottom-6 sm:right-6 w-full sm:w-[420px] max-h-[100vh] sm:max-h-[700px] h-[100vh] sm:h-auto bg-white dark:bg-slate-900 sm:rounded-[2rem] shadow-[0_20px_60px_rgba(0,0,0,0.2)] border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col transition-all duration-500 ease-out pointer-events-auto ${isOpenState
+                        ? 'translate-y-0 opacity-100 scale-100'
+                        : 'translate-y-20 opacity-0 scale-95 pointer-events-none'
+                    }`}
+            >
+                {/* Compact Professional Header */}
+                <div className="px-6 py-5 bg-gradient-to-br from-[#0f172a] to-[#1e293b] text-white flex items-center justify-between shrink-0 relative overflow-hidden">
+                    {/* Background Glow */}
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#38b6ff]/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2 pointer-events-none" />
 
-                {/* Header */}
-                <div className="p-6 md:p-8 bg-gradient-to-r from-[#38b6ff] to-[#7ed957] text-white flex items-center justify-between shadow-lg shrink-0">
-                    <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/30 shadow-inner group overflow-hidden">
-                            <Sparkles size={28} className="animate-pulse" />
+                    <div className="flex items-center gap-3 relative z-10">
+                        <div className="w-10 h-10 bg-gradient-to-tr from-[#38b6ff] to-[#7ed957] rounded-xl flex items-center justify-center shadow-lg border border-white/20">
+                            <Sparkles size={20} className="text-white animate-pulse" />
                         </div>
                         <div>
-                            <h3 className="text-xl md:text-2xl font-black uppercase tracking-tight">DocLink AI Guide</h3>
-                            <div className="flex items-center gap-2 mt-1">
-                                <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
-                                <p className="text-white/80 text-xs font-bold uppercase tracking-widest">Always active & Multi-lingual</p>
+                            <h3 className="text-sm font-black uppercase tracking-wider">DocLink AI Guide</h3>
+                            <div className="flex items-center gap-1.5">
+                                <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+                                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Active Assistant</span>
                             </div>
                         </div>
                     </div>
+
                     <button
                         onClick={handleClose}
-                        className="p-3 bg-white/10 hover:bg-white/20 rounded-2xl transition-all active:scale-95 border border-white/10"
+                        className="p-2 hover:bg-white/10 rounded-xl transition-all active:scale-95 text-slate-400 hover:text-white"
                     >
-                        <X size={24} />
+                        <X size={20} />
                     </button>
                 </div>
 
-                {/* Sub-header: Language Indicator */}
-                <div className="bg-slate-50 dark:bg-slate-800/50 px-6 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-2 text-[#38b6ff]">
-                        <Languages size={14} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.2em]">Ask in any language (English, Roman Urdu, etc.)</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-400">
-                        <span className="text-[10px] font-bold uppercase">v1.2 Guide AI</span>
+                {/* Sub-header: Subtle Info Bar */}
+                <div className="bg-slate-50 dark:bg-slate-800/30 px-6 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-1.5 text-slate-400">
+                        <Languages size={12} />
+                        <span className="text-[9px] font-bold uppercase tracking-widest">Supports English & Roman Urdu</span>
                     </div>
                 </div>
 
-                {/* Chat Body */}
+                {/* Chat Body - Refined Spacing */}
                 <div
                     ref={scrollRef}
-                    className="flex-1 overflow-y-auto p-6 md:p-10 space-y-8 scroll-smooth"
+                    className="flex-1 overflow-y-auto p-5 space-y-6 scroll-smooth bg-slate-50/30 dark:bg-slate-900/50"
                 >
                     {chatHistory.map((chat, index) => (
                         <div
                             key={index}
-                            className={`flex ${chat.role === 'user' ? 'justify-end' : 'justify-start'} animate-in slide-in-from-bottom-4 duration-300`}
+                            className={`flex ${chat.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
                         >
-                            <div className={`flex gap-3 sm:gap-4 max-w-[85%] ${chat.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-md ${chat.role === 'user'
-                                    ? 'bg-[#38b6ff] text-white'
-                                    : 'bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-[#7ed957]'
+                            <div className={`flex gap-2.5 max-w-[88%] ${chat.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm mt-1 ${chat.role === 'user'
+                                        ? 'bg-[#38b6ff] text-white'
+                                        : 'bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-[#7ed957]'
                                     }`}>
-                                    {chat.role === 'user' ? <User size={20} /> : <Bot size={20} />}
+                                    {chat.role === 'user' ? <User size={16} /> : <Bot size={16} />}
                                 </div>
-                                <div className={`p-4 md:p-5 rounded-3xl text-sm md:text-base font-medium leading-relaxed shadow-sm ${chat.role === 'user'
-                                    ? 'bg-[#38b6ff] text-white rounded-tr-none'
-                                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-tl-none border border-slate-100 dark:border-slate-700/50'
+                                <div className={`p-3.5 rounded-2xl text-[13px] font-semibold leading-relaxed ${chat.role === 'user'
+                                        ? 'bg-[#38b6ff] text-white rounded-tr-none shadow-md shadow-blue-500/10'
+                                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-tl-none border border-slate-100 dark:border-slate-700/50 shadow-sm'
                                     }`}>
                                     {chat.parts[0].text.split('\n').map((line, i) => (
-                                        <p key={i} className={i > 0 ? 'mt-3' : ''}>{line}</p>
+                                        <p key={i} className={i > 0 ? 'mt-2' : ''}>{line}</p>
                                     ))}
                                 </div>
                             </div>
                         </div>
                     ))}
                     {isLoading && (
-                        <div className="flex justify-start animate-pulse">
-                            <div className="flex gap-4 max-w-[80%]">
-                                <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
-                                    <Loader2 className="w-5 h-5 text-slate-400 animate-spin" />
+                        <div className="flex justify-start">
+                            <div className="flex gap-2.5 max-w-[80%] items-center">
+                                <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center shrink-0 shadow-sm">
+                                    <Loader2 className="w-4 h-4 text-[#7ed957] animate-spin" />
                                 </div>
-                                <div className="p-5 bg-slate-100 dark:bg-slate-800/50 rounded-3xl rounded-tl-none border border-dashed border-slate-200 dark:border-slate-700 w-32">
-                                    <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full w-full mb-2"></div>
-                                    <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full w-2/3"></div>
+                                <div className="flex gap-1 px-3 py-4 bg-white dark:bg-slate-800 rounded-2xl rounded-tl-none border border-slate-100 dark:border-slate-700 shadow-sm">
+                                    <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce delay-0"></div>
+                                    <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce delay-150"></div>
+                                    <div className="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce delay-300"></div>
                                 </div>
                             </div>
                         </div>
                     )}
                 </div>
 
-                {/* Input Footer */}
-                <div className="p-6 md:p-8 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shrink-0">
-                    <form onSubmit={handleSend} className="relative group">
+                {/* Input Footer - Ultra Clean */}
+                <div className="p-4 sm:p-5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shrink-0">
+                    <form onSubmit={handleSend} className="relative">
                         <input
                             type="text"
-                            placeholder="Type your question here..."
-                            className="w-full pl-6 pr-20 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-transparent focus:border-[#38b6ff] focus:outline-none focus:ring-4 focus:ring-[#38b6ff]/5 transition-all text-sm md:text-base font-bold placeholder:text-slate-400"
+                            placeholder="How can I help you today?"
+                            className="w-full pl-5 pr-14 py-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-[#38b6ff] focus:outline-none focus:ring-4 focus:ring-[#38b6ff]/5 transition-all text-sm font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400"
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             disabled={isLoading}
@@ -168,17 +174,21 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                         <button
                             type="submit"
                             disabled={!message.trim() || isLoading}
-                            className={`absolute right-3 top-1/2 -translate-y-1/2 p-3.5 rounded-xl transition-all shadow-lg active:scale-95 ${!message.trim() || isLoading
-                                ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                                : 'bg-gradient-to-r from-[#38b6ff] to-[#7ed957] text-white hover:shadow-[#38b6ff]/20'
+                            className={`absolute right-2 top-1/2 -translate-y-1/2 p-2.5 rounded-xl transition-all shadow-md active:scale-95 ${!message.trim() || isLoading
+                                    ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                                    : 'bg-[#38b6ff] text-white hover:bg-blue-600'
                                 }`}
                         >
-                            {isLoading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                            {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                         </button>
                     </form>
-                    <p className="text-center mt-4 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
-                        DocLink System Knowledge Base v1.2.0 • HIPAA Compliant AI
-                    </p>
+                    <div className="flex items-center justify-center gap-2 mt-3 opacity-40">
+                        <div className="h-px w-8 bg-slate-300"></div>
+                        <p className="text-[8px] text-slate-500 font-bold uppercase tracking-widest whitespace-nowrap">
+                            Powered by DocLink AI Core
+                        </p>
+                        <div className="h-px w-8 bg-slate-300"></div>
+                    </div>
                 </div>
             </div>
         </div>
