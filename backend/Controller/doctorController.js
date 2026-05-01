@@ -1217,8 +1217,8 @@ export const getAllApprovedDoctors = async (req, res) => {
     }
 
     const result = await Doctor.find(query)
-      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating totalReviews city address clinicName coordinates')
-      .sort({ createdAt: -1 });
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates')
+      .sort({ rating: -1, createdAt: -1 });
 
     const normalizedDoctors = result.map(doc => {
       const activeClinics = doc.clinics.filter(c => !c.isDeleted);
@@ -1259,7 +1259,7 @@ export const getAllApprovedDoctors = async (req, res) => {
 export const getDoctorById = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id)
-      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating totalReviews city address clinicName coordinates');
+      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates');
 
     if (!doctor || !doctor.isApproved || doctor.isDeleted || doctor.isSuspended) {
       return res.status(404).json({
@@ -1292,6 +1292,57 @@ export const getDoctorById = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to fetch doctor details'
+    });
+  }
+};
+
+// Get Top Rated Doctors (Elite 4.0+ Stars)
+export const getTopRatedDoctors = async (req, res) => {
+  try {
+    let query = {
+      isApproved: true,
+      verificationStatus: 'approved',
+      isDeleted: { $ne: true },
+      isSuspended: { $ne: true },
+      'settings.profileVisibility': { $ne: 'private' },
+      $or: [
+        { rating: { $gte: 4.0 } },
+        { isElite: true }
+      ]
+    };
+
+    const result = await Doctor.find(query)
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates isElite')
+      .sort({ rating: -1, numReviews: -1 })
+      .limit(20);
+
+    const normalizedDoctors = result.map(doc => {
+      const activeClinics = doc.clinics.filter(c => !c.isDeleted);
+      const docObj = doc.toObject();
+
+      return {
+        ...docObj,
+        id: docObj._id,
+        clinics: activeClinics,
+        fees: docObj.consultationFee || 0,
+        specialty: docObj.specialization,
+        city: docObj.city || 'Private Clinic',
+        location: docObj.address || docObj.clinicName || 'Clinical Center',
+        experience: docObj.experience || 5
+      };
+    });
+
+    res.status(200).json({
+      success: true,
+      count: normalizedDoctors.length,
+      data: normalizedDoctors
+    });
+
+  } catch (error) {
+    console.error('Get top rated doctors error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch elite doctors'
     });
   }
 };
@@ -1416,13 +1467,10 @@ export const getDashboardStats = async (req, res) => {
         }
       }
     }
-
-
     // Calculate monthly analytics (last 6 months)
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
     sixMonthsAgo.setDate(1);
-
     const monthlyStats = await Appointment.aggregate([
       {
         $match: {
@@ -2362,7 +2410,6 @@ export const verifyOTP = async (req, res) => {
         $set: { profileUpdateVerifiedAt: new Date() }
       }
     );
-
     res.status(200).json({
       success: true,
       message: 'Verification successful'

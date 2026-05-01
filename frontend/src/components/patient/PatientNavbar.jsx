@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles } from 'lucide-react';
+import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles, Star } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import GoogleTranslate from '../common/GoogleTranslate';
 
@@ -58,9 +58,10 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
           </div>
 
           {/* Navigation Items */}
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-6 sm:space-x-8 ml-auto">
             {isLoggedIn ? (
               <>
+
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
@@ -71,11 +72,29 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                   <button
                     onClick={() => navigate('/doctor/login')}
-                    className="flex px-3 py-2 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-2 sm:mr-4"
+                    className="flex px-4 py-2.5 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-4 lg:mr-8"
                   >
                     <Stethoscope className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                    <span className="hidden xs:inline">Join as Doctor</span>
+                    <span className="hidden xs:inline tracking-tighter">Join as Doctor</span>
                     <span className="xs:hidden">Doctor?</span>
+                  </button>
+                </div>
+
+                {/* Navigation Items - Perfectly Right Aligned */}
+                <div className="hidden md:flex md:items-center md:space-x-6 lg:space-x-8 mr-2 lg:mr-4">
+                  <button
+                    onClick={() => navigate('/patient#doctors')}
+                    className="group flex items-center gap-2 text-[11px] font-black text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-all uppercase tracking-widest"
+                  >
+                    <Search className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+                    <span>Our Doctors</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/patient#top-rated')}
+                    className="group flex items-center gap-2 text-[11px] font-black text-slate-500 dark:text-slate-400 hover:text-amber-500 transition-all uppercase tracking-widest"
+                  >
+                    <Star className="w-3.5 h-3.5 text-amber-500 group-hover:rotate-12 transition-transform" />
+                    <span>Top Rated</span>
                   </button>
                 </div>
                 {/* Desktop Profile Dropdown */}
@@ -125,12 +144,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       </button>
 
                       <button
-                        onClick={() => { navigate('/patient#appointments'); setIsProfileOpen(false); }}
+                        onClick={() => { navigate('/patient#top-rated'); setIsProfileOpen(false); }}
                         className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
                       >
-                        <Calendar className="w-4 h-4" />
-                        <span>My Appointments</span>
+                        <Star className="w-4 h-4 text-amber-500" />
+                        <span>Top Doctors</span>
                       </button>
+
+
 
                       <button
                         onClick={() => { navigate('/patient#profile'); setIsProfileOpen(false); }}
@@ -237,126 +258,127 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
       </div>
 
       {/* Mobile Drawer */}
-      {isLoggedIn && (
-        <>
-          {/* Overlay */}
-          <div
-            className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity duration-300 md:hidden ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-            onClick={() => setIsMobileMenuOpen(false)}
-          />
+      {
+        isLoggedIn && (
+          <>
+            {/* Overlay */}
+            <div
+              className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity duration-300 md:hidden ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+              onClick={() => setIsMobileMenuOpen(false)}
+            />
 
-          {/* Drawer */}
-          <div className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-            <div className="flex flex-col h-full">
-              <div className="p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center">
-                  <img src={logo} alt="Logo" className="w-8 h-8 rounded-lg mr-2" />
-                  <span className="font-black text-[#7ed957] tracking-tight">Doc<span className="text-[#38b6ff]">Link</span></span>
-                </div>
-                <button
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-2 text-gray-400 hover:text-gray-600 active:scale-90 transition-all"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="px-5 py-8 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <div className="flex items-center space-x-3">
-                  <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden">
-                    {(profileImage && !profileImage.includes('dicebear')) ? (
-                      <img
-                        src={getProfileImageUrl(profileImage)}
-                        alt="Profile"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-blue-500/10 flex items-center justify-center">
-                        <User className="w-8 h-8 text-white" />
-                      </div>
-                    )}
+            {/* Drawer */}
+            <div className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+              <div className="flex flex-col h-full">
+                <div className="p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between">
+                  <div className="flex items-center">
+                    <img src={logo} alt="Logo" className="w-8 h-8 rounded-lg mr-2" />
+                    <span className="font-black text-[#7ed957] tracking-tight">Doc<span className="text-[#38b6ff]">Link</span></span>
                   </div>
-                  <div>
-                    <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight">{patientName || 'Patient'}</p>
-                    <div className="flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit">
-                      <Activity className="w-3 h-3 text-emerald-500" />
-                      <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">Verified Account</p>
+                  <button
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="p-2 text-gray-400 hover:text-gray-600 active:scale-90 transition-all"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="px-5 py-8 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden">
+                      {(profileImage && !profileImage.includes('dicebear')) ? (
+                        <img
+                          src={getProfileImageUrl(profileImage)}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-blue-500/10 flex items-center justify-center">
+                          <User className="w-8 h-8 text-white" />
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight">{patientName || 'Patient'}</p>
+                      <div className="flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit">
+                        <Activity className="w-3 h-3 text-emerald-500" />
+                        <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">Verified Account</p>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Main Menu</p>
-                <button
-                  onClick={() => { navigate('/patient'); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
-                >
-                  <Search className="w-5 h-5" />
-                  <span>Find Doctors</span>
-                </button>
-                <button
-                  onClick={() => { navigate('/patient#appointments'); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
-                >
-                  <Calendar className="w-5 h-5" />
-                  <span>My Appointments</span>
-                </button>
-                <button
-                  onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
-                >
-                  <User className="w-5 h-5" />
-                  <span>By Profile</span>
-                </button>
+                <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Main Menu</p>
+                  <button
+                    onClick={() => { navigate('/patient#doctors'); setIsMobileMenuOpen(false); }}
+                    className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
+                  >
+                    <Search className="w-5 h-5" />
+                    <span>Our Doctors</span>
+                  </button>
+                  <button
+                    onClick={() => { navigate('/patient#top-rated'); setIsMobileMenuOpen(false); }}
+                    className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
+                  >
+                    <Star className="w-5 h-5 text-amber-500" />
+                    <span>Top Rated Doctors</span>
+                  </button>
+                  <button
+                    onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
+                    className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
+                  >
+                    <User className="w-5 h-5" />
+                    <span>By Profile</span>
+                  </button>
 
-                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
 
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Smart Assistant</p>
-                <button
-                  onClick={() => { window.dispatchEvent(new Event('openHelpAI')); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group"
-                >
-                  <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-                  <span>AI Help Assistant</span>
-                </button>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Smart Assistant</p>
+                  <button
+                    onClick={() => { window.dispatchEvent(new Event('openHelpAI')); setIsMobileMenuOpen(false); }}
+                    className="w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group"
+                  >
+                    <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                    <span>AI Help Assistant</span>
+                  </button>
 
-                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
 
-                <button
-                  onClick={() => { navigate('/doctor/login'); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold"
-                >
-                  <Landmark className="w-5 h-5" />
-                  <span>Join as Doctor</span>
-                </button>
+                  <button
+                    onClick={() => { navigate('/doctor/login'); setIsMobileMenuOpen(false); }}
+                    className="w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold"
+                  >
+                    <Landmark className="w-5 h-5" />
+                    <span>Join as Doctor</span>
+                  </button>
 
-                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
-                <div className="px-4 py-3">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Appearance</p>
-                  <ThemeToggle className="w-full" />
+                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+                  <div className="px-4 py-3">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Appearance</p>
+                    <ThemeToggle className="w-full" />
+                  </div>
+
+                  <div className="px-4 py-3 border-t border-gray-50 dark:border-slate-800">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Language</p>
+                    <GoogleTranslate className="w-full justify-start" />
+                  </div>
                 </div>
 
-                <div className="px-4 py-3 border-t border-gray-50 dark:border-slate-800">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Language</p>
-                  <GoogleTranslate className="w-full justify-start" />
+                <div className="p-4 border-t border-gray-50 dark:border-slate-800">
+                  <button
+                    onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
+                    className="w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95"
+                  >
+                    <LogOut className="w-5 h-5" />
+                    <span>Logout</span>
+                  </button>
                 </div>
               </div>
-
-              <div className="p-4 border-t border-gray-50 dark:border-slate-800">
-                <button
-                  onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
-                  className="w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95"
-                >
-                  <LogOut className="w-5 h-5" />
-                  <span>Logout</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-    </nav>
+            </div >
+          </>
+        )}
+    </nav >
   );
 };
 export default PatientNavbar;

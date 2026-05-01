@@ -431,6 +431,16 @@ const doctorSchema = new mongoose.Schema({
       default: 'public'
     }
   },
+  // OPTIMIZATION: Cached ratings for high-speed discovery
+  rating: {
+    type: Number,
+    default: 0,
+    index: true
+  },
+  numReviews: {
+    type: Number,
+    default: 0
+  },
   // OTP for Password Recovery
   otp: String,
   otpExpiry: Date,
@@ -438,7 +448,13 @@ const doctorSchema = new mongoose.Schema({
   clinicDeletionOTP: String,
   clinicDeletionOTPExpiry: Date,
   // Tracks when profile-edit OTP was last verified (backend enforcement)
-  profileUpdateVerifiedAt: Date
+  profileUpdateVerifiedAt: Date,
+  // ADMIN CONTROL: Manually promote doctor to Elite status (Highly Recommended)
+  isElite: {
+    type: Boolean,
+    default: false,
+    index: true
+  }
 }, {
   timestamps: true,
   toJSON: {

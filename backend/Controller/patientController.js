@@ -1145,6 +1145,14 @@ export const submitReview = async (req, res) => {
     appointment.isReviewed = true;
     await appointment.save();
 
+    // ⚡ SYNC RATINGS: Update doctor's cached rating and count
+    try {
+      const { updateDoctorRating } = await import('../utils/ratingUtils.js');
+      await updateDoctorRating(appointment.doctorId);
+    } catch (syncError) {
+      console.error('[RATING_SYNC_ERROR] Post-submission sync failed:', syncError.message);
+    }
+
     res.status(201).json({
       success: true,
       message: 'Review submitted successfully',

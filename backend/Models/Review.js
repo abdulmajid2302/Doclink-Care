@@ -9,13 +9,14 @@ const reviewSchema = new mongoose.Schema({
     patientId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Patient',
-        required: true
+        required: false // Optional for manual reviews
     },
     appointmentId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Appointment',
-        required: true,
-        unique: true
+        required: false, // Optional for manual reviews
+        unique: true,
+        sparse: true // Allows multiple null/missing values
     },
     rating: {
         type: Number,
@@ -27,6 +28,19 @@ const reviewSchema = new mongoose.Schema({
         type: String,
         trim: true,
         maxlength: 500
+    },
+    // For Manual Admin Reviews
+    isManual: {
+        type: Boolean,
+        default: false
+    },
+    manualPatientName: {
+        type: String,
+        trim: true
+    },
+    manualPatientImage: {
+        type: String,
+        trim: true
     },
     createdAt: {
         type: Date,

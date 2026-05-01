@@ -22,7 +22,8 @@ import {
   Heart,
   Brain,
   Baby,
-  Stethoscope
+  Stethoscope,
+  Star
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -93,6 +94,8 @@ const PatientDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [myAppointments, setMyAppointments] = useState([]);
   const [myAppointmentsLoading, setMyAppointmentsLoading] = useState(false);
+  const [eliteDoctors, setEliteDoctors] = useState([]);
+  const [eliteLoading, setEliteLoading] = useState(false);
 
   // View states
   const [currentView, setCurrentView] = useState("home"); // home, doctors, appointments, profile
@@ -127,6 +130,7 @@ const PatientDashboard = () => {
   const profileDropdownRef = useRef(null);
   // isUpdating acts as a re-entry lock so layout-triggered scroll events are ignored
   const isUpdating = useRef(false);
+  const [doctorsLimit, setDoctorsLimit] = useState(15);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -228,6 +232,7 @@ const PatientDashboard = () => {
   useEffect(() => {
     syncProfileData();
     fetchDoctors();
+    fetchEliteDoctors();
     fetchAppointments();
 
     // Listen for storage changes from other tabs/roles (e.g., Doctor dashboard update -> Patient dashboard sync)
@@ -243,7 +248,7 @@ const PatientDashboard = () => {
   // Handle URL hash navigation (e.g., /patient#profile, /patient#appointments)
   useEffect(() => {
     const hash = window.location.hash.replace('#', '');
-    if (hash === 'profile' || hash === 'appointments' || hash === 'doctors') {
+    if (hash === 'profile' || hash === 'appointments' || hash === 'doctors' || hash === 'top-rated') {
       setCurrentView(hash);
     }
   }, [location.hash]);
@@ -324,7 +329,8 @@ const PatientDashboard = () => {
           id: d._id,
           fees: d.consultationFee || 0,
           specialty: d.specialization,
-          rating: d.rating || 4.9,
+          rating: d.rating || 0,
+          numReviews: d.numReviews || 0,
           experience: d.experience || 0,
           city: d.city || 'Private Clinic',
           location: d.address || d.clinicName || 'Clinical Center',
@@ -336,6 +342,20 @@ const PatientDashboard = () => {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchEliteDoctors = async () => {
+    try {
+      setEliteLoading(true);
+      const res = await api('/api/doctor/top-rated');
+      if (res.success) {
+        setEliteDoctors(res.data);
+      }
+    } catch (error) {
+      console.error('Fetch elite doctors error:', error);
+    } finally {
+      setEliteLoading(false);
     }
   };
 
@@ -478,6 +498,11 @@ const PatientDashboard = () => {
 
   const handleSwitchToDoctors = () => {
     setCurrentView('doctors');
+    setDoctorsLimit(15); // Reset limit when switching to doctors view
+  };
+
+  const handleLoadMoreDoctors = () => {
+    setDoctorsLimit(prev => prev + 10);
   };
 
   const handleLocationClick = () => {
@@ -513,32 +538,36 @@ const PatientDashboard = () => {
     const name = medicalName.toLowerCase();
     const mapping = {
       'all specialties': 'Show All Doctors',
-      'dermatology': 'Skin Doctor',
-      'dermatologist': 'Skin Doctor',
-      'cardiology': 'Heart Specialist',
-      'cardiologist': 'Heart Specialist',
-      'gynecology': 'Lady Doctor (Women health)',
-      'gynecologist': 'Lady Doctor (Women health)',
-      'ent specialist': 'Ear, Nose & Throat',
-      'otolaryngology': 'Ear, Nose & Throat',
-      'psychiatry': 'Mental Health / Mind',
-      'psychiatrist': 'Mental Health / Mind',
-      'neurology': 'Brain & Nerves',
-      'neurologist': 'Brain & Nerves',
-      'gastroenterology': 'Stomach & Digestion',
-      'gastroenterologist': 'Stomach & Digestion',
-      'pediatrics': 'Child Specialist',
-      'pediatrician': 'Child Specialist',
-      'general physician': 'General Checkup',
-      'surgeon': 'Surgery Specialist',
-      'orthopedic': 'Bone & Joint Doctor',
-      'orthopedist': 'Bone & Joint Doctor',
-      'dentist': 'Teeth specialist',
-      'dentistry': 'Teeth specialist',
-      'ophthalmology': 'Eye Specialist',
-      'ophthalmologist': 'Eye Specialist',
-      'urology': 'Kidney & Urine',
-      'urologist': 'Kidney & Urine'
+      'dermatology': 'Skin & Hair Doctor',
+      'dermatologist': 'Skin & Hair Doctor',
+      'cardiology': 'Heart & Blood Specialist',
+      'cardiologist': 'Heart & Blood Specialist',
+      'gynecology': 'Lady Doctor (Women\'s Health)',
+      'gynecologist': 'Lady Doctor (Women\'s Health)',
+      'ent specialist': 'Ear, Nose & Throat Expert',
+      'otolaryngology': 'Ear, Nose & Throat Expert',
+      'psychiatry': 'Mental Health & Mind Doctor',
+      'psychiatrist': 'Mental Health & Mind Doctor',
+      'neurology': 'Brain, Nerves & Spine',
+      'neurologist': 'Brain, Nerves & Spine',
+      'gastroenterology': 'Stomach, Liver & Digestion',
+      'gastroenterologist': 'Stomach, Liver & Digestion',
+      'pediatrics': 'Children & Baby Doctor',
+      'pediatrician': 'Children & Baby Doctor',
+      'general physician': 'Family Doctor / General Checkup',
+      'surgeon': 'Surgery & Operation Expert',
+      'orthopedic': 'Bones, Joints & Muscles',
+      'orthopedist': 'Bones, Joints & Muscles',
+      'dentist': 'Teeth & Mouth Doctor',
+      'dentistry': 'Teeth & Mouth Doctor',
+      'ophthalmology': 'Eye & Vision Specialist',
+      'ophthalmologist': 'Eye & Vision Specialist',
+      'urology': 'Kidney & Urine Specialist',
+      'urologist': 'Kidney & Urine Specialist',
+      'nephrology': 'Kidney Doctor',
+      'pulmonology': 'Lungs & Breathing Specialist',
+      'oncology': 'Cancer Care Specialist',
+      'endocrinology': 'Hormone & Sugar Doctor (Diabetes)'
     };
 
     // Return mapped name or title-cased original if no map exists
@@ -572,15 +601,15 @@ const PatientDashboard = () => {
           </div>
 
           {/* 2. Interactive Discovery Console */}
-          <div className={`max-w-[1920px] mx-auto px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-2' : 'py-2 md:py-3'}`}>
+          <div className={`max-w-[1920px] mx-auto px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-1.5' : 'py-2 md:py-2.5'}`}>
 
             {/* TOP BAR: GREETING & NAV (DESKTOP) */}
             <div
-              className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-1 md:mb-4 translate-y-0 scale-100'}`}
+              className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-0.5 md:mb-2 translate-y-0 scale-100'}`}
             >
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto justify-start">
-                <div className="h-9 w-9 md:h-11 md:w-11 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
+                <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
                   <Activity className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
                 <div className="text-left">
@@ -598,7 +627,7 @@ const PatientDashboard = () => {
               </div>
 
               {/* Right: Premium Nav Menu - STRICTLY CORNERED ON DESKTOP */}
-              <div className="hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-10 md:h-11 shrink-0">
+              <div className="hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-9 md:h-9 shrink-0">
                 <button
                   onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'home'
@@ -691,7 +720,7 @@ const PatientDashboard = () => {
 
             {/* Premium Discovery Hub - Responsive Console */}
             {(currentView === 'doctors' || currentView === 'home') && (
-              <div className="z-50 pt-0 pb-1 md:pt-4 md:pb-6">
+              <div className="z-50 pt-0 pb-1 md:pt-2 md:pb-3">
                 <div className="max-w-4xl mx-auto px-1 md:px-0 flex flex-col gap-3">
 
                   {/* SEARCH BAR - THE MAIN PILL */}
@@ -701,7 +730,7 @@ const PatientDashboard = () => {
                       <input
                         type="text"
                         placeholder="Search for doctors, clinic or specialty..."
-                        className="w-full pl-3 md:pl-5 pr-1 py-1.5 md:py-4 bg-transparent outline-none text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300"
+                        className="w-full pl-3 md:pl-5 pr-1 py-1.5 md:py-2.5 bg-transparent outline-none text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300"
                         value={searchTerm}
                         onFocus={() => setShowSuggestions(true)}
                         onChange={(e) => {
@@ -714,12 +743,12 @@ const PatientDashboard = () => {
                     {/* Desktop Only: Integrated Actions */}
                     <div className="hidden sm:flex items-center gap-1.5 pr-1.5">
                       {/* Desktop Specialty Toggle */}
-                      <div className="relative h-11 md:h-12" ref={specialtyRef}>
+                      <div className="relative h-9 md:h-10" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
                           className={`h-full flex items-center gap-3 px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'}`}
                         >
-                          <LayoutGrid className="w-4 h-4" />
+                          <LayoutGrid className="w-3.5 h-3.5" />
                           <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">
                             {selectedSpecialty === 'all' ? 'All Categories' : getSimplifiedName(selectedSpecialty)}
                           </span>
@@ -755,7 +784,7 @@ const PatientDashboard = () => {
                       {/* Desktop Near Me */}
                       <button
                         onClick={handleLocationClick}
-                        className={`h-11 md:h-12 flex items-center gap-3 px-6 rounded-full transition-all duration-500 border ${showNearbyOnly
+                        className={`h-9 md:h-10 flex items-center gap-3 px-6 rounded-full transition-all duration-500 border ${showNearbyOnly
                           ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-500/20'
                           : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:text-[#38b6ff]'}`}
                       >
@@ -900,6 +929,8 @@ const PatientDashboard = () => {
                 showCareJourneyCard={true}
                 limitCount={3}
                 onShowMoreDoctors={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
+                eliteDoctors={eliteDoctors}
+                eliteLoading={eliteLoading}
               />
             </div>
           )}
@@ -931,6 +962,52 @@ const PatientDashboard = () => {
                 setShowNearbyOnly={setShowNearbyOnly}
                 userCoords={userCoords}
                 setUserCoords={setUserCoords}
+                limitCount={doctorsLimit}
+                onShowMoreDoctors={handleLoadMoreDoctors}
+                eliteDoctors={eliteDoctors}
+                eliteLoading={eliteLoading}
+              />
+            </div>
+          )}
+
+          {/* VIEW 2: TOP RATED (ELITE PROFESSIONALS) */}
+          {currentView === 'top-rated' && (
+            <div className="space-y-6">
+              <div className="bg-gradient-to-r from-amber-500 to-amber-700 rounded-[2.5rem] p-8 md:p-12 text-white mb-8 relative overflow-hidden shadow-2xl">
+                <div className="relative z-10">
+                  <div className="inline-flex items-center gap-2 bg-white/20 px-3 py-1.5 rounded-full mb-4 outline outline-1 outline-white/30 backdrop-blur-md">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-white">Trustworthy Experts Only</span>
+                  </div>
+                  <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none mb-4">Our Top Choice <br />Medical Experts</h2>
+                  <p className="text-sm md:text-base font-bold opacity-90 uppercase tracking-widest max-w-xl">
+                    Only doctors reaching the highest levels of patient satisfaction and medical excellence are featured here. Guaranteed quality care for your family.
+                  </p>
+                </div>
+                <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 blur-[80px] rounded-full translate-x-1/2 -translate-y-1/2" />
+                <div className="absolute bottom-0 left-0 w-32 h-32 bg-amber-300/10 blur-[50px] rounded-full -translate-x-1/2 translate-y-1/2" />
+                <Star className="absolute top-1/2 right-12 w-32 h-32 text-white/5 -translate-y-1/2 rotate-12" />
+              </div>
+
+              <DoctorDiscovery
+                doctors={eliteDoctors}
+                loading={eliteLoading}
+                onBookAppointment={handleBookAppointment}
+                onShowAIModal={() => setShowAIModal(true)}
+                onViewProfile={handleViewProfile}
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+                selectedSpecialty={selectedSpecialty}
+                setSelectedSpecialty={setSelectedSpecialty}
+                showNearbyOnly={showNearbyOnly}
+                setShowNearbyOnly={setShowNearbyOnly}
+                userCoords={userCoords}
+                setUserCoords={setUserCoords}
+                hideHero={true} // Clean view
+                limitCount={null} // Show all elite
               />
             </div>
           )}

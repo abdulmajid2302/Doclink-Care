@@ -33,6 +33,7 @@ import {
   changePassword,
   updateSettings,
   requestClinicDeletionOTP,
+  getTopRatedDoctors,
   verifyClinicDeletionOTP
 } from '../Controller/doctorController.js';
 import { getPublicAnnouncements } from '../Controller/adminController.js';
@@ -68,6 +69,7 @@ router.post('/reset-password', resetDoctorPassword);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
 router.get('/approved', getAllApprovedDoctors);
+router.get('/top-rated', getTopRatedDoctors);
 
 // Protected doctor routes
 router.get('/profile', requireAuth, getProfile);

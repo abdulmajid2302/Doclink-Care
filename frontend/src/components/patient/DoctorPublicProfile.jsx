@@ -58,7 +58,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
     const calculatedRating = reviews.length > 0
         ? (reviews.reduce((acc, curr) => acc + (curr.rating || 0), 0) / reviews.length)
         : (doctor.rating || 0);
-    const displayRating = calculatedRating > 0 ? calculatedRating.toFixed(1) : '0';
+    const displayRating = Number(calculatedRating || 0).toFixed(1);
 
     return (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[9999] flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-300">

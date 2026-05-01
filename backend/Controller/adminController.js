@@ -936,6 +936,30 @@ export const toggleSuspendDoctor = async (req, res) => {
   }
 };
 
+// ✅ Toggle Elite Status (Highly Recommended)
+export const toggleEliteStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const doctor = await Doctor.findById(id);
+    if (!doctor) return res.status(404).json({ success: false, message: "Doctor not found" });
+
+    // Toggle status
+    const newStatus = !doctor.isElite;
+    doctor.isElite = newStatus;
+    await doctor.save();
+
+    res.json({
+      success: true,
+      message: newStatus ? "Doctor promoted to Highly Recommended" : "Doctor removed from Highly Recommended",
+      data: { isElite: newStatus }
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: "Failed to update Elite status" });
+  }
+};
+
 // ✅ Suspend / Unsuspend Patient
 export const toggleSuspendPatient = async (req, res) => {
   try {
@@ -1109,7 +1133,25 @@ export const deleteReview = async (req, res) => {
   try {
     const Review = (await import('../Models/Review.js')).default;
     const { id } = req.params;
+
+    // Find review first to get doctorId
+    const review = await Review.findById(id);
+    if (!review) {
+      return res.status(404).json({ success: false, message: "Review not found" });
+    }
+
+    const doctorId = review.doctorId;
+
     await Review.findByIdAndDelete(id);
+
+    // ⚡ SYNC RATINGS: Update doctor's cached rating and count
+    try {
+      const { updateDoctorRating } = await import('../utils/ratingUtils.js');
+      await updateDoctorRating(doctorId);
+    } catch (syncError) {
+      console.error('[RATING_SYNC_ERROR] Post-deletion sync failed:', syncError.message);
+    }
+
     res.json({ success: true, message: "Review deleted successfully" });
   } catch (error) {
     console.error(error);
@@ -1299,3 +1341,56 @@ export const updatePatientDetails = async (req, res) => {
   }
 };
 
+// ✅ Add Manual Review for Doctor (Admin only)
+export const addManualReview = async (req, res) => {
+  try {
+    const { doctorId, patientName, patientImage, rating, comment } = req.body;
+
+    if (!doctorId || !rating) {
+      return res.status(400).json({ success: false, message: "Doctor ID and rating are required" });
+    }
+
+    const Review = (await import('../Models/Review.js')).default;
+    const Doctor = (await import('../Models/Doctor.js')).default;
+
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: "Doctor not found" });
+    }
+
+    // Create manual review
+    const newReview = new Review({
+      doctorId,
+      rating: parseInt(rating),
+      comment: comment || "",
+      isManual: true,
+      manualPatientName: patientName || "Verified Patient",
+      manualPatientImage: patientImage || null
+    });
+
+    await newReview.save();
+
+    // ⚡ SYNC RATINGS: Update doctor's cached rating and count
+    try {
+      const { updateDoctorRating } = await import('../utils/ratingUtils.js');
+      await updateDoctorRating(doctorId);
+    } catch (syncError) {
+      console.error('[RATING_SYNC_ERROR] Post-manual-review sync failed:', syncError.message);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: "Manual review added successfully",
+      data: newReview
+    });
+  } catch (error) {
+    console.error("Add manual review error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// Internal helper for other controllers if needed
+export const updateDoctorRating = async (doctorId) => {
+  const { updateDoctorRating: syncRating } = await import('../utils/ratingUtils.js');
+  await syncRating(doctorId);
+};

@@ -27,7 +27,9 @@ import {
   deleteReview,
   getActiveAnnouncements,
   updateDoctorDetails,
-  updatePatientDetails
+  updatePatientDetails,
+  addManualReview,
+  toggleEliteStatus
 } from "../Controller/adminController.js";
 
 const router = express.Router();
@@ -51,6 +53,7 @@ router.get("/doctors/:id", requireAuth, requireAdmin, getDoctorDetails);
 router.put("/doctors/verify/:id", requireAuth, requireAdmin, verifyDoctor);
 router.put("/doctors/reject/:id", requireAuth, requireAdmin, rejectDoctor);
 router.put("/doctors/suspend/:id", requireAuth, requireAdmin, toggleSuspendDoctor);
+router.put("/doctors/elite/:id", requireAuth, requireAdmin, toggleEliteStatus);
 router.put("/doctors/update/:id", requireAuth, requireAdmin, updateDoctorDetails);
 router.delete("/doctors/delete/:id", requireAuth, requireAdmin, deleteDoctor);
 router.get("/doctors/license/:id/view", requireAuth, requireAdmin, viewDoctorLicense);
@@ -73,5 +76,6 @@ router.get("/announcements/active", requireAuth, getActiveAnnouncements);
 // ✅ Reviews Management Routes
 router.get("/reviews", requireAuth, requireAdmin, getAllReviews);
 router.delete("/reviews/:id", requireAuth, requireAdmin, deleteReview);
+router.post("/reviews/manual", requireAuth, requireAdmin, addManualReview);
 
 export default router;

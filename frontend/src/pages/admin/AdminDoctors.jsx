@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
-import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown, Edit, Save, X, Shield, ShieldOff } from "lucide-react";
+import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown, Edit, Save, X, Shield, ShieldOff, Award } from "lucide-react";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
 import Footer from "../../components/common/Footer";
@@ -145,6 +145,22 @@ const AdminDoctors = () => {
       toast.error(error.message || `Failed to modify doctor status`);
     } finally {
       setSuspendingId(null);
+    }
+  };
+
+  // Toggle Doctor Elite (Highly Recommended) Status
+  const handleToggleElite = async (doctor) => {
+    try {
+      const action = doctor.isElite ? 'removed from' : 'promoted to';
+
+      await api(`/api${ADMIN_PATH}/doctors/elite/${doctor._id}`, {
+        method: "PUT"
+      });
+
+      toast.success(`Doctor ${doctor.name} ${action} Highly Recommended`);
+      fetchDoctors();
+    } catch (error) {
+      toast.error(error.message || `Failed to update Elite status`);
     }
   };
 
@@ -525,6 +541,14 @@ const AdminDoctors = () => {
                               {suspendingId === doctor._id ? '...' : doctor.isSuspended ? 'Unsuspend' : 'Suspend'}
                             </button>
                             <button
+                              onClick={() => handleToggleElite(doctor)}
+                              className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-1 ${doctor.isElite ? 'bg-amber-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-amber-500 hover:text-white'}`}
+                              title={doctor.isElite ? "Remove from Highly Recommended" : "Promote to Highly Recommended"}
+                            >
+                              <Award className="h-3 w-3" />
+                              {doctor.isElite ? 'Elite' : 'Promote'}
+                            </button>
+                            <button
                               onClick={() => handleDelete(doctor._id, doctor.name)}
                               className="text-red-500/80 dark:text-red-400 hover:text-red-600 inline-flex items-center gap-1 px-2 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-[10px] font-bold uppercase tracking-widest"
                             >
@@ -592,6 +616,17 @@ const AdminDoctors = () => {
                       <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 block">Contact</label>
                       <p className="text-gray-900 dark:text-white text-sm font-medium truncate" title={selectedDoctor.email}>{selectedDoctor.email}</p>
                       <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">{selectedDoctor.phone}</p>
+                    </div>
+
+                    <div className="bg-gray-50 dark:bg-slate-800/50 p-4 rounded-xl border border-gray-100 dark:border-slate-800 flex flex-col justify-between">
+                      <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 block">Recommendation</label>
+                      <button
+                        onClick={() => handleToggleElite(selectedDoctor)}
+                        className={`w-full py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${selectedDoctor.isElite ? 'bg-amber-500 text-white shadow-lg shadow-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-400'}`}
+                      >
+                        <Award className="h-4 w-4" />
+                        {selectedDoctor.isElite ? 'Highly Recommended' : 'Promote to Elite'}
+                      </button>
                     </div>
                   </div>
 
