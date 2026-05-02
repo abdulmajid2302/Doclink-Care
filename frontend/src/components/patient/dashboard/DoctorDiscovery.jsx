@@ -272,48 +272,39 @@ const DoctorDiscovery = ({
                             <div
                                 key={doc.id}
                                 onClick={() => onViewProfile(doc)}
-                                className="snap-start shrink-0 w-[260px] md:w-[310px] group relative bg-white rounded-[2rem] border border-slate-100 p-5 shadow-xl hover:shadow-[#38b6ff]/20 transition-all duration-700 cursor-pointer overflow-hidden flex flex-col gap-4"
+                                className="snap-start shrink-0 w-[260px] md:w-[300px] group bg-white rounded-3xl border border-slate-100 p-6 shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer flex flex-col items-center text-center gap-5"
                             >
-                                <div className="relative z-10 flex items-start justify-between">
-                                    <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border-2 border-white shadow-xl group-hover:rotate-2 transition-transform duration-500">
-                                        {doc.profileImage ? (
-                                            <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700" />
-                                        ) : (
-                                            <div className="w-full h-full bg-slate-50 flex items-center justify-center text-slate-300">
-                                                <User size={28} />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="flex flex-col items-end gap-2">
-                                        <div className="px-3 py-1 bg-amber-500 text-white rounded-lg text-[8px] font-black uppercase tracking-widest shadow-lg shadow-amber-500/20">
-                                            Elite
+                                <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-slate-50 shadow-md group-hover:scale-105 transition-transform duration-500 bg-slate-50">
+                                    {doc.profileImage ? (
+                                        <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                            <User size={32} />
                                         </div>
-                                        <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-50 rounded-xl border border-slate-100">
-                                            <Star size={12} className="text-amber-500 fill-amber-500" />
-                                            <span className="text-sm font-black text-slate-900">{Number(doc.rating || 0).toFixed(1)}</span>
-                                        </div>
-                                    </div>
+                                    )}
                                 </div>
 
-                                <div className="relative z-10 space-y-1">
-                                    <h4 className="text-lg md:text-xl font-black text-slate-900 tracking-tight leading-none group-hover:text-[#38b6ff] transition-colors truncate">
+                                <div className="space-y-1">
+                                    <div className="flex items-center justify-center gap-1.5 mb-1 px-3 py-1 bg-amber-50 rounded-full w-fit mx-auto">
+                                        <Star size={12} className="text-amber-500 fill-amber-500" />
+                                        <span className="text-xs font-bold text-amber-700">{Number(doc.rating || 0).toFixed(1)}</span>
+                                    </div>
+                                    <h4 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight leading-tight group-hover:text-[#38b6ff] transition-colors line-clamp-1">
                                         Dr. {doc.name.replace(/^(Dr\.|Dr)\s*/i, '')}
                                     </h4>
-                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">{doc.specialty}</span>
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">{doc.specialty}</p>
                                 </div>
 
-                                <div className="relative z-10 flex items-center justify-between mt-auto pt-4 border-t border-slate-50">
-                                    <div className="flex flex-col">
-                                        <span className="text-sm font-black text-slate-900">{doc.numReviews || 0}</span>
-                                        <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Reviews</span>
+                                <div className="w-full pt-5 border-t border-slate-50 flex items-center justify-between mt-auto">
+                                    <div className="text-left">
+                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Fees</p>
+                                        <p className="text-base font-black text-slate-900 leading-none">PKR {doc.fees || 0}</p>
                                     </div>
                                     <button
                                         onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                        className="h-10 px-6 bg-slate-900 text-white rounded-xl font-black uppercase text-[8px] tracking-widest hover:bg-[#38b6ff] transition-all shadow-lg active:scale-95 group/btn flex items-center gap-2"
+                                        className="bg-slate-900 text-white px-5 py-2.5 rounded-2xl text-[10px] font-bold uppercase tracking-widest hover:bg-[#38b6ff] transition-all shadow-lg active:scale-95"
                                     >
-                                        Book
-                                        <ArrowRight size={10} className="group-hover/btn:translate-x-1 transition-transform" />
+                                        Book Now
                                     </button>
                                 </div>
                             </div>
@@ -323,82 +314,123 @@ const DoctorDiscovery = ({
             )}
 
             {/* RESULTS LIST */}
-            <div className="w-full max-w-full px-4 md:px-10" id="doctors">
-                <div className="flex items-center justify-between mb-12 px-4">
-                    <div className="flex items-center gap-6">
-                        <div className="w-16 h-16 rounded-[2rem] bg-[#38b6ff] flex items-center justify-center text-white shadow-[0_20px_40px_-10px_rgba(56,182,255,0.4)] -rotate-3">
-                            <Stethoscope size={28} />
+            <div className="w-full mx-auto px-4 md:px-8 pt-4 pb-8" id="doctors">
+                <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 sm:gap-6 px-2 sm:px-4">
+                    <div className="flex items-center gap-4 sm:gap-5">
+                        <div className="relative">
+                            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-[1.5rem] sm:rounded-[2rem] bg-[#38b6ff] flex items-center justify-center text-white shadow-[0_20px_40px_-10px_rgba(56,182,255,0.4)] -rotate-3">
+                                <Stethoscope size={24} className="sm:w-[28px] sm:h-[28px]" />
+                            </div>
+                            <div className="absolute -top-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center shadow-sm">
+                                <Sparkles size={10} className="sm:w-[12px] sm:h-[12px] text-[#38b6ff] animate-pulse" />
+                            </div>
                         </div>
                         <div>
-                            <h3 className="text-3xl md:text-4xl font-black text-slate-900 uppercase tracking-tighter leading-none">Available Specialists</h3>
-                            <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] mt-2 flex items-center gap-2">
-                                <span className="w-8 h-[2px] bg-slate-200"></span>
+                            <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white uppercase tracking-tighter leading-none">Available Specialists</h3>
+                            <p className="text-[9px] sm:text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] sm:tracking-[0.4em] mt-1.5 sm:mt-2 flex items-center gap-1.5 sm:gap-2">
+                                <span className="w-6 sm:w-8 h-[2px] bg-slate-200 dark:bg-slate-700"></span>
                                 {filtered.length} Specialized Professionals Found
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 p-4">
+                <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-5 sm:gap-6 md:gap-8 lg:gap-10 p-2 sm:p-4 w-full">
                     {loading ? (
                         Array(limitCount || 4).fill(0).map((_, i) => <DoctorCardSkeleton key={i} />)
                     ) : filtered.length === 0 ? (
-                        <div className="col-span-full py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
-                            <p className="text-2xl font-black text-slate-300 uppercase tracking-widest">No matching experts</p>
-                            <button onClick={() => setSearchTerm('')} className="mt-4 px-8 py-3 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl font-black uppercase text-[10px] shadow-sm">Clear Search</button>
+                        <div className="col-span-full py-16 sm:py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] sm:rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                            <p className="text-xl sm:text-2xl font-black text-slate-300 uppercase tracking-widest">No matching experts</p>
+                            <button onClick={() => setSearchTerm('')} className="mt-4 px-6 sm:px-8 py-2.5 sm:py-3 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl font-black uppercase text-[10px] shadow-sm">Clear Search</button>
                         </div>
                     ) : (
                         filtered.map((doc) => (
                             <div
                                 key={doc.id}
                                 onClick={() => onViewProfile(doc)}
-                                className="group relative bg-white rounded-[1.5rem] border border-slate-100 p-4 shadow-sm hover:shadow-xl hover:shadow-[#38b6ff]/10 hover:-translate-y-1.5 transition-all duration-500 cursor-pointer overflow-hidden flex flex-col md:flex-row gap-5"
+                                className="group relative bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[3rem] border border-slate-100 dark:border-slate-800 p-5 sm:p-8 shadow-sm hover:shadow-2xl hover:border-[#38b6ff]/30 hover:-translate-y-1 transition-all duration-500 cursor-pointer flex flex-col gap-6 sm:gap-8 flex-1 overflow-hidden"
                             >
-                                <div className="absolute top-0 right-0 w-24 h-24 bg-[#38b6ff]/5 blur-[30px] rounded-full" />
+                                {/* Advanced Hover Glow */}
+                                <div className="absolute top-0 right-0 w-48 h-48 sm:w-64 sm:h-64 bg-gradient-to-br from-[#38b6ff]/5 to-transparent rounded-full blur-[60px] sm:blur-[80px] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
 
-                                <div className="relative shrink-0 flex flex-col items-center gap-2">
-                                    <div className="w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden border-2 border-white shadow-lg group-hover:scale-105 transition-transform duration-500">
-                                        {doc.profileImage ? (
-                                            <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
-                                        ) : (
-                                            <div className="w-full h-full bg-slate-50 flex items-center justify-center text-slate-300">
-                                                <User size={32} />
-                                            </div>
-                                        )}
+                                <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-center sm:items-start text-center sm:text-left relative z-10">
+                                    {/* Corner Portrait */}
+                                    <div className="shrink-0 relative">
+                                        <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl sm:rounded-[2rem] overflow-hidden border-2 sm:border-4 border-slate-50 dark:border-slate-800 shadow-md bg-slate-50 dark:bg-slate-800 group-hover:shadow-[0_0_20px_rgba(56,182,255,0.2)] transition-shadow duration-500">
+                                            {doc.profileImage ? (
+                                                <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                                    <User size={30} className="sm:w-[40px] sm:h-[40px]" />
+                                                </div>
+                                            )}
+                                        </div>
+                                        {/* Status Shield */}
+                                        <div className="absolute -bottom-1.5 -right-1.5 sm:-bottom-2 sm:-right-2 bg-gradient-to-br from-emerald-400 to-emerald-600 text-white p-1.5 sm:p-2 rounded-lg sm:rounded-xl border-2 sm:border-4 border-white dark:border-slate-900 shadow-sm sm:shadow-lg hidden sm:flex items-center justify-center">
+                                            <ShieldCheck size={14} className="sm:w-[16px] sm:h-[16px]" />
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-1.5 px-2 py-0.5 bg-amber-500/10 text-amber-600 rounded-full text-[9px] font-black uppercase tracking-widest border border-amber-500/20">
-                                        <Star size={10} className="fill-amber-500" />
-                                        {Number(doc.rating || 0).toFixed(1)}
+
+                                    {/* Doctor Info */}
+                                    <div className="flex-1 flex flex-col justify-center pt-2">
+                                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+                                            <div className="flex items-center gap-1.5 px-3 py-1 bg-[#38b6ff]/10 dark:bg-[#38b6ff]/20 text-[#38b6ff] rounded-full border border-[#38b6ff]/20">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-[#38b6ff] shadow-[0_0_5px_#38b6ff] animate-pulse" />
+                                                <span className="text-[9px] font-black uppercase tracking-widest">Available</span>
+                                            </div>
+                                            <div className="flex items-center gap-1 px-3 py-1 bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 rounded-full border border-amber-200/50 dark:border-amber-800/50">
+                                                <Star size={12} className="fill-amber-500 text-amber-500" />
+                                                <span className="text-[10px] font-black">{Number(doc.rating || 0).toFixed(1)}</span>
+                                            </div>
+                                        </div>
+                                        <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1.5 sm:mb-2 group-hover:text-[#38b6ff] transition-colors">
+                                            Dr. {doc.name.replace(/^(Dr\.|Dr)\s*/i, '')}
+                                        </h3>
+                                        <p className="text-[10px] sm:text-xs font-black text-slate-400 uppercase tracking-widest group-hover:text-slate-500 transition-colors">
+                                            {doc.specialty}
+                                        </p>
                                     </div>
                                 </div>
 
-                                <div className="flex-1 flex flex-col justify-center gap-2">
-                                    <div className="space-y-1">
-                                        <div className="flex items-center gap-1.5">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                            <span className="text-[8px] font-black text-emerald-600 uppercase tracking-widest">Live Now</span>
-                                        </div>
-                                        <h3 className="text-lg md:text-xl font-black text-slate-900 tracking-tighter leading-none group-hover:text-[#38b6ff] transition-colors truncate font-outfit">
-                                            Dr. {doc.name.replace(/^(Dr\.|Dr)\s*/i, '')}
-                                        </h3>
-                                        <div className="flex flex-wrap gap-2">
-                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{doc.specialty}</span>
-                                            <span className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest border-l border-slate-200 pl-2">
-                                                {doc.numReviews || 0} Reviews
-                                            </span>
+                                {/* Stats Grid */}
+                                <div className="grid grid-cols-2 gap-3 sm:gap-4 relative z-10">
+                                    <div className="bg-slate-50 dark:bg-slate-800/50 p-3 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl border border-slate-100 dark:border-slate-800 group-hover:bg-white dark:group-hover:bg-slate-800 group-hover:border-[#38b6ff]/20 transition-all duration-300">
+                                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">Experience</p>
+                                        <p className="text-sm border-0 sm:text-lg md:text-xl font-black text-slate-900 dark:text-white">{doc.experience}+ Years</p>
+                                    </div>
+                                    <div className="bg-slate-50 dark:bg-slate-800/50 p-3 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl border border-slate-100 dark:border-slate-800 group-hover:bg-white dark:group-hover:bg-slate-800 group-hover:border-[#38b6ff]/20 transition-all duration-300">
+                                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">Reviews</p>
+                                        <p className="text-sm border-0 sm:text-lg md:text-xl font-black text-slate-900 dark:text-white">{doc.numReviews} Verified</p>
+                                    </div>
+                                </div>
+
+                                {/* Footer: Fees + Book */}
+                                <div className="pt-4 sm:pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 mt-auto relative z-10 w-full">
+                                    <div className="text-center md:text-left w-full md:w-auto shrink-0 mb-1 md:mb-0">
+                                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1 sm:mb-1.5">Consultation Fee</p>
+                                        <div className="flex items-baseline justify-center md:justify-start gap-1 sm:gap-1.5">
+                                            <span className="text-[10px] sm:text-sm font-bold text-slate-400">PKR</span>
+                                            <span className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{doc.fees}</span>
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center justify-between pt-2 border-t border-slate-50">
-                                        <div className="flex flex-col">
-                                            <span className="text-lg font-black text-slate-900">{doc.fees} <span className="text-[8px] uppercase text-slate-400">PKR</span></span>
-                                        </div>
+                                    <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2.5 sm:gap-3 items-stretch md:items-center md:justify-end shrink-0">
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); }}
+                                            className="h-12 sm:h-14 md:h-16 px-4 sm:px-6 bg-slate-50 dark:bg-slate-800 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-slate-500 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-900/20 border border-slate-100 dark:border-slate-700 transition-all hover:scale-[1.02] active:scale-95 shadow-sm whitespace-nowrap shrink-0"
+                                            title="View Map"
+                                        >
+                                            <MapPin size={18} className="sm:w-[20px] sm:h-[20px] shrink-0" />
+                                            <span className="font-bold text-[10px] sm:text-[11px] uppercase tracking-widest sm:block">Clinic Map</span>
+                                        </button>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                            className="h-9 px-5 bg-[#38b6ff] text-white rounded-xl font-black uppercase text-[8px] tracking-widest hover:bg-slate-900 transition-all shadow-md active:scale-95 flex items-center gap-2"
+                                            className="group/btn sm:flex-1 md:flex-none w-full md:w-[220px] lg:w-64 h-12 sm:h-14 md:h-16 px-4 sm:px-6 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-black uppercase text-[10px] sm:text-xs tracking-widest rounded-xl sm:rounded-2xl hover:bg-gradient-to-r hover:from-[#38b6ff] hover:to-[#009dff] hover:text-white dark:hover:text-white hover:shadow-[0_10px_20px_-10px_rgba(56,182,255,0.6)] active:scale-95 transition-all duration-300 flex items-center justify-center overflow-hidden relative shadow-lg whitespace-nowrap"
                                         >
-                                            Book
-                                            <ArrowRight size={10} />
+                                            <span className="relative z-10 flex items-center justify-center gap-2 sm:gap-3 w-full">
+                                                Book Now
+                                                <ArrowRight size={16} className="sm:w-[18px] sm:h-[18px] group-hover/btn:translate-x-1.5 transition-transform shrink-0" />
+                                            </span>
                                         </button>
                                     </div>
                                 </div>
@@ -411,9 +443,9 @@ const DoctorDiscovery = ({
                     <div className="flex justify-center py-16">
                         <button
                             onClick={onShowMoreDoctors}
-                            className="bg-white dark:bg-slate-900 px-10 py-5 rounded-full border-2 border-slate-100 dark:border-slate-800 hover:border-[#38b6ff] transition-all shadow-xl font-black uppercase text-xs tracking-widest flex items-center gap-4 group"
+                            className="bg-white dark:bg-slate-900 px-16 py-7 rounded-full border-2 border-slate-50 dark:border-slate-800 hover:border-[#38b6ff] transition-all shadow-2xl font-black uppercase text-xs tracking-[0.4em] flex items-center gap-6 group hover:-translate-y-2"
                         >
-                            View All Specialized Experts
+                            View Entire Medical Faculty
                             <ArrowRight className="group-hover:translate-x-2 transition-transform" />
                         </button>
                     </div>

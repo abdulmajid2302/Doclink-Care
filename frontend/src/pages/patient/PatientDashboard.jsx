@@ -650,27 +650,44 @@ const PatientDashboard = () => {
                   <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Doctors</span>
                 </button>
 
-                <button
-                  onClick={() => { setCurrentView('appointments'); window.location.hash = 'appointments'; }}
-                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'appointments'
-                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                    }`}
-                >
-                  <Calendar className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap leading-none">Appointments</span>
-                </button>
+                {!isLoggedIn && (
+                  <button
+                    onClick={() => { setCurrentView('top-rated'); window.location.hash = 'top-rated'; }}
+                    className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'top-rated'
+                      ? 'bg-white dark:bg-slate-700 text-amber-500 shadow-sm border border-slate-100 dark:border-slate-600'
+                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                      }`}
+                  >
+                    <Star className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                    <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Professional Elite</span>
+                  </button>
+                )}
 
-                <button
-                  onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
-                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'profile'
-                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                    }`}
-                >
-                  <User className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Profile</span>
-                </button>
+                {isLoggedIn && (
+                  <>
+                    <button
+                      onClick={() => { setCurrentView('appointments'); window.location.hash = 'appointments'; }}
+                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'appointments'
+                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
+                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                        }`}
+                    >
+                      <Calendar className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap leading-none">Appointments</span>
+                    </button>
+
+                    <button
+                      onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
+                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'profile'
+                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
+                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                        }`}
+                    >
+                      <User className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Profile</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -694,32 +711,49 @@ const PatientDashboard = () => {
                   }`}
               >
                 <Search className="w-3.5 h-3.5" />
-                <span className="text-[8px] font-black uppercase tracking-wider">Doctors</span>
+                <span className="text-[7px] min-[380px]:text-[8px] font-black uppercase tracking-wider">Doctors</span>
               </button>
-              <button
-                onClick={() => { setCurrentView('appointments'); window.location.hash = 'appointments'; }}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'appointments'
-                  ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
-                  : 'text-slate-400'
-                  }`}
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                <span className="text-[7px] font-black uppercase tracking-wider">Appointments</span>
-              </button>
-              <button
-                onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'profile'
-                  ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
-                  : 'text-slate-400'
-                  }`}
-              >
-                <User className="w-3.5 h-3.5" />
-                <span className="text-[8px] font-black uppercase tracking-wider">Profile</span>
-              </button>
+              {!isLoggedIn && (
+                <button
+                  onClick={() => { setCurrentView('top-rated'); window.location.hash = 'top-rated'; }}
+                  className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'top-rated'
+                    ? 'bg-white dark:bg-slate-700 text-amber-500 shadow-sm'
+                    : 'text-slate-400'
+                    }`}
+                >
+                  <Star className="w-3.5 h-3.5" />
+                  <span className="text-[7px] min-[380px]:text-[8px] font-black uppercase tracking-wider">Elite</span>
+                </button>
+              )}
+
+              {isLoggedIn && (
+                <>
+                  <button
+                    onClick={() => { setCurrentView('appointments'); window.location.hash = 'appointments'; }}
+                    className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'appointments'
+                      ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
+                      : 'text-slate-400'
+                      }`}
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span className="text-[7px] font-black uppercase tracking-wider">Appointments</span>
+                  </button>
+                  <button
+                    onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
+                    className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'profile'
+                      ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
+                      : 'text-slate-400'
+                      }`}
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span className="text-[8px] font-black uppercase tracking-wider">Profile</span>
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Premium Discovery Hub - Responsive Console */}
-            {(currentView === 'doctors' || currentView === 'home') && (
+            {(currentView === 'doctors' || currentView === 'home' || currentView === 'top-rated') && (
               <div className="z-50 pt-0 pb-1 md:pt-2 md:pb-3">
                 <div className="max-w-4xl mx-auto px-1 md:px-0 flex flex-col gap-3">
 

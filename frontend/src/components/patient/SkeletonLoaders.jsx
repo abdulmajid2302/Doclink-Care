@@ -2,58 +2,34 @@ import React from 'react';
 import Skeleton from '../common/Skeleton';
 
 export const DoctorCardSkeleton = () => (
-    <div className="group relative bg-white dark:bg-slate-900 rounded-[2.5rem] md:rounded-[3.5rem] border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden flex flex-col md:flex-row h-full animate-pulse">
-        {/* Visual Anchor - Left Side */}
-        <div className="md:w-2/5 relative bg-slate-50 dark:bg-slate-800/50 h-48 md:h-full">
-            <Skeleton className="w-full h-full" variant="rect" />
-            <div className="absolute top-6 left-6 z-20 flex items-center gap-2 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md px-4 py-2 rounded-2xl w-16 h-8">
-                <Skeleton className="w-full h-full" variant="text" />
+    <div className="group bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[3rem] border border-slate-100 dark:border-slate-800 p-5 sm:p-8 shadow-sm flex flex-col gap-6 sm:gap-8 flex-1 animate-pulse">
+        <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-center sm:items-start text-center sm:text-left">
+            <div className="shrink-0 relative">
+                <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl sm:rounded-[2rem] bg-slate-50 dark:bg-slate-800" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center pt-2 w-full items-center sm:items-start">
+                <div className="flex gap-2 mb-2 sm:mb-3">
+                    <div className="w-16 sm:w-20 h-5 sm:h-6 bg-slate-50 dark:bg-slate-800 rounded-full" />
+                    <div className="w-12 sm:w-16 h-5 sm:h-6 bg-slate-50 dark:bg-slate-800 rounded-full" />
+                </div>
+                <div className="w-40 sm:w-48 h-6 sm:h-8 bg-slate-50 dark:bg-slate-800 rounded-xl mb-2" />
+                <div className="w-24 sm:w-32 h-3 sm:h-4 bg-slate-50 dark:bg-slate-800 rounded-xl" />
             </div>
         </div>
 
-        {/* Content Area - Right Side */}
-        <div className="md:w-3/5 p-8 md:p-10 flex flex-col h-full bg-white dark:bg-slate-900/90 relative z-10">
-            <div className="flex-1">
-                <div className="flex justify-between items-start mb-6">
-                    <div className="space-y-2 w-2/3">
-                        <Skeleton className="h-8 w-full" variant="text" />
-                        <Skeleton className="h-4 w-1/2" variant="text" />
-                    </div>
-                    <Skeleton className="w-12 h-12 rounded-2xl" variant="rect" />
-                </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="bg-slate-50 dark:bg-slate-800 p-3 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl h-16 sm:h-20" />
+            <div className="bg-slate-50 dark:bg-slate-800 p-3 sm:p-4 md:p-5 rounded-xl sm:rounded-2xl h-16 sm:h-20" />
+        </div>
 
-                {/* Professional Stats Grid */}
-                <div className="grid grid-cols-2 gap-6 mb-8">
-                    <div className="flex items-center gap-3">
-                        <Skeleton className="w-10 h-10 rounded-xl" variant="rect" />
-                        <div className="space-y-1 w-full">
-                            <Skeleton className="h-2 w-1/3" variant="text" />
-                            <Skeleton className="h-4 w-2/3" variant="text" />
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <Skeleton className="w-10 h-10 rounded-xl" variant="rect" />
-                        <div className="space-y-1 w-full">
-                            <Skeleton className="h-2 w-1/3" variant="text" />
-                            <Skeleton className="h-4 w-2/3" variant="text" />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Quick Location Detail */}
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-100 dark:border-slate-800 mb-8 flex items-center gap-4">
-                    <Skeleton className="w-5 h-5 rounded-full" variant="circle" />
-                    <div className="space-y-1 w-full flex-1">
-                        <Skeleton className="h-3 w-1/2" variant="text" />
-                        <Skeleton className="h-2 w-1/3" variant="text" />
-                    </div>
-                </div>
+        <div className="pt-4 sm:pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 mt-auto">
+            <div className="w-full md:w-32 space-y-2 shrink-0 mb-1 md:mb-0">
+                <div className="w-20 sm:w-24 h-2 sm:h-3 bg-slate-50 dark:bg-slate-800 rounded-xl" />
+                <div className="w-full h-6 sm:h-8 bg-slate-50 dark:bg-slate-800 rounded-xl" />
             </div>
-
-            {/* Action Stack */}
-            <div className="flex gap-4">
-                <Skeleton className="flex-1 h-14 rounded-2xl" variant="rect" />
-                <Skeleton className="w-16 h-14 rounded-2xl hidden sm:block" variant="rect" />
+            <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2.5 sm:gap-3 items-stretch md:items-center md:justify-end shrink-0">
+                <div className="h-12 sm:h-14 md:h-16 w-full sm:w-36 bg-slate-50 dark:bg-slate-800 rounded-xl sm:rounded-2xl shrink-0" />
+                <div className="h-12 sm:h-14 md:h-16 w-full sm:flex-1 md:flex-none md:w-[220px] lg:w-64 bg-slate-50 dark:bg-slate-800 rounded-xl sm:rounded-2xl shrink-0" />
             </div>
         </div>
     </div>
