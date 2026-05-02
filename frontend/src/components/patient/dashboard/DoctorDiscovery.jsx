@@ -416,7 +416,11 @@ const DoctorDiscovery = ({
 
                                     <div className="flex flex-col sm:flex-row w-full md:w-auto gap-2.5 sm:gap-3 items-stretch md:items-center md:justify-end shrink-0">
                                         <button
-                                            onClick={(e) => { e.stopPropagation(); }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                const query = encodeURIComponent(`${doc.clinicName || 'Clinic'}, ${doc.address || ''} ${doc.city || ''} (Dr. ${doc.name.replace(/^(Dr\.|Dr)\s*/i, '')})`);
+                                                window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank', 'noopener,noreferrer');
+                                            }}
                                             className="h-12 sm:h-14 md:h-16 px-4 sm:px-6 bg-slate-50 dark:bg-slate-800 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-slate-500 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-900/20 border border-slate-100 dark:border-slate-700 transition-all hover:scale-[1.02] active:scale-95 shadow-sm whitespace-nowrap shrink-0"
                                             title="View Map"
                                         >
