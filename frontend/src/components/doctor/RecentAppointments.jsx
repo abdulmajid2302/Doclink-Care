@@ -4,8 +4,120 @@ import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import PatientDetailsModal from './PatientDetailsModal';
 import PrescriptionModal from './PrescriptionModal';
+import { useTranslation } from '../../contexts/TranslationContext';
 
-const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, doctor }) => {
+const translations = {
+    en: {
+        noActivity: "No recent activity",
+        newApptsNote: "New appointments will appear here as they come in.",
+        patient: "Patient",
+        dateTime: "Date & Time",
+        status: "Status",
+        consultFee: "Consultation FEE",
+        actions: "Actions",
+        professionalFee: "Professional Fee",
+        accept: "Accept",
+        markDone: "Mark Done",
+        rowActions: "Row Actions",
+        viewProfile: "View Profile",
+        rejectRequest: "Reject Request",
+        cancelMeeting: "Cancel Meeting",
+        viewReport: "View Report",
+        downloadReport: "Download Report",
+        archived: "Archived",
+        deleteActivity: "Delete Activity",
+        pkr: "PKR",
+        timeTbd: "Time TBD",
+        cancelConfirm: "Cancel this appointment?",
+        noKeepIt: "No, Keep it",
+        yesCancel: "Yes, Cancel",
+        removeActivityQ: "Remove Activity?",
+        removeActivityDesc: "This clears it from your dashboard",
+        keepIt: "Keep it",
+        confirmRemove: "Confirm Remove",
+        confirmed: "Confirmed",
+        pending: "Pending",
+        completed: "Completed",
+        cancelled: "Cancelled",
+        viewAll: "View All"
+    },
+    ur: {
+        noActivity: "کوئی حالیہ سرگرمی نہیں",
+        newApptsNote: "نئی ملاقاتیں یہاں ظاہر ہوں گی۔",
+        patient: "مریض",
+        dateTime: "تاریخ اور وقت",
+        status: "صورتحال",
+        consultFee: "مشارتی فیس",
+        actions: "اقدامات",
+        professionalFee: "پیشہ ورانہ فیس",
+        accept: "قبول کریں",
+        markDone: "مکمل کریں",
+        rowActions: "دیگر اقدامات",
+        viewProfile: "پروفائل دیکھیں",
+        rejectRequest: "درخواست مسترد کریں",
+        cancelMeeting: "ملاقات منسوخ کریں",
+        viewReport: "رپورٹ دیکھیں",
+        downloadReport: "رپورٹ ڈاؤن لوڈ کریں",
+        archived: "آرکائیو شدہ",
+        deleteActivity: "سرگرمی حذف کریں",
+        pkr: "روپے",
+        timeTbd: "وقت طے ہونا باقی ہے",
+        cancelConfirm: "کیا یہ ملاقات منسوخ کرنی ہے؟",
+        noKeepIt: "نہیں، رہنے دیں",
+        yesCancel: "جی ہاں، منسوخ کریں",
+        removeActivityQ: "سرگرمی ہٹائیں؟",
+        removeActivityDesc: "یہ آپ کے ڈیش بورڈ سے ہٹ جائے گا",
+        keepIt: "رہنے دیں",
+        confirmRemove: "ہٹانے کی تصدیق کریں",
+        confirmed: "تصدیق شدہ",
+        pending: "انتظار میں",
+        completed: "مکمل شدہ",
+        cancelled: "منسوخ شدہ",
+        viewAll: "تمام دیکھیں"
+    },
+    sd: {
+        noActivity: "ڪا به تازي سرگرمي ناهي",
+        newApptsNote: "نئينون ملاقاتون هتي ظاهر ٿينديون.",
+        patient: "مريض",
+        dateTime: "تاريخ ۽ وقت",
+        status: "حالت",
+        consultFee: "مشورتي فيس",
+        actions: "اقدامات",
+        professionalFee: "پيشي ورانه فيس",
+        accept: "قبول ڪريو",
+        markDone: "مڪمل ڪريو",
+        rowActions: "ٻيا اقدامات",
+        viewProfile: "پروفائيل ڏسو",
+        rejectRequest: "درخواست رد ڪريو",
+        cancelMeeting: "ملاقات رد ڪريو",
+        viewReport: "رپورٽ ڏسو",
+        downloadReport: "رپورٽ ڊائون لوڊ ڪريو",
+        archived: "آرڪائيو ٿيل",
+        deleteActivity: "سرگرمي ختم ڪريو",
+        pkr: "روپيا",
+        timeTbd: "وقت طئي ناهي",
+        cancelConfirm: "ڇا هيءَ ملاقات رد ڪرڻي آهي؟",
+        noKeepIt: "نه، رهڻ ڏيو",
+        yesCancel: "جي ها، رد ڪريو",
+        removeActivityQ: "سرگرمي هٽايو؟",
+        removeActivityDesc: "هي توهان جي ڊيش بورڊ تان هٽي ويندو",
+        keepIt: "رهڻ ڏيو",
+        confirmRemove: "هٽائڻ جي تصديق ڪريو",
+        confirmed: "تصديق ٿيل",
+        pending: "پهرين",
+        completed: "مڪمل ٿيل",
+        cancelled: "رد ٿيل",
+        viewAll: "سڀ ڏسو"
+    }
+};
+
+const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, doctor, language: propLanguage, isLocal: propIsLocal }) => {
+    const { language: contextLanguage } = useTranslation();
+    const language = propLanguage || contextLanguage;
+    const activeLang = translations[language] ? language : 'en';
+    const t = translations[activeLang];
+    const isLocal = language === 'ur' || language === 'sd';
+
     const [loading, setLoading] = useState({});
     const [selectedPatient, setSelectedPatient] = useState(null);
     const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
@@ -21,10 +133,11 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
 
     if (!appointments || appointments.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-12 px-4 bg-gray-50/50 dark:bg-slate-800/20 rounded-[2rem] border-2 border-dashed border-slate-100 dark:border-slate-800 transition-colors duration-300">
+            <div className={`flex flex-col items-center justify-center py-12 px-4 bg-gray-50/50 dark:bg-slate-800/20 rounded-[2rem] border-2 border-dashed border-slate-100 dark:border-slate-800 transition-colors duration-300 ${isLocal ? 'local-font' : ''}`}>
+                <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
                 <Activity className="w-12 h-12 text-slate-200 dark:text-slate-700 mb-4" />
-                <p className="font-black text-slate-400 dark:text-slate-600 uppercase tracking-widest text-sm text-center">No recent activity</p>
-                <p className="text-slate-400 text-xs mt-1 text-center font-medium">New appointments will appear here as they come in.</p>
+                <p className="font-black text-slate-400 dark:text-slate-600 uppercase tracking-widest text-sm text-center">{t.noActivity}</p>
+                <p className="text-slate-400 text-xs mt-1 text-center font-medium">{t.newApptsNote}</p>
             </div>
         );
     }
@@ -44,10 +157,10 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
 
             if (result.success) {
                 toast.success(
-                    action === 'confirmed' ? 'Appointment confirmed!' :
-                        action === 'completed' ? 'Appointment completed successfully!' :
-                            action === 'rejected' ? 'Appointment rejected' :
-                                'Appointment cancelled'
+                    action === 'confirmed' ? (activeLang === 'en' ? 'Appointment confirmed!' : (activeLang === 'ur' ? 'ملاقات کی تصدیق ہو گئی!' : 'ملاقات جي تصديق ٿي وئي!')) :
+                        action === 'completed' ? (activeLang === 'en' ? 'Appointment completed successfully!' : (activeLang === 'ur' ? 'ملاقات کامیابی سے مکمل ہو گئی!' : 'ملاقات ڪاميابي سان مڪمل ٿي وئي!')) :
+                            action === 'rejected' ? (activeLang === 'en' ? 'Appointment rejected' : (activeLang === 'ur' ? 'ملاقات مسترد کر دی گئی' : 'ملاقات رد ڪئي وئي')) :
+                                (activeLang === 'en' ? 'Appointment cancelled' : (activeLang === 'ur' ? 'ملاقات منسوخ کر دی گئی' : 'ملاقات رد ڪئي وئي'))
                 );
 
                 if (onRefresh) onRefresh();
@@ -73,24 +186,24 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
     };
 
     const handleCancel = (appointmentId) => {
-        toast((t) => (
-            <div className="flex flex-col gap-3 p-1">
-                <p className="font-semibold text-gray-800 text-sm">Cancel this appointment?</p>
-                <div className="flex gap-2 justify-end">
+        toast((toastItem) => (
+            <div className={`flex flex-col gap-3 p-1 ${isLocal ? 'local-font text-right' : ''}`}>
+                <p className="font-semibold text-gray-800 text-sm">{t.cancelConfirm}</p>
+                <div className={`flex gap-2 ${isLocal ? 'flex-row-reverse' : 'justify-end'}`}>
                     <button
-                        onClick={() => toast.dismiss(t.id)}
+                        onClick={() => toast.dismiss(toastItem.id)}
                         className="px-3 py-1.5 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors"
                     >
-                        No, Keep it
+                        {t.noKeepIt}
                     </button>
                     <button
                         onClick={() => {
-                            toast.dismiss(t.id);
+                            toast.dismiss(toastItem.id);
                             handleAction(appointmentId, 'cancelled');
                         }}
                         className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest"
                     >
-                        Yes, Cancel
+                        {t.yesCancel}
                     </button>
                 </div>
             </div>
@@ -105,33 +218,37 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
     };
 
     const handleDelete = (id) => {
-        toast((t) => (
-            <div className="flex flex-col gap-4 p-1">
-                <div className="flex items-center gap-3">
+        toast((toastItem) => (
+            <div className={`flex flex-col gap-4 p-1 ${isLocal ? 'local-font text-right' : ''}`}>
+                <div className={`flex items-center gap-3 ${isLocal ? 'flex-row-reverse' : ''}`}>
                     <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center">
                         <Trash2 className="w-5 h-5 text-red-500" />
                     </div>
                     <div>
-                        <p className="text-sm font-black text-gray-900 uppercase tracking-tight">Remove Activity?</p>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">This clears it from your dashboard</p>
+                        <p className="text-sm font-black text-gray-900 uppercase tracking-tight">{t.removeActivityQ}</p>
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t.removeActivityDesc}</p>
                     </div>
                 </div>
-                <div className="flex gap-2 justify-end">
+                <div className={`flex gap-2 ${isLocal ? 'flex-row-reverse' : 'justify-end'}`}>
                     <button
-                        onClick={() => toast.dismiss(t.id)}
+                        onClick={() => toast.dismiss(toastItem.id)}
                         className="px-4 py-2 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest"
                     >
-                        Keep it
+                        {t.keepIt}
                     </button>
                     <button
                         onClick={async () => {
-                            toast.dismiss(t.id);
+                            toast.dismiss(toastItem.id);
                             try {
                                 const result = await api(`/api/doctor/appointments/${id}`, { method: 'DELETE' });
                                 if (result.success) {
-                                    toast.success('Activity removed', {
-                                        icon: '🗑️',
-                                        style: { borderRadius: '1rem', fontWeight: 'bold' }
+                                    toast.success(isLocal ? 'ملاقات حذف کر دی گئی' : 'Appointment removed', {
+                                        style: {
+                                            borderRadius: '1.25rem',
+                                            fontWeight: '700',
+                                            fontSize: '14px',
+                                            padding: '12px 24px'
+                                        }
                                     });
                                     if (onRefresh) onRefresh();
                                 }
@@ -141,7 +258,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                         }}
                         className="px-5 py-2.5 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-xl shadow-red-200 uppercase tracking-widest"
                     >
-                        Confirm Remove
+                        {t.confirmRemove}
                     </button>
                 </div>
             </div>
@@ -158,16 +275,17 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
     };
 
     return (
-        <div className="w-full">
+        <div className={`w-full ${isLocal ? 'local-font' : ''}`}>
+            <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
             <div className="overflow-x-auto no-scrollbar">
                 <table className="w-full">
                     <thead>
                         <tr className="border-b border-gray-100 dark:border-slate-800">
-                            <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em]">Patient</th>
-                            <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em]">Date & Time</th>
-                            <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em]">Status</th>
-                            <th className="px-6 py-4 text-left text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em]">Consultation FEE</th>
-                            <th className="px-6 py-4 text-right text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em]">Actions</th>
+                            <th className={`px-6 py-4 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em] ${isLocal ? 'text-[13px] text-right' : 'text-left'}`}>{t.patient}</th>
+                            <th className={`px-6 py-4 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em] ${isLocal ? 'text-[13px] text-right' : 'text-left'}`}>{t.dateTime}</th>
+                            <th className={`px-6 py-4 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em] ${isLocal ? 'text-[13px] text-right' : 'text-left'}`}>{t.status}</th>
+                            <th className={`px-6 py-4 text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em] ${isLocal ? 'text-[13px] text-right' : 'text-left'}`}>{t.consultFee}</th>
+                            <th className={`px-6 py-4 text-right text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.1em] ${isLocal ? 'text-[13px] text-left' : ''}`}>{t.actions}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 dark:divide-slate-800/50">
@@ -202,13 +320,13 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                     <td className="px-6 py-5 whitespace-nowrap">
                                         <div className="text-sm font-black text-slate-900 dark:text-slate-100 tracking-tight">
                                             {apt.appointmentDate && !isNaN(new Date(apt.appointmentDate).getTime())
-                                                ? new Date(apt.appointmentDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                                                ? new Date(apt.appointmentDate).toLocaleDateString(language === 'ur' ? 'ur-PK' : (language === 'sd' ? 'sd-PK' : 'en-US'), { month: 'short', day: 'numeric', year: 'numeric' })
                                                 : apt.preferredDate && !isNaN(new Date(apt.preferredDate).getTime())
-                                                    ? new Date(apt.preferredDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-                                                    : new Date(apt.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                    ? new Date(apt.preferredDate).toLocaleDateString(language === 'ur' ? 'ur-PK' : (language === 'sd' ? 'sd-PK' : 'en-US'), { month: 'short', day: 'numeric', year: 'numeric' })
+                                                    : new Date(apt.createdAt).toLocaleDateString(language === 'ur' ? 'ur-PK' : (language === 'sd' ? 'sd-PK' : 'en-US'), { month: 'short', day: 'numeric', year: 'numeric' })}
                                         </div>
                                         <div className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1 opacity-80 decoration-[#38b6ff]/30">
-                                            {apt.appointmentTime || apt.preferredTime || 'Time TBD'}
+                                            {apt.appointmentTime || apt.preferredTime || t.timeTbd}
                                         </div>
                                     </td>
                                     <td className="px-6 py-5 whitespace-nowrap">
@@ -218,13 +336,13 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                     'bg-slate-50 dark:bg-slate-800 text-slate-400 border border-slate-100 dark:border-slate-700'
                                             }`}>
                                             <div className={`w-1.5 h-1.5 rounded-full mr-2 ${apt.status === 'confirmed' ? 'bg-emerald-500' : apt.status === 'pending' ? 'bg-amber-500' : apt.status === 'completed' ? 'bg-blue-500' : 'bg-slate-400'}`}></div>
-                                            {apt.status}
+                                            {t[apt.status] || apt.status}
                                         </span>
                                     </td>
                                     <td className="px-6 py-5 whitespace-nowrap">
-                                        <div className="flex flex-col">
-                                            <span className="text-sm font-black text-slate-700 dark:text-slate-300">PKR {apt.consultationFee?.toLocaleString()}</span>
-                                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">Professional Fee</span>
+                                        <div className={`flex flex-col ${isLocal ? 'text-right' : ''}`}>
+                                            <span className="text-sm font-black text-slate-700 dark:text-slate-300">{t.pkr} {apt.consultationFee?.toLocaleString()}</span>
+                                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">{t.professionalFee}</span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-5 whitespace-nowrap text-right relative">
@@ -236,7 +354,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                     disabled={isLoading}
                                                     className="px-3 py-1.5 bg-emerald-500 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-sm active:scale-95 disabled:opacity-50"
                                                 >
-                                                    Accept
+                                                    {t.accept}
                                                 </button>
                                             )}
                                             {apt.status === 'confirmed' && (
@@ -245,7 +363,20 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                     disabled={isLoading}
                                                     className="px-3 py-1.5 bg-[#38b6ff] text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:brightness-105 transition-all shadow-sm active:scale-95 disabled:opacity-50"
                                                 >
-                                                    Mark Done
+                                                    {t.markDone}
+                                                </button>
+                                            )}
+
+                                            {apt.status === 'completed' && (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        onViewPrescription && onViewPrescription(apt);
+                                                    }}
+                                                    className="p-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-all shadow-sm"
+                                                    title={t.viewReport}
+                                                >
+                                                    <FileText className="w-5 h-5" />
                                                 </button>
                                             )}
 
@@ -261,8 +392,8 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                         </div>
 
                                         {openMenuId === apt._id && (
-                                            <div className="absolute right-6 top-14 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[60] animate-in fade-in zoom-in duration-200">
-                                                <p className="px-4 py-2 text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest border-b border-gray-50 dark:border-slate-800 mb-1">Row Actions</p>
+                                            <div className={`absolute right-6 top-14 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[100] animate-in fade-in zoom-in duration-200 ${isLocal ? 'text-right' : ''}`}>
+                                                <p className="px-4 py-2 text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest border-b border-gray-50 dark:border-slate-800 mb-1">{t.rowActions}</p>
 
                                                 {/* 1. VIEW ACTION */}
                                                 <button
@@ -275,10 +406,10 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                             phone: patientData.phone || apt.patientPhone
                                                         });
                                                     }}
-                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all uppercase tracking-widest"
+                                                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-slate-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all uppercase tracking-widest ${isLocal ? 'flex-row-reverse' : ''}`}
                                                 >
                                                     <Eye className="w-4 h-4" />
-                                                    <span>View Profile</span>
+                                                    <span>{t.viewProfile}</span>
                                                 </button>
 
                                                 {/* 2. CORE STATUS ACTIONS */}
@@ -286,10 +417,10 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                     <button
                                                         onClick={() => handleAction(apt._id, 'rejected')}
                                                         disabled={isLoading}
-                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-red-500 hover:bg-red-50 transition-all uppercase tracking-widest disabled:opacity-50"
+                                                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-red-500 hover:bg-red-50 transition-all uppercase tracking-widest disabled:opacity-50 ${isLocal ? 'flex-row-reverse' : ''}`}
                                                     >
                                                         <X className="w-4 h-4" />
-                                                        <span>Reject Request</span>
+                                                        <span>{t.rejectRequest}</span>
                                                     </button>
                                                 )}
 
@@ -297,27 +428,44 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                     <button
                                                         onClick={() => handleCancel(apt._id)}
                                                         disabled={isLoading}
-                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-red-400 hover:bg-red-50 transition-all uppercase tracking-widest disabled:opacity-50"
+                                                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-red-400 hover:bg-red-50 transition-all uppercase tracking-widest disabled:opacity-50 ${isLocal ? 'flex-row-reverse' : ''}`}
                                                     >
                                                         <XCircle className="w-4 h-4" />
-                                                        <span>Cancel Meeting</span>
+                                                        <span>{t.cancelMeeting}</span>
                                                     </button>
                                                 )}
 
-                                                {apt.status === 'completed' && (
-                                                    <button
-                                                        onClick={() => onViewPrescription && onViewPrescription(apt)}
-                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-blue-500 hover:bg-blue-50 transition-all uppercase tracking-widest"
-                                                    >
-                                                        <FileText className="w-4 h-4" />
-                                                        <span>View Report</span>
-                                                    </button>
+                                                {(apt.status === 'completed' || apt.prescription) && (
+                                                    <>
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                onViewPrescription && onViewPrescription(apt);
+                                                                setOpenMenuId(null);
+                                                            }}
+                                                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-blue-500 hover:bg-blue-50 transition-all uppercase tracking-widest ${isLocal ? 'flex-row-reverse' : ''}`}
+                                                        >
+                                                            <FileText className="w-4 h-4" />
+                                                            <span>{t.viewReport}</span>
+                                                        </button>
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                onViewPrescription && onViewPrescription(apt);
+                                                                setOpenMenuId(null);
+                                                            }}
+                                                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-emerald-500 hover:bg-emerald-50 transition-all uppercase tracking-widest ${isLocal ? 'flex-row-reverse' : ''}`}
+                                                        >
+                                                            <Download className="w-4 h-4" />
+                                                            <span>{t.downloadReport}</span>
+                                                        </button>
+                                                    </>
                                                 )}
 
                                                 {apt.status === 'cancelled' && (
-                                                    <div className="px-4 py-2.5 text-[10px] font-black text-slate-300 uppercase tracking-widest flex items-center gap-3">
+                                                    <div className={`px-4 py-2.5 text-[10px] font-black text-slate-300 uppercase tracking-widest flex items-center gap-3 ${isLocal ? 'flex-row-reverse' : ''}`}>
                                                         <CalendarClock className="w-4 h-4" />
-                                                        <span>Archived</span>
+                                                        <span>{t.archived}</span>
                                                     </div>
                                                 )}
 
@@ -326,10 +474,10 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                 {/* 3. DELETE ACTION */}
                                                 <button
                                                     onClick={() => handleDelete(apt._id)}
-                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-red-500 hover:bg-red-50 transition-all uppercase tracking-widest"
+                                                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-red-500 hover:bg-red-50 transition-all uppercase tracking-widest ${isLocal ? 'flex-row-reverse' : ''}`}
                                                 >
                                                     <Trash2 className="w-4 h-4" />
-                                                    <span>Delete Activity</span>
+                                                    <span>{t.deleteActivity}</span>
                                                 </button>
                                             </div>
                                         )}

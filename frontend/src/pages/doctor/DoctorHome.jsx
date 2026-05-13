@@ -1,7 +1,7 @@
 ﻿
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendingUp, Shield, Calendar, Activity } from 'lucide-react';
+import { TrendingUp, Shield, Calendar, Activity, Languages, ChevronDown } from 'lucide-react';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import DashboardStats from '../../components/doctor/DashboardStats';
 import RecentAppointments from '../../components/doctor/RecentAppointments';
@@ -12,7 +12,61 @@ import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import { DoctorDashboardSkeleton } from '../../components/patient/SkeletonLoaders';
 import GoogleTranslate from '../../components/common/GoogleTranslate';
-import { Languages } from 'lucide-react';
+import { useTranslation } from '../../contexts/TranslationContext';
+
+const translations = {
+  en: {
+    welcome: "Welcome Back,",
+    dailyOverview: "Here's your daily practice overview.",
+    todaysDate: "Today's Date",
+    quickStats: "Quick Stats",
+    analytics: "Analytics",
+    recentAppointments: "Recent Appointments",
+    viewAll: "View All",
+    myProfile: "My Profile",
+    profileDesc: "Ensure your profile details are up to date to help patients find you.",
+    manageProfile: "Manage Profile",
+    logoutConfirm: "Do you really want to logout,",
+    cancel: "Cancel",
+    logout: "Logout",
+    dr: "Dr.",
+    language: "Language"
+  },
+  ur: {
+    welcome: "خوش آمدید،",
+    dailyOverview: "یہ آپ کی روزانہ کی پریکٹس کا جائزہ ہے۔",
+    todaysDate: "آج کی تاریخ",
+    quickStats: "فوری اعداد و شمار",
+    analytics: "تجزیہ",
+    recentAppointments: "حالیہ ملاقاتیں",
+    viewAll: "تمام دیکھیں",
+    myProfile: "میرا پروفائل",
+    profileDesc: "مریضوں کو آپ تک پہنچنے میں مدد کے لیے اپنے پروفائل کی معلومات کو اپ ٹو ڈیٹ رکھیں۔",
+    manageProfile: "پروفائل کا انتظام کریں",
+    logoutConfirm: "کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں،",
+    cancel: "منسوخ کریں",
+    logout: "لاگ آؤٹ",
+    dr: "ڈاکٹر",
+    language: "زبان"
+  },
+  sd: {
+    welcome: "ڀلي ڪري آيا،",
+    dailyOverview: "هي توهان جي روزاني پريڪٽس جو جائزو آهي.",
+    todaysDate: "اڄ جي تاريخ",
+    quickStats: "فوري انگ اکر",
+    analytics: "تجزيو",
+    recentAppointments: "تازو ملاقاتون",
+    viewAll: "سڀ ڏسو",
+    myProfile: "منهنجو پروفائل",
+    profileDesc: "مريضن کي توهان کي ڳولڻ ۾ مدد لاء پنهنجي پروفائل جي تفصيلن کي اپڊيٽ رکو.",
+    manageProfile: "پروفائل جو انتظام ڪريو",
+    logoutConfirm: "ڇا توهان واقعي لاگ آئوٽ ڪرڻ چاهيو ٿا،",
+    cancel: "رد ڪريو",
+    logout: "لاگ آئوٽ",
+    dr: "ڊاڪٽر",
+    language: "ٻولي"
+  }
+};
 
 const DoctorHome = () => {
   const navigate = useNavigate();
@@ -24,7 +78,10 @@ const DoctorHome = () => {
   });
   const [activePage, setActivePage] = useState('dashboard');
   const [viewingPrescription, setViewingPrescription] = useState(null);
-
+  const { language, setLanguage } = useTranslation();
+  const activeLang = translations[language] ? language : 'en';
+  const t = translations[activeLang];
+  const isLocal = language === 'ur' || language === 'sd';
   const fetchDashboardData = async () => {
     try {
       const result = await api('/api/doctor/dashboard-stats');
@@ -83,14 +140,14 @@ const DoctorHome = () => {
     toast((t) => (
       <div className="flex flex-col gap-3 p-1">
         <p className="font-semibold text-gray-800 text-sm">
-          Do you really want to logout, <span className="text-blue-600 font-black">Dr. {doctor?.name || 'Doctor'}</span>?
+          {t.logoutConfirm} <span className="text-blue-600 font-black text-left">{t.dr} {doctor?.name || 'Doctor'}</span>?
         </p>
         <div className="flex gap-2 justify-end">
           <button
             onClick={() => toast.dismiss(t.id)}
             className="px-3 py-1.5 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors"
           >
-            Cancel
+            {t.cancel}
           </button>
           <button
             onClick={() => {
@@ -99,7 +156,7 @@ const DoctorHome = () => {
             }}
             className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
           >
-            Logout
+            {t.logout}
           </button>
         </div>
       </div>
@@ -166,44 +223,60 @@ const DoctorHome = () => {
       onNavigate={handleNavigate}
       onLogout={handleLogout}
     >
-      <div className="space-y-10 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className={`space-y-10 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700 ${isLocal ? 'local-font' : ''}`}>
 
         {/* 1. HEADER SECTION */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <h1 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tight transition-colors duration-300">
-              Welcome Back, <span className="text-[#38b6ff]">Dr. {doctor.name.split(' ')[0]}</span>
+        <div className={`flex flex-col md:flex-row md:items-center justify-between gap-6 ${isLocal ? 'flex-row-reverse' : ''}`}>
+          <div className={`space-y-2 ${isLocal ? 'text-right' : 'text-left'}`}>
+            <h1 className={`text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tight transition-colors duration-300 flex items-center gap-2 ${isLocal ? 'flex-row-reverse' : ''}`} dir={isLocal ? 'rtl' : 'ltr'}>
+              <span>{t.welcome}</span>
+              <span className="text-[#38b6ff]">{t.dr} {doctor.name.split(' ')[0]}</span>
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 font-medium text-lg min-h-[1.75rem]">Here's your daily practice overview.</p>
+            <p className="text-slate-500 dark:text-slate-400 font-medium text-lg min-h-[1.75rem]">{t.dailyOverview}</p>
           </div>
 
-          <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-3 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors duration-300">
-            <div className="w-12 h-12 bg-blue-50 dark:bg-blue-900/20 rounded-xl flex items-center justify-center text-[#38b6ff]">
-              <Calendar className="w-6 h-6" />
+          <div className={`flex items-center gap-4 ${isLocal ? 'flex-row-reverse' : ''}`}>
+            {/* Date Card */}
+            <div className="flex items-center gap-4 bg-white dark:bg-slate-900 p-3 px-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 transition-colors duration-300">
+              <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/20 rounded-xl flex items-center justify-center text-[#38b6ff]">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <div className={isLocal ? 'text-right' : 'text-left'}>
+                <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wide">{t.todaysDate}</p>
+                <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{new Date().toLocaleDateString(activeLang === 'en' ? 'en-US' : (activeLang === 'ur' ? 'ur-PK' : 'sd-PK'), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+              </div>
             </div>
-            <div className="pr-4">
-              <p className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-wide">Today's Date</p>
-              <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-5 bg-white dark:bg-slate-900 p-5 rounded-[2.25rem] shadow-sm border border-slate-100 dark:border-slate-800/50 transition-colors duration-300 group hover:border-[#38b6ff]/20">
-            <div className="w-14 h-14 bg-blue-50/50 dark:bg-blue-900/10 rounded-2xl flex items-center justify-center text-[#38b6ff] shadow-inner transition-transform group-hover:scale-105">
-              <Languages className="w-7 h-7" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.15em] mb-1">Language</p>
-              <div className="relative">
-                <GoogleTranslate className="scale-100 origin-left" />
+            {/* Language Card with Dropdown */}
+            <div className="relative group">
+              <div className="flex items-center gap-3 bg-white dark:bg-slate-900 p-3 px-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 transition-all duration-300 hover:border-[#38b6ff]/30 hover:shadow-md cursor-pointer">
+                <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/20 rounded-xl flex items-center justify-center text-[#38b6ff]">
+                  <Languages className="w-5 h-5" />
+                </div>
+                <div className="flex flex-col">
+                  <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wide">{t.language}</p>
+                  <select
+                    value={activeLang}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className="bg-transparent text-sm font-bold text-slate-900 dark:text-slate-100 outline-none cursor-pointer appearance-none pr-6"
+                  >
+                    <option value="en" className="dark:bg-slate-900">ENGLISH (EN)</option>
+                    <option value="ur" className="dark:bg-slate-900">URDU (اردو)</option>
+                    <option value="sd" className="dark:bg-slate-900">SINDHI (سنڌي)</option>
+                  </select>
+                </div>
+                <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <ChevronDown size={14} className="text-slate-400" />
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* 2. STATS OVERVIEW */}
-        <div className="space-y-6">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Quick Stats</h2>
-          <DashboardStats stats={dashboardData.stats} />
+        <div className={`space-y-6 ${isLocal ? 'text-right' : 'text-left'}`}>
+          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">{t.quickStats}</h2>
+          <DashboardStats stats={dashboardData.stats} language={language} isLocal={isLocal} />
         </div>
 
         {/* 3. ANALYTICS & ACTIVITY */}
@@ -220,11 +293,11 @@ const DoctorHome = () => {
                     <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center text-indigo-500 dark:text-indigo-400">
                       <Activity className="w-5 h-5" />
                     </div>
-                    <h3 className="text-xl font-black text-slate-900 dark:text-slate-100">Analytics</h3>
+                    <h3 className="text-xl font-black text-slate-900 dark:text-slate-100">{t.analytics}</h3>
                   </div>
                 </div>
                 <div className="min-h-[400px]">
-                  <DoctorAnalytics analytics={dashboardData.stats} />
+                  <DoctorAnalytics analytics={dashboardData.stats} language={language} isLocal={isLocal} />
                 </div>
               </div>
             )}
@@ -232,12 +305,12 @@ const DoctorHome = () => {
             {/* Appointments List */}
             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 shadow-xl shadow-slate-200/50 dark:shadow-slate-950/50 border border-slate-100 dark:border-slate-800 transition-colors duration-300">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-black text-slate-900 dark:text-slate-100">Recent Appointments</h3>
+                <h3 className="text-xl font-black text-slate-900 dark:text-slate-100">{t.recentAppointments}</h3>
                 <button
                   onClick={() => navigate('/doctor/appointments')}
                   className="text-sm font-bold text-[#38b6ff] hover:text-blue-600 transition-colors"
                 >
-                  View All
+                  {t.viewAll}
                 </button>
               </div>
               <RecentAppointments
@@ -245,6 +318,8 @@ const DoctorHome = () => {
                 onRefresh={fetchDashboardData}
                 onViewPrescription={setViewingPrescription}
                 doctor={doctor}
+                language={language}
+                isLocal={isLocal}
               />
             </div>
 
@@ -262,15 +337,15 @@ const DoctorHome = () => {
                 <div className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center backdrop-blur-sm border border-white/10">
                   <Shield className="w-7 h-7 text-[#38b6ff]" />
                 </div>
-                <div>
-                  <h3 className="text-2xl font-black mb-2">My Profile</h3>
-                  <p className="text-slate-400 text-sm leading-relaxed">Ensure your profile details are up to date to help patients find you.</p>
+                <div className={`${isLocal ? 'text-right' : 'text-left'}`}>
+                  <h3 className="text-2xl font-black mb-2">{t.myProfile}</h3>
+                  <p className="text-slate-400 text-sm leading-relaxed">{t.profileDesc}</p>
                 </div>
                 <button
                   onClick={() => navigate('/doctor/profile')}
                   className="w-full py-4 bg-white text-slate-900 rounded-xl font-bold text-sm hover:bg-[#38b6ff] hover:text-white transition-all shadow-lg active:scale-95"
                 >
-                  Manage Profile
+                  {t.manageProfile}
                 </button>
               </div>
             </div>

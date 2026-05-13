@@ -21,20 +21,88 @@ import DoctorAvatar from './DoctorAvatar';
 import Breadcrumbs from '../Breadcrumbs';
 import Footer from '../common/Footer';
 import AnnouncementBanner from '../common/AnnouncementBanner';
-import GoogleTranslate from '../common/GoogleTranslate';
 import api from '../../utils/api';
+import { useTranslation } from '../../contexts/TranslationContext';
 
+const translations = {
+    en: {
+        dashboard: "Dashboard",
+        appointments: "Appointments",
+        patients: "Patients",
+        clinics: "Clinics",
+        profile: "Profile",
+        settings: "Settings",
+        mainMenu: "Main Menu",
+        medicalPortal: "Medical Portal",
+        logout: "Logout",
+        searchPatients: "Search patients...",
+        patientResults: "Patient Results",
+        noResults: "No results found",
+        viewAllResults: "View all results",
+        notifications: "Notifications",
+        noNotifications: "No new notifications",
+        account: "Account",
+        myProfile: "My Profile",
+        dr: "Dr.",
+        newRequest: "New Appointment Request",
+        requestedAppt: "requested an appointment"
+    },
+    ur: {
+        dashboard: "ڈیش بورڈ",
+        appointments: "ملاقاتیں",
+        patients: "مریض",
+        clinics: "کلینکس",
+        profile: "پروفائل",
+        settings: "ترتیبات",
+        mainMenu: "مین مینو",
+        medicalPortal: "میڈیکل پورٹل",
+        logout: "لاگ آؤٹ",
+        searchPatients: "مریض تلاش کریں...",
+        patientResults: "مریضوں کے نتائج",
+        noResults: "کوئی نتیجہ نہیں ملا",
+        viewAllResults: "تمام نتائج دیکھیں",
+        notifications: "اطلاعات",
+        noNotifications: "کوئی نئی اطلاع نہیں ہے",
+        account: "اکاؤنٹ",
+        myProfile: "میرا پروفائل",
+        dr: "ڈاکٹر",
+        newRequest: "ملاقات کی نئی درخواست",
+        requestedAppt: "نے ملاقات کی درخواست کی ہے"
+    },
+    sd: {
+        dashboard: "ڊيش بورڊ",
+        appointments: "ملاقاتون",
+        patients: "مريض",
+        clinics: "ڪلينڪس",
+        profile: "پروفائل",
+        settings: "سيٽنگون",
+        mainMenu: "مين مينيو",
+        medicalPortal: "ميڊيڪل پورٽل",
+        logout: "لاگ آئوٽ",
+        searchPatients: "مريض ڳوليو...",
+        patientResults: "مريضن جا نتيجا",
+        noResults: "ڪو به نتيجو نه مليو",
+        viewAllResults: "سڀ نتيجا ڏسو",
+        notifications: "اطلاعون",
+        noNotifications: "ڪا به نئين اطلاع ناهي",
+        account: "اڪائونٽ",
+        myProfile: "منهنجو پروفائل",
+        dr: "ڊاڪٽر",
+        newRequest: "ملاقات جي نئين درخواست",
+        requestedAppt: "ملاقات جي درخواست ڪئي آهي"
+    },
+};
 
-const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
+const SidebarItem = ({ icon: Icon, label, active, onClick, language, isLocal }) => (
     <button
         onClick={onClick}
-        className={`w-full flex items-center space-x-3 px-4 py-3.5 rounded-2xl transition-all duration-500 relative group ${active
-            ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-500/10 font-black translate-x-1'
+        className={`w-full flex items-center px-4 py-3.5 rounded-2xl transition-all duration-500 relative group ${isLocal ? 'flex-row-reverse space-x-reverse space-x-3' : 'space-x-3'} ${active
+            ? 'bg-[#38b6ff] text-white shadow-xl shadow-[#38b6ff]/20'
             : 'text-[#0f172a]/60 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-[#0f172a] dark:hover:text-slate-200'
             }`}
     >
         {active && (
-            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-white rounded-full ml-1 animate-pulse" />
+            <div className={`absolute top-1/2 -translate-y-1/2 w-1 h-6 bg-white rounded-full animate-pulse ${language === 'en' ? 'left-0 ml-1' : 'right-0 mr-1'}`} />
         )}
         <Icon className={`w-5 h-5 transition-transform duration-500 ${active ? 'scale-110' : 'group-hover:scale-110 group-hover:text-[#38b6ff]'}`} />
         <span className="font-bold tracking-tight">{label}</span>
@@ -50,6 +118,12 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const [allPatients, setAllPatients] = useState([]);
     const [notifications, setNotifications] = useState([]);
     const [hasUnread, setHasUnread] = useState(false);
+
+    const { language, setLanguage } = useTranslation();
+    const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
+    const isLocal = language === 'ur' || language === 'sd';
+    const t = translations[activeLang];
+
     const dropdownRef = useRef(null);
     const notificationRef = useRef(null);
     const searchRef = useRef(null);
@@ -93,7 +167,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 }
             } catch (error) {
                 console.error('Failed to fetch notifications:', error);
-                // api utility might redirect if 401, which is fine here as we want to enforce auth
             }
         };
         fetchNotifications();
@@ -136,291 +209,152 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
 
     return (
         <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex transition-colors duration-300">
-            {/* Sidebar */}
             <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-gray-100 dark:border-slate-800 transition-all duration-500 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static lg:block`}>
                 <div className="flex flex-col h-full">
-                    {/* Sidebar Header */}
                     <div className="p-8">
                         <div className="flex items-center space-x-2 group cursor-pointer" onClick={() => handleNavigate('dashboard')}>
                             <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-500 border border-gray-50 dark:border-slate-700">
                                 <img src={logo} alt="DocLink" className="w-8 h-8 object-cover rounded-lg" />
                             </div>
-                            <div>
-                                <h1 className="text-xl font-black tracking-tight text-[#7ed957] leading-none">
+                            <div className={`ml-2 ${isLocal ? 'text-right mr-2 ml-0' : 'text-left'}`}>
+                                <h1 className={`text-xl font-black tracking-tight text-[#7ed957] leading-none ${isLocal ? 'text-right' : 'text-left'}`}>
                                     Doc<span className="text-[#38b6ff]">Link</span>
                                 </h1>
-                                <p className="text-[9px] font-black text-[#38b6ff] uppercase tracking-widest mt-1 opacity-60">Medical Portal</p>
+                                <p className={`text-[9px] font-black text-[#38b6ff] uppercase tracking-widest mt-1 opacity-60 ${isLocal ? 'text-right' : 'text-left'}`}>{t.medicalPortal}</p>
                             </div>
                         </div>
                     </div>
 
-                    {/* Navigation */}
-                    <nav className="flex-1 space-y-2 px-6">
-                        <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest px-4 mb-3">Main Menu</p>
-                        <SidebarItem
-                            icon={Activity}
-                            label="Dashboard"
-                            active={activePage === 'dashboard'}
-                            onClick={() => handleNavigate('dashboard')}
-                        />
-                        <SidebarItem
-                            icon={Calendar}
-                            label="Appointments"
-                            active={activePage === 'appointments'}
-                            onClick={() => handleNavigate('appointments')}
-                        />
-                        <SidebarItem
-                            icon={Users}
-                            label="Patients"
-                            active={activePage === 'patients'}
-                            onClick={() => handleNavigate('patients')}
-                        />
-                        <SidebarItem
-                            icon={Building2}
-                            label="Clinics"
-                            active={activePage === 'clinics'}
-                            onClick={() => handleNavigate('clinics')}
-                        />
-                        <SidebarItem
-                            icon={User}
-                            label="Profile"
-                            active={activePage === 'profile'}
-                            onClick={() => handleNavigate('profile')}
-                        />
-                        <SidebarItem
-                            icon={Settings}
-                            label="Settings"
-                            active={activePage === 'settings'}
-                            onClick={() => handleNavigate('settings')}
-                        />
+                    <nav className={`flex-1 space-y-2 px-6 ${isLocal ? 'text-right' : 'text-left'}`}>
+                        <p className={`text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest px-4 mb-3 ${isLocal ? 'text-right' : 'text-left'}`}>{t.mainMenu}</p>
+                        <SidebarItem icon={Activity} label={t.dashboard} active={activePage === 'dashboard'} onClick={() => handleNavigate('dashboard')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={Calendar} label={t.appointments} active={activePage === 'appointments'} onClick={() => handleNavigate('appointments')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={Users} label={t.patients} active={activePage === 'patients'} onClick={() => handleNavigate('patients')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={Building2} label={t.clinics} active={activePage === 'clinics'} onClick={() => handleNavigate('clinics')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={User} label={t.profile} active={activePage === 'profile'} onClick={() => handleNavigate('profile')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={Settings} label={t.settings} active={activePage === 'settings'} onClick={() => handleNavigate('settings')} language={language} isLocal={isLocal} />
+
+                        <div className="mt-6 px-4 py-4 rounded-[2rem] bg-gray-50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-800/50">
+                            <p className="text-[9px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mb-3 px-2">Language</p>
+                            <div className="grid grid-cols-3 gap-2">
+                                {[{ code: 'en', label: 'EN' }, { code: 'ur', label: 'اردو' }, { code: 'sd', label: 'سنڌي' }].map((lang) => (
+                                    <button
+                                        key={lang.code}
+                                        onClick={() => setLanguage(lang.code)}
+                                        className={`py-2 text-[10px] font-black rounded-xl transition-all ${language === lang.code ? 'bg-[#38b6ff] text-white shadow-lg' : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-white/80'}`}
+                                    >
+                                        {lang.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
                     </nav>
 
                     <div className="mt-auto border-t border-gray-50 dark:border-slate-800 pt-6 px-6 mb-6">
                         <div className="flex items-center space-x-3 mb-6 p-3 rounded-2xl bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 group hover:bg-white dark:hover:bg-slate-700 hover:shadow-xl transition-all duration-500 cursor-pointer" onClick={() => handleNavigate('profile')}>
-                            <div className="relative">
-                                <DoctorAvatar doctor={doctor} size="md" />
-                                <div className="absolute bottom-0 right-0 w-3 h-3 bg-[#7ed957] border-2 border-white dark:border-slate-900 rounded-full animate-pulse" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-sm font-black text-[#0f172a] dark:text-slate-200 truncate">
-                                    Dr. {doctor?.name?.split(' ')[0]}
-                                </p>
-                                <p className="text-[9px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest truncate">
-                                    {doctor?.specialization}
-                                </p>
+                            <DoctorAvatar doctor={doctor} size="md" />
+                            <div className={`flex-1 min-w-0 ${isLocal ? 'text-right mr-3' : 'ml-3'}`}>
+                                <p className="text-sm font-black text-[#0f172a] dark:text-slate-200 truncate" dir={isLocal ? 'rtl' : 'ltr'}>{t.dr} {doctor?.name?.split(' ')[0]}</p>
+                                <p className="text-[9px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest truncate">{doctor?.specialization}</p>
                             </div>
                         </div>
-                        <button
-                            onClick={handleLogoutWithClose}
-                            className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl hover:bg-red-500 hover:text-white transition-all duration-500 text-xs font-black uppercase tracking-widest"
-                        >
+                        <button onClick={handleLogoutWithClose} className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl hover:bg-red-500 hover:text-white transition-all duration-500 text-xs font-black uppercase tracking-widest">
                             <LogOut className="w-4 h-4" />
-                            <span>Logout</span>
+                            <span>{t.logout}</span>
                         </button>
                     </div>
                 </div>
             </aside>
 
-            {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-                {/* Top Navbar */}
-                <header className="h-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-40 transition-colors duration-300">
+                <header className="h-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-40">
                     <div className="h-full px-4 sm:px-8 flex items-center justify-between">
-                        <div className="flex items-center space-x-2 sm:space-x-4">
-                            <button
-                                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                                className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all lg:hidden text-gray-600 dark:text-slate-400"
-                            >
-                                <Menu className="w-6 h-6" />
-                            </button>
-                        </div>
+                        <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl lg:hidden text-gray-600 dark:text-slate-400">
+                            <Menu className="w-6 h-6" />
+                        </button>
 
-                        <div className="flex items-center space-x-2 sm:space-x-3">
-                            {/* Search */}
+                        <div className="flex items-center space-x-3 ml-auto">
                             <div className="hidden md:flex relative group" ref={searchRef}>
-                                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
+                                <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff]" />
                                 <input
                                     type="text"
-                                    placeholder="Search patients..."
+                                    placeholder={t.searchPatients}
                                     className="w-64 pl-11 pr-4 py-2.5 bg-gray-50 dark:bg-slate-800 border-none rounded-xl text-sm focus:ring-2 focus:ring-[#38b6ff]/20 outline-none transition-all placeholder:text-gray-400 dark:text-slate-200"
                                     value={navbarSearch}
-                                    onChange={(e) => {
-                                        setNavbarSearch(e.target.value);
-                                        setShowSearchResults(true);
-                                    }}
+                                    onChange={(e) => { setNavbarSearch(e.target.value); setShowSearchResults(true); }}
                                     onFocus={() => setShowSearchResults(true)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' && navbarSearch.trim()) {
-                                            navigate(`/doctor/patients?search=${encodeURIComponent(navbarSearch.trim())}`);
-                                            setShowSearchResults(false);
-                                        }
-                                    }}
                                 />
-
-                                {/* Search Results Dropdown */}
                                 {showSearchResults && navbarSearch.trim().length > 0 && (
-                                    <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[110] max-h-64 overflow-y-auto animate-in fade-in zoom-in duration-200">
-                                        <div className="px-4 py-2 border-b border-gray-50 dark:border-slate-800 mb-1">
-                                            <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Patient Results</p>
+                                    <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[110] max-h-64 overflow-y-auto">
+                                        <div className="px-4 py-2 border-b border-gray-50 dark:border-slate-800 mb-1 text-left">
+                                            <p className="text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">{t.patientResults}</p>
                                         </div>
-                                        {allPatients.filter(p =>
-                                            p.patientName.toLowerCase().includes(navbarSearch.toLowerCase()) ||
-                                            p.patientPhone.includes(navbarSearch)
-                                        ).length > 0 ? (
-                                            allPatients
-                                                .filter(p =>
-                                                    p.patientName.toLowerCase().includes(navbarSearch.toLowerCase()) ||
-                                                    p.patientPhone.includes(navbarSearch)
-                                                )
-                                                .slice(0, 5)
-                                                .map(p => (
-                                                    <button
-                                                        key={p.patientId}
-                                                        onClick={() => {
-                                                            navigate(`/doctor/patients?search=${encodeURIComponent(p.patientName)}`);
-                                                            setShowSearchResults(false);
-                                                            setNavbarSearch('');
-                                                        }}
-                                                        className="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-slate-800 transition-all flex items-center gap-3"
-                                                    >
-                                                        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-500 font-bold text-xs">
-                                                            {p.patientName.charAt(0)}
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{p.patientName}</p>
-                                                            <p className="text-[10px] text-slate-400 truncate">{p.patientPhone}</p>
-                                                        </div>
-                                                    </button>
-                                                ))
+                                        {allPatients.filter(p => p.patientName.toLowerCase().includes(navbarSearch.toLowerCase()) || p.patientPhone.includes(navbarSearch)).length > 0 ? (
+                                            allPatients.filter(p => p.patientName.toLowerCase().includes(navbarSearch.toLowerCase()) || p.patientPhone.includes(navbarSearch)).slice(0, 5).map(p => (
+                                                <button key={p.patientId} onClick={() => { navigate(`/doctor/patients?search=${encodeURIComponent(p.patientName)}`); setShowSearchResults(false); setNavbarSearch(''); }} className="w-full px-4 py-2.5 text-left hover:bg-gray-50 dark:hover:bg-slate-800 transition-all flex items-center gap-3">
+                                                    <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-500 font-bold text-xs">{p.patientName.charAt(0)}</div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{p.patientName}</p>
+                                                        <p className="text-[10px] text-slate-400 truncate">{p.patientPhone}</p>
+                                                    </div>
+                                                </button>
+                                            ))
                                         ) : (
-                                            <div className="px-4 py-8 text-center">
-                                                <p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase">No results found</p>
-                                            </div>
+                                            <div className="px-4 py-8 text-center"><p className="text-xs text-slate-500 dark:text-slate-500 font-bold uppercase">{t.noResults}</p></div>
                                         )}
                                         <div className="mt-1 p-2 border-t border-gray-50 dark:border-slate-800">
-                                            <button
-                                                onClick={() => {
-                                                    navigate(`/doctor/patients?search=${encodeURIComponent(navbarSearch.trim())}`);
-                                                    setShowSearchResults(false);
-                                                }}
-                                                className="w-full py-2 bg-[#38b6ff]/10 text-[#38b6ff] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#38b6ff] hover:text-white transition-all"
-                                            >
-                                                View all results
-                                            </button>
+                                            <button onClick={() => { navigate(`/doctor/patients?search=${encodeURIComponent(navbarSearch.trim())}`); setShowSearchResults(false); }} className="w-full py-2 bg-[#38b6ff]/10 text-[#38b6ff] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#38b6ff]">{t.viewAllResults}</button>
                                         </div>
                                     </div>
                                 )}
                             </div>
 
-                            {/* Theme Toggle */}
-                            {/* Theme Toggle removed from here as per request */}
-
                             <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-0.5 opacity-50"></div>
 
-                            {/* Notifications */}
                             <div className="relative" ref={notificationRef}>
-                                <button
-                                    onClick={() => setIsNotificationOpen(!isNotificationOpen)}
-                                    className={`p-2.5 rounded-xl transition-all relative ${isNotificationOpen ? 'bg-[#38b6ff] text-white' : 'bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700'
-                                        }`}
-                                >
+                                <button onClick={() => setIsNotificationOpen(!isNotificationOpen)} className={`p-2.5 rounded-xl transition-all relative ${isNotificationOpen ? 'bg-[#38b6ff] text-white' : 'bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-slate-400 hover:bg-gray-100'}`}>
                                     <Bell className="w-5 h-5" />
-                                    {hasUnread && (
-                                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-800 animate-pulse"></span>
-                                    )}
+                                    {hasUnread && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-800 animate-pulse"></span>}
                                 </button>
-
                                 {isNotificationOpen && (
-                                    <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 mt-2 sm:w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 animate-in fade-in zoom-in duration-200 z-[100] max-h-[70vh] sm:max-h-96 overflow-y-auto">
-                                        <div className="px-4 py-3 border-b border-gray-50 dark:border-slate-800">
-                                            <p className="text-xs font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Notifications</p>
-                                        </div>
-
+                                    <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 mt-2 sm:w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[100] max-h-96 overflow-y-auto">
+                                        <div className="px-4 py-3 border-b border-gray-50 dark:border-slate-800 text-left"><p className="text-xs font-black text-gray-400 uppercase tracking-widest">{t.notifications}</p></div>
                                         {notifications.length === 0 ? (
-                                            <div className="px-4 py-8 text-center">
-                                                <Bell className="w-8 h-8 text-gray-200 dark:text-slate-700 mx-auto mb-2" />
-                                                <p className="text-sm text-gray-500 dark:text-slate-400 font-medium">No new notifications</p>
-                                            </div>
+                                            <div className="px-4 py-8 text-center"><p className="text-sm text-gray-500 font-medium">{t.noNotifications}</p></div>
                                         ) : (
-                                            <div className="py-1">
-                                                {notifications.map((notification) => (
-                                                    <button
-                                                        key={notification._id}
-                                                        onClick={() => handleNotificationClick(notification)}
-                                                        className={`w-full px-4 py-3 text-left hover:bg-[#38b6ff]/5 transition-all border-l-4 ${notification.isRead
-                                                            ? 'border-transparent'
-                                                            : 'border-[#38b6ff] bg-[#38b6ff]/5'
-                                                            }`}
-                                                    >
-                                                        <div className="flex items-start space-x-3">
-                                                            <div className="w-10 h-10 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-bold text-sm flex-shrink-0">
-                                                                {notification.patientName?.charAt(0) || 'P'}
-                                                            </div>
-                                                            <div className="flex-1 min-w-0">
-                                                                <p className="text-sm font-bold text-[#0f172a] dark:text-slate-200 truncate">
-                                                                    New Appointment Request
-                                                                </p>
-                                                                <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">
-                                                                    {notification.patientName} requested an appointment
-                                                                </p>
-                                                            </div>
-                                                            {!notification.isRead && (
-                                                                <div className="w-2 h-2 bg-[#38b6ff] rounded-full flex-shrink-0 mt-2"></div>
-                                                            )}
+                                            notifications.map((n) => (
+                                                <button key={n._id} onClick={() => handleNotificationClick(n)} className={`w-full px-4 py-3 text-left hover:bg-[#38b6ff]/5 transition-all border-l-4 ${n.isRead ? 'border-transparent' : 'border-[#38b6ff] bg-[#38b6ff]/5'} ${isLocal ? 'text-right border-l-0 border-r-4' : ''}`}>
+                                                    <div className={`flex items-start space-x-3 ${isLocal ? 'flex-row-reverse space-x-reverse' : ''}`}>
+                                                        <div className="w-10 h-10 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-bold text-sm flex-shrink-0">{n.patientName?.charAt(0)}</div>
+                                                        <div className={`flex-1 min-w-0 ${isLocal ? 'mr-3' : 'ml-3'}`}>
+                                                            <p className="text-sm font-bold text-[#0f172a] dark:text-slate-200 truncate">{t.newRequest}</p>
+                                                            <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">{isLocal ? `${n.patientName} ${t.requestedAppt}` : `${n.patientName} ${t.requestedAppt}`}</p>
                                                         </div>
-                                                    </button>
-                                                ))}
-                                            </div>
+                                                    </div>
+                                                </button>
+                                            ))
                                         )}
                                     </div>
                                 )}
                             </div>
 
-
                             <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-0.5 opacity-50"></div>
 
-                            {/* Profile Dropdown */}
                             <div className="relative" ref={dropdownRef}>
-                                <button
-                                    onClick={() => setIsProfileOpen(!isProfileOpen)}
-                                    className="flex items-center space-x-1.5 sm:space-x-3 p-1 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl transition-all"
-                                >
+                                <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center space-x-3 p-1 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl transition-all">
                                     <DoctorAvatar doctor={doctor} size="sm" />
-                                    <ChevronDown className={`w-3.5 h-3.5 text-gray-400 dark:text-slate-500 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                                    <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isProfileOpen ? 'rotate-180' : ''}`} />
                                 </button>
-
                                 {isProfileOpen && (
-                                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 animate-in fade-in zoom-in duration-200 z-[100]">
-                                        <div className="px-4 py-3 border-b border-gray-50 dark:border-slate-800 mb-1">
-                                            <p className="text-xs font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest">Account</p>
+                                    <div className={`absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[100] ${isLocal ? 'text-right' : ''}`}>
+                                        <div className={`px-4 py-3 border-b border-gray-50 dark:border-slate-800 mb-1 ${isLocal ? 'text-right' : 'text-left'}`}>
+                                            <p className="text-xs font-black text-gray-400 uppercase tracking-widest">{t.account}</p>
                                             <p className="text-sm font-bold text-[#0f172a] dark:text-slate-200 mt-1 truncate">{doctor?.email}</p>
                                         </div>
-
-                                        <button
-                                            onClick={() => { handleNavigate('profile'); setIsProfileOpen(false); }}
-                                            className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
-                                        >
-                                            <User className="w-4 h-4" />
-                                            <span>My Profile</span>
-                                        </button>
-
-                                        <button
-                                            onClick={() => { handleNavigate('settings'); setIsProfileOpen(false); }}
-                                            className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
-                                        >
-                                            <Settings className="w-4 h-4" />
-                                            <span>Settings</span>
-                                        </button>
-
+                                        <button onClick={() => { handleNavigate('profile'); setIsProfileOpen(false); }} className={`w-full flex items-center px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold ${isLocal ? 'flex-row-reverse space-x-reverse space-x-3' : 'space-x-3'}`}><User className="w-4 h-4" /><span>{t.myProfile}</span></button>
+                                        <button onClick={() => { handleNavigate('settings'); setIsProfileOpen(false); }} className={`w-full flex items-center px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold ${isLocal ? 'flex-row-reverse space-x-reverse space-x-3' : 'space-x-3'}`}><Settings className="w-4 h-4" /><span>{t.settings}</span></button>
                                         <div className="h-px bg-gray-50 dark:bg-slate-800 mx-4 my-1"></div>
-
-                                        <button
-                                            onClick={() => { handleLogoutWithClose(); setIsProfileOpen(false); }}
-                                            className="w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all text-sm font-bold"
-                                        >
-                                            <LogOut className="w-4 h-4" />
-                                            <span>Logout</span>
-                                        </button>
+                                        <button onClick={() => { handleLogoutWithClose(); setIsProfileOpen(false); }} className={`w-full flex items-center px-4 py-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all text-sm font-bold ${isLocal ? 'flex-row-reverse space-x-reverse space-x-3' : 'space-x-3'}`}><LogOut className="w-4 h-4" /><span>{t.logout}</span></button>
                                     </div>
                                 )}
                             </div>
@@ -428,36 +362,21 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                     </div>
                 </header>
 
-                {/* Content Area */}
-                <main className="flex-1 min-w-0 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+                <main className="flex-1 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 flex flex-col">
                     <AnnouncementBanner role="doctors" />
-                    <div className="p-4 lg:p-10 flex-grow flex flex-col">
-                        <div className="flex-grow">
-                            {activePage && activePage !== 'dashboard' && (
-                                <div className="animate-slide-in-right">
-                                    <Breadcrumbs
-                                        items={[{ label: activePage.charAt(0).toUpperCase() + activePage.slice(1) }]}
-                                        onNavigate={onNavigate}
-                                        homeAction="dashboard"
-                                    />
-                                </div>
-                            )}
-                            <div className="relative mt-6">
-                                {children}
+                    <div className="p-4 lg:p-10 flex-grow">
+                        {activePage && activePage !== 'dashboard' && (
+                            <div className="animate-slide-in-right">
+                                <Breadcrumbs items={[{ label: t[activePage] || activePage.charAt(0).toUpperCase() + activePage.slice(1) }]} onNavigate={onNavigate} homeAction="dashboard" />
                             </div>
-                        </div>
+                        )}
+                        <div className="relative mt-6">{children}</div>
                     </div>
                     <Footer role="doctor" />
                 </main>
             </div>
 
-            {/* Mobile Sidebar Overlay */}
-            {isSidebarOpen && (
-                <div
-                    className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-40 lg:hidden animate-fade-in transition-all duration-500"
-                    onClick={() => setIsSidebarOpen(false)}
-                />
-            )}
+            {isSidebarOpen && <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-40 lg:hidden" onClick={() => setIsSidebarOpen(false)} />}
         </div>
     );
 };

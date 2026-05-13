@@ -1,11 +1,34 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
+import { useTranslation } from "../contexts/TranslationContext";
 
 
 import logoVideo from "../assets/logovideoo.webm";
 
+const translations = {
+  en: {
+    welcome: "Welcome to",
+    tagline: "Book appointments easily and connect with doctors instantly.",
+    getStarted: "Get Started"
+  },
+  ur: {
+    welcome: "خوش آمدید",
+    tagline: "آسانی سے اپوائنٹمنٹ بک کریں اور فوری طور پر ڈاکٹروں سے رابطہ کریں۔",
+    getStarted: "شروع کریں"
+  },
+  sd: {
+    welcome: "ڀلي ڪري آيا",
+    tagline: "آساني سان اپائنٽمينٽ بڪ ڪريو ۽ فوري طور تي ڊاڪٽرن سان رابطو ڪريو.",
+    getStarted: "شروع ڪريو"
+  }
+};
+
 const WelcomePage = () => {
+  const { language: lang } = useTranslation();
+  const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+  const t = translations[activeLang];
+  const isRTL = activeLang === 'ur' || activeLang === 'sd';
   const [showContent, setShowContent] = useState(false);
   const navigate = useNavigate();
   const videoRef = useRef(null);
@@ -56,16 +79,18 @@ const WelcomePage = () => {
       {/* Content */}
       <div
         className={`w-full max-w-xl transition-all duration-1000 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${showContent ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
-          }`}
+          } ${isRTL ? 'local-font' : ''}`}
+        dir={isRTL ? 'rtl' : 'ltr'}
       >
+        <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
         {showContent && (
           <div className="text-center space-y-6 md:space-y-8">
             <div className="animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
               <h1 className="text-3xl md:text-5xl font-black text-[#0f172a] dark:text-slate-100 mb-3 tracking-tighter">
-                Welcome to <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
+                {t.welcome} <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
               </h1>
               <p className="text-lg md:text-xl text-gray-500 dark:text-slate-400 font-medium max-w-md mx-auto leading-relaxed px-4">
-                Book appointments easily and connect with doctors instantly.
+                {t.tagline}
               </p>
             </div>
 
@@ -74,7 +99,7 @@ const WelcomePage = () => {
                 className="w-full max-w-[320px] py-4.5 rounded-2xl bg-[#38b6ff] text-white text-lg font-black uppercase tracking-[0.2em] shadow-2xl shadow-blue-500/20 hover:bg-[#2a9bdb] hover:scale-[1.02] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
                 onClick={() => navigate('/role-selection')}
               >
-                Get Started
+                {t.getStarted}
               </button>
             </div>
           </div>

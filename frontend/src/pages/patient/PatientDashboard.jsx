@@ -27,10 +27,11 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
-import FeedbackModal from "../../components/patient/FeedbackModal";
 import BookingModal from "../../components/patient/BookingModal";
+import FeedbackModal from "../../components/patient/FeedbackModal";
 import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AIRecordModal from "../../components/patient/AIRecordModal";
+import { useTranslation } from "../../contexts/TranslationContext";
 import Footer from "../../components/common/Footer";
 import AnnouncementBanner from "../../components/common/AnnouncementBanner";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
@@ -41,10 +42,132 @@ import logo from '../../assets/logo.png';
 
 import toast from 'react-hot-toast';
 
+const translations = {
+  en: {
+    home: "Home",
+    doctors: "Doctors",
+    elite: "Professional Elite",
+    eliteMobile: "Elite",
+    appointments: "Appointments",
+    profile: "Profile",
+    hi: "Hi",
+    friend: "Friend",
+    secureAccess: "Secure Access",
+    searchPlaceholder: "Search for doctors, clinic or specialty...",
+    allCategories: "All Categories",
+    selectSpecialty: "Select Specialty",
+    nearbyOnly: "Nearby Only",
+    locationDenied: "Location denied",
+    locating: "Locating...",
+    nearbyFound: "Nearby Experts Found",
+    nearbyMode: "Nearby Mode",
+    nearMe: "Near Me",
+    dismiss: "Dismiss",
+    noExperts: "No matching experts located",
+    category: "Category",
+    eliteSpecialists: "Elite {search} Specialists",
+    showingTopResults: "Showing top results for your search",
+    topChoiceHeader: "Our Top Choice <br />Medical Experts",
+    trustworthyExperts: "Trustworthy Experts Only",
+    guaranteedQuality: "Only doctors reaching the highest levels of patient satisfaction and medical excellence are featured here. Guaranteed quality care for your family.",
+    backToDashboard: "Back to Dashboard",
+    specializedCareHub: "Specialized Care Hub",
+    bestDoctorsFor: "Best Doctors for <br /> {disease}",
+    diseaseDescription: "We've curated a list of top-tier medical professionals who specialize specifically in treating {disease}. Explore their profiles, check availability, and book your consultation instantly.",
+    verifiedSpecialists: "Verified Specialists",
+    currentDatabase: "Current Database",
+    sessionTerminated: "Session Terminated",
+    clinicalMatches: "Clinical Matches Found",
+    dr: "Dr.",
+    pkr: "PKR"
+  },
+  ur: {
+    home: "ہوم",
+    doctors: "ڈاکٹرز",
+    elite: "بہترین ڈاکٹرز",
+    eliteMobile: "بہترین",
+    appointments: "اپوائنٹمنٹس",
+    profile: "پروفائل",
+    hi: "خوش آمدید",
+    friend: "دوست",
+    secureAccess: "محفوظ رسائی",
+    searchPlaceholder: "ڈاکٹرز یا بیماری کا نام لکھیں...",
+    allCategories: "تمام شعبہ جات",
+    selectSpecialty: "شعبہ منتخب کریں",
+    nearbyOnly: "صرف قریبی ماہرین",
+    locationDenied: "مقام نہیں مل سکا",
+    locating: "لوڈ ہو رہا ہے...",
+    nearbyFound: "قریبی ڈاکٹرز مل گئے",
+    nearbyMode: "قریبی موڈ",
+    nearMe: "میرے قریب",
+    dismiss: "خارج کریں",
+    noExperts: "کوئی ڈاکٹر نہیں ملا",
+    category: "زمرہ",
+    eliteSpecialists: "بہترین {search} ڈاکٹرز",
+    showingTopResults: "بہترین نتائج دکھائے جا رہے ہیں",
+    topChoiceHeader: "ہمارے منتخب کردہ <br /> بہترین ڈاکٹرز",
+    trustworthyExperts: "قابل بھروسہ ماہرین",
+    guaranteedQuality: "ہم صرف ان ڈاکٹروں کو تجویز کرتے ہیں جن کے مریضوں کے نتائج بہترین ہیں۔ یہاں آپ کی صحت کا مکمل خیال رکھا جاتا ہے۔",
+    backToDashboard: "ڈیش بورڈ پر واپسی",
+    specializedCareHub: "صحت کا مرکز",
+    bestDoctorsFor: "بہترین ڈاکٹرز براۓ <br /> {disease}",
+    diseaseDescription: "ہم نے ان بہترین ڈاکٹروں کی فہرست تیار کی ہے جو {disease} کے علاج میں ماہر ہیں۔ ان کے پروفائلز دیکھیں اور مشورہ بک کریں۔",
+    verifiedSpecialists: "تصدیق شدہ ڈاکٹرز",
+    currentDatabase: "موجودہ فہرست",
+    sessionTerminated: "سیشن ختم ہو گیا",
+    clinicalMatches: "تلاش کیے گئے نتائج",
+    dr: "ڈاکٹر",
+    pkr: "روپے"
+  },
+  sd: {
+    home: "گھر",
+    doctors: "ڊاڪٽر",
+    elite: "بهترين ڊاڪٽر",
+    eliteMobile: "بهترين",
+    appointments: "اپائنٽمينٽس",
+    profile: "پروفائل",
+    hi: "ڀلي ڪري آيا",
+    friend: "دوست",
+    secureAccess: "محفوظ رسائي",
+    searchPlaceholder: "ڊاڪٽر يا بيماري جو نالو لکو...",
+    allCategories: "تمام شعبا",
+    selectSpecialty: "شعبو چونڊيو",
+    nearbyOnly: "صرف ويجها ماهر",
+    locationDenied: "مقام نه ملي سگهيو",
+    locating: "ڳولا جاري آهي...",
+    nearbyFound: "ويجها ڊاڪٽر ملي ويا",
+    nearbyMode: "ويجهو موڊ",
+    nearMe: "منهنجي ويجهو",
+    dismiss: "رد ڪريو",
+    noExperts: "ڪو به ڊاڪٽر نه مليو",
+    category: "زمرو",
+    eliteSpecialists: "بهترين {search} ڊاڪٽر",
+    showingTopResults: "بهترين نتيجا ڏيکاريا پيا وڃن",
+    topChoiceHeader: "اسان جا چونڊيل <br /> بهترين ڊاڪٽر",
+    trustworthyExperts: "قابل اعتماد ماهر",
+    guaranteedQuality: "اسان صرف انهن ڊاڪٽرن کي تجويز ڪيون ٿا جن جا نتيجا بهترين آهن. هتي توهان جي صحت جو مڪمل خيال رکيو ويندو آهي.",
+    backToDashboard: "ڊيش بورڈ تي واپسي",
+    specializedCareHub: "صحت جو مرڪز",
+    bestDoctorsFor: "بهترين ڊاڪٽر لاءِ <br /> {disease}",
+    diseaseDescription: "اسان انهن بهترين ڊاڪٽرن جي لسٽ تيار ڪئي آهي جيڪي {disease} جي علاج ۾ ماهر آهن. انهن جا پروفائل ڏسو ۽ مشورو وٺو.",
+    verifiedSpecialists: "تصديق ٿيل ڊاڪٽر",
+    currentDatabase: "موجوده لسٽ",
+    sessionTerminated: "سيشن ختم ٿي ويو",
+    clinicalMatches: "ڳولا ڪيل نتيجا",
+    dr: "ڊاڪٽر",
+    pkr: "روپيا"
+  }
+};
+
 const PatientDashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme, isDark } = useTheme();
+  const { language: lang } = useTranslation();
+  const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+  const t = translations[activeLang];
+  const isRTL = activeLang === 'ur' || activeLang === 'sd';
+  const isUrdu = activeLang === 'ur';
 
   // States
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -140,7 +263,7 @@ const PatientDashboard = () => {
       requestAnimationFrame(() => {
         const y = window.scrollY;
 
-        // 🛡️ STABILITY FIX: WIDE HYSTERESIS GAP
+        // ??? STABILITY FIX: WIDE HYSTERESIS GAP
         // Prevents "Blinking" loop by ensuring the collapse trigger (200) 
         // is far away from the expand trigger (50).
         if (y > 200) {
@@ -286,7 +409,7 @@ const PatientDashboard = () => {
     return () => clearInterval(interval);
   }, [isLoggedIn]);
 
-  // ─── Auto-receipt: poll every 5s, fire popup when doctor confirms ───
+  // --- Auto-receipt: poll every 5s, fire popup when doctor confirms ---
   useEffect(() => {
     if (!isLoggedIn) return;
 
@@ -375,7 +498,7 @@ const PatientDashboard = () => {
     localStorage.removeItem('patientData');
     setIsLoggedIn(false);
     api('/api/patient/logout', { method: 'POST' }).catch(() => { });
-    toast.success('Session Terminated');
+    toast.success(t.sessionTerminated);
     navigate('/role-selection');
   };
 
@@ -450,7 +573,7 @@ const PatientDashboard = () => {
 
     const doctorId = typeof doctorOrId === 'object' ? (doctorOrId.id || doctorOrId._id) : doctorOrId;
 
-    // ⚡ INSTANT OPEN: Use whatever data we already have — no waiting
+    // ? INSTANT OPEN: Use whatever data we already have — no waiting
     const cachedDoctor = typeof doctorOrId === 'object'
       ? doctorOrId
       : doctors.find(d => (d.id || d._id) === doctorId);
@@ -458,7 +581,7 @@ const PatientDashboard = () => {
     setSelectedDoctor(cachedDoctor || null);
     setShowBookingModal(true); // Modal opens IMMEDIATELY
 
-    // 🔄 Background refresh: Silently update with fresh data after modal is visible
+    // ?? Background refresh: Silently update with fresh data after modal is visible
     try {
       const res = await api(`/api/doctor/${doctorId}`);
       if (res.success && res.data) {
@@ -513,7 +636,7 @@ const PatientDashboard = () => {
         toast.error("Geolocation is not supported");
         return;
       }
-      const loadingId = toast.loading("Locating...");
+      const loadingId = toast.loading(t.locating);
       navigator.geolocation.getCurrentPosition(
         (position) => {
           setUserCoords({
@@ -522,20 +645,73 @@ const PatientDashboard = () => {
           });
           setShowNearbyOnly(true);
           toast.dismiss(loadingId);
-          toast.success("Nearby Experts Found");
+          toast.success(t.nearbyFound);
         },
         () => {
           toast.dismiss(loadingId);
-          toast.error("Location denied");
+          toast.error(t.locationDenied);
         },
         { enableHighAccuracy: true }
       );
     }
   };
 
+  const specialtyDict = {
+    ur: {
+      'cardiologist': 'دل کا ڈاکٹر',
+      'dermatologist': 'جلد کا ڈاکٹر',
+      'neurologist': 'دماغ اور اعصاب کا ماہر',
+      'pediatrician': 'بچوں کا ڈاکٹر',
+      'physician': 'فزیشن',
+      'surgeon': 'سرجن',
+      'dentist': 'ڈینٹسٹ',
+      'orthopedic': 'ہڈیوں کا ڈاکٹر',
+      'psychiatrist': 'ماہر نفسیات',
+      'gynecologist': 'خواتین کا ڈاکٹر',
+      'ent specialist': 'ناک، کان، گلا کا ڈاکٹر',
+      'eye specialist': 'آنکھوں کا ڈاکٹر',
+    },
+    sd: {
+      'cardiologist': 'دل جو ڊاڪٽر',
+      'dermatologist': 'کل جو ڊاڪٽر',
+      'neurologist': 'دماغ ۽ مشڪن جو ماهر',
+      'pediatrician': 'ٻارن جو ڊاڪٽر',
+      'physician': 'فزيشن',
+      'surgeon': 'سرجن',
+      'dentist': 'ڏندن جو ڊاڪٽر',
+      'orthopedic': 'هڏن جو ڊاڪٽر',
+      'psychiatrist': 'نفسياتي ماهر',
+      'gynecologist': 'عورتن جو ڊاڪٽر',
+      'ent specialist': 'نڪ، ڪن، ڳلي جو ڊاڪٽر',
+      'eye specialist': 'اکين جو ڊاڪٽر',
+    }
+  };
+
+  const nameDict = {
+    ur: {
+      'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشہ', 'khan': 'خان', 'ali': 'علی', 'ahmed': 'احمد',
+    },
+    sd: {
+      'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشه', 'khan': 'خان', 'ali': 'علي', 'ahmed': 'احمد',
+    }
+  };
+
+  const translateName = (name, lang) => {
+    if (lang === 'en' || !name) return name;
+    const dict = nameDict[lang] || {};
+    const parts = name.toLowerCase().split(/\s+/);
+    const translatedParts = parts.map(p => dict[p] || p.charAt(0).toUpperCase() + p.slice(1));
+    return translatedParts.join(' ');
+  };
+
   const getSimplifiedName = (medicalName) => {
     if (!medicalName) return "";
-    const name = medicalName.toLowerCase();
+    const name = medicalName.toLowerCase().trim();
+
+    if (activeLang !== 'en') {
+      return specialtyDict[activeLang]?.[name] || medicalName;
+    }
+
     const mapping = {
       'all specialties': 'Show All Doctors',
       'dermatology': 'Skin & Hair Doctor',
@@ -583,7 +759,7 @@ const PatientDashboard = () => {
   }, [currentView]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col">
+    <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex-1 flex flex-col">
         {/* STICKY GLOBAL HEADER CONTAINER */}
         <div className={`sticky top-0 z-50 transition-all duration-500 border-b ${isHeaderScrolled
@@ -606,60 +782,61 @@ const PatientDashboard = () => {
             {/* TOP BAR: GREETING & NAV (DESKTOP) */}
             <div
               className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-0.5 md:mb-2 translate-y-0 scale-100'}`}
+              dir="ltr"
             >
               {/* Left: Greeting */}
-              <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto justify-start">
+              <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto">
                 <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
                   <Activity className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
-                <div className="text-left">
+                <div className={`${isRTL ? 'text-right' : 'text-left'}`}>
                   <h1 className="text-lg md:text-xl lg:text-2xl font-black text-slate-900 dark:text-slate-50 tracking-tight leading-none">
-                    Hi, <span className="text-[#38b6ff]">{patient.name?.split(' ')[0] || 'Friend'}</span>
+                    {t.hi}, <span className="text-[#38b6ff]">{patient.name ? translateName(patient.name.split(' ')[0], activeLang) : t.friend}</span>
                   </h1>
-                  <div className="flex items-center gap-1.5 mt-0.5">
+                  <div className={`flex items-center gap-1.5 mt-0.5 ${isRTL ? 'justify-end flex-row-reverse' : ''}`}>
                     <div className="relative flex h-1 w-1">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-500"></span>
                     </div>
-                    <p className="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">Secure Access</p>
+                    <p className="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest whitespace-nowrap">{t.secureAccess}</p>
                   </div>
                 </div>
               </div>
 
               {/* Right: Premium Nav Menu - STRICTLY CORNERED ON DESKTOP */}
-              <div className="hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-9 md:h-9 shrink-0">
+              <div className={`hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-9 md:h-9 shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
                 <button
                   onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
-                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'home'
+                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'home'
                     ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                     }`}
                 >
                   <Home className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Home</span>
+                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.home}</span>
                 </button>
 
                 <button
                   onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
-                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'doctors'
+                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'doctors'
                     ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                     }`}
                 >
                   <Search className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Doctors</span>
+                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.doctors}</span>
                 </button>
 
                 {!isLoggedIn && (
                   <button
                     onClick={() => { setCurrentView('top-rated'); window.location.hash = 'top-rated'; }}
-                    className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'top-rated'
+                    className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'top-rated'
                       ? 'bg-white dark:bg-slate-700 text-amber-500 shadow-sm border border-slate-100 dark:border-slate-600'
                       : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                       }`}
                   >
                     <Star className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                    <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Professional Elite</span>
+                    <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.elite}</span>
                   </button>
                 )}
 
@@ -667,24 +844,24 @@ const PatientDashboard = () => {
                   <>
                     <button
                       onClick={() => { setCurrentView('appointments'); window.location.hash = 'appointments'; }}
-                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'appointments'
+                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'appointments'
                         ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                         : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         }`}
                     >
                       <Calendar className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap leading-none">Appointments</span>
+                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap leading-none">{t.appointments}</span>
                     </button>
 
                     <button
                       onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
-                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${currentView === 'profile'
+                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'profile'
                         ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                         : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         }`}
                     >
                       <User className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">Profile</span>
+                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.profile}</span>
                     </button>
                   </>
                 )}
@@ -692,7 +869,7 @@ const PatientDashboard = () => {
             </div>
 
             {/* Mobile Navigation Row (Standalone - ONLY ON TINY SCREENS) */}
-            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-12 opacity-100 mb-3 translate-y-0 scale-100'}`}>
+            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-12 opacity-100 mb-3 translate-y-0 scale-100'} ${isRTL ? 'flex-row-reverse' : ''}`}>
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'home'
@@ -701,7 +878,7 @@ const PatientDashboard = () => {
                   }`}
               >
                 <Home className="w-3.5 h-3.5" />
-                <span className="text-[7px] font-black uppercase tracking-wider">Home</span>
+                <span className="text-[7px] font-black uppercase tracking-wider">{t.home}</span>
               </button>
               <button
                 onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
@@ -711,7 +888,7 @@ const PatientDashboard = () => {
                   }`}
               >
                 <Search className="w-3.5 h-3.5" />
-                <span className="text-[7px] min-[380px]:text-[8px] font-black uppercase tracking-wider">Doctors</span>
+                <span className="text-[7px] min-[380px]:text-[8px] font-black uppercase tracking-wider">{t.doctors}</span>
               </button>
               {!isLoggedIn && (
                 <button
@@ -722,7 +899,7 @@ const PatientDashboard = () => {
                     }`}
                 >
                   <Star className="w-3.5 h-3.5" />
-                  <span className="text-[7px] min-[380px]:text-[8px] font-black uppercase tracking-wider">Elite</span>
+                  <span className="text-[7px] min-[380px]:text-[8px] font-black uppercase tracking-wider">{t.eliteMobile}</span>
                 </button>
               )}
 
@@ -736,7 +913,7 @@ const PatientDashboard = () => {
                       }`}
                   >
                     <Calendar className="w-3.5 h-3.5" />
-                    <span className="text-[7px] font-black uppercase tracking-wider">Appointments</span>
+                    <span className="text-[7px] font-black uppercase tracking-wider">{t.appointments}</span>
                   </button>
                   <button
                     onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
@@ -746,7 +923,7 @@ const PatientDashboard = () => {
                       }`}
                   >
                     <User className="w-3.5 h-3.5" />
-                    <span className="text-[8px] font-black uppercase tracking-wider">Profile</span>
+                    <span className="text-[8px] font-black uppercase tracking-wider">{t.profile}</span>
                   </button>
                 </>
               )}
@@ -758,13 +935,14 @@ const PatientDashboard = () => {
                 <div className="max-w-4xl mx-auto px-1 md:px-0 flex flex-col gap-3">
 
                   {/* SEARCH BAR - THE MAIN PILL */}
-                  <div className={`relative group flex items-center bg-white dark:bg-slate-900 rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-700 ease-in-out ${isHeaderScrolled ? 'translate-y-[-4px]' : 'translate-y-0'}`}>
+                  <div className={`relative group flex items-center bg-white dark:bg-slate-900 rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-700 ease-in-out ${isHeaderScrolled ? 'translate-y-[-4px]' : 'translate-y-0'}`} dir="ltr">
                     <div className="flex-1 flex items-center px-4 md:px-7 min-w-0">
                       <Search className="w-5 h-5 text-[#38b6ff] shrink-0" />
                       <input
                         type="text"
-                        placeholder="Search for doctors, clinic or specialty..."
-                        className="w-full pl-3 md:pl-5 pr-1 py-1.5 md:py-2.5 bg-transparent outline-none text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300"
+                        placeholder={t.searchPlaceholder}
+                        dir={isRTL ? "rtl" : "ltr"}
+                        className={`w-full py-1.5 md:py-2.5 bg-transparent outline-none text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300 ${isRTL ? 'pr-3 md:pr-5 pl-1' : 'pl-3 md:pl-5 pr-1'}`}
                         value={searchTerm}
                         onFocus={() => setShowSuggestions(true)}
                         onChange={(e) => {
@@ -775,24 +953,24 @@ const PatientDashboard = () => {
                     </div>
 
                     {/* Desktop Only: Integrated Actions */}
-                    <div className="hidden sm:flex items-center gap-1.5 pr-1.5">
+                    <div className={`hidden sm:flex items-center gap-1.5 ${isRTL ? 'pl-1.5 flex-row-reverse' : 'pr-1.5'}`}>
                       {/* Desktop Specialty Toggle */}
                       <div className="relative h-9 md:h-10" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                          className={`h-full flex items-center gap-3 px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'}`}
+                          className={`h-full flex items-center gap-3 px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'} ${isRTL ? 'flex-row-reverse' : ''}`}
                         >
                           <LayoutGrid className="w-3.5 h-3.5" />
-                          <span className="text-[10px] font-black uppercase tracking-widest whitespace-nowrap">
-                            {selectedSpecialty === 'all' ? 'All Categories' : getSimplifiedName(selectedSpecialty)}
+                          <span className={`${isRTL ? 'text-[12px]' : 'text-[10px]'} font-black uppercase tracking-widest whitespace-nowrap`}>
+                            {selectedSpecialty === 'all' ? t.allCategories : getSimplifiedName(selectedSpecialty)}
                           </span>
-                          <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
+                          <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isRTL ? 'order-first' : ''} ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
                         </button>
 
                         {isSpecialtyOpen && (
-                          <div className="absolute top-full right-0 mt-3 w-72 bg-white dark:bg-slate-900 rounded-[1.75rem] shadow-2xl border border-slate-100 dark:border-slate-800 py-3 overflow-hidden z-[100] animate-in fade-in slide-in-from-top-4 duration-500">
+                          <div className={`absolute top-full mt-3 w-72 bg-white dark:bg-slate-900 rounded-[1.75rem] shadow-2xl border border-slate-100 dark:border-slate-800 py-3 overflow-hidden z-[100] animate-in fade-in slide-in-from-top-4 duration-500 ${isRTL ? 'left-0 text-right' : 'right-0'}`}>
                             <div className="px-5 py-2 border-b border-slate-50 dark:border-slate-800 mb-2">
-                              <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Select Specialty</p>
+                              <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">{t.selectSpecialty}</p>
                             </div>
                             <div className="max-h-[350px] overflow-y-auto custom-scrollbar">
                               {specialties.map((s) => (
@@ -824,7 +1002,7 @@ const PatientDashboard = () => {
                       >
                         <Navigation className={`w-4 h-4 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
                         <span className="text-[10px] font-black uppercase tracking-widest">
-                          {showNearbyOnly ? "Nearby Mode" : "Near Me"}
+                          {showNearbyOnly ? t.nearbyMode : t.nearMe}
                         </span>
                       </button>
                     </div>
@@ -833,8 +1011,8 @@ const PatientDashboard = () => {
                     {showSuggestions && searchTerm.length >= 2 && (
                       <div className="absolute top-full left-0 right-0 mt-4 bg-white dark:bg-slate-950 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[90] animate-in fade-in slide-in-from-top-4 duration-500">
                         <div className="p-4 px-8 border-b border-slate-50 dark:border-slate-800 bg-slate-50/30 flex justify-between items-center">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Clinical Matches Found</p>
-                          <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#38b6ff] hover:underline uppercase tracking-widest">Dismiss</button>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{t.clinicalMatches}</p>
+                          <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#38b6ff] hover:underline uppercase tracking-widest">{t.dismiss}</button>
                         </div>
                         <div className="p-3 max-h-[400px] overflow-y-auto">
                           {(() => {
@@ -844,7 +1022,7 @@ const PatientDashboard = () => {
                               isGenericCheck || d.name.toLowerCase().includes(query) || d.specialty?.toLowerCase().includes(query)
                             ).slice(0, 6);
 
-                            if (results.length === 0) return <div className="p-10 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest">No matching experts located</div>;
+                            if (results.length === 0) return <div className="p-10 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest">{t.noExperts}</div>;
 
                             return results.map((doc, idx) => (
                               <button
@@ -857,8 +1035,8 @@ const PatientDashboard = () => {
                                   {doc.name.charAt(0)}
                                 </div>
                                 <div className="flex-1">
-                                  <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight">Dr. {doc.name.replace(/^Dr\.\s*/i, '')}</p>
-                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{doc.specialty}</p>
+                                  <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight">{t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}</p>
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{getSimplifiedName(doc.specialty)}</p>
                                 </div>
                                 <ArrowRight className="w-4 h-4 text-[#38b6ff] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
                               </button>
@@ -878,8 +1056,8 @@ const PatientDashboard = () => {
                         ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-400/30'
                         : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800'}`}
                     >
-                      <Navigation className={`w-3.5 h-3.5 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
-                      <span className="text-[10px] font-black uppercase tracking-widest">Near Me</span>
+                      <Navigation className={`w-3.5 h-3.5 ${isRTL ? 'order-last mr-2' : ''} ${showNearbyOnly ? 'animate-pulse' : ''}`} />
+                      <span className="text-[10px] font-black uppercase tracking-widest">{showNearbyOnly ? t.nearbyMode : t.nearMe}</span>
                     </button>
 
                     {/* Category Chip Toggle */}
@@ -892,9 +1070,9 @@ const PatientDashboard = () => {
                       >
                         <LayoutGrid className="w-3.5 h-3.5" />
                         <span className="text-[10px] uppercase tracking-widest">
-                          {selectedSpecialty === 'all' ? 'Category' : getSimplifiedName(selectedSpecialty)}
+                          {selectedSpecialty === 'all' ? t.category : getSimplifiedName(selectedSpecialty)}
                         </span>
-                        <ChevronDown className={`w-3.5 h-3.5 opacity-40 transition-transform ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`w-3.5 h-3.5 opacity-40 transition-transform ${isRTL ? 'order-first ml-2' : ''} ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
                   </div>
@@ -976,8 +1154,8 @@ const PatientDashboard = () => {
               {searchTerm && (
                 <div className="bg-[#38b6ff] rounded-[2rem] p-8 text-white mb-8 relative overflow-hidden">
                   <div className="relative z-10">
-                    <h2 className="text-3xl font-black uppercase tracking-tighter">Elite {searchTerm} Specialists</h2>
-                    <p className="text-sm font-bold opacity-80 uppercase tracking-widest mt-1">Showing top results for your search</p>
+                    <h2 className="text-3xl font-black uppercase tracking-tighter">{t.eliteSpecialists.replace('{search}', searchTerm)}</h2>
+                    <p className="text-sm font-bold opacity-80 uppercase tracking-widest mt-1">{t.showingTopResults}</p>
                   </div>
                   <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2" />
                 </div>
@@ -1014,11 +1192,11 @@ const PatientDashboard = () => {
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                     </span>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-white">Trustworthy Experts Only</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-white">{t.trustworthyExperts}</span>
                   </div>
-                  <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none mb-4">Our Top Choice <br />Medical Experts</h2>
+                  <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none mb-4" dangerouslySetInnerHTML={{ __html: t.topChoiceHeader }} />
                   <p className="text-sm md:text-base font-bold opacity-90 uppercase tracking-widest max-w-xl">
-                    Only doctors reaching the highest levels of patient satisfaction and medical excellence are featured here. Guaranteed quality care for your family.
+                    {t.guaranteedQuality}
                   </p>
                 </div>
                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 blur-[80px] rounded-full translate-x-1/2 -translate-y-1/2" />
@@ -1054,8 +1232,8 @@ const PatientDashboard = () => {
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                 className="flex items-center gap-3 text-slate-400 hover:text-[#38b6ff] mb-8 font-black uppercase tracking-widest text-[10px] transition-colors"
               >
-                <ArrowRight className="w-5 h-5 rotate-180" />
-                Back to Dashboard
+                <ArrowRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
+                {t.backToDashboard}
               </button>
 
               {/* Exclusive Disease Header */}
@@ -1066,14 +1244,11 @@ const PatientDashboard = () => {
                 <div className="relative z-10 max-w-2xl">
                   <div className="inline-flex items-center gap-3 bg-[#38b6ff]/10 text-[#38b6ff] px-4 py-2 rounded-full mb-6 border border-[#38b6ff]/20">
                     <div className="w-2 h-2 rounded-full bg-[#38b6ff] animate-pulse" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Specialized Care Hub</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest">{t.specializedCareHub}</span>
                   </div>
-                  <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6">
-                    Best Doctors for <br />
-                    <span className="text-[#38b6ff]">{activeDisease?.name || 'Your Condition'}</span>
-                  </h1>
+                  <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6" dangerouslySetInnerHTML={{ __html: t.bestDoctorsFor.replace('{disease}', activeDisease?.name || 'Your Condition') }} />
                   <p className="text-slate-500 text-lg font-medium leading-relaxed">
-                    We've curated a list of top-tier medical professionals who specialize specifically in treating {activeDisease?.name?.toLowerCase()}. Explore their profiles, check availability, and book your consultation instantly.
+                    {t.diseaseDescription.replace('{disease}', activeDisease?.name?.toLowerCase() || 'this condition')}
                   </p>
                 </div>
               </div>
@@ -1081,9 +1256,9 @@ const PatientDashboard = () => {
               {/* Results Section */}
               <div className="space-y-8">
                 <div className="flex items-center justify-between px-4">
-                  <h3 className="text-xl font-black text-slate-800 dark:text-white uppercase tracking-tight">Verified Specialists</h3>
+                  <h3 className="text-xl font-black text-slate-800 dark:text-white uppercase tracking-tight">{t.verifiedSpecialists}</h3>
                   <div className="h-0.5 flex-1 bg-slate-100 dark:bg-slate-800 mx-8" />
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Current Database</span>
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t.currentDatabase}</span>
                 </div>
 
                 <DoctorDiscovery

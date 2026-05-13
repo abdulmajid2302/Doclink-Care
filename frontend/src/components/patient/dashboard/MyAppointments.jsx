@@ -1,15 +1,196 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Calendar, Clock, CheckCircle, FileText, XCircle, AlertCircle, Trash2, Stethoscope, Clock4 } from 'lucide-react';
 import { AppointmentCardSkeleton } from '../SkeletonLoaders';
 import PrescriptionView from '../../doctor/PrescriptionView';
+import { useTranslation } from '../../../contexts/TranslationContext';
 import api from '../../../utils/api';
+
+const specialtyDict = {
+    // Urdu
+    'ur_cardiologist': 'دل کا ڈاکٹر',
+    'ur_dermatologist': 'جلد کا ڈاکٹر',
+    'ur_neurologist': 'دماغ اور اعصاب کا ماہر',
+    'ur_pediatrician': 'بچوں کا ڈاکٹر',
+    'ur_physician': 'فزیشن',
+    'ur_general physician': 'جنرل فزیشن',
+    'ur_surgeon': 'سرجن',
+    'ur_general surgeon': 'جنرل سرجن',
+    'ur_dentist': 'ڈینٹسٹ / دانتوں کا ڈاکٹر',
+    'ur_orthopedic': 'ہڈیوں کا ڈاکٹر',
+    'ur_psychiatrist': 'ماہر نفسیات / دماغی صحت',
+    'ur_gynecologist': 'خواتین کا ڈاکٹر (گائناکالوجسٹ)',
+    'ur_ent specialist': 'ناک، کان، گلا کا ڈاکٹر',
+    'ur_eye specialist': 'آنکھوں کا ڈاکٹر',
+    'ur_ophthalmologist': 'آنکھوں کا ڈاکٹر',
+    'ur_allergist': 'الرجی کا ماہر',
+    'ur_urologist': 'گردہ و مثانہ کا ماہر',
+    'ur_endocrinologist': 'شوگر اور ہارمونز کا ماہر',
+    // Sindhi
+    'sd_cardiologist': 'دل جو ڊاڪٽر',
+    'sd_dermatologist': 'کل جو ڊاڪٽر',
+    'sd_neurologist': 'دماغ ۽ نسن جو ماهر',
+    'sd_pediatrician': 'ٻارن جو ڊاڪٽر',
+    'sd_physician': 'فزيشن',
+    'sd_general physician': 'جنرل فزيشن',
+    'sd_surgeon': 'سرجن',
+    'sd_general surgeon': 'جنرل سرجن',
+    'sd_dentist': 'ڏندن جو ڊاڪٽر',
+    'sd_orthopedic': 'هڏن جو ڊاڪٽر',
+    'sd_psychiatrist': 'نفسياتي ماهر',
+    'sd_gynecologist': 'عورتن جي بيمارين جي ڊاڪٽرياڻي',
+    'sd_ent specialist': 'نڪ، ڪن ۽ ڳلي جو ڊاڪٽر',
+    'sd_eye specialist': 'اکين جو ڊاڪٽر',
+    'sd_ophthalmologist': 'اکين جو ماهر',
+    'sd_allergist': 'الرجيري جو ماهر',
+    'sd_urologist': 'گردن ۽ مثاني جو ماهر',
+    'sd_endocrinologist': 'شوگر ۽ هارمونز جو ماهر'
+};
+
+const nameDict = {
+    // Urdu
+    'ur_majid': 'ماجد',
+    'ur_iqbal': 'اقبال',
+    'ur_ayesha': 'عائشہ',
+    'ur_khan': 'خان',
+    'ur_ali': 'علی',
+    'ur_ahmed': 'احمد',
+    'ur_hassan': 'حسن',
+    'ur_fatima': 'فاطمہ',
+    'ur_zainab': 'زینب',
+    'ur_zara': 'زارا',
+    'ur_umar': 'عمر',
+    'ur_usman': 'عثمان',
+    'ur_hamza': 'حمزہ',
+    'ur_sara': 'سارہ',
+    'ur_maryam': 'مریم',
+    'ur_bilal': 'بلال',
+    // Sindhi
+    'sd_majid': 'ماجد',
+    'sd_iqbal': 'اقبال',
+    'sd_ayesha': 'عائشه',
+    'sd_khan': 'خان',
+    'sd_ali': 'علي',
+    'sd_ahmed': 'احمد',
+    'sd_hassan': 'حسن',
+    'sd_fatima': 'فاطمه',
+    'sd_zainab': 'زينب',
+    'sd_zara': 'زارا',
+    'sd_umar': 'عمر',
+    'sd_usman': 'عثمان',
+    'sd_hamza': 'حمزه',
+    'sd_sara': 'ساره',
+    'sd_maryam': 'مريم',
+    'sd_bilal': 'بلال'
+};
+
+const translateName = (name, activeLang) => {
+    if (activeLang === 'en' || !name) return name;
+    const parts = name.toLowerCase().split(/\s+/);
+    const translatedParts = parts.map(p => nameDict[`${activeLang}_${p}`] || p.charAt(0).toUpperCase() + p.slice(1));
+    return translatedParts.join(' ');
+};
+
+const translateSpecialty = (spec, activeLang) => {
+    if (activeLang === 'en' || !spec) return spec;
+    const lower = spec.toLowerCase().trim();
+    return specialtyDict[`${activeLang}_${lower}`] || spec;
+};
 import toast from 'react-hot-toast';
 import AppointmentReceipt from '../AppointmentReceipt';
+
+const translations = {
+    en: {
+        noAppointments: "You haven't booked any appointments yet.",
+        findDoctorNow: "Find a Doctor Now",
+        statusPending: "Pending",
+        statusConfirmed: "Confirmed",
+        statusCompleted: "Completed",
+        statusCancelled: "Cancelled",
+        cancelSuccess: "Appointment cancelled successfully",
+        cancelFail: "Failed to cancel appointment",
+        networkError: "Network error",
+        deleteSuccess: "Record removed from history",
+        deleteFail: "Failed to remove record"
+    },
+    ur: {
+        title: "میری ",
+        highlight: "اپوائنٹمنٹس",
+        subtitle: "اپنی تاریخ اور طبی رپورٹیں دیکھیں۔",
+        removeFromHistory: "ہسٹری سے ہٹائیں؟",
+        deleteWarning: "یہ ریکارڈ آپ کی ہسٹری سے مستقل طور پر حذف ہو جائے گا۔",
+        keepRecord: "محفوظ رکھیں",
+        delete: "حذف کریں",
+        confirmCancellation: "منسوخی کی تصدیق؟",
+        cancelWarning: "یہ عمل ڈاکٹر کو مطلع کرے گا اور آپ کا وقت منسوخ کرے گا۔",
+        keepSlot: "وقت برقرار رکھیں",
+        cancelNow: "منسوخ کریں",
+        date: "تاریخ",
+        time: "وقت",
+        pending: "زیر التوا",
+        awaitingAcceptance: "ڈاکٹر کی منظوری کا انتظار ہے",
+        awaitingDetails: "ڈاکٹر کی منظوری کے بعد آپ کی رسید یہاں ظاہر ہوگی۔",
+        cancelRequest: "بکنگ منسوخ کریں",
+        acceptedReady: "منظور شدہ — رسید تیار ہے",
+        viewOfficialReceipt: "رسید دیکھیں",
+        cancelAppointment: "اپوائنٹمنٹ منسوخ کریں",
+        medicalReportReady: "طبی رپورٹ (Report) دستیاب ہے",
+        sessionCompleted: "سیشن مکمل ہو گیا",
+        receipt: "رسید",
+        report: "رپورٹ",
+        sessionTerminated: "سیشن ختم کر دیا گیا",
+        noAppointments: "آپ نے ابھی تک کوئی اپوائنٹمنٹ بک نہیں کی ہے۔",
+        findDoctorNow: "ابھی ڈاکٹر تلاش کریں",
+        statusPending: "زیر التوا",
+        statusConfirmed: "منظور شدہ",
+        statusCompleted: "مکمل",
+        statusCancelled: "منسوخ",
+        cancelSuccess: "کامیابی سے منسوخ کر دی گئی",
+        cancelFail: "منسوخ نہیں ہو سکی",
+        networkError: "نیٹ ورک کی خرابی",
+        deleteSuccess: "ہسٹری سے ہٹا دیا گیا",
+        deleteFail: "ہٹانے میں ناکامی",
+        dr: "ڈاکٹر"
+    },
+    sd: {
+        title: "منهنجون ",
+        highlight: "اپائینٽمينٽس",
+        subtitle: "پنهنجي تاريخ ۽ طبي رپورٽون ڏسو.",
+        removeFromHistory: "هسٽري مان هٽايو؟",
+        deleteWarning: "هي رڪارڊ توهان جي هسٽري مان مستقل طور تي ختم ٿي ويندو.",
+        keepRecord: "محفوظ رکيو",
+        delete: "ختم ڪريو",
+        confirmCancellation: "منسوخي جي تصديق؟",
+        cancelWarning: "ڊاڪٽر کي اطلاع ملندو ۽ توهان جو وقت رد ڪيو ويندو.",
+        keepSlot: "وقت برقرار رکيو",
+        cancelNow: "هاڻي رد ڪريو",
+        date: "تاريخ",
+        time: "وقت",
+        pending: "انتظار ۾",
+        awaitingAcceptance: "ڊاڪٽر جي منظوري جو انتظار آهي",
+        awaitingDetails: "ڊاڪٽر جي منظوري کان پوءِ توهان جي رسيد هتي ظاهر ٿيندي.",
+        cancelRequest: "بڪنگ رد ڪريو",
+        acceptedReady: "منظور ٿيل — رسيد تيار آهي",
+        viewOfficialReceipt: "رسيد ڏسو",
+        cancelAppointment: "اپائنٽمينٽ رد ڪريو",
+        medicalReportReady: "طبي رپورٽ تيار آهي",
+        sessionCompleted: "سيشن مڪمل ٿي ويو",
+        receipt: "رسيد",
+        viewReport: "رپورٽ ڏسو",
+        dr: "ڊاڪٽر"
+    }
+};
 
 const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, onViewProfile }) => {
     const [viewingPrescription, setViewingPrescription] = useState(null);
     const [viewingReceipt, setViewingReceipt] = useState(null);
     const [cancellingId, setCancellingId] = useState(null);
+    const { language: lang } = useTranslation();
+    const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+    const t = translations[activeLang];
+    const isRTL = activeLang === 'ur' || activeLang === 'sd';
+    const isUrdu = activeLang === 'ur';
+    const isSindhi = activeLang === 'sd';
+    const isLocal = isUrdu || isSindhi;
 
     const handleCancel = async (appointmentId) => {
         setCancellingId(appointmentId);
@@ -20,13 +201,13 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
             });
 
             if (result.success) {
-                toast.success('Appointment cancelled successfully', { duration: 2000 });
+                toast.success(t.cancelSuccess, { duration: 2000 });
                 if (onRefresh) onRefresh();
             } else {
-                toast.error(result.message || 'Failed to cancel appointment');
+                toast.error(result.message || t.cancelFail);
             }
         } catch (error) {
-            toast.error('Network error during cancellation');
+            toast.error(t.networkError);
         } finally {
             setCancellingId(null);
         }
@@ -39,43 +220,43 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
             });
 
             if (result.success) {
-                toast.success('Record removed from history', { duration: 2000 });
+                toast.success(t.deleteSuccess, { duration: 2000 });
                 if (onRefresh) onRefresh();
             } else {
-                toast.error(result.message || 'Failed to remove record');
+                toast.error(result.message || t.deleteFail);
             }
         } catch (error) {
-            toast.error('Network error during deletion');
+            toast.error(t.networkError);
         }
     };
 
     const confirmDelete = (appId) => {
-        toast((t) => (
+        const toastId = toast((t) => (
             <div className="flex flex-col gap-3 p-1">
-                <div className="flex items-center gap-2 text-red-500">
-                    <Trash2 className="w-5 h-5" />
-                    <p className="font-black uppercase tracking-widest text-xs">Remove from History?</p>
+                <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
+                    <Trash2 className="w-5 h-5 shrink-0" />
+                    <p className="font-black uppercase tracking-widest text-xs">{t.removeFromHistory}</p>
                 </div>
-                <p className="text-xs text-slate-500 font-medium font-semibold tracking-tight">This will permanently delete this record from your history.</p>
-                <div className="flex gap-2 justify-end">
-                    <button onClick={() => toast.dismiss(t.id)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">Keep Record</button>
-                    <button onClick={() => { toast.dismiss(t.id); handleDelete(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 rounded-lg shadow-lg shadow-red-500/30 transition-all">Delete</button>
+                <p className={`text-xs text-slate-500 font-medium font-semibold tracking-tight ${isRTL ? 'text-right' : ''}`}>{t.deleteWarning}</p>
+                <div className={`flex gap-2 ${isRTL ? 'justify-start flex-row-reverse' : 'justify-end'}`}>
+                    <button onClick={() => toast.dismiss(toastId)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">{t.keepRecord}</button>
+                    <button onClick={() => { toast.dismiss(toastId); handleDelete(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 rounded-lg shadow-lg shadow-red-500/30 transition-all">{t.delete}</button>
                 </div>
             </div>
         ), { duration: 4000 });
     };
 
     const confirmCancel = (appId) => {
-        toast((t) => (
+        const toastId = toast((t) => (
             <div className="flex flex-col gap-3 p-1">
-                <div className="flex items-center gap-2 text-red-500">
-                    <AlertCircle className="w-5 h-5 font-black uppercase" />
-                    <p className="font-black uppercase tracking-widest text-xs">Confirm Cancellation?</p>
+                <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
+                    <AlertCircle className="w-5 h-5 font-black uppercase shrink-0" />
+                    <p className="font-black uppercase tracking-widest text-xs">{t.confirmCancellation}</p>
                 </div>
-                <p className="text-xs text-slate-500 font-medium">This action notifies the doctor and releases your slot.</p>
-                <div className="flex gap-2 justify-end">
-                    <button onClick={() => toast.dismiss(t.id)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">Keep Slot</button>
-                    <button onClick={() => { toast.dismiss(t.id); handleCancel(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 rounded-lg shadow-lg shadow-red-500/30 transition-all">Cancel Now</button>
+                <p className={`text-xs text-slate-500 font-medium ${isRTL ? 'text-right' : ''}`}>{t.cancelWarning}</p>
+                <div className={`flex gap-2 ${isRTL ? 'justify-start flex-row-reverse' : 'justify-end'}`}>
+                    <button onClick={() => toast.dismiss(toastId)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">{t.keepSlot}</button>
+                    <button onClick={() => { toast.dismiss(toastId); handleCancel(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 rounded-lg shadow-lg shadow-red-500/30 transition-all">{t.cancelNow}</button>
                 </div>
             </div>
         ), { duration: 2500, position: 'top-center' });
@@ -83,10 +264,11 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
 
     return (
         <>
-            <div className="space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <div className={`space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700 ${isLocal ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
                 <div className="text-center space-y-4 mb-8">
-                    <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">My <span className="text-[#38b6ff] dark:text-[#5cc4ff]">Appointments</span></h2>
-                    <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">View your history and medical reports.</p>
+                    <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">{t.title}<span className="text-[#38b6ff] dark:text-[#5cc4ff]">{t.highlight}</span></h2>
+                    <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">{t.subtitle}</p>
                 </div>
 
                 {loading ? (
@@ -104,11 +286,11 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                             onClick={() => onViewProfile && onViewProfile(app.doctorId)}
                                             className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase cursor-pointer hover:underline decoration-[#38b6ff] decoration-4 items-center gap-2"
                                         >
-                                            Dr. {app.doctorName}
+                                            {t.dr} {translateName(app.doctorName || app.doctorId?.name || '', activeLang)}
                                         </h3>
                                         <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-lg">
                                             <span className="text-blue-500 font-black text-[10px] tracking-widest uppercase">
-                                                {app.specialization}
+                                                {translateSpecialty(app.specialization || app.doctorId?.specialty, activeLang)}
                                             </span>
                                         </div>
                                     </div>
@@ -126,7 +308,10 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                             app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
                                                 app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
                                             }`}>
-                                            {app.status}
+                                            {app.status === 'pending' ? t.statusPending :
+                                                app.status === 'confirmed' ? t.statusConfirmed :
+                                                    app.status === 'completed' ? t.statusCompleted :
+                                                        app.status === 'cancelled' ? t.statusCancelled : app.status}
                                         </div>
                                     </div>
                                 </div>
@@ -135,104 +320,104 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                 <div className="p-6 space-y-4 flex-1">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm">
+                                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm shrink-0">
                                                 <Calendar className="w-5 h-5" />
                                             </div>
                                             <div>
-                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Date</p>
+                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t.date}</p>
                                                 <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                                                    {app.appointmentDate ? new Date(app.appointmentDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) :
-                                                        app.preferredDate ? new Date(app.preferredDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Pending'}
+                                                    {app.appointmentDate ? new Date(app.appointmentDate).toLocaleDateString(isLocal ? (isUrdu ? 'ur-PK' : 'sd-PK') : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) :
+                                                        app.preferredDate ? new Date(app.preferredDate).toLocaleDateString(isLocal ? (isUrdu ? 'ur-PK' : 'sd-PK') : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : t.pending}
                                                 </p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-indigo-500 shadow-sm">
+                                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-indigo-500 shadow-sm shrink-0">
                                                 <Clock className="w-5 h-5" />
                                             </div>
                                             <div>
-                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Time</p>
-                                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{app.appointmentTime || app.preferredTime || 'Pending'}</p>
+                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t.time}</p>
+                                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate" dir="ltr">{app.appointmentTime || app.preferredTime || t.pending}</p>
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* ─── PENDING: Awaiting doctor acceptance ─── */}
+                                    {/* â”€â”€â”€ PENDING: Awaiting doctor acceptance â”€â”€â”€ */}
                                     {app.status === 'pending' && (
                                         <div className="space-y-3">
                                             <div className="w-full p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 rounded-2xl flex items-center gap-3">
                                                 <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
                                                 <div className="flex-1">
-                                                    <p className="text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest">Awaiting Acceptance</p>
-                                                    <p className="text-[10px] font-semibold text-amber-700/70 dark:text-amber-500/70 mt-0.5">Your receipt will appear here once the doctor accepts this request.</p>
+                                                    <p className="text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest">{t.awaitingAcceptance}</p>
+                                                    <p className="text-[10px] font-semibold text-amber-700/70 dark:text-amber-500/70 mt-0.5">{t.awaitingDetails}</p>
                                                 </div>
                                             </div>
                                             <button
                                                 onClick={() => confirmCancel(app._id)}
                                                 disabled={cancellingId === app._id}
-                                                className="w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                                className={`w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${isRTL ? 'flex-row-reverse' : ''}`}
                                             >
-                                                <XCircle className="w-3.5 h-3.5" /> Cancel Request
+                                                <XCircle className="w-3.5 h-3.5 shrink-0" /> {t.cancelRequest}
                                             </button>
                                         </div>
                                     )}
 
-                                    {/* ─── CONFIRMED: Doctor accepted, receipt ready ─── */}
+                                    {/* â”€â”€â”€ CONFIRMED: Doctor accepted, receipt ready â”€â”€â”€ */}
                                     {app.status === 'confirmed' && (
                                         <div className="space-y-3">
                                             <div className="flex items-center gap-2 text-[#38b6ff] bg-blue-50 dark:bg-blue-950/20 p-3 rounded-xl border border-blue-100 dark:border-blue-900/30">
                                                 <CheckCircle className="w-4 h-4 shrink-0" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">Accepted — Receipt Ready</span>
+                                                <span className="text-[10px] font-black uppercase tracking-widest">{t.acceptedReady}</span>
                                             </div>
                                             <button
                                                 onClick={() => setViewingReceipt(app)}
-                                                className="w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                                className={`w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
                                             >
-                                                <FileText className="w-4 h-4" /> View Official Receipt
+                                                <FileText className="w-4 h-4 shrink-0" /> {t.viewOfficialReceipt}
                                             </button>
                                             <button
                                                 onClick={() => confirmCancel(app._id)}
                                                 disabled={cancellingId === app._id}
-                                                className="w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                                                className={`w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${isRTL ? 'flex-row-reverse' : ''}`}
                                             >
-                                                <XCircle className="w-3.5 h-3.5" /> Cancel Appointment
+                                                <XCircle className="w-3.5 h-3.5 shrink-0" /> {t.cancelAppointment}
                                             </button>
                                         </div>
                                     )}
 
-                                    {/* ─── COMPLETED: Appointment done, full records ─── */}
+                                    {/* â”€â”€â”€ COMPLETED: Appointment done, full records â”€â”€â”€ */}
                                     {app.status === 'completed' && (
                                         <div className="space-y-3">
                                             <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
                                                 <CheckCircle className="w-4 h-4 shrink-0" />
                                                 <span className="text-[10px] font-black uppercase tracking-widest">
-                                                    {app.prescription ? 'Medical Report Ready' : 'Session Completed'}
+                                                    {app.prescription ? t.medicalReportReady : t.sessionCompleted}
                                                 </span>
                                             </div>
                                             <div className={`grid gap-3 ${app.prescription ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                                 <button
                                                     onClick={() => setViewingReceipt(app)}
-                                                    className="py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                                    className={`py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
                                                 >
-                                                    <FileText className="w-3.5 h-3.5" /> Receipt
+                                                    <FileText className="w-3.5 h-3.5 shrink-0" /> {t.receipt}
                                                 </button>
                                                 {app.prescription && (
                                                     <button
                                                         onClick={() => setViewingPrescription(app)}
-                                                        className="py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                                        className={`py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
                                                     >
-                                                        <Stethoscope className="w-3.5 h-3.5" /> Report
+                                                        <Stethoscope className="w-3.5 h-3.5 shrink-0" /> {t.report}
                                                     </button>
                                                 )}
                                             </div>
                                         </div>
                                     )}
 
-                                    {/* ─── CANCELLED ─── */}
+                                    {/* â”€â”€â”€ CANCELLED â”€â”€â”€ */}
                                     {app.status === 'cancelled' && (
                                         <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
-                                            <XCircle className="w-4 h-4 text-red-400" />
-                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Session Terminated</span>
+                                            <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t.sessionTerminated}</span>
                                         </div>
                                     )}
                                 </div>
@@ -244,12 +429,12 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                     </div>
                 ) : (
                     <div className="text-center py-20 bg-white dark:bg-slate-900/50 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
-                        <p className="text-xl font-bold text-slate-400 dark:text-slate-500 mb-6">You haven't booked any appointments yet.</p>
+                        <p className="text-xl font-bold text-slate-400 dark:text-slate-500 mb-6">{t.noAppointments}</p>
                         <button
                             onClick={onSwitchToDoctors}
                             className="px-8 py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest shadow-lg hover:bg-blue-600 transition-all"
                         >
-                            Find a Doctor Now
+                            {t.findDoctorNow}
                         </button>
                     </div>
                 )}

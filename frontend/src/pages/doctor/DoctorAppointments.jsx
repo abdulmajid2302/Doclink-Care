@@ -13,6 +13,136 @@ import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../../components/patient/SkeletonLoaders';
 import PatientDetailsModal from '../../components/doctor/PatientDetailsModal';
+import { useTranslation } from '../../contexts/TranslationContext';
+
+const translations = {
+    en: {
+        title: "Appointments",
+        subtitle: "Management Portal",
+        filters: {
+            all: "All",
+            pending: "Pending",
+            confirmed: "Confirmed",
+            completed: "Completed",
+            cancelled: "Cancelled"
+        },
+        table: {
+            patient: "Patient",
+            dateTime: "Date & Time",
+            status: "Status",
+            reason: "Reason/Notes",
+            actions: "Actions"
+        },
+        actions: {
+            accept: "Accept Request",
+            markComplete: "Mark Complete",
+            viewDetails: "View Details",
+            reject: "Reject Request",
+            cancel: "Cancel Meeting",
+            viewReport: "View Report",
+            downloadPDF: "Download PDF",
+            delete: "Delete Permanently",
+            archived: "Archived"
+        },
+        delete: {
+            title: "Delete Record?",
+            subtitle: "This action is permanent",
+            confirm: "Confirm Delete",
+            cancel: "Cancel"
+        },
+        toast: {
+            successComplete: "Prescription sent and appointment completed!",
+            successStatus: (status) => `Appointment ${status}`,
+            deleteSuccess: "Record removed successfully",
+            deleteError: "Failed to remove record",
+            updateError: "Failed to update appointment"
+        }
+    },
+    ur: {
+        title: "ملاقاتیں",
+        subtitle: "مینجمنٹ پورٹل",
+        filters: {
+            all: "تمام",
+            pending: "زیر التواء",
+            confirmed: "تصدیق شدہ",
+            completed: "مکمل",
+            cancelled: "منسوخ"
+        },
+        table: {
+            patient: "مریض",
+            dateTime: "تاریخ اور وقت",
+            status: "صورتحال",
+            reason: "وجہ/نوٹس",
+            actions: "اقدامات"
+        },
+        actions: {
+            accept: "درخواست قبول کریں",
+            markComplete: "مکمل نشان زد کریں",
+            viewDetails: "تفصیلات دیکھیں",
+            reject: "درخواست مسترد کریں",
+            cancel: "میٹنگ منسوخ کریں",
+            viewReport: "رپورٹ دیکھیں",
+            downloadPDF: "پی ڈی ایف ڈاؤن لوڈ کریں",
+            delete: "مستقل طور پر ختم کریں",
+            archived: "آرکائیو شدہ"
+        },
+        delete: {
+            title: "ریکارڈ ختم کریں؟",
+            subtitle: "یہ عمل مستقل ہے",
+            confirm: "ختم کرنے کی تصدیق کریں",
+            cancel: "منسوخ کریں"
+        },
+        toast: {
+            successComplete: "نسخہ بھیج دیا گیا اور ملاقات مکمل ہوگئی!",
+            successStatus: (status) => `ملاقات ${status}`,
+            deleteSuccess: "ریکارڈ کامیابی کے ساتھ ختم کر دیا گیا",
+            deleteError: "ریکارڈ ختم کرنے میں ناکامی",
+            updateError: "ملاقات کو اپ ڈیٹ کرنے میں ناکامی"
+        }
+    },
+    sd: {
+        title: "ملاقاتون",
+        subtitle: "انتظاميه پورٽل",
+        filters: {
+            all: "سڀ",
+            pending: "پتي ۾",
+            confirmed: "تصديق ٿيل",
+            completed: "مڪمل",
+            cancelled: "رد ٿيل"
+        },
+        table: {
+            patient: "مريض",
+            dateTime: "تاریخ ۽ وقت",
+            status: "حالت",
+            reason: "سبب/نوٽس",
+            actions: "عمل"
+        },
+        actions: {
+            accept: "درخواست قبول ڪريو",
+            markComplete: "مڪمل طور نشان لڳايو",
+            viewDetails: "تفصيل ڏسو",
+            reject: "درخواست رد ڪريو",
+            cancel: "گڏجاڻي رد ڪريو",
+            viewReport: "رپورٽ ڏسو",
+            downloadPDF: "پي ڊي ايف ڊائون لوڊ ڪريو",
+            delete: "هميشه لاء ختم ڪريو",
+            archived: "آرڪائيو ٿيل"
+        },
+        delete: {
+            title: "ريڪارڊ ختم ڪريو؟",
+            subtitle: "هي عمل مستقل آهي",
+            confirm: "ختم ڪرڻ جي تصديق ڪريو",
+            cancel: "رد ڪريو"
+        },
+        toast: {
+            successComplete: "نسخو موڪلي ويو ۽ ملاقات مڪمل ٿي وئي!",
+            successStatus: (status) => `ملاقات ${status}`,
+            deleteSuccess: "ريڪارڊ ڪاميابي سان ختم ڪيو ويو",
+            deleteError: "ريڪارڊ ختم ڪرڻ ۾ ناڪامي",
+            updateError: "ملاقات کي اپڊيٽ ڪرڻ ۾ ناڪامي"
+        }
+    }
+};
 
 const DoctorAppointments = () => {
     const navigate = useNavigate();
@@ -24,6 +154,9 @@ const DoctorAppointments = () => {
     const [viewingPrescription, setViewingPrescription] = useState(null);
     const [selectedPatient, setSelectedPatient] = useState(null);
     const [openMenuId, setOpenMenuId] = useState(null);
+    const { language } = useTranslation();
+    const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
+    const t = translations[activeLang];
 
 
     // Get filter from URL query parameter or default to 'all'
@@ -87,10 +220,10 @@ const DoctorAppointments = () => {
                 setAppointments(updatedList);
 
                 if (status === 'completed' && prescription && !prescription.skipped) {
-                    toast.success('Prescription sent and appointment completed!');
+                    toast.success(t.toast.successComplete);
                     downloadPrescription(doctor, selectedAppointment, prescription);
                 } else {
-                    toast.success(`Appointment ${status}`);
+                    toast.success(t.toast.successStatus(status));
                 }
             }
         } catch (error) {
@@ -112,8 +245,8 @@ const DoctorAppointments = () => {
                         <Trash2 className="w-5 h-5 text-red-500" />
                     </div>
                     <div>
-                        <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">Delete Record?</p>
-                        <p className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest">This action is permanent</p>
+                        <p className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight">{t.delete.title}</p>
+                        <p className="text-[10px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest">{t.delete.subtitle}</p>
                     </div>
                 </div>
                 <div className="flex gap-2 justify-end">
@@ -121,7 +254,7 @@ const DoctorAppointments = () => {
                         onClick={() => toast.dismiss(t.id)}
                         className="px-4 py-2 text-[10px] font-black text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 uppercase tracking-widest transition-colors"
                     >
-                        Cancel
+                        {t.delete.cancel}
                     </button>
                     <button
                         onClick={async () => {
@@ -132,7 +265,7 @@ const DoctorAppointments = () => {
                                 });
 
                                 if (result.success) {
-                                    toast.success('Record removed successfully', {
+                                    toast.success(t.toast.deleteSuccess, {
                                         icon: '🗑️',
                                         style: { borderRadius: '1rem', fontWeight: 'bold' }
                                     });
@@ -140,12 +273,12 @@ const DoctorAppointments = () => {
                                 }
                             } catch (error) {
                                 console.error('Failed to delete appointment:', error);
-                                toast.error('Failed to remove record');
+                                toast.error(t.toast.deleteError);
                             }
                         }}
                         className="px-5 py-2.5 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-xl shadow-red-200 dark:shadow-red-900/20 uppercase tracking-widest"
                     >
-                        Confirm Delete
+                        {t.delete.confirm}
                     </button>
                 </div>
             </div>
@@ -196,9 +329,9 @@ const DoctorAppointments = () => {
             }}
         >
             <div className="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div>
-                    <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight transition-colors duration-300 transition-all">Appointments</h1>
-                    <p className="text-sm font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-1">Management Portal</p>
+                <div className="text-left">
+                    <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight transition-colors duration-300 transition-all">{t.title}</h1>
+                    <p className="text-sm font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-1">{t.subtitle}</p>
                 </div>
                 <div className="flex bg-gray-100 dark:bg-slate-800/50 p-1 rounded-2xl overflow-x-auto no-scrollbar shadow-inner">
                     {['all', 'pending', 'confirmed', 'completed', 'cancelled'].map(status => (
@@ -210,7 +343,7 @@ const DoctorAppointments = () => {
                                 : 'text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800'
                                 }`}
                         >
-                            {status}
+                            {t.filters[status]}
                         </button>
                     ))}
                 </div>
@@ -219,12 +352,12 @@ const DoctorAppointments = () => {
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-800 overflow-x-auto no-scrollbar transition-colors duration-300">
                 <table className="w-full min-w-[800px]">
                     <thead className="bg-gray-50 dark:bg-slate-800/50 border-b border-gray-100 dark:border-slate-800">
-                        <tr>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Patient</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Date & Time</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Status</th>
-                            <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Reason/Notes</th>
-                            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase">Actions</th>
+                        <tr className="text-left">
+                            <th className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase text-left">{t.table.patient}</th>
+                            <th className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase text-left">{t.table.dateTime}</th>
+                            <th className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase text-left">{t.table.status}</th>
+                            <th className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase text-left">{t.table.reason}</th>
+                            <th className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase text-right">{t.table.actions}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
@@ -243,24 +376,24 @@ const DoctorAppointments = () => {
                                             });
                                         }}
                                     >
-                                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold mr-3 group-hover:bg-blue-200 dark:group-hover:bg-[#38b6ff]/20 transition-colors overflow-hidden border border-slate-200 dark:border-slate-700">
+                                        <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-[#38b6ff] flex items-center justify-center font-bold group-hover:bg-blue-200 dark:group-hover:bg-[#38b6ff]/20 transition-colors overflow-hidden border border-slate-200 dark:border-slate-700 mr-3">
                                             {apt.patientId?.profileImage ? (
                                                 <img src={apt.patientId.profileImage} alt={apt.patientName} className="w-full h-full object-cover" />
                                             ) : (
                                                 apt.patientName.charAt(0).toUpperCase()
                                             )}
                                         </div>
-                                        <div>
+                                        <div className="text-left">
                                             <div className="text-sm font-medium text-gray-900 dark:text-slate-200 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</div>
                                             <div className="text-xs text-gray-500 dark:text-slate-400 group-hover:text-[#38b6ff]/70 transition-colors">{apt.patientPhone || (apt.patientId?.phone) || ''}</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
-                                    <div className="text-sm text-gray-900 dark:text-slate-200">
-                                        {new Date(apt.appointmentDate || apt.preferredDate || apt.createdAt).toLocaleDateString()}
+                                    <div className="text-sm text-gray-900 dark:text-slate-200 text-left">
+                                        {new Date(apt.appointmentDate || apt.preferredDate || apt.createdAt).toLocaleDateString(activeLang === 'en' ? 'en-US' : (activeLang === 'ur' ? 'ur-PK' : 'sd-PK'))}
                                     </div>
-                                    <div className="text-xs text-gray-500 dark:text-slate-400">{apt.appointmentTime || apt.preferredTime || 'Time unset'}</div>
+                                    <div className="text-xs text-gray-500 dark:text-slate-400 text-left">{apt.appointmentTime || apt.preferredTime || 'Time unset'}</div>
                                 </td>
                                 <td className="px-6 py-4">
                                     <span className={`inline-flex items-center px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest
@@ -272,10 +405,10 @@ const DoctorAppointments = () => {
                                             apt.status === 'pending' ? 'bg-amber-500' :
                                                 apt.status === 'completed' ? 'bg-blue-500' :
                                                     'bg-slate-400'}`}></div>
-                                        {apt.status}
+                                        {t.filters[apt.status] || apt.status}
                                     </span>
                                 </td>
-                                <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400 truncate max-w-xs">
+                                <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400 truncate max-w-xs text-left">
                                     {apt.notes || '-'}
                                 </td>
                                 <td className="px-6 py-4 text-right relative">
@@ -286,7 +419,7 @@ const DoctorAppointments = () => {
                                                 onClick={() => handleStatusUpdate(apt._id, 'confirmed')}
                                                 className="px-4 py-2 bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-md active:scale-95 whitespace-nowrap"
                                             >
-                                                Accept Request
+                                                {t.actions.accept}
                                             </button>
                                         )}
                                         {apt.status === 'confirmed' && (
@@ -294,7 +427,7 @@ const DoctorAppointments = () => {
                                                 onClick={() => handleStatusUpdate(apt._id, 'completed')}
                                                 className="px-4 py-2 bg-[#38b6ff] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-md active:scale-95 whitespace-nowrap"
                                             >
-                                                Mark Complete
+                                                {t.actions.markComplete}
                                             </button>
                                         )}
 
@@ -311,7 +444,7 @@ const DoctorAppointments = () => {
 
                                     {openMenuId === apt._id && (
                                         <div className="absolute right-6 top-12 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[60] animate-in fade-in zoom-in duration-200">
-                                            <p className="px-4 py-2 text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest border-b border-gray-50 dark:border-slate-800 mb-1">Actions</p>
+                                            <p className="px-4 py-2 text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest border-b border-gray-50 dark:border-slate-800 mb-1 text-left">{t.table.actions}</p>
 
                                             {/* 1. VIEW ACTION */}
                                             <button
@@ -324,30 +457,30 @@ const DoctorAppointments = () => {
                                                         phone: patientData.phone || apt.patientPhone
                                                     });
                                                 }}
-                                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all"
+                                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-left"
                                             >
                                                 <Eye className="w-4 h-4" />
-                                                <span>View Details</span>
+                                                <span>{t.actions.viewDetails}</span>
                                             </button>
 
                                             {/* 2. STATUS ACTIONS */}
                                             {apt.status === 'pending' && (
                                                 <button
                                                     onClick={() => handleStatusUpdate(apt._id, 'rejected')}
-                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-50 transition-all font-bold"
+                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-50 transition-all font-bold text-left"
                                                 >
                                                     <XCircle className="w-4 h-4" />
-                                                    <span>Reject Request</span>
+                                                    <span>{t.actions.reject}</span>
                                                 </button>
                                             )}
 
                                             {apt.status === 'confirmed' && (
                                                 <button
                                                     onClick={() => handleStatusUpdate(apt._id, 'cancelled')}
-                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-400 hover:bg-red-50 transition-all font-bold"
+                                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-400 hover:bg-red-50 transition-all font-bold text-left"
                                                 >
                                                     <XCircle className="w-4 h-4" />
-                                                    <span>Cancel Meeting</span>
+                                                    <span>{t.actions.cancel}</span>
                                                 </button>
                                             )}
 
@@ -355,25 +488,25 @@ const DoctorAppointments = () => {
                                                 <>
                                                     <button
                                                         onClick={() => setViewingPrescription(apt)}
-                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-blue-500 hover:bg-blue-50 transition-all"
+                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-blue-500 hover:bg-blue-50 transition-all text-left"
                                                     >
                                                         <FileText className="w-4 h-4" />
-                                                        <span>View Report</span>
+                                                        <span>{t.actions.viewReport}</span>
                                                     </button>
                                                     <button
                                                         onClick={() => downloadPrescription(doctor, apt, apt.prescription)}
-                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-500 hover:bg-gray-50 transition-all"
+                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-500 hover:bg-gray-50 transition-all text-left"
                                                     >
                                                         <Download className="w-4 h-4" />
-                                                        <span>Download PDF</span>
+                                                        <span>{t.actions.downloadPDF}</span>
                                                     </button>
                                                 </>
                                             )}
 
                                             {apt.status === 'cancelled' && (
-                                                <div className="px-4 py-2.5 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-3 italic">
+                                                <div className="px-4 py-2.5 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-3 italic text-left">
                                                     <CalendarClock className="w-4 h-4" />
-                                                    <span>Archived</span>
+                                                    <span>{t.actions.archived}</span>
                                                 </div>
                                             )}
 
@@ -382,10 +515,10 @@ const DoctorAppointments = () => {
                                             {/* 3. DELETE ACTION */}
                                             <button
                                                 onClick={() => handleDelete(apt._id)}
-                                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-50 transition-all"
+                                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-50 transition-all text-left"
                                             >
                                                 <Trash2 className="w-4 h-4" />
-                                                <span>Delete Permanently</span>
+                                                <span>{t.actions.delete}</span>
                                             </button>
                                         </div>
                                     )}

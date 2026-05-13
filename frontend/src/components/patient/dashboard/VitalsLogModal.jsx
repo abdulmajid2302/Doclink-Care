@@ -1,45 +1,81 @@
-import React, { useState } from 'react';
-import {
-    X,
-    Activity,
-    TrendingUp,
-    AlertCircle,
-    CheckCircle2,
-    ArrowRight,
-    Sparkles
-} from 'lucide-react';
+import { useTranslation } from '../../../contexts/TranslationContext';
+
+const translations = {
+    en: {
+        record: "Record",
+        healthGuard: "Health Guard Active",
+        recentReading: "Recent Reading:",
+        saveAnalytics: "Save Analytics",
+        aiAnalyzing: "AI will analyze results for risk factors",
+        types: {
+            bp: { title: 'Blood Pressure', hint: 'Normal: 120/80' },
+            sugar: { title: 'Blood Sugar', hint: 'Normal skip-fast: 70-100' },
+            heart: { title: 'Heart Rate', hint: 'Normal: 60-100' }
+        }
+    },
+    ur: {
+        record: "درج کریں",
+        healthGuard: "صحت کی نگرانی فعال ہے",
+        recentReading: "حالیہ ریکارڈ:",
+        saveAnalytics: "محفوظ کریں",
+        aiAnalyzing: "اے آئی نتائج کا تجزیہ کرے گا",
+        types: {
+            bp: { title: 'بلڈ پریشر', hint: 'نارمل: 120/80' },
+            sugar: { title: 'بلڈ شوگر', hint: 'نارمل: 70-100' },
+            heart: { title: 'دل کی دھڑکن', hint: 'نارمل: 60-100' }
+        }
+    },
+    sd: {
+        record: "درج ڪريو",
+        healthGuard: "صحت جي نگراني فعال آهي",
+        recentReading: "تازو رڪارڊ:",
+        saveAnalytics: "محفوظ ڪريو",
+        aiAnalyzing: "اي آئي نتيجن جو جائزو وٺندو",
+        types: {
+            bp: { title: 'بلڊ پريشر', hint: 'نارمل: 120/80' },
+            sugar: { title: 'بلڊ شوگر', hint: 'نارمل: 70-100' },
+            heart: { title: 'دل جي رفتار', hint: 'نارمل: 60-100' }
+        }
+    }
+};
 
 const VitalsLogModal = ({ isOpen, onClose, onSave, type, lastValue }) => {
+    const { language: lang } = useTranslation();
+    const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+    const t = translations[activeLang];
+    const isRTL = activeLang === 'ur' || activeLang === 'sd';
+
     const [value, setValue] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
     if (!isOpen) return null;
 
     const getInfo = () => {
+        const typeInfo = t.types[type] || { title: 'Vitals', hint: '' };
         switch (type) {
             case 'bp':
                 return {
-                    title: 'Blood Pressure',
+                    title: typeInfo.title,
                     unit: 'mmHg',
-                    hint: 'Normal: 120/80',
+                    hint: typeInfo.hint,
                     color: 'orange'
                 };
             case 'sugar':
                 return {
-                    title: 'Blood Sugar',
+                    title: typeInfo.title,
                     unit: 'mg/dL',
-                    hint: 'Normal skip-fast: 70-100',
+                    hint: typeInfo.hint,
                     color: 'emerald'
                 };
             case 'heart':
                 return {
-                    title: 'Heart Rate',
+                    title: typeInfo.title,
                     unit: 'BPM',
-                    hint: 'Normal: 60-100',
+                    hint: typeInfo.hint,
                     color: 'rose'
                 };
             default:
-                return { title: 'Vitals', unit: '', hint: '', color: 'blue' };
+                return { title: typeInfo.title, unit: '', hint: typeInfo.hint, color: 'blue' };
         }
     };
 
@@ -66,19 +102,20 @@ const VitalsLogModal = ({ isOpen, onClose, onSave, type, lastValue }) => {
             />
 
             {/* Modal Card */}
-            <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-10 duration-500">
+            <div className={`relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-10 duration-500 ${isRTL ? 'text-right local-font' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
                 {/* Animated Accent Bar */}
                 <div className={`h-2 w-full bg-${info.color}-500`} />
 
                 <div className="p-8 md:p-10">
                     {/* Header */}
-                    <div className="flex justify-between items-start mb-8">
+                    <div className={`flex justify-between items-start mb-8 ${isRTL ? 'flex-row-reverse' : ''}`}>
                         <div className="space-y-1">
                             <div className={`h-12 w-12 rounded-2xl bg-${info.color}-500/10 text-${info.color}-500 flex items-center justify-center mb-4`}>
                                 <Activity className="w-6 h-6" />
                             </div>
-                            <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Record {info.title}</h3>
-                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">Health Guard Active</p>
+                            <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{t.record} {info.title}</h3>
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none">{t.healthGuard}</p>
                         </div>
                         <button
                             onClick={onClose}
@@ -104,10 +141,10 @@ const VitalsLogModal = ({ isOpen, onClose, onSave, type, lastValue }) => {
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3 p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl">
+                        <div className={`flex items-center gap-3 p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <AlertCircle className="w-5 h-5 text-blue-500 shrink-0" />
                             <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed uppercase tracking-wide">
-                                Recent Reading: <span className="text-slate-900 dark:text-white ml-1 font-black">{lastValue} {info.unit}</span>
+                                {t.recentReading} <span className="text-slate-900 dark:text-white ml-1 font-black">{lastValue} {info.unit}</span>
                             </p>
                         </div>
                     </div>
@@ -122,16 +159,16 @@ const VitalsLogModal = ({ isOpen, onClose, onSave, type, lastValue }) => {
                             {isSaving ? (
                                 <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                             ) : (
-                                <>
-                                    <span>Save Analytics</span>
-                                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                                </>
+                                <div className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <span>{t.saveAnalytics}</span>
+                                    <ArrowRight className={`w-4 h-4 group-hover:translate-x-1 transition-transform ${isRTL ? 'rotate-180 group-hover:-translate-x-1' : ''}`} />
+                                </div>
                             )}
                             {/* Shimmer Effect */}
                             <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
                         </button>
                         <p className="mt-4 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                            AI will analyze results for risk factors
+                            {t.aiAnalyzing}
                         </p>
                     </div>
                 </div>

@@ -4,10 +4,131 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { Mail, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useTranslation } from '../../contexts/TranslationContext';
 
+const translations = {
+    en: {
+        backToLogin: "Back to Login",
+        title: "Account Recovery",
+        step1Desc: "Find your practice profile to reset password.",
+        step2Desc: "We sent a verification code to your email.",
+        step3Desc: "Review identity and proceed.",
+        step4Desc: "Create a strong new password.",
+        emailLabel: "Registered Email",
+        emailPlaceholder: "e.g. doctor@example.com",
+        pmdcLabel: "PMDC Number",
+        pmdcPlaceholder: "6-10 Digit PMDC-ID",
+        findAndSend: "Find & Send Verification",
+        codeSentTo: "Verification code sent to",
+        otpLabel: "6-Digit Code",
+        otpPlaceholder: "••••••",
+        verifyOTP: "Verify OTP Code",
+        resendCode: "Resend Verification Code",
+        identityVerified: "Identity Verified",
+        cancel: "Cancel",
+        thisIsMe: "This is Me",
+        newPasswordLabel: "New Password",
+        newPasswordPlaceholder: "••••••••",
+        confirmPasswordLabel: "Confirm New Password",
+        setNewPassword: "Set New Password",
+        secureAuth: "Secure 256-bit encrypted authentication",
+        errors: {
+            requiredFields: "Both Email and PMDC number are required",
+            accountLocated: "Account located! Verification code sent to your email.",
+            accountNotFound: "Account not found",
+            otpRequired: "Please enter the 6-digit verification code",
+            otpIdentityVerified: "Identity Verified!",
+            otpInvalid: "Invalid or expired code",
+            passwordsMismatch: "Passwords do not match",
+            passwordMinLength: "Password must be at least 8 characters",
+            resetSuccess: "Password changed successfully!",
+            resetFailed: "Failed to reset password"
+        }
+    },
+    ur: {
+        backToLogin: "لاگ ان پر واپس جائیں",
+        title: "اکاؤنٹ کی بحالی",
+        step1Desc: "پاس ورڈ ری سیٹ کرنے کے لیے اپنی پروفائل تلاش کریں۔",
+        step2Desc: "ہم نے آپ کے ای میل پر ایک تصدیقی کوڈ بھیجا ہے۔",
+        step3Desc: "شناخت کا جائزہ لیں اور آگے بڑھیں۔",
+        step4Desc: "ایک مضبوط نیا پاس ورڈ بنائیں۔",
+        emailLabel: "رجسٹرڈ ای میل",
+        emailPlaceholder: "ڈاکٹر@مثال.کام",
+        pmdcLabel: "پی ایم ڈی سی نمبر",
+        pmdcPlaceholder: "6-10 ہندسوں کا پٹ ایم ڈی سی آئی ڈی",
+        findAndSend: "تلاش کریں اور تصدیق بھیجیں",
+        codeSentTo: "تصدیقی کوڈ اس پر بھیجا گیا ہے",
+        otpLabel: "6 ہندسوں کا کوڈ",
+        otpPlaceholder: "••••••",
+        verifyOTP: "او ٹی پی کوڈ کی تصدیق کریں",
+        resendCode: "تصدیقی کوڈ دوبارہ بھیجیں",
+        identityVerified: "شناخت کی تصدیق ہو گئی",
+        cancel: "منسوخ کریں",
+        thisIsMe: "یہ میں ہوں",
+        newPasswordLabel: "نیا پاس ورڈ",
+        newPasswordPlaceholder: "••••••••",
+        confirmPasswordLabel: "نئے پاس ورڈ کی تصدیق کریں",
+        setNewPassword: "نیا پاس ورڈ سیٹ کریں",
+        secureAuth: "محفوظ 256 بٹ انکرپٹڈ تصدیق",
+        errors: {
+            requiredFields: "ای میل اور پی ایم ڈی سی نمبر دونوں درکار ہیں",
+            accountLocated: "اکاؤنٹ مل گیا! آپ کے ای میل پر تصدیقی کوڈ بھیج دیا گیا ہے۔",
+            accountNotFound: "اکاؤنٹ نہیں ملا",
+            otpRequired: "براہ کرم 6 ہندسوں کا تصدیقی کوڈ درج کریں",
+            otpIdentityVerified: "شناخت کی تصدیق ہو گئی!",
+            otpInvalid: "غلط یا میعاد ختم ہونے والا کوڈ",
+            passwordsMismatch: "پاس ورڈ مماثل نہیں ہیں",
+            passwordMinLength: "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے",
+            resetSuccess: "پاس ورڈ کامیابی سے تبدیل ہو گیا!",
+            resetFailed: "پاس ورڈ ری سیٹ کرنے میں ناکامی"
+        }
+    },
+    sd: {
+        backToLogin: "لاگ ان ڏانهن واپس",
+        title: "اڪائونٽ بحالي",
+        step1Desc: "پاسورڊ ري سيٽ ڪرڻ لاءِ پنهنجي پروفائل ڳوليو.",
+        step2Desc: "اسان توهان جي اي ميل تي هڪ تصديقي ڪوڊ موڪليو آهي.",
+        step3Desc: "سڃاڻپ جو جائزو وٺو ۽ اڳتي وڌو.",
+        step4Desc: "هڪ مضبوط نئون پاسورڊ ٺاهيو.",
+        emailLabel: "رجسٽرڊ اي ميل",
+        emailPlaceholder: "مثال طور doctor@example.com",
+        pmdcLabel: "پي ايم ڊي سي نمبر",
+        pmdcPlaceholder: "6-10 انگن جو پي ايم ڊي سي آئي ڊي",
+        findAndSend: "ڳوليو ۽ تصديق موڪليو",
+        codeSentTo: "تصديقي ڪوڊ هن تي موڪليو ويو آهي",
+        otpLabel: "6 انگن جو ڪوڊ",
+        otpPlaceholder: "••••••",
+        verifyOTP: "او ٽي پي ڪوڊ جي تصديق ڪريو",
+        resendCode: "تصديقي ڪوڊ ٻيهر موڪليو",
+        identityVerified: "سڃاڻپ جي تصديق ٿي وئي",
+        cancel: "رد ڪريو",
+        thisIsMe: "هي مان آهيان",
+        newPasswordLabel: "نئون پاسورڊ",
+        newPasswordPlaceholder: "••••••••",
+        confirmPasswordLabel: "نئين پاسورڊ جي تصديق ڪريو",
+        setNewPassword: "نئون پاسورڊ سيٽ ڪريو",
+        secureAuth: "محفوظ 256-bit انڪرپٽ ٿيل تصديق",
+        errors: {
+            requiredFields: "اي ميل ۽ پي ايم ڊي سي نمبر ٻئي گهربل آهن",
+            accountLocated: "اڪائونٽ ملي ويو! توهان جي اي ميل تي تصديقي ڪوڊ موڪليو ويو آهي.",
+            accountNotFound: "اڪائونٽ نه مليو",
+            otpRequired: "مهرباني ڪري 6 انگن جو تصديقي ڪوڊ داخل ڪريو",
+            otpIdentityVerified: "سڃاڻپ جي تصديق ٿي وئي!",
+            otpInvalid: "غلط يا ختم ٿيل ڪوڊ",
+            passwordsMismatch: "پاسورڊ پاڻ ۾ نٿا ملن",
+            passwordMinLength: "پاسورڊ گهٽ ۾ گهٽ 8 اکرن جو هجڻ گهرجي",
+            resetSuccess: "پاسورڊ ڪاميابي سان تبديل ٿي ويو!",
+            resetFailed: "پاسورڊ ري سيٽ ڪرڻ ۾ ناڪامي"
+        }
+    }
+};
 
 const DoctorForgotPassword = () => {
     const navigate = useNavigate();
+    const { language } = useTranslation();
+    const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
+    const t = translations[activeLang];
+
     const [step, setStep] = useState(1); // 1: Search, 2: OTP, 3: Confirm, 4: Reset
     const [loading, setLoading] = useState(false);
 
@@ -23,7 +144,7 @@ const DoctorForgotPassword = () => {
     const handleFindAndSendOTP = async (e) => {
         e.preventDefault();
         if (!email || !pmdcNumber) {
-            toast.error('Both Email and PMDC number are required');
+            toast.error(t.errors.requiredFields);
             return;
         }
 
@@ -41,10 +162,10 @@ const DoctorForgotPassword = () => {
                 body: JSON.stringify({ email, pmdcNumber })
             });
 
-            toast.success('Account located! Verification code sent to your email.');
+            toast.success(t.errors.accountLocated);
             setStep(2);
         } catch (error) {
-            toast.error(error.message || 'Account not found');
+            toast.error(error.message || t.errors.accountNotFound);
         } finally {
             setLoading(false);
         }
@@ -54,7 +175,7 @@ const DoctorForgotPassword = () => {
     const handleVerifyOTP = async (e) => {
         e.preventDefault();
         if (!otp) {
-            toast.error('Please enter the 6-digit verification code');
+            toast.error(t.errors.otpRequired);
             return;
         }
 
@@ -66,11 +187,11 @@ const DoctorForgotPassword = () => {
             });
             if (res.success) {
                 setDoctorInfo(res.data); // SECURELY RECEIVE INFO HERE
-                toast.success('Identity Verified!');
+                toast.success(t.errors.otpIdentityVerified);
                 setStep(3);
             }
         } catch (error) {
-            toast.error(error.message || 'Invalid or expired code');
+            toast.error(error.message || t.errors.otpInvalid);
         } finally {
             setLoading(false);
         }
@@ -80,11 +201,11 @@ const DoctorForgotPassword = () => {
     const handleResetPassword = async (e) => {
         e.preventDefault();
         if (newPassword !== confirmPassword) {
-            toast.error('Passwords do not match');
+            toast.error(t.errors.passwordsMismatch);
             return;
         }
         if (newPassword.length < 8) {
-            toast.error('Password must be at least 8 characters');
+            toast.error(t.errors.passwordMinLength);
             return;
         }
 
@@ -95,11 +216,11 @@ const DoctorForgotPassword = () => {
                 body: JSON.stringify({ email, pmdcNumber, otp, newPassword })
             });
             if (res.success) {
-                toast.success('Password changed successfully!');
+                toast.success(t.errors.resetSuccess);
                 navigate('/doctor/login');
             }
         } catch (error) {
-            toast.error(error.message || 'Failed to reset password');
+            toast.error(error.message || t.errors.resetFailed);
         } finally {
             setLoading(false);
         }
@@ -107,7 +228,6 @@ const DoctorForgotPassword = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-4 py-12 transition-colors duration-300 relative">
-
             <div className="max-w-md w-full">
                 {/* Back Button */}
                 <button
@@ -115,20 +235,19 @@ const DoctorForgotPassword = () => {
                     className="flex items-center text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-[#38b6ff] font-bold text-sm mb-8 transition-colors group"
                 >
                     <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
-                    Back to Login
+                    {t.backToLogin}
                 </button>
 
                 <div className="bg-white dark:bg-[#0f172a] rounded-[2.5rem] shadow-2xl shadow-blue-900/10 dark:shadow-black/50 p-10 relative overflow-hidden border border-transparent dark:border-blue-900/30 transition-colors duration-300">
-                    {/* Header Icon */}
                     <div className="w-16 h-16 bg-blue-50 dark:bg-[#38b6ff]/10 rounded-2xl flex items-center justify-center mb-8">
                         <ShieldCheck className="w-8 h-8 text-[#38b6ff]" />
                     </div>
 
-                    <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 mb-2">Account Recovery</h1>
+                    <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 mb-2">{t.title}</h1>
                     <p className="text-slate-500 dark:text-slate-400 font-medium mb-10">
-                        {step === 1 ? 'Find your practice profile to reset password.' :
-                            step === 2 ? 'We sent a verification code to your email.' :
-                                step === 3 ? 'Review identity and proceed.' : 'Create a strong new password.'}
+                        {step === 1 ? t.step1Desc :
+                            step === 2 ? t.step2Desc :
+                                step === 3 ? t.step3Desc : t.step4Desc}
                     </p>
 
                     {/* Step 1: Find Account */}
@@ -136,28 +255,28 @@ const DoctorForgotPassword = () => {
                         <form onSubmit={handleFindAndSendOTP} className="space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Registered Email</label>
+                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1 block">{t.emailLabel}</label>
                                     <div className="relative">
                                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
                                             type="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="e.g. doctor@example.com"
+                                            placeholder={t.emailPlaceholder}
                                             className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600 shadow-sm"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">PMDC Number</label>
+                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1 block">{t.pmdcLabel}</label>
                                     <div className="relative">
                                         <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
                                             type="text"
                                             value={pmdcNumber}
                                             onChange={(e) => setPmdcNumber(e.target.value)}
-                                            placeholder="6-10 Digit PMDC-ID"
+                                            placeholder={t.pmdcPlaceholder}
                                             className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600 uppercase shadow-sm"
                                         />
                                     </div>
@@ -169,7 +288,7 @@ const DoctorForgotPassword = () => {
                                 disabled={loading}
                                 className="w-full py-4 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-slate-200 dark:shadow-slate-950/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-50"
                             >
-                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Find & Send Verification'}
+                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : t.findAndSend}
                             </button>
                         </form>
                     )}
@@ -178,18 +297,18 @@ const DoctorForgotPassword = () => {
                         <form onSubmit={handleVerifyOTP} className="space-y-6">
                             <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 mb-6 text-center">
                                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                    Verification code sent to <br /><span className="text-slate-950 dark:text-white font-black text-sm">{email}</span>
+                                    {t.codeSentTo} <br /><span className="text-slate-950 dark:text-white font-black text-sm">{email}</span>
                                 </p>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1 text-center block">6-Digit Code</label>
+                                <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1 text-center block">{t.otpLabel}</label>
                                 <input
                                     type="text"
                                     maxLength="6"
                                     value={otp}
                                     onChange={(e) => setOtp(e.target.value)}
-                                    placeholder="••••••"
+                                    placeholder={t.otpPlaceholder}
                                     className="w-full px-6 py-5 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-[#38b6ff]/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-black text-2xl text-center text-slate-700 dark:text-slate-100 placeholder:text-slate-200 dark:placeholder:text-slate-700 tracking-[0.5em] shadow-sm"
                                 />
                             </div>
@@ -199,7 +318,7 @@ const DoctorForgotPassword = () => {
                                 disabled={loading}
                                 className="w-full py-4 bg-[#38b6ff] hover:bg-[#2a9bdb] text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-50"
                             >
-                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Verify OTP Code'}
+                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : t.verifyOTP}
                             </button>
 
                             <button
@@ -207,7 +326,7 @@ const DoctorForgotPassword = () => {
                                 onClick={handleFindAndSendOTP}
                                 className="w-full text-slate-400 text-xs font-bold hover:text-[#38b6ff] transition-colors"
                             >
-                                Resend Verification Code
+                                {t.resendCode}
                             </button>
                         </form>
                     )}
@@ -219,7 +338,7 @@ const DoctorForgotPassword = () => {
                                     <CheckCircle className="w-10 h-10 text-[#38b6ff]" />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] text-[#38b6ff] font-black uppercase tracking-[0.2em] mb-1">Identity Verified</p>
+                                    <p className="text-[10px] text-[#38b6ff] font-black uppercase tracking-[0.2em] mb-1">{t.identityVerified}</p>
                                     <h3 className="text-xl font-black text-slate-900 dark:text-white mb-1 uppercase tracking-tight">Dr. {doctorInfo.name}</h3>
                                     <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{doctorInfo.email}</p>
                                 </div>
@@ -230,13 +349,13 @@ const DoctorForgotPassword = () => {
                                     onClick={() => setStep(1)}
                                     className="flex-1 py-4 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-black text-sm uppercase tracking-widest transition-all"
                                 >
-                                    Cancel
+                                    {t.cancel}
                                 </button>
                                 <button
                                     onClick={() => setStep(4)}
                                     className="flex-[2] py-4 bg-[#38b6ff] hover:bg-[#2a9bdb] text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-blue-500/20 hover:scale-[1.05] active:scale-[0.95] transition-all"
                                 >
-                                    This is Me
+                                    {t.thisIsMe}
                                 </button>
                             </div>
                         </div>
@@ -247,14 +366,14 @@ const DoctorForgotPassword = () => {
                         <form onSubmit={handleResetPassword} className="space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">New Password</label>
+                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1 block">{t.newPasswordLabel}</label>
                                     <div className="relative">
                                         <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-[#38b6ff]/50" />
                                         <input
                                             type={showPassword ? "text" : "password"}
                                             value={newPassword}
                                             onChange={(e) => setNewPassword(e.target.value)}
-                                            placeholder="••••••••"
+                                            placeholder={t.newPasswordPlaceholder}
                                             className="w-full pl-12 pr-12 py-4 bg-slate-50 dark:bg-blue-900/10 border-2 border-transparent focus:border-[#38b6ff]/30 focus:bg-white dark:focus:bg-blue-900/20 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-blue-50 placeholder:text-slate-300 dark:placeholder:text-blue-900/50 shadow-sm"
                                         />
                                         <button
@@ -267,14 +386,14 @@ const DoctorForgotPassword = () => {
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1">Confirm New Password</label>
+                                    <label className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest ml-1 block">{t.confirmPasswordLabel}</label>
                                     <div className="relative">
                                         <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-[#38b6ff]/50" />
                                         <input
                                             type={showPassword ? "text" : "password"}
                                             value={confirmPassword}
                                             onChange={(e) => setConfirmPassword(e.target.value)}
-                                            placeholder="••••••••"
+                                            placeholder={t.newPasswordPlaceholder}
                                             className="w-full pl-12 pr-12 py-4 bg-slate-50 dark:bg-blue-900/10 border-2 border-transparent focus:border-[#38b6ff]/30 focus:bg-white dark:focus:bg-blue-900/20 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-blue-50 placeholder:text-slate-300 dark:placeholder:text-blue-900/50 shadow-sm"
                                         />
                                     </div>
@@ -286,15 +405,14 @@ const DoctorForgotPassword = () => {
                                 disabled={loading}
                                 className="w-full py-4 bg-[#38b6ff] hover:bg-[#2a9bdb] text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-50"
                             >
-                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : 'Set New Password'}
+                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : t.setNewPassword}
                             </button>
                         </form>
                     )}
                 </div>
 
-                {/* Security Note */}
                 <p className="mt-8 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest">
-                    Secure 256-bit encrypted authentication
+                    {t.secureAuth}
                 </p>
             </div>
         </div>

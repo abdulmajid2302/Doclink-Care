@@ -1,14 +1,47 @@
 import { useState } from 'react';
-import { Building2, MapPin } from 'lucide-react';
+import { Building2 } from 'lucide-react';
+import { useTranslation } from '../../contexts/TranslationContext';
+
+const translations = {
+  en: {
+    title: "Clinic Setup",
+    subtitle: "Define your practice environment",
+    question: "How many clinics do you practice at?",
+    singleLabel: "Single Clinic",
+    singleSubtitle: "Practicing at one dedicated location",
+    multipleLabel: "Multiple Clinics",
+    multipleSubtitle: "Practicing at multiple medical centers"
+  },
+  ur: {
+    title: "کلینک سیٹ اپ",
+    subtitle: "اپنی پریکٹس کے ماحول کی وضاحت کریں",
+    question: "آپ کتنے کلینکس میں پریکٹس کرتے ہیں؟",
+    singleLabel: "ایک کلینک",
+    singleSubtitle: "ایک مخصوص جگہ پر پریکٹس کرنا",
+    multipleLabel: "متعدد کلینکس",
+    multipleSubtitle: "مختلف میڈیکل سینٹرز میں پریکٹس کرنا"
+  },
+  sd: {
+    title: "ڪلينيڪ سيٽ اپ",
+    subtitle: "پنهنجي پريڪٽس جي ماحول جي وضاحت ڪريو",
+    question: "توهان ڪيتري ڪلينيڪن ۾ پريڪٽس ڪندا آهيو؟",
+    singleLabel: "هڪ ڪلينيڪ",
+    singleSubtitle: "هڪ مخصوص جڳهه تي پريڪٽس ڪرڻ",
+    multipleLabel: "گهڻيون ڪلينيڪون",
+    multipleSubtitle: "مختلف ميڊيڪل سينٽرن ۾ پريڪٽس ڪرڻ"
+  }
+};
 
 const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
-  const [clinicType, setClinicType] = useState('single'); // 'single' or 'multiple'
+  const { language } = useTranslation();
+  const activeLang = translations[language] ? language : 'en';
+  const t = translations[activeLang];
+
+  const [clinicType, setClinicType] = useState('single');
 
   const handleTypeChange = (type) => {
     setClinicType(type);
-    if (onSelectionChange) {
-      onSelectionChange(type);
-    }
+    if (onSelectionChange) onSelectionChange(type);
   };
 
   return (
@@ -18,14 +51,14 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
           <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
         </div>
         <div>
-          <h2 className="text-lg sm:text-xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight">Clinic Setup</h2>
-          <p className="text-[9px] sm:text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">Define your practice environment</p>
+          <h2 className="text-lg sm:text-xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight">{t.title}</h2>
+          <p className="text-[9px] sm:text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-0.5">{t.subtitle}</p>
         </div>
       </div>
 
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-3">
-          How many clinics do you practice at? <span className="text-red-500">*</span>
+          {t.question} <span className="text-red-500">*</span>
         </label>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -47,11 +80,11 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
                 className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff] focus:ring-[#38b6ff]"
               />
               <label className="ml-2 sm:ml-3 text-base sm:text-lg font-black text-[#0f172a] dark:text-slate-200 tracking-tight">
-                Single Clinic
+                {t.singleLabel}
               </label>
             </div>
             <p className="text-[10px] sm:text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest ml-6 sm:ml-8">
-              Practicing at one dedicated location
+              {t.singleSubtitle}
             </p>
           </div>
 
@@ -73,22 +106,17 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
                 className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff] focus:ring-[#38b6ff]"
               />
               <label className="ml-2 sm:ml-3 text-base sm:text-lg font-black text-[#0f172a] dark:text-slate-200 tracking-tight">
-                Multiple Clinics
+                {t.multipleLabel}
               </label>
             </div>
             <p className="text-[10px] sm:text-xs font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest ml-6 sm:ml-8">
-              Practicing at multiple medical centers
+              {t.multipleSubtitle}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Hidden input for form submission */}
-      <input
-        type="hidden"
-        name="clinicType"
-        value={clinicType}
-      />
+      <input type="hidden" name="clinicType" value={clinicType} />
 
       {validationErrors?.clinicType && (
         <p className="mt-2 text-sm text-red-600">{validationErrors.clinicType}</p>
@@ -98,4 +126,3 @@ const ClinicSelection = ({ onSelectionChange, validationErrors }) => {
 };
 
 export default ClinicSelection;
-

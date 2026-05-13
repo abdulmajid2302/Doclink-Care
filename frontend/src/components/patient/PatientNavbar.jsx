@@ -2,10 +2,77 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles, Star } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
-import GoogleTranslate from '../common/GoogleTranslate';
+import LanguageSelector from '../common/LanguageSelector';
+import { useTranslation } from '../../contexts/TranslationContext';
 
 import logo from '../../assets/logo.png';
 
+
+const translations = {
+  en: {
+    joinDoctor: "Join as Doctor",
+    doctorShort: "Doctor?",
+    ourDoctors: "Our Doctors",
+    topRated: "Top Rated",
+    navigation: "Navigation",
+    findDoctors: "Find Doctors",
+    topDoctors: "Top Doctors",
+    myProfile: "My Profile",
+    logout: "Logout",
+    signIn: "Sign In",
+    signUp: "Sign Up",
+    joinUs: "Join Us",
+    patient: "Patient",
+    verifiedAccount: "Verified Account",
+    mainMenu: "Main Menu",
+    byProfile: "By Profile",
+    smartAssistant: "Smart Assistant",
+    aiHelp: "AI Help Assistant",
+    appearance: "Appearance"
+  },
+  ur: {
+    joinDoctor: "ڈاکٹر کے طور پر شامل ہوں",
+    doctorShort: "ڈاکٹر؟",
+    ourDoctors: "ہمارے ڈاکٹرز",
+    topRated: "بہترین درجہ بندی",
+    navigation: "نیویگیشن",
+    findDoctors: "ڈاکٹرز تلاش کریں",
+    topDoctors: "بہترین ڈاکٹرز",
+    myProfile: "میری پروفائل",
+    logout: "لاگ آؤٹ",
+    signIn: "سائن ان کریں",
+    signUp: "سائن اپ کریں",
+    joinUs: "ہمارے ساتھ شامل ہوں",
+    patient: "مریض",
+    verifiedAccount: "تصدیق شدہ اکاؤنٹ",
+    mainMenu: "مین مینو",
+    byProfile: "پروفائل پر جائیں",
+    smartAssistant: "ذہین معاون",
+    aiHelp: "اے آئی مددگار",
+    appearance: "ظاہری شکل"
+  },
+  sd: {
+    joinDoctor: "ڊاڪٽر طور شامل ٿيو",
+    doctorShort: "ڊاڪٽر؟",
+    ourDoctors: "اسان جا ڊاڪٽر",
+    topRated: "بهترين ريٽنگ",
+    navigation: "نيويگيشن",
+    findDoctors: "ڊاڪٽر ڳوليو",
+    topDoctors: "بهترين ڊاڪٽر",
+    myProfile: "منهنجي پروفائل",
+    logout: "لاگ آئوٽ",
+    signIn: "سائن ان",
+    signUp: "سائن اپ",
+    joinUs: "اسان سان شامل ٿيو",
+    patient: "مريض",
+    verifiedAccount: "تصديق ٿيل اڪائونٽ",
+    mainMenu: "مين مينيو",
+    byProfile: "پروفائل ڏسو",
+    smartAssistant: "سمارٽ مددگار",
+    aiHelp: "اي آئي مددگار",
+    appearance: "ظاهري شڪل"
+  }
+};
 
 const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const navigate = useNavigate();
@@ -13,6 +80,12 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileView, setIsMobileView] = useState(window.innerWidth < 640);
   const dropdownRef = useRef(null);
+
+  const { language: lang } = useTranslation();
+  const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+  const t = translations[activeLang];
+  const isRTL = activeLang === 'ur' || activeLang === 'sd';
+  const isUrdu = activeLang === 'ur';
 
   const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
   const getProfileImageUrl = (img) => {
@@ -41,7 +114,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   return (
     <nav className="bg-white dark:bg-slate-950 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300">
       <div className="max-w-[1920px] mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="flex justify-between items-center h-16">
+        <div className="flex justify-between items-center h-16" dir="ltr">
           {/* Logo and Brand */}
           <div
             className="flex items-center cursor-pointer group"
@@ -58,43 +131,42 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
           </div>
 
           {/* Navigation Items */}
-          <div className="flex items-center space-x-6 sm:space-x-8 ml-auto">
+          <div className={`flex items-center space-x-3 sm:space-x-8 ml-auto ${isRTL ? 'space-x-reverse' : ''}`}>
+            <div className="hidden sm:block">
+              <LanguageSelector />
+            </div>
             {isLoggedIn ? (
               <>
 
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
-                <div className="flex items-center">
-                  <GoogleTranslate className="scale-75 sm:scale-100 origin-right mr-1 sm:mr-4" />
-
-
-
+                <div className={`flex items-center ${isRTL ? 'space-x-4' : ''}`}>
                   <button
                     onClick={() => navigate('/doctor/login')}
                     className="flex px-4 py-2.5 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-4 lg:mr-8"
                   >
                     <Stethoscope className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                    <span className="hidden xs:inline tracking-tighter">Join as Doctor</span>
-                    <span className="xs:hidden">Doctor?</span>
+                    <span className="hidden xs:inline tracking-tighter">{t.joinDoctor}</span>
+                    <span className="xs:hidden">{t.doctorShort}</span>
                   </button>
                 </div>
 
                 {/* Navigation Items - Perfectly Right Aligned */}
-                <div className="hidden md:flex md:items-center md:space-x-6 lg:space-x-8 mr-2 lg:mr-4">
+                <div className={`hidden md:flex md:items-center md:space-x-6 lg:space-x-8 mr-2 lg:mr-4 ${isRTL ? 'text-right' : ''}`}>
                   <button
                     onClick={() => navigate('/patient#doctors')}
                     className="group flex items-center gap-2 text-[11px] font-black text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-all uppercase tracking-widest"
                   >
                     <Search className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
-                    <span>Our Doctors</span>
+                    <span>{t.ourDoctors}</span>
                   </button>
                   <button
                     onClick={() => navigate('/patient#top-rated')}
                     className="group flex items-center gap-2 text-[11px] font-black text-slate-500 dark:text-slate-400 hover:text-amber-500 transition-all uppercase tracking-widest"
                   >
                     <Star className="w-3.5 h-3.5 text-amber-500 group-hover:rotate-12 transition-transform" />
-                    <span>Top Rated</span>
+                    <span>{t.topRated}</span>
                   </button>
                 </div>
                 {/* Desktop Profile Dropdown */}
@@ -130,45 +202,43 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   </button>
 
                   {isProfileOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 animate-in fade-in zoom-in duration-200 z-[100]">
+                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 animate-in fade-in zoom-in duration-200 z-[100]" dir={isRTL ? 'rtl' : 'ltr'}>
                       <div className="px-4 py-3 border-b border-gray-50 dark:border-slate-700 mb-1">
-                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Navigation</p>
+                        <p className={`text-xs font-black text-gray-400 uppercase tracking-widest ${isRTL ? 'text-right' : ''}`}>{t.navigation}</p>
                       </div>
 
                       <button
                         onClick={() => { navigate('/patient'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
+                        className={`w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
                       >
-                        <Search className="w-4 h-4" />
-                        <span>Find Doctors</span>
+                        <Search className="w-4 h-4 shrink-0" />
+                        <span>{t.findDoctors}</span>
                       </button>
 
                       <button
                         onClick={() => { navigate('/patient#top-rated'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
+                        className={`w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
                       >
-                        <Star className="w-4 h-4 text-amber-500" />
-                        <span>Top Doctors</span>
+                        <Star className="w-4 h-4 text-amber-500 shrink-0" />
+                        <span>{t.topDoctors}</span>
                       </button>
-
-
 
                       <button
                         onClick={() => { navigate('/patient#profile'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold"
+                        className={`w-full flex items-center space-x-3 px-4 py-2.5 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
                       >
-                        <User className="w-4 h-4" />
-                        <span>My Profile</span>
+                        <User className="w-4 h-4 shrink-0" />
+                        <span>{t.myProfile}</span>
                       </button>
 
                       <div className="h-px bg-gray-50 mx-4 my-1"></div>
 
                       <button
                         onClick={() => { onLogout(); setIsProfileOpen(false); }}
-                        className="w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all text-sm font-bold"
+                        className={`w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
                       >
-                        <LogOut className="w-4 h-4" />
-                        <span>Logout</span>
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span>{t.logout}</span>
                       </button>
                     </div>
                   )}
@@ -184,29 +254,28 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
               </>
             ) : (
               <div className="flex items-center space-x-2 sm:space-x-4">
-                <GoogleTranslate className="scale-[0.8] sm:scale-100 origin-right" />
 
                 {/* DESKTOP VIEW: Individual Buttons */}
-                <div className="hidden sm:flex items-center space-x-3">
+                <div className={`hidden sm:flex items-center space-x-3 ${isRTL ? 'space-x-reverse' : ''}`}>
                   <button
                     onClick={() => navigate('/doctor/login')}
                     className="flex px-3 py-2 text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-2 group"
                   >
                     <Stethoscope className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                    <span>Join as Doctor</span>
+                    <span>{t.joinDoctor}</span>
                   </button>
 
                   <button
                     onClick={() => navigate('/patient/login')}
                     className="px-4 py-2 text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300 whitespace-nowrap"
                   >
-                    Sign In
+                    {t.signIn}
                   </button>
                   <button
                     onClick={() => navigate('/patient/signup')}
                     className="px-5 py-2.5 bg-[#38b6ff] text-white text-sm font-bold rounded-xl hover:bg-[#38b6ff]/90 transition-all shadow-lg shadow-blue-100 active:scale-95 whitespace-nowrap"
                   >
-                    Sign Up
+                    {t.signUp}
                   </button>
                 </div>
 
@@ -214,39 +283,39 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 <div className="sm:hidden relative" ref={dropdownRef}>
                   <button
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    className="flex items-center gap-2 px-3 py-2 bg-[#38b6ff] text-white rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition-all"
+                    className={`flex items-center gap-2 px-3 py-2 bg-[#38b6ff] text-white rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
                   >
                     <User className="w-4 h-4" />
-                    <span className="text-xs whitespace-nowrap">Join Us</span>
+                    <span className="text-xs whitespace-nowrap">{t.joinUs}</span>
                     <ChevronDown className={`w-3 h-3 transition-transform duration-300 ${isProfileOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {isProfileOpen && (
-                    <div className="absolute right-0 mt-3 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-3 animate-in fade-in zoom-in duration-200 z-[100]">
+                    <div className="absolute right-0 mt-3 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-3 animate-in fade-in zoom-in duration-200 z-[100]" dir={isRTL ? 'rtl' : 'ltr'}>
                       <button
                         onClick={() => { navigate('/patient/login'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center gap-3 px-5 py-3 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff] transition-all font-bold text-sm"
+                        className={`w-full flex items-center gap-3 px-5 py-3 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff] transition-all font-bold text-sm ${isRTL ? 'flex-row-reverse justify-end' : ''}`}
                       >
                         <LogIn className="w-4 h-4" />
-                        <span>Sign In</span>
+                        <span>{t.signIn}</span>
                       </button>
 
                       <button
                         onClick={() => { navigate('/patient/signup'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center gap-3 px-5 py-3 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff] transition-all font-bold text-sm"
+                        className={`w-full flex items-center gap-3 px-5 py-3 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff] transition-all font-bold text-sm ${isRTL ? 'flex-row-reverse justify-end' : ''}`}
                       >
                         <User className="w-4 h-4" />
-                        <span>Sign Up</span>
+                        <span>{t.signUp}</span>
                       </button>
 
                       <div className="h-px bg-slate-100 dark:bg-slate-800 my-2 mx-5" />
 
                       <button
                         onClick={() => { navigate('/doctor/login'); setIsProfileOpen(false); }}
-                        className="w-full flex items-center gap-3 px-5 py-3 text-[#7ed957] hover:bg-[#7ed957]/5 transition-all font-bold text-sm"
+                        className={`w-full flex items-center gap-3 px-5 py-3 text-[#7ed957] hover:bg-[#7ed957]/5 transition-all font-bold text-sm ${isRTL ? 'flex-row-reverse justify-end' : ''}`}
                       >
                         <Stethoscope className="w-4 h-4" />
-                        <span>Join as Doctor</span>
+                        <span>{t.joinDoctor}</span>
                       </button>
                     </div>
                   )}
@@ -268,12 +337,13 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
             />
 
             {/* Drawer */}
-            <div className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className={`fixed inset-y-0 ${isRTL ? 'right-0 local-font' : 'left-0'} w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : isRTL ? 'translate-x-full' : '-translate-x-full'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+              <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
               <div className="flex flex-col h-full">
-                <div className="p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between">
-                  <div className="flex items-center">
-                    <img src={logo} alt="Logo" className="w-8 h-8 rounded-lg mr-2" />
-                    <span className="font-black text-[#7ed957] tracking-tight">Doc<span className="text-[#38b6ff]">Link</span></span>
+                <div className={`p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>
+                  <div className={`flex items-center ${isRTL ? 'flex-row-reverse' : ''}`}>
+                    <img src={logo} alt="Logo" className={`w-8 h-8 rounded-lg ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                    <span className="font-black text-[#7ed957] tracking-tight" dir="ltr">Doc<span className="text-[#38b6ff]">Link</span></span>
                   </div>
                   <button
                     onClick={() => setIsMobileMenuOpen(false)}
@@ -284,7 +354,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </div>
 
                 <div className="px-5 py-8 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-                  <div className="flex items-center space-x-3">
+                  <div className={`flex items-center space-x-3 ${isRTL ? 'space-x-reverse' : ''}`}>
                     <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden">
                       {(profileImage && !profileImage.includes('dicebear')) ? (
                         <img
@@ -299,79 +369,80 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       )}
                     </div>
                     <div>
-                      <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight">{patientName || 'Patient'}</p>
-                      <div className="flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit">
+                      <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight">{patientName || t.patient}</p>
+                      <div className={`flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
                         <Activity className="w-3 h-3 text-emerald-500" />
-                        <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">Verified Account</p>
+                        <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">{t.verifiedAccount}</p>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Main Menu</p>
+                  <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.mainMenu}</p>
                   <button
                     onClick={() => { navigate('/patient#doctors'); setIsMobileMenuOpen(false); }}
-                    className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
+                    className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                   >
                     <Search className="w-5 h-5" />
-                    <span>Our Doctors</span>
+                    <span>{t.ourDoctors}</span>
                   </button>
                   <button
                     onClick={() => { navigate('/patient#top-rated'); setIsMobileMenuOpen(false); }}
-                    className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold"
+                    className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                   >
                     <Star className="w-5 h-5 text-amber-500" />
-                    <span>Top Rated Doctors</span>
+                    <span>{t.topRated}</span>
                   </button>
                   <button
                     onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
-                    className="w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold"
+                    className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                   >
                     <User className="w-5 h-5" />
-                    <span>By Profile</span>
+                    <span>{t.byProfile}</span>
                   </button>
 
                   <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
 
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Smart Assistant</p>
+                  <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.smartAssistant}</p>
                   <button
                     onClick={() => { window.dispatchEvent(new Event('openHelpAI')); setIsMobileMenuOpen(false); }}
-                    className="w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group"
+                    className={`w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                   >
                     <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-                    <span>AI Help Assistant</span>
+                    <span>{t.aiHelp}</span>
                   </button>
 
                   <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
 
                   <button
                     onClick={() => { navigate('/doctor/login'); setIsMobileMenuOpen(false); }}
-                    className="w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold"
+                    className={`w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                   >
                     <Landmark className="w-5 h-5" />
-                    <span>Join as Doctor</span>
+                    <span>{t.joinDoctor}</span>
                   </button>
 
                   <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
                   <div className="px-4 py-3">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Appearance</p>
-                    <ThemeToggle className="w-full" />
+                    <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 ${isRTL ? 'text-right' : ''}`}>Language / ٻولي</p>
+                    <LanguageSelector />
                   </div>
 
-                  <div className="px-4 py-3 border-t border-gray-50 dark:border-slate-800">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Language</p>
-                    <GoogleTranslate className="w-full justify-start" />
+                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+                  <div className="px-4 py-3">
+                    <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 ${isRTL ? 'text-right' : ''}`}>{t.appearance}</p>
+                    <ThemeToggle className="w-full" />
                   </div>
                 </div>
 
                 <div className="p-4 border-t border-gray-50 dark:border-slate-800">
                   <button
                     onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
-                    className="w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95"
+                    className={`w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95 ${isRTL ? 'space-x-reverse' : ''}`}
                   >
                     <LogOut className="w-5 h-5" />
-                    <span>Logout</span>
+                    <span>{t.logout}</span>
                   </button>
                 </div>
               </div>

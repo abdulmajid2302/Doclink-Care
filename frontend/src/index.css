@@ -1,4 +1,16 @@
 ﻿@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&family=Noto+Sans+Sindhi:wght@400;700&display=swap');
+
+/* Local Font Optimization for Urdu/Sindhi */
+.local-font {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', 'Jameel Noori Nastaleeq', serif !important;
+  font-size: 1.18em !important;
+  line-height: 2 !important;
+  font-weight: 500 !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
 
 @variant dark (&:where(.dark, .dark *));
 

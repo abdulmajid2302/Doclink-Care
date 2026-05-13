@@ -22,6 +22,79 @@ import {
 } from 'lucide-react';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
+import { useTranslation } from '../../contexts/TranslationContext';
+
+const translations = {
+    en: {
+        title: "MY PATIENTS",
+        subtitle: "Patient Registry & History",
+        searchPlaceholder: "Search by name, email or phone...",
+        filter: "Filter",
+        noPatientsTitle: "No Patients Found",
+        noPatientsDesc: "We couldn't find any completed patient records matched with your profile.",
+        backToRegistry: "Back to Registry",
+        id: "ID",
+        totalVisits: "Total Visits",
+        verifiedProfile: "Verified Patient Profile",
+        bloodGroup: "Blood Group",
+        genderAge: "Gender / Age",
+        phone: "Phone Number",
+        email: "Email Address",
+        medicalHistory: "Medical Sessions History",
+        totalRecords: "Total Records",
+        clinicalConsultation: "Clinical Consultation",
+        viewDetailedPDF: "View Detailed PDF",
+        directPrint: "Direct Print",
+        completed: "Completed",
+        na: "N/A"
+    },
+    ur: {
+        title: "میرے مریض",
+        subtitle: "مریضوں کی رجسٹری اور تاریخ",
+        searchPlaceholder: "نام، ای میل یا فون سے تلاش کریں...",
+        filter: "فلٹر",
+        noPatientsTitle: "کوئی مریض نہیں ملا",
+        noPatientsDesc: "ہمیں آپ کے پروفائل سے مماثل کوئی مکمل مریض کا ریکارڈ نہیں ملا۔",
+        backToRegistry: "رجسٹری پر واپس جائیں",
+        id: "آئی ڈی",
+        totalVisits: "کل دورے",
+        verifiedProfile: "تصدیق شدہ مریض کی پروفائل",
+        bloodGroup: "خون کا گروپ",
+        genderAge: "صنف / عمر",
+        phone: "فون نمبر",
+        email: "ای میل ایڈریس",
+        medicalHistory: "طبی سیشن کی تاریخ",
+        totalRecords: "کل ریکارڈز",
+        clinicalConsultation: "کلینیکل مشاورت",
+        viewDetailedPDF: "تفصیلی پی ڈی ایف دیکھیں",
+        directPrint: "براہ راست پرنٹ",
+        completed: "مکمل",
+        na: "دستیاب نہیں"
+    },
+    sd: {
+        title: "منهنجا مريض",
+        subtitle: "مريضن جي رجسٽري ۽ تاريخ",
+        searchPlaceholder: "نالي، اي ميل يا فون ذريعي ڳوليو...",
+        filter: "فلٽر",
+        noPatientsTitle: "ڪو به مريض نه مليو",
+        noPatientsDesc: "اسان کي توهان جي پروفائيل سان ملندڙ ڪو به مڪمل مريض رڪارڊ نه مليو.",
+        backToRegistry: "رجسٽري ڏانهن واپس",
+        id: "آئي ڊي",
+        totalVisits: "ڪل دورا",
+        verifiedProfile: "تصديق ٿيل مريض پروفائل",
+        bloodGroup: "رت جو گروپ",
+        genderAge: "جنس / عمر",
+        phone: "فون نمبر",
+        email: "اي ميل ائڊريس",
+        medicalHistory: "طبي سيشن جي تاريخ",
+        totalRecords: "ڪل رڪارڊ",
+        clinicalConsultation: "ڪلينڪل مشاورت",
+        viewDetailedPDF: "تفصيلي پي ڊي ايف ڏسو",
+        directPrint: "سڌو پرنٽ",
+        completed: "مڪمل",
+        na: "موجود ناهي"
+    }
+};
 
 const DoctorPatients = () => {
     const navigate = useNavigate();
@@ -33,6 +106,9 @@ const DoctorPatients = () => {
     const [selectedPatient, setSelectedPatient] = useState(null);
     const [doctor, setDoctor] = useState(null);
     const [viewingPrescription, setViewingPrescription] = useState(null);
+    const { language } = useTranslation();
+    const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
+    const t = translations[activeLang];
 
     // Initial search from URL
     useEffect(() => {
@@ -99,7 +175,7 @@ const DoctorPatients = () => {
     };
 
     const calculateAge = (dob) => {
-        if (!dob) return 'N/A';
+        if (!dob) return t.na;
         const birthDate = new Date(dob);
         const difference = Date.now() - birthDate.getTime();
         const ageDate = new Date(difference);
@@ -166,10 +242,10 @@ const DoctorPatients = () => {
                     <>
                         {/* Header Section */}
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 mt-4">
-                            <div>
-                                <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight transition-colors transition-all">MY PATIENTS</h1>
+                            <div className="text-left">
+                                <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 tracking-tight transition-colors transition-all">{t.title}</h1>
                                 <p className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-[0.2em] text-[10px] mt-1">
-                                    Patient Registry & History
+                                    {t.subtitle}
                                 </p>
                             </div>
 
@@ -180,7 +256,7 @@ const DoctorPatients = () => {
                                     </div>
                                     <input
                                         type="text"
-                                        placeholder="Search by name, email or phone..."
+                                        placeholder={t.searchPlaceholder}
                                         className="block w-full sm:w-80 pl-12 pr-4 py-4 bg-white dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 rounded-[1.5rem] focus:ring-0 focus:border-blue-500/20 focus:bg-white dark:focus:bg-slate-800 text-sm font-bold text-slate-700 dark:text-slate-200 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-slate-600"
                                         value={searchTerm}
                                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -188,7 +264,7 @@ const DoctorPatients = () => {
                                 </div>
                                 <button className="flex items-center justify-center gap-2 px-6 py-4 bg-slate-50 dark:bg-slate-900 border-2 border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-400 rounded-[1.5rem] text-sm font-black uppercase tracking-widest hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
                                     <Filter className="h-4 w-4" />
-                                    Filter
+                                    {t.filter}
                                 </button>
                             </div>
                         </div>
@@ -209,7 +285,7 @@ const DoctorPatients = () => {
                                         onClick={() => handlePatientClick(patient)}
                                         className="group bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border-2 border-slate-50 dark:border-slate-800 hover:border-blue-100 dark:hover:border-[#38b6ff]/30 hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-500 cursor-pointer relative overflow-hidden"
                                     >
-                                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-50 dark:from-blue-900/10 to-transparent -mr-16 -mt-16 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-50 dark:from-blue-900/20 to-transparent -mr-16 -mt-16 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
 
                                         <div className="relative z-10">
                                             <div className="flex items-center gap-5 mb-6">
@@ -225,11 +301,11 @@ const DoctorPatients = () => {
                                                     </div>
                                                 )}
                                                 <div>
-                                                    <h3 className="text-lg font-black text-[#0f172a] dark:text-slate-100 leading-tight group-hover:text-blue-600 dark:group-hover:text-[#38b6ff] transition-colors uppercase">
+                                                    <h3 className="text-lg font-black text-[#0f172a] dark:text-slate-100 leading-tight group-hover:text-blue-600 dark:group-hover:text-[#38b6ff] transition-colors uppercase text-left">
                                                         {patient.patientName}
                                                     </h3>
-                                                    <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1">
-                                                        ID: #{patient.patientId.slice(-6)}
+                                                    <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mt-1 text-left">
+                                                        {t.id}: #{patient.patientId.slice(-6)}
                                                     </p>
                                                 </div>
                                             </div>
@@ -239,13 +315,13 @@ const DoctorPatients = () => {
                                                     <div className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
                                                         <Mail className="w-4 h-4 text-slate-400" />
                                                     </div>
-                                                    <span className="text-xs font-bold truncate">{patient.patientEmail}</span>
+                                                    <span className="text-xs font-bold truncate text-left">{patient.patientEmail}</span>
                                                 </div>
                                                 <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
                                                     <div className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center">
                                                         <Phone className="w-4 h-4 text-slate-400" />
                                                     </div>
-                                                    <span className="text-xs font-bold">{patient.patientPhone}</span>
+                                                    <span className="text-xs font-bold text-left">{patient.patientPhone}</span>
                                                 </div>
                                             </div>
 
@@ -255,7 +331,7 @@ const DoctorPatients = () => {
                                                         <History className="w-3 h-3 text-blue-500" />
                                                     </div>
                                                     <div className="text-left">
-                                                        <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-tight">Total Visits</p>
+                                                        <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-tight">{t.totalVisits}</p>
                                                         <p className="text-xs font-black text-slate-900 dark:text-slate-200">{patient.totalVisits}</p>
                                                     </div>
                                                 </div>
@@ -272,9 +348,9 @@ const DoctorPatients = () => {
                                 <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-8">
                                     <ClipboardList className="h-10 w-10 text-slate-300 dark:text-slate-700" />
                                 </div>
-                                <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase">No Patients Found</h3>
+                                <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase">{t.noPatientsTitle}</h3>
                                 <p className="text-slate-500 dark:text-slate-400 font-bold mt-2 max-w-sm mx-auto">
-                                    We couldn't find any completed patient records matched with your profile.
+                                    {t.noPatientsDesc}
                                 </p>
                             </div>
                         )}
@@ -285,16 +361,16 @@ const DoctorPatients = () => {
                         <div className="mb-10">
                             <button
                                 onClick={handleBack}
-                                className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-[#38b6ff] font-black uppercase tracking-widest text-[10px] transition-all transition-colors mb-6"
+                                className="flex items-center gap-2 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-[#38b6ff] font-black uppercase tracking-widest text-[10px] transition-all mb-6"
                             >
                                 <ArrowLeft className="w-4 h-4 text-blue-500" />
-                                Back to Registry
+                                {t.backToRegistry}
                             </button>
 
                             <div className="bg-white dark:bg-slate-900 rounded-[3rem] p-10 border-2 border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/50 dark:shadow-slate-950/50 transition-colors duration-300">
                                 <div className="flex flex-col lg:flex-row gap-12">
                                     {/* Left: Patient Profile */}
-                                    <div className="lg:w-1/3 text-center lg:text-left lg:border-r border-slate-100 lg:pr-12">
+                                    <div className="lg:w-1/3 text-center lg:text-left lg:border-r lg:pr-12 border-slate-100 dark:border-slate-800">
                                         <div className="flex flex-col items-center lg:items-start">
                                             {selectedPatient.profileImage ? (
                                                 <img
@@ -307,23 +383,23 @@ const DoctorPatients = () => {
                                                     {getInitials(selectedPatient.patientName)}
                                                 </div>
                                             )}
-                                            <h2 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 uppercase leading-tight mb-2">
+                                            <h2 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 uppercase leading-tight mb-2 text-left">
                                                 {selectedPatient.patientName}
                                             </h2>
-                                            <p className="text-blue-500 font-black uppercase tracking-widest text-[10px] mb-8">
-                                                Verified Patient Profile
+                                            <p className="text-blue-500 font-black uppercase tracking-widest text-[10px] mb-8 text-left w-full">
+                                                {t.verifiedProfile}
                                             </p>
 
                                             <div className="grid grid-cols-2 gap-4 w-full">
                                                 <div className="p-5 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 text-center">
-                                                    <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Blood Group</p>
+                                                    <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">{t.bloodGroup}</p>
                                                     <p className="flex items-center justify-center gap-2 font-black text-slate-900 dark:text-slate-200 border-2 border-transparent">
                                                         <Droplet className="w-4 h-4 text-red-500" />
-                                                        {selectedPatient.bloodGroup || 'N/A'}
+                                                        {selectedPatient.bloodGroup || t.na}
                                                     </p>
                                                 </div>
                                                 <div className="p-5 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 text-center">
-                                                    <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">Gender / Age</p>
+                                                    <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">{t.genderAge}</p>
                                                     <p className="font-black text-slate-900 dark:text-slate-200">
                                                         {selectedPatient.gender?.toUpperCase()} {selectedPatient.dateOfBirth ? `/ ${calculateAge(selectedPatient.dateOfBirth)}Y` : ''}
                                                     </p>
@@ -336,7 +412,7 @@ const DoctorPatients = () => {
                                                         <Phone className="w-5 h-5" />
                                                     </div>
                                                     <div className="text-left">
-                                                        <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-tight">Phone Number</p>
+                                                        <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-tight">{t.phone}</p>
                                                         <p className="text-sm font-bold text-slate-800 dark:text-slate-200">{selectedPatient.patientPhone}</p>
                                                     </div>
                                                 </div>
@@ -345,7 +421,7 @@ const DoctorPatients = () => {
                                                         <Mail className="w-5 h-5" />
                                                     </div>
                                                     <div className="text-left">
-                                                        <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-tight">Email Address</p>
+                                                        <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-tight">{t.email}</p>
                                                         <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate max-w-[150px]">{selectedPatient.patientEmail}</p>
                                                     </div>
                                                 </div>
@@ -358,10 +434,10 @@ const DoctorPatients = () => {
                                         <div className="flex items-center justify-between mb-10 pb-6 border-b border-slate-100 dark:border-slate-800">
                                             <h3 className="text-xl font-black text-[#0f172a] dark:text-slate-100 uppercase tracking-tighter flex items-center gap-3">
                                                 <History className="w-6 h-6 text-blue-500" />
-                                                Medical Sessions History
+                                                {t.medicalHistory}
                                             </h3>
                                             <span className="px-5 py-2 bg-slate-900 dark:bg-slate-800 text-white dark:text-slate-200 rounded-full text-[10px] font-black tracking-widest uppercase">
-                                                {selectedPatient.appointments.length} Total Records
+                                                {selectedPatient.appointments.length} {t.totalRecords}
                                             </span>
                                         </div>
 
@@ -375,24 +451,26 @@ const DoctorPatients = () => {
                                                         <span className="text-[10px] font-black uppercase text-slate-400 dark:text-slate-500">
                                                             {(() => {
                                                                 const d = apt.appointmentDate || apt.preferredDate || apt.createdAt;
-                                                                return d ? `${new Date(d).getDate()} ${new Date(d).toLocaleString('default', { month: 'short' })}` : 'N/A';
+                                                                if (!d) return t.na;
+                                                                const date = new Date(d);
+                                                                return `${date.getDate()} ${date.toLocaleString(activeLang === 'en' ? 'en-US' : (activeLang === 'ur' ? 'ur-PK' : 'sd-PK'), { month: 'short' })}`;
                                                             })()}
                                                         </span>
-                                                        <div className="flex-1">
+                                                        <div className="flex-1 text-left">
                                                             <div className="flex items-center gap-3 mb-2">
                                                                 <div className="px-3 py-1 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg text-[10px] font-black uppercase tracking-widest">
-                                                                    Completed
+                                                                    {t.completed}
                                                                 </div>
                                                                 <div className="flex items-center gap-2 text-slate-400 dark:text-slate-500">
                                                                     <Clock className="w-3 h-3" />
                                                                     <span className="text-[10px] font-black uppercase tracking-widest">{apt.appointmentTime}</span>
                                                                 </div>
                                                             </div>
-                                                            <h4 className="text-base font-black text-[#0f172a] dark:text-slate-100 uppercase leading-tight mb-1">
-                                                                Clinical Consultation
+                                                            <h4 className="text-base font-black text-[#0f172a] dark:text-slate-100 uppercase leading-tight mb-1 font-black">
+                                                                {t.clinicalConsultation}
                                                             </h4>
                                                             <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500 italic">
-                                                                {apt.prescription?.diagnosis || 'Routine checkup and general consultation.'}
+                                                                {apt.prescription?.diagnosis || t.noPatientsDesc}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -403,7 +481,7 @@ const DoctorPatients = () => {
                                                             className="flex items-center gap-2 px-6 py-4 bg-white dark:bg-slate-900 text-[#0f172a] dark:text-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest group-hover:bg-blue-500 group-hover:text-white transition-all shadow-sm group-hover:shadow-blue-500/20"
                                                         >
                                                             <FileText className="w-4 h-4" />
-                                                            View Detailed PDF
+                                                            {t.viewDetailedPDF}
                                                         </button>
                                                         <button
                                                             onClick={() => {
@@ -411,7 +489,7 @@ const DoctorPatients = () => {
                                                                 setTimeout(() => window.print(), 500);
                                                             }}
                                                             className="p-4 bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 hover:text-blue-500 dark:hover:text-[#38b6ff] rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-blue-100 dark:hover:border-blue-900/30 transition-all shadow-sm"
-                                                            title="Direct Print"
+                                                            title={t.directPrint}
                                                         >
                                                             <Printer className="w-4 h-4" />
                                                         </button>

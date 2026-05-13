@@ -1,6 +1,7 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
 import { Camera, Moon, Sun, User, XCircle, ShieldCheck, Mail, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
 import { useTheme } from '../../../contexts/ThemeContext';
+import { useTranslation } from '../../../contexts/TranslationContext';
 import api, { API_URL } from '../../../utils/api';
 import { compressImage } from '../../../utils/imageCompression';
 import toast from 'react-hot-toast';
@@ -14,6 +15,155 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
         'Gujrat', 'Sahiwal', 'Wah Cantt', 'Mardan', 'Kasur'
     ];
     const { isDark, toggleTheme } = useTheme();
+    const { language: lang } = useTranslation();
+    const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+    const isRTL = activeLang === 'ur' || activeLang === 'sd';
+
+    const translations = {
+        en: {
+            title: "Patient Profile",
+            fullName: "Full Name",
+            emailLabel: "Email Address (Non-Updatable)",
+            securityNote: "Security: Email can only be updated by contact in footer",
+            phoneLabel: "Phone Number",
+            locationLabel: "City / Location",
+            genderLabel: "Gender",
+            bloodLabel: "Blood Type",
+            cityPlaceholder: "Enter your city",
+            selectBlood: "Select Blood Type",
+            saveChanges: "Save Profile Changes",
+            processing: "Processing...",
+            guestNoteTitle: "You are browsing as a guest",
+            guestNoteBody: "Please log in or sign up to save your profile and book appointments.",
+            appearanceTitle: "Appearance Settings",
+            themeMode: "Theme Mode",
+            currently: "Currently:",
+            dark: "Dark",
+            light: "Light",
+            photoPreview: "Photo Preview",
+            photoPreviewNote: "Looks good? Confirm to update your profile photo.",
+            cancel: "Cancel",
+            updatePhoto: "Update Photo",
+            updating: "Updating...",
+            securityCheck: "Security Check",
+            protectingProfile: "Protecting your profile",
+            identityVerifyNote: "You are updating your profile information. Please verify your identity via email OTP to proceed.",
+            verifyViaEmail: "Verify via Email",
+            sendCode: "Send Verification Code",
+            sending: "Sending...",
+            enterCode: "Enter 6-Digit Code",
+            verifyAndSave: "Verify & Save Profile",
+            verifying: "Verifying...",
+            changeEmailResend: "Change email or Resend code",
+            profileSaved: "Profile saved successfully!",
+            verificationSent: "Verification code sent to your email",
+            identityVerified: "Identity verified!",
+            errorProcessImage: "Failed to process image",
+            photoUpdated: "Profile photo updated!",
+            failSendCode: "Failed to send code",
+            enterValidOTP: "Please enter valid 6-digit code",
+            invalidCode: "Invalid code",
+            verifyFail: "Verification failed",
+            failUpdateProfile: "Failed to update profile",
+            genders: { male: "Male", female: "Female", other: "Other" }
+        },
+        ur: {
+            title: "مریض کا پروفائل",
+            fullName: "مکمل نام",
+            emailLabel: "ای میل ایڈریس (نا قابلِ تبدیلی)",
+            securityNote: "سیکیورٹی: ای میل صرف فوٹر میں موجود رابطے کے ذریعے تبدیل کی جا سکتی ہے",
+            phoneLabel: "فون نمبر",
+            locationLabel: "شہر / مقام",
+            genderLabel: "جنس",
+            bloodLabel: "خون کا گروپ",
+            cityPlaceholder: "اپنے شہر کا نام درج کریں",
+            selectBlood: "خون کے گروپ کا انتخاب کریں",
+            saveChanges: "پروفائل کی تبدیلیاں محفوظ کریں",
+            processing: "کارروائی ہو رہی ہے...",
+            guestNoteTitle: "آپ بطور مہمان براؤز کر رہے ہیں",
+            guestNoteBody: "اپنا پروفائل محفوظ کرنے اور اپوائنٹمنٹس بک کرنے کے لیے براہ کرم لاگ ان یا سائن اپ کریں۔",
+            appearanceTitle: "ظاہری شکل کی ترتیبات",
+            themeMode: "تھیم موڈ",
+            currently: "فی الحال:",
+            dark: "ڈارک",
+            light: "لائٹ",
+            photoPreview: "تصویر کا پیش نظارہ",
+            photoPreviewNote: "ٹھیک ہے؟ اپنی پروفائل فوٹو اپ ڈیٹ کرنے کے لیے تصدیق کریں۔",
+            cancel: "منسوخ کریں",
+            updatePhoto: "تصویر اپ ڈیٹ کریں",
+            updating: "اپ ڈیٹ ہو رہا ہے...",
+            securityCheck: "سیکیورٹی چیک",
+            protectingProfile: "آپ کے پروفائل کی حفاظت",
+            identityVerifyNote: "آپ اپنی پروفائل کی معلومات اپ ڈیٹ کر رہے ہیں۔ آگے بڑھنے کے لیے براہ کرم ای میل OTP کے ذریعے اپنی شناخت کی تصدیق کریں۔",
+            verifyViaEmail: "ای میل کے ذریعے تصدیق کریں",
+            sendCode: "تصدیقی کوڈ بھیجیں",
+            sending: "بھیجا جا رہا ہے...",
+            enterCode: "6 ہندسوں کا کوڈ درج کریں",
+            verifyAndSave: "تصدیق اور پروفائل محفوظ کریں",
+            verifying: "تصدیق ہو رہی ہے...",
+            changeEmailResend: "ای میل تبدیل کریں یا کوڈ دوبارہ بھیجیں",
+            profileSaved: "پروفائل کامیابی سے محفوظ ہو گیا!",
+            verificationSent: "تصدیقی کوڈ آپ کے ای میل پر بھیج دیا گیا ہے",
+            identityVerified: "شناخت کی تصدیق ہو گئی!",
+            errorProcessImage: "تصویر پر کارروائی کرنے میں ناکامی",
+            photoUpdated: "پروفائل فوٹو اپ ڈیٹ ہو گئی!",
+            failSendCode: "کوڈ بھیجنے میں ناکامی",
+            enterValidOTP: "براہ کرم درست 6 ہندسوں کا کوڈ درج کریں",
+            invalidCode: "غلط کوڈ",
+            verifyFail: "تصدیق میں ناکامی",
+            failUpdateProfile: "پروفائل اپ ڈیٹ کرنے میں ناکامی",
+            genders: { male: "مرد", female: "خواتین", other: "دیگر" }
+        },
+        sd: {
+            title: "مريض جو پروفائيل",
+            fullName: "پورو نالو",
+            emailLabel: "اي ميل ايڊريس (غير تبديل ٿيندڙ)",
+            securityNote: "سيڪيورٽي: اي ميل صرف فوٽر ۾ موجود رابطي جي ذريعي تبديل ٿي سگهي ٿي",
+            phoneLabel: "فون نمبر",
+            locationLabel: "شهر / مقام",
+            genderLabel: "جنس",
+            bloodLabel: "رت جو گروپ",
+            cityPlaceholder: "پنهنجي شهر جو نالو لکو",
+            selectBlood: "رت جو گروپ چونڊيو",
+            saveChanges: "پروفائيل ۾ تبديليون محفوظ ڪريو",
+            processing: "ڪم جاري آهي...",
+            guestNoteTitle: "توهان مهمان طور براؤز ڪري رهيا آهيو",
+            guestNoteBody: "پنهنجي پروفائيل کي محفوظ ڪرڻ ۽ اپائنٽمينٽ بڪ ڪرڻ لاءِ مهرباني ڪري لاگ ان ڪريو.",
+            appearanceTitle: "ظاهري شڪل جون ترتيبون",
+            themeMode: "ٿيم موڊ",
+            currently: "في الحال:",
+            dark: "ڊارڪ",
+            light: "لائيٽ",
+            photoPreview: "فوٽو جو پيش نظارو",
+            photoPreviewNote: "ٺيڪ آهي؟ پنهنجي پروفائيل فوٽو اپڊيٽ ڪرڻ لاءِ تصديق ڪريو.",
+            cancel: "رد ڪريو",
+            updatePhoto: "فوٽو اپڊيٽ ڪريو",
+            updating: "اپڊيٽ ٿي رهيو آهي...",
+            securityCheck: "سيڪيورٽي چيڪ",
+            protectingProfile: "توهان جي پروفائيل جي حفاظت",
+            identityVerifyNote: "توهان پنهنجي پروفائيل جي معلومات اپڊيٽ ڪري رهيا آهيو. اڳتي وڌڻ لاءِ مهرباني ڪري اي ميل OTP ذريعي تصديق ڪريو.",
+            verifyViaEmail: "اي ميل ذريعي تصديق ڪريو",
+            sendCode: "تصديقي ڪوڊ موڪليو",
+            sending: "موڪليو پيو وڃي...",
+            enterCode: "6 هندسن جو ڪوڊ لکو",
+            verifyAndSave: "تصديق ۽ پروفائيل محفوظ ڪريو",
+            verifying: "تصديق ٿي رهي آهي...",
+            changeEmailResend: "اي ميل تبديل ڪريو يا ڪوڊ ٻيهر موڪليو",
+            profileSaved: "پروفائيل ڪاميابي سان محفوظ ٿي ويو!",
+            verificationSent: "تصديقي ڪوڊ توهان جي اي ميل تي موڪليو ويو آهي",
+            identityVerified: "سڃاڻپ جي تصديق ٿي وئي!",
+            errorProcessImage: "فوٽو تي ڪم ڪرڻ ۾ ناڪامي ٿي",
+            photoUpdated: "پروفائيل فوٽو اپڊيٽ ٿي وئي!",
+            failSendCode: "ڪوڊ موڪلڻ ۾ ناڪامي",
+            enterValidOTP: "مهرباني ڪري صحيح 6 هندسن جو ڪوڊ لکو",
+            invalidCode: "غلط ڪوڊ",
+            verifyFail: "تصديق ۾ ناڪامي",
+            failUpdateProfile: "پروفائيل اپڊيٽ ڪرڻ ۾ ناڪامي",
+            genders: { male: "مرد", female: "عورت", other: "ٻيا" }
+        }
+    };
+
+    const t = translations[activeLang];
     const fileInputRef = useRef(null);
 
     const [patientEdit, setPatientEdit] = useState({ ...patient });
@@ -48,12 +198,12 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
             if (result.success) {
                 setOtpSent(true);
-                toast.success(`Verification code sent to your email`);
+                toast.success(t.verificationSent);
             } else {
-                toast.error(result.message || 'Failed to send code');
+                toast.error(result.message || t.failSendCode);
             }
         } catch (error) {
-            toast.error('Failed to send verification code');
+            toast.error(t.failSendCode);
         } finally {
             setVerifying(false);
         }
@@ -79,13 +229,13 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 setShowVerificationModal(false);
                 setOtp('');
                 setOtpSent(false);
-                toast.success('Identity verified!');
+                toast.success(t.identityVerified);
                 performUpdate();
             } else {
-                toast.error(result.message || 'Invalid code');
+                toast.error(result.message || t.invalidCode);
             }
         } catch (error) {
-            toast.error('Verification failed');
+            toast.error(t.verifyFail);
         } finally {
             setVerifying(false);
         }
@@ -137,10 +287,10 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
             });
             if (res.success) {
                 setPatient({ ...patientEdit });
-                toast.success("Profile saved successfully!");
+                toast.success(t.profileSaved);
             }
         } catch (err) {
-            toast.error(err.message || "Failed to update profile");
+            toast.error(err.message || t.failUpdateProfile);
         } finally {
             setSaving(false);
         }
@@ -161,14 +311,15 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 setShowPreviewModal(true);
             } catch (error) {
                 console.error('Compression error:', error);
-                toast.error("Failed to process image");
+                toast.error(t.errorProcessImage);
             }
         }
     };
 
     return (
         <>
-            <div className="animate-in fade-in slide-in-from-bottom-8 duration-700">
+            <div className={`animate-in fade-in slide-in-from-bottom-8 duration-700 ${isRTL ? 'text-right local-font' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
                 <div className="bg-white dark:bg-slate-900 rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-xl border border-slate-50 dark:border-slate-800 max-w-4xl mx-auto mt-20 md:mt-32">
                     <div className="text-center mb-10">
                         <div className="relative inline-block mb-10 md:mb-14 -mt-[5rem] md:-mt-[7rem] z-10">
@@ -185,7 +336,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             )}
                             <button
                                 onClick={() => fileInputRef.current?.click()}
-                                className="absolute bottom-1 right-1 md:bottom-2 md:right-2 p-3 md:p-4 bg-[#38b6ff] text-white rounded-full hover:bg-[#7ed957] hover:scale-110 hover:shadow-[0_0_20px_rgba(126,217,87,0.6)] active:scale-90 transition-all shadow-xl z-20"
+                                className={`absolute bottom-1 right-1 md:bottom-2 md:right-2 p-3 md:p-4 bg-[#38b6ff] text-white rounded-full hover:bg-[#7ed957] hover:scale-110 hover:shadow-[0_0_20px_rgba(126,217,87,0.6)] active:scale-90 transition-all shadow-xl z-20 ${isRTL ? 'right-auto left-1 md:left-2' : ''}`}
                             >
                                 <Camera className="w-5 h-5 md:w-6 md:h-6" />
                             </button>
@@ -197,7 +348,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
                     <div className="space-y-8">
                         <div>
-                            <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Full Name</label>
+                            <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2 mr-2">{t.fullName}</label>
                             <input
                                 type="text"
                                 value={patientEdit.name}
@@ -208,7 +359,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
                         {patientData?.email && (
                             <div>
-                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Email Address (Non-Updatable)</label>
+                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2 mr-2">{t.emailLabel}</label>
                                 <div className="relative group">
                                     <input
                                         type="email"
@@ -216,9 +367,9 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                         disabled
                                         className="w-full px-6 py-4 bg-slate-100/50 dark:bg-slate-800/50 rounded-2xl font-bold text-slate-500 dark:text-slate-400 cursor-not-allowed border-2 border-slate-100 dark:border-slate-800 mb-1 shadow-inner"
                                     />
-                                    <div className="flex items-center gap-1.5 ml-2 text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest opacity-80">
-                                        <AlertCircle className="w-3 h-3" />
-                                        <span>Security: Email can only be updated by the contact in the footer</span>
+                                    <div className={`flex items-center gap-1.5 ml-2 mr-2 text-[10px] font-black text-amber-600 dark:text-amber-500 uppercase tracking-widest opacity-80 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        <AlertCircle className="w-3 h-3 shrink-0" />
+                                        <span>{t.securityNote}</span>
                                     </div>
                                 </div>
                             </div>
@@ -226,9 +377,9 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Phone Number</label>
-                                <div className="flex shadow-sm rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-700">
-                                    <div className="inline-flex items-center px-4 py-4 bg-slate-100 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 text-slate-400 font-black text-xs">
+                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2 mr-2">{t.phoneLabel}</label>
+                                <div className={`flex shadow-sm rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-700 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <div className={`inline-flex items-center px-4 py-4 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 font-black text-xs ${isRTL ? 'border-l' : 'border-r'}`} dir="ltr">
                                         +92
                                     </div>
                                     <input
@@ -238,18 +389,19 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                         maxLength="11"
                                         className="flex-1 px-6 py-4 bg-slate-50 dark:bg-slate-800 font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
                                         placeholder="03XXXXXXXXX"
+                                        dir="ltr"
                                     />
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">City / Location</label>
+                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2 mr-2">{t.locationLabel}</label>
                                 <input
                                     type="text"
                                     list="pakistani-cities"
                                     value={patientEdit.location}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, location: e.target.value })}
                                     className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
-                                    placeholder="Enter your city"
+                                    placeholder={t.cityPlaceholder}
                                 />
                                 <datalist id="pakistani-cities">
                                     {PAKISTANI_CITIES.map(city => (
@@ -261,25 +413,25 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
                         <div className="grid grid-cols-2 gap-6">
                             <div>
-                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Gender</label>
+                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2 mr-2">{t.genderLabel}</label>
                                 <select
                                     value={patientEdit.gender}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, gender: e.target.value })}
                                     className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
                                 >
-                                    <option value="male">Male</option>
-                                    <option value="female">Female</option>
-                                    <option value="other">Other</option>
+                                    <option value="male">{t.genders.male}</option>
+                                    <option value="female">{t.genders.female}</option>
+                                    <option value="other">{t.genders.other}</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2">Blood Type</label>
+                                <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2 mr-2">{t.bloodLabel}</label>
                                 <select
                                     value={patientEdit.bloodGroup}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, bloodGroup: e.target.value })}
                                     className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
                                 >
-                                    <option value="" disabled>Select Blood Type</option>
+                                    <option value="" disabled>{t.selectBlood}</option>
                                     {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
                                 </select>
                             </div>
@@ -293,12 +445,12 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                     disabled={saving}
                                     className="w-full py-5 md:py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] hover:from-[#7ed957] hover:to-[#6bc24a] text-white rounded-[2rem] font-black uppercase tracking-widest hover:scale-[1.01] active:scale-[0.98] transition-all shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] hover:shadow-[0_20px_50px_-15px_rgba(126,217,87,0.4)] text-sm md:text-xl border-b-[6px] border-black/20"
                                 >
-                                    {saving ? 'Processing...' : 'Save Profile Changes'}
+                                    {saving ? t.processing : t.saveChanges}
                                 </button>
                             ) : (
                                 <div className="p-8 bg-blue-50/50 dark:bg-blue-900/10 rounded-[2rem] border-2 border-dashed border-blue-200 dark:border-blue-800 text-center">
-                                    <p className="text-sm font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">You are browsing as a guest</p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-bold italic">Please log in or sign up to save your profile and book appointments.</p>
+                                    <p className="text-sm font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">{t.guestNoteTitle}</p>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-bold italic">{t.guestNoteBody}</p>
                                 </div>
                             )}
                         </div>
@@ -306,18 +458,18 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                         {/* Appearance Settings Section */}
                         <div className="mt-12 pt-10 border-t-2 border-slate-100 dark:border-slate-800">
                             <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight mb-6 flex items-center gap-3">
-                                <Sparkles className="w-6 h-6 text-[#38b6ff]" />
-                                Appearance Settings
+                                <Sparkles className={`w-6 h-6 text-[#38b6ff] ${isRTL ? 'ml-3' : 'mr-3'}`} />
+                                {t.appearanceTitle}
                             </h3>
                             <div className="flex items-center justify-between p-4 md:p-8 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800 dark:to-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-700 shadow-sm group">
-                                <div className="flex items-center gap-4 md:gap-6">
+                                <div className={`flex items-center gap-4 md:gap-6 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <div className={`w-12 h-12 md:w-16 md:h-16 rounded-[1.5rem] md:rounded-[2rem] flex items-center justify-center transition-all duration-500 ${isDark ? 'bg-blue-500/20 text-blue-400 shadow-lg shadow-blue-500/10' : 'bg-amber-100 text-amber-600 shadow-lg shadow-amber-500/10'}`}>
                                         {isDark ? <Moon className="w-6 h-6 md:w-8 md:h-8" /> : <Sun className="w-6 h-6 md:w-8 md:h-8" />}
                                     </div>
                                     <div>
-                                        <p className="text-base md:text-lg font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">Theme Mode</p>
+                                        <p className="text-base md:text-lg font-black text-slate-900 dark:text-slate-100 uppercase tracking-tight">{t.themeMode}</p>
                                         <p className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">
-                                            Currently: <span className={isDark ? 'text-[#38b6ff]' : 'text-amber-500'}>{isDark ? 'Dark' : 'Light'} Mode</span>
+                                            {t.currently} <span className={isDark ? 'text-[#38b6ff]' : 'text-amber-500'}>{isDark ? t.dark : t.light}</span>
                                         </p>
                                     </div>
                                 </div>
@@ -339,21 +491,21 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
             {/* MODALS */}
             {showPreviewModal && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[9999] p-6">
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[9999] p-6" dir={isRTL ? 'rtl' : 'ltr'}>
                     <div className="bg-white rounded-[4rem] shadow-2xl max-w-lg w-full overflow-hidden p-12 space-y-12">
                         <div className="text-center space-y-4">
-                            <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">Photo Preview</h2>
-                            <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">Looks good? Confirm to update your profile photo.</p>
+                            <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">{t.photoPreview}</h2>
+                            <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">{t.photoPreviewNote}</p>
                         </div>
                         <div className="flex justify-center">
                             <img src={previewUrl} className="h-64 w-64 rounded-[3.5rem] object-cover ring-[12px] ring-slate-50 shadow-2xl" alt="" />
                         </div>
-                        <div className="flex gap-4">
+                        <div className={`flex gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <button
                                 onClick={() => setShowPreviewModal(false)}
                                 className="flex-1 py-6 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:bg-slate-200 dark:hover:bg-slate-700 transition-all border border-slate-200 dark:border-slate-700"
                             >
-                                Cancel
+                                {t.cancel}
                             </button>
                             <button
                                 onClick={async () => {
@@ -368,14 +520,14 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                             const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
                                             localStorage.setItem('patientData', JSON.stringify({ ...stored, profileImage: newImg }));
                                             setShowPreviewModal(false);
-                                            toast.success("Profile photo updated!");
+                                            toast.success(t.photoUpdated);
                                         }
                                     } catch (err) { toast.error(err.message); }
                                     setUploading(false);
                                 }}
                                 className="flex-[2] py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20"
                             >
-                                {uploading ? 'Updating...' : 'Update Photo'}
+                                {uploading ? t.updating : t.updatePhoto}
                             </button>
                         </div>
                     </div>
@@ -384,17 +536,17 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
             {/* Verification Modal */}
             {showVerificationModal && (
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
                     <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[3rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden animate-scale-up">
                         <div className="p-8 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
+                                <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-[1.2rem] flex items-center justify-center">
                                         <ShieldCheck className="w-6 h-6" />
                                     </div>
-                                    <div>
-                                        <h3 className="text-xl font-black uppercase tracking-tight">Security Check</h3>
-                                        <p className="text-blue-100 text-[10px] font-bold mt-0.5 tracking-wider">Protecting your profile</p>
+                                    <div className={isRTL ? 'text-right' : 'text-left'}>
+                                        <h3 className="text-xl font-black uppercase tracking-tight">{t.securityCheck}</h3>
+                                        <p className="text-blue-100 text-[10px] font-bold mt-0.5 tracking-wider">{t.protectingProfile}</p>
                                     </div>
                                 </div>
                                 <button
@@ -412,20 +564,20 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
                         <div className="p-8 space-y-8">
                             <div className="p-5 bg-blue-50 dark:bg-blue-900/20 rounded-3xl border border-blue-100 dark:border-blue-900/30">
-                                <p className="text-sm text-slate-700 dark:text-slate-300 font-bold leading-relaxed">
-                                    You are updating your profile information. Please verify your identity via email OTP to proceed.
+                                <p className={`text-sm text-slate-700 dark:text-slate-300 font-bold leading-relaxed ${isRTL ? 'text-right' : 'text-left'}`}>
+                                    {t.identityVerifyNote}
                                 </p>
                             </div>
 
                             {!otpSent ? (
                                 <div className="space-y-6">
-                                    <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                                    <div className={`flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                         <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
                                             <Mail className="w-5 h-5 text-blue-500" />
                                         </div>
-                                        <div className="flex-1 overflow-hidden">
-                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Verify via Email</p>
-                                            <p className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{patientData?.email}</p>
+                                        <div className={`flex-1 overflow-hidden ${isRTL ? 'text-right' : 'text-left'}`}>
+                                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t.verifyViaEmail}</p>
+                                            <p className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate" dir="ltr">{patientData?.email}</p>
                                         </div>
                                     </div>
 
@@ -435,19 +587,20 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                         className="w-full py-5 bg-blue-500 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-xl shadow-blue-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
                                     >
                                         {verifying ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : null}
-                                        {verifying ? 'Sending...' : 'Send Verification Code'}
+                                        {verifying ? t.sending : t.sendCode}
                                     </button>
                                 </div>
                             ) : (
                                 <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Enter 6-Digit Code</label>
+                                        <label className={`text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2 mr-2 block ${isRTL ? 'text-right' : ''}`}>{t.enterCode}</label>
                                         <input
                                             type="text"
                                             value={otp}
                                             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                             placeholder="······"
                                             className="w-full px-6 py-5 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-500 rounded-2xl text-center text-3xl font-black tracking-widest text-slate-800 dark:text-white transition-all outline-none"
+                                            dir="ltr"
                                         />
                                     </div>
 
@@ -458,14 +611,14 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                             className="w-full py-5 bg-[#7ed957] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-[#6bc24a] transition-all shadow-xl shadow-green-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
                                         >
                                             {verifying ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
-                                            {verifying ? 'Verifying...' : 'Verify & Save Profile'}
+                                            {verifying ? t.verifying : t.verifyAndSave}
                                         </button>
                                         <button
                                             onClick={() => setOtpSent(false)}
                                             disabled={verifying}
                                             className="w-full py-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-[10px] font-black uppercase tracking-widest transition-all"
                                         >
-                                            Change email or Resend code
+                                            {t.changeEmailResend}
                                         </button>
                                     </div>
                                 </div>
