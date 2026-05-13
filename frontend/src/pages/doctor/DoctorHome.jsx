@@ -1,7 +1,6 @@
-﻿
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendingUp, Shield, Calendar, Activity, Languages, ChevronDown } from 'lucide-react';
+import { Shield, Calendar, Activity, Languages, ChevronDown } from 'lucide-react';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import DashboardStats from '../../components/doctor/DashboardStats';
 import RecentAppointments from '../../components/doctor/RecentAppointments';
@@ -11,7 +10,6 @@ import PrescriptionView from '../../components/doctor/PrescriptionView';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import { DoctorDashboardSkeleton } from '../../components/patient/SkeletonLoaders';
-import GoogleTranslate from '../../components/common/GoogleTranslate';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const translations = {
@@ -178,7 +176,8 @@ const DoctorHome = () => {
     try {
       await api('/api/doctor/logout', { method: 'POST' });
     } catch (err) {
-      // ignore
+      // ignore error
+      console.log('Logout API call failed, continuing with local logout');
     }
     localStorage.removeItem('doctorData');
     localStorage.removeItem('token');

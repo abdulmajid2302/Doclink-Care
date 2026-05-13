@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useTranslation } from '../../../contexts/TranslationContext';
+import { Activity, X, AlertCircle, ArrowRight } from 'lucide-react';
 
 const translations = {
     en: {

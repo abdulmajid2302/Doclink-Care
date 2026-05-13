@@ -125,7 +125,9 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('doctorSignupDraft');
       if (saved) {
-        try { return JSON.parse(saved).pmdcNumber || ''; } catch (e) { }
+        try { return JSON.parse(saved).pmdcNumber || ''; } catch (e) {
+          console.error('Failed to parse PMDC from local storage:', e);
+        }
       }
     }
     return '';
@@ -283,7 +285,9 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
             defaultValue={(() => {
               if (typeof window !== 'undefined') {
                 const saved = localStorage.getItem('doctorSignupDraft');
-                try { return JSON.parse(saved).bio || ''; } catch (e) { }
+                try { return JSON.parse(saved).bio || ''; } catch (e) {
+                  console.error('Failed to parse bio from local storage:', e);
+                }
               }
               return '';
             })()}

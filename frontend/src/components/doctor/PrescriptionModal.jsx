@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, Plus, Trash2, FileText, Send, Loader2 } from 'lucide-react';
 import { useTranslation } from '../../contexts/TranslationContext';
 

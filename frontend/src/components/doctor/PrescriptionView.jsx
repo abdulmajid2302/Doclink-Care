@@ -87,7 +87,7 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
 
     if (!isOpen || !appointment) return null;
 
-    const { prescription, patientName, patientEmail, patientPhone, appointmentDate, appointmentTime } = appointment;
+    const { prescription, patientName, patientPhone, appointmentDate } = appointment;
     const patientData = (appointment.patientId && typeof appointment.patientId === 'object') ? appointment.patientId : (appointment.patientData || {});
 
     const handlePrint = () => {

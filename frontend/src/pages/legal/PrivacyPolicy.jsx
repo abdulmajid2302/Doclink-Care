@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import PatientNavbar from '../../components/patient/PatientNavbar';
 import Footer from '../../components/common/Footer';
 import { useNavigate } from 'react-router-dom';
@@ -137,7 +137,6 @@ const PrivacyPolicy = () => {
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
     const isLocal = isRTL;
-    const isUrdu = activeLang === 'ur';
     const t = translations[activeLang];
     const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
 

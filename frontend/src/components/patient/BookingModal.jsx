@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import {
     Calendar, Clock, X, CheckCircle, ChevronLeft, ChevronRight,
-    Loader2, Star, Shield, MapPin, Phone, User,
-    Stethoscope, Banknote, Building2, Info, ArrowRight,
-    Sun, Sunset, Moon, BadgeCheck, Sparkles
+    Loader2, Star, MapPin, User,
+    Stethoscope, Building2, Info,
+    Sun, Sunset, Moon, BadgeCheck
 } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -295,7 +295,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
             setError(null);
             fetchSlots();
         }
-    }, [isOpen, doctor?._id || doctor?.id]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen, doctor?._id, doctor?.id]);
 
     const fetchSlots = async () => {
         setLoading(true);

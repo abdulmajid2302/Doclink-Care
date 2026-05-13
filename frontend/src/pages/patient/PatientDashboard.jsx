@@ -6,22 +6,13 @@ import {
   Search,
   Calendar,
   Activity,
-  Sparkles,
   ChevronDown,
   Navigation,
   ArrowUp,
-  LogOut,
-  Settings,
   LayoutGrid,
-  ChevronRight,
   ArrowRight,
   Home,
   Bot,
-  Thermometer,
-  Zap,
-  Heart,
-  Brain,
-  Baby,
   Stethoscope,
   Star
 } from "lucide-react";
@@ -167,7 +158,6 @@ const PatientDashboard = () => {
   const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
   const t = translations[activeLang];
   const isRTL = activeLang === 'ur' || activeLang === 'sd';
-  const isUrdu = activeLang === 'ur';
 
   // States
   const [isLoggedIn, setIsLoggedIn] = useState(() => {

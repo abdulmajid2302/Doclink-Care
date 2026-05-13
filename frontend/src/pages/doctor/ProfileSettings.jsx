@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import DoctorAvatar from '../../components/doctor/DoctorAvatar';
-import { User, Briefcase, FileText, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, Mail, Phone as PhoneIcon, AlertCircle } from 'lucide-react';
+import { User, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import { compressImage } from '../../utils/imageCompression';
@@ -155,10 +155,6 @@ const ProfileSettings = () => {
         } finally {
             setVerifying(false);
         }
-    };
-
-    const handleTimingsChange = (newTimings) => {
-        setFormData(prev => ({ ...prev, timings: newTimings }));
     };
 
     const handleSubmit = async (e) => {

@@ -192,7 +192,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   // Check conflicts when clinics change
   useEffect(() => {
     checkTimingConflicts(clinics);
-  }, [clinics.length]);
+  }, [clinics]);
 
   // Update hidden input whenever clinics change
   useEffect(() => {

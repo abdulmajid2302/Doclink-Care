@@ -5,7 +5,7 @@ import ClinicInformation from '../../components/doctor/ClinicInformation';
 import ClinicSelection from '../../components/doctor/ClinicSelection';
 import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
 import TimingsSection from '../../components/doctor/TimingsSection';
-import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Mail, X, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
@@ -130,7 +130,7 @@ const DoctorSignup = () => {
     const formData = new FormData(formRef.current);
 
     switch (step) {
-      case 1: // Personal Information
+      case 1: { // Personal Information
         const name = formData.get('name');
         const email = formData.get('email');
         const phone = formData.get('phone');
@@ -206,8 +206,9 @@ const DoctorSignup = () => {
           errors.confirmPassword = 'Passwords do not match';
         }
         break;
+      }
 
-      case 2: // Professional Details
+      case 2: { // Professional Details
         const specialization = formData.get('specialization');
         const experience = formData.get('experience');
         const pmdcNumber = formData.get('pmdcNumber');
@@ -241,15 +242,17 @@ const DoctorSignup = () => {
           errors.bio = 'Doctor bio must be at least 150 characters';
         }
         break;
+      }
 
-      case 3: // Clinic Selection
+      case 3: { // Clinic Selection
         const selectedClinicType = formData.get('clinicType');
         if (!selectedClinicType || (selectedClinicType !== 'single' && selectedClinicType !== 'multiple')) {
           errors.clinicType = 'Please select whether you practice at single or multiple clinics';
         }
         break;
+      }
 
-      case 4: // Clinic Information
+      case 4: { // Clinic Information
         const currentClinicType = formData.get('clinicType') || clinicType;
 
         if (currentClinicType === 'single') {
@@ -320,8 +323,9 @@ const DoctorSignup = () => {
           }
         }
         break;
+      }
 
-      case 5: // Timings & Terms (only for single clinic)
+      case 5: { // Timings & Terms (only for single clinic)
         const clinicTypeForTimings = formData.get('clinicType') || clinicType;
         if (clinicTypeForTimings === 'single') {
           // Timings validation for single clinic is handled in TimingsSection
@@ -333,6 +337,7 @@ const DoctorSignup = () => {
           errors.terms = 'You must accept the terms and conditions';
         }
         break;
+      }
     }
 
 

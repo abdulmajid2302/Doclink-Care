@@ -1,9 +1,7 @@
-
 import {
     Users,
     Calendar,
     Activity,
-    Clock,
     Bell,
     Search,
     Menu,
@@ -11,7 +9,6 @@ import {
     LogOut,
     Settings,
     User,
-    X,
     Building2
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
@@ -77,7 +74,7 @@ const translations = {
         profile: "پروفائل",
         settings: "سيٽنگون",
         mainMenu: "مين مينيو",
-        medicalPortal: "ميڊيڪل پورٽل",
+        medicalPortal: "ميڊيڪل پورٹل",
         logout: "لاگ آئوٽ",
         searchPatients: "مريض ڳوليو...",
         patientResults: "مريضن جا نتيجا",

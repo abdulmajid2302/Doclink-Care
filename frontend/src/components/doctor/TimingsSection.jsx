@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Clock, Users } from 'lucide-react';
 
+const defaultTimings = {
+  monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+  tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+  wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+  thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+  friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
+  saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
+  sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
+};
+
 const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = false }) => {
-  const defaultTimings = {
-    monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-    saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
-    sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
-  };
 
   const [timings, setTimings] = useState(() => {
     const base = { ...defaultTimings };
@@ -34,21 +35,19 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, compact = f
 
   useEffect(() => {
     if (initialTimings && Object.keys(initialTimings).length > 0) {
-      setTimings(prev => {
-        const merged = { ...defaultTimings };
-        Object.keys(initialTimings).forEach(day => {
-          if (initialTimings[day]) {
-            merged[day] = {
-              ...defaultTimings[day],
-              ...initialTimings[day],
-              slotLimit: initialTimings[day].slotLimit !== undefined && initialTimings[day].slotLimit !== ''
-                ? initialTimings[day].slotLimit
-                : 30
-            };
-          }
-        });
-        return merged;
+      const merged = { ...defaultTimings };
+      Object.keys(initialTimings).forEach(day => {
+        if (initialTimings[day]) {
+          merged[day] = {
+            ...defaultTimings[day],
+            ...initialTimings[day],
+            slotLimit: initialTimings[day].slotLimit !== undefined && initialTimings[day].slotLimit !== ''
+              ? initialTimings[day].slotLimit
+              : 30
+          };
+        }
       });
+      setTimings(merged);
     }
   }, [initialTimings]);
 

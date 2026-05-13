@@ -20,7 +20,6 @@ const DoctorAvatar = ({ doctor, size = 'md', className = '', rounded = 'full', h
             ? doctor.profileImage
             : `${formattedApiUrl}/${doctor.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
         : null;
-    const firstLetter = doctor?.name?.charAt(0)?.toUpperCase() || 'D';
 
     // Show fallback if no image or image error
     const showFallback = !profileImageUrl || imageError;
