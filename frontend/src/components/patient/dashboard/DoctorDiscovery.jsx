@@ -535,7 +535,8 @@ const DoctorDiscovery = ({
                     {loading ? (
                         Array(limitCount || 4).fill(0).map((_, i) => <DoctorCardSkeleton key={i} />)
                     ) : filtered.length === 0 ? (
-                        <div className="col-span-full py-16 sm:py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] sm:rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                        <div cla
+                            ssName="col-span-full py-16 sm:py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] sm:rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
                             <p className="text-xl sm:text-2xl font-black text-slate-300 uppercase tracking-widest">{t.noMatchingExperts}</p>
                             <button onClick={() => setSearchTerm('')} className="mt-4 px-6 sm:px-8 py-2.5 sm:py-3 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl font-black uppercase text-[10px] sm:text-[12px] shadow-sm">{t.clearSearch}</button>
                         </div>
@@ -544,93 +545,93 @@ const DoctorDiscovery = ({
                             <div
                                 key={doc.id}
                                 onClick={() => onViewProfile(doc)}
-                                className="group relative bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[3rem] border border-slate-100 dark:border-slate-800 p-4 sm:p-6 shadow-sm hover:shadow-2xl hover:border-[#38b6ff]/30 hover:-translate-y-1 transition-all duration-500 cursor-pointer flex flex-col gap-5 sm:gap-6 flex-1 overflow-hidden"
+                                className="group relative bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-100 dark:border-slate-800 p-6 flex flex-col hover:shadow-2xl hover:border-[#38b6ff]/20 transition-all duration-300 cursor-pointer overflow-hidden"
                             >
-                                <div className={`absolute top-0 w-48 h-48 sm:w-64 sm:h-64 bg-gradient-to-br from-[#38b6ff]/5 to-transparent rounded-full blur-[60px] sm:blur-[80px] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none ${isRTL ? 'left-0' : 'right-0'}`} />
-
-                                <div className={`flex flex-col sm:flex-row gap-3 sm:gap-4 items-center sm:items-start text-center relative z-10 ${isRTL ? 'sm:text-right text-right' : 'sm:text-left text-left'}`}>
+                                <div className={`flex items-start gap-5 relative z-10 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    {/* Simplified Avatar */}
                                     <div className="shrink-0 relative">
-                                        <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl sm:rounded-[2rem] overflow-hidden border-2 sm:border-4 border-slate-50 dark:border-slate-800 shadow-md bg-slate-50 dark:bg-slate-800 group-hover:shadow-[0_0_20px_rgba(56,182,255,0.2)] transition-shadow duration-500">
+                                        <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800 border-2 border-white dark:border-slate-800 shadow-sm">
                                             {doc.profileImage ? (
-                                                <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                                <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center text-slate-300">
-                                                    <User size={30} className="sm:w-[40px] sm:h-[40px]" />
+                                                    <User size={28} />
                                                 </div>
                                             )}
                                         </div>
-                                        <div className={`absolute -bottom-1.5 sm:-bottom-2 bg-gradient-to-br from-emerald-400 to-emerald-600 text-white p-1.5 sm:p-2 rounded-lg sm:rounded-xl border-2 sm:border-4 border-white dark:border-slate-900 shadow-sm sm:shadow-lg hidden sm:flex items-center justify-center ${isRTL ? '-left-1.5 sm:-left-2' : '-right-1.5 sm:-right-2'}`}>
-                                            <ShieldCheck size={14} className="sm:w-[16px] sm:h-[16px]" />
+                                        <div className={`absolute -bottom-1 ${isRTL ? '-left-1' : '-right-1'} bg-[#38b6ff] text-white p-1 rounded-lg border-2 border-white dark:border-slate-900 shadow-md`}>
+                                            <ShieldCheck size={12} />
                                         </div>
                                     </div>
 
-                                    <div className="flex-1 flex flex-col justify-center pt-2">
-                                        <div className={`flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 mb-2 sm:mb-3`}>
-                                            <div className="flex items-center gap-1.5 px-3 py-1 bg-[#38b6ff]/10 dark:bg-[#38b6ff]/20 text-[#38b6ff] rounded-full border border-[#38b6ff]/20">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-[#38b6ff] shadow-[0_0_5px_#38b6ff] animate-pulse" />
-                                                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest">{t.available}</span>
+                                    {/* Header Info */}
+                                    <div className={`flex-1 min-w-0 ${isRTL ? 'text-right' : 'text-left'}`}>
+                                        <div className={`flex flex-wrap items-center gap-2 mb-2 ${isRTL ? 'justify-end' : ''}`}>
+                                            <div className="flex items-center gap-1.5 px-2 py-0.5 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg text-[9px] font-black uppercase tracking-wider border border-emerald-100 dark:border-emerald-500/20">
+                                                <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
+                                                {t.available}
                                             </div>
-                                            <div className={`flex items-center gap-1 px-3 py-1 bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 rounded-full border border-amber-200/50 dark:border-amber-800/50 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                <Star size={12} className="fill-amber-500 text-amber-500" />
-                                                <span className="text-[10px] font-black" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
-                                            </div>
+                                            {Number(doc.rating) > 0 && (
+                                                <div className="flex items-center gap-1 text-amber-500 font-bold text-xs" dir="ltr">
+                                                    <Star size={12} className="fill-amber-500" />
+                                                    {Number(doc.rating).toFixed(1)}
+                                                </div>
+                                            )}
                                         </div>
-                                        <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-normal sm:leading-none mb-1.5 sm:mb-2 group-hover:text-[#38b6ff] transition-colors">
+                                        <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight line-clamp-1 mb-1">
                                             {t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}
                                         </h3>
-                                        <p className="text-[10px] sm:text-xs font-black text-slate-400 uppercase tracking-widest group-hover:text-slate-500 transition-colors">
+                                        <p className="text-xs font-semibold text-[#38b6ff] uppercase tracking-wide mb-3">
                                             {translateSpecialty(doc.specialty, activeLang)}
                                         </p>
+
+                                        {/* Simple Linear Stats */}
+                                        <div className={`flex items-center gap-3 text-slate-400 text-[10px] font-bold uppercase tracking-tight ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                            <div className="flex items-center gap-1">
+                                                <Activity size={12} className="text-slate-300" />
+                                                <span>{doc.experience}+ {t.years}</span>
+                                            </div>
+                                            <div className="w-1 h-1 rounded-full bg-slate-200 dark:bg-slate-700" />
+                                            <div
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onViewProfile(doc, 'reviews');
+                                                }}
+                                                className="flex items-center gap-1 hover:text-[#38b6ff] transition-colors cursor-pointer"
+                                            >
+                                                <MessageSquare size={12} className="text-slate-300" />
+                                                <span>{doc.numReviews} {t.reviews}</span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-
-                                <div className="grid grid-cols-2 gap-2 sm:gap-3 relative z-10" dir={isRTL ? 'rtl' : 'ltr'}>
-                                    <div className="bg-slate-50 dark:bg-slate-800/50 p-2.5 sm:p-3 md:p-4 rounded-xl sm:rounded-2xl border border-slate-100 dark:border-slate-800 group-hover:bg-white dark:group-hover:bg-slate-800 group-hover:border-[#38b6ff]/20 transition-all duration-300 text-center sm:text-start">
-                                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">{t.experience}</p>
-                                        <div className={`flex items-center justify-center gap-1 ${isRTL ? 'sm:justify-start' : 'sm:justify-start'}`}>
-                                            <p className="text-sm border-0 sm:text-lg md:text-xl font-black text-slate-900 dark:text-white" dir="ltr">{doc.experience}+</p>
-                                            <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">{t.years}</span>
+                                {/* Footer Area */}
+                                <div className={`mt-8 pt-6 border-t border-slate-100 dark:border-slate-800/50 flex flex-wrap items-center justify-between gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <div className={isRTL ? 'text-right' : 'text-left'}>
+                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">{t.consultFee}</p>
+                                        <div className="flex items-baseline gap-1" dir="ltr">
+                                            <span className="text-xl font-black text-slate-900 dark:text-white">{doc.fees}</span>
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase">{t.pkr}</span>
                                         </div>
                                     </div>
-                                    <div className="bg-slate-50 dark:bg-slate-800/50 p-2.5 sm:p-3 md:p-4 rounded-xl sm:rounded-2xl border border-slate-100 dark:border-slate-800 group-hover:bg-white dark:group-hover:bg-slate-800 group-hover:border-[#38b6ff]/20 transition-all duration-300 text-center sm:text-start">
-                                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">{t.reviews}</p>
-                                        <div className="flex items-center justify-center gap-1 sm:justify-start">
-                                            <p className="text-sm border-0 sm:text-lg md:text-xl font-black text-slate-900 dark:text-white" dir="ltr">{doc.numReviews}</p>
-                                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{t.verified}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className={`pt-4 sm:pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 mt-auto relative z-10 w-full`}>
-                                    <div className={`text-center w-full md:w-auto shrink-0 mb-1 md:mb-0 ${isRTL ? 'md:text-right' : 'md:text-left'}`}>
-                                        <p className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">{t.consultFee}</p>
-                                        <div className={`flex items-baseline justify-center gap-1 ${isRTL ? 'md:justify-end' : 'md:justify-start'}`} dir="ltr">
-                                            <span className="text-xl sm:text-2xl md:text-[22px] font-black text-slate-900 dark:text-white tracking-tight cursor-default">{doc.fees}</span>
-                                            <span className="text-[9px] sm:text-[10px] font-bold text-slate-400 ml-1 uppercase">{t.pkr}</span>
-                                        </div>
-                                    </div>
-
-                                    <div className={`flex flex-col sm:flex-row w-full md:w-auto gap-1.5 sm:gap-2 items-stretch md:items-center shrink-0 ${isRTL ? 'md:justify-start' : 'md:justify-end'}`}>
+                                    <div className="flex gap-2 min-w-0">
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 const query = encodeURIComponent(`${doc.clinicName || 'Clinic'}, ${doc.address || ''} ${doc.city || ''} (Dr. ${doc.name.replace(/^(Dr\.|Dr)\s*/i, '')})`);
                                                 window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank', 'noopener,noreferrer');
                                             }}
-                                            className={`h-10 sm:h-12 md:h-13 px-2 sm:px-3 bg-slate-50 dark:bg-slate-800 rounded-xl sm:rounded-2xl flex items-center justify-center gap-1.5 text-slate-500 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-900/20 border border-slate-100 dark:border-slate-700 transition-all hover:scale-[1.02] active:scale-95 shadow-sm whitespace-nowrap shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}
+                                            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-slate-800 text-slate-400 hover:text-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all border border-slate-100 dark:border-slate-700 active:scale-95"
                                             title={t.clinicMap}
                                         >
-                                            <MapPin size={15} className="sm:w-[16px] sm:h-[16px] shrink-0" />
-                                            <span className="font-bold text-[8px] sm:text-[9px] uppercase tracking-widest sm:block">{t.clinicMap}</span>
+                                            <MapPin size={18} />
                                         </button>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                            className="group/btn sm:flex-1 md:flex-none w-full md:min-w-[120px] h-10 sm:h-12 md:h-13 px-3 sm:px-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-black uppercase text-[8px] sm:text-[9px] tracking-widest rounded-xl sm:rounded-2xl hover:bg-gradient-to-r hover:from-[#38b6ff] hover:to-[#009dff] hover:text-white dark:hover:text-white hover:shadow-[0_10px_20px_-10px_rgba(56,182,255,0.6)] active:scale-95 transition-all duration-300 flex items-center justify-center overflow-hidden relative shadow-lg whitespace-nowrap"
+                                            className="px-6 h-11 bg-[#0f172a] dark:bg-white text-white dark:text-[#0f172a] font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#38b6ff] hover:text-white dark:hover:bg-[#38b6ff] dark:hover:text-white transition-all shadow-xl shadow-slate-900/5 active:scale-95 flex items-center gap-2 whitespace-nowrap"
                                         >
-                                            <span className={`relative z-10 flex items-center justify-center gap-1.5 sm:gap-2 w-full ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                {t.bookNow}
-                                                <ArrowRight size={13} className={`sm:w-[15px] sm:h-[15px] transition-transform shrink-0 ${isRTL ? 'rotate-180 group-hover/btn:-translate-x-1' : 'group-hover/btn:translate-x-1'}`} />
-                                            </span>
+                                            {t.bookNow}
+                                            <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
                                         </button>
                                     </div>
                                 </div>

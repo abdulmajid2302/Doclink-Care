@@ -17,6 +17,8 @@ const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
 import { OAuth2Client } from 'google-auth-library';
+import Review from '../Models/Review.js';
+import mongoose from 'mongoose';
 // SMS Import removed per user request
 
 export const patientSignup = async (req, res) => {
@@ -1420,16 +1422,31 @@ export const getDoctorSlots = async (req, res) => {
 // Get Doctor Reviews (Public/Patient)
 export const getDoctorReviews = async (req, res) => {
   try {
-    const { doctorId } = req.params;
-    const Review = (await import('../Models/Review.js')).default;
+    let { doctorId } = req.params;
+    if (typeof doctorId === 'string') doctorId = doctorId.trim();
 
-    const reviews = await Review.find({ doctorId })
-      .populate('patientId', 'name')
-      .sort({ createdAt: -1 });
+    // BRUTE FORCE FALLBACK: Fetch all and filter in JS to avoid hidden character issues
+    const allReviews = await Review.collection.find({}).toArray();
+    const reviews = allReviews.filter(r =>
+      String(r.doctorId).toLowerCase().includes(String(doctorId).toLowerCase()) ||
+      String(doctorId).toLowerCase().includes(String(r.doctorId).toLowerCase())
+    ).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    console.log(`[BRUTE_FORCE_FETCH] Doc: ${doctorId}, Found: ${reviews.length} out of ${allReviews.length} total reviews`);
+
+    console.log(`[DEBUG_REVIEWS] Found ${reviews.length} reviews for doc ${doctorId}`);
+
+    // Manual Population: Since it's raw we need to fetch patient names
+    const Patient = (await import('../Models/Patient.js')).default;
+    const populatedReviews = await Promise.all(reviews.map(async (r) => {
+      if (!r.patientId || r.isManual) return r;
+      const p = await Patient.collection.findOne({ _id: r.patientId });
+      return { ...r, patientId: p ? { name: p.name } : null };
+    }));
 
     res.status(200).json({
       success: true,
-      data: reviews
+      data: populatedReviews
     });
   } catch (error) {
     console.error('Get doctor reviews error:', error);

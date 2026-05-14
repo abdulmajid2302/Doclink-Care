@@ -222,6 +222,7 @@ const PatientDashboard = () => {
   const [showAIModal, setShowAIModal] = useState(false);
   const [feedbackAppointment, setFeedbackAppointment] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileInitialTab, setProfileInitialTab] = useState('overview');
 
   // Auto receipt popup — fires when doctor accepts
   const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
@@ -492,13 +493,14 @@ const PatientDashboard = () => {
     navigate('/role-selection');
   };
 
-  const handleViewProfile = async (doc) => {
+  const handleViewProfile = async (doc, initialTab = 'overview') => {
+    setProfileInitialTab(initialTab);
     const doctorId = typeof doc === 'object' ? (doc.id || doc._id) : doc;
     try {
       setProfileLoading(true);
       const res = await api(`/api/doctor/${doctorId}`);
       if (res.success && res.data) {
-        setProfileDoctor(res.data);
+        setProfileDoctor(prev => ({ ...doc, ...res.data }));
       } else {
         setProfileDoctor(doc);
       }
@@ -1352,6 +1354,7 @@ const PatientDashboard = () => {
           isOpen={showProfileModal}
           onClose={() => setShowProfileModal(false)}
           doctor={profileDoctor}
+          initialTab={profileInitialTab}
           loading={profileLoading}
           onBook={() => {
             if (profileDoctor) {

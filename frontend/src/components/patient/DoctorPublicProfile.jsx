@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect } from 'react';
 import {
     X, Star, MapPin, Award, Clock,
-    Shield, CheckCircle, Globe, Phone,
+    Shield, CheckCircle, Globe, Phone, Quote,
     Mail, Briefcase, Activity, Landmark, MessageSquare,
     Calendar, GraduationCap, Stethoscope, Navigation, Users, AlertCircle, FileText, ChevronRight, ChevronLeft
 } from 'lucide-react';
@@ -108,6 +108,7 @@ const translations = {
         overview: "Overview",
         clinicalInfo: "Clinical Info",
         patientExperience: "Patient Experience",
+        patientReviews: "Patient Reviews",
         bookAppointment: "Book Appointment",
         about: "About",
         specialization: "Specialization",
@@ -127,7 +128,34 @@ const translations = {
         clinicAddress: "Clinic Address",
         getDirections: "Get Directions",
         operatingHours: "Operating Hours",
-        dr: "Dr."
+        days: {
+            monday: "Monday", tuesday: "Tuesday", wednesday: "Wednesday", thursday: "Thursday", friday: "Friday", saturday: "Saturday", sunday: "Sunday"
+        },
+        dr: "Dr.",
+        pkr: "PKR",
+        years: "Years",
+        patients: "Patients",
+        rating: "Rating",
+        experience: "Experience",
+        currentlyAccepting: "Currently Accepting Patients",
+        acceptingNote: "is available for priority consultations and online booking.",
+        emergencyService: "Emergency Service Available",
+        emergencyNote: "Equipped for urgent medical interventions.",
+        professionalNarrative: "Professional Narrative",
+        medicalDegree: "Certified Medical Degree",
+        specializedPractice: "Specialized Practice in",
+        pmcVerified: "PMC Verified Practitioner",
+        certifiedProvider: "DocLink Certified Provider",
+        primaryClinic: "Primary Clinic Venue",
+        accessGPS: "Access GPS Directions",
+        clinicalHours: "Clinical Timing & Hours",
+        closed: "Closed",
+        patientConsensus: "Patient Consensus",
+        basedOnExperience: "Based on real patient experiences",
+        noConsensus: "No Patient Reviews Yet",
+        anonymous: "Anonymous Patient",
+        consultFee: "Consultation Fee",
+        feedbackVerification: "Feedback is verified for authenticity."
     },
     ur: {
         verifiedProfile: "تصدیق شدہ عوامی پروفائل",
@@ -135,6 +163,7 @@ const translations = {
         overview: "جائزہ",
         clinicalInfo: "طبی معلومات",
         patientExperience: "مریض کا تجربہ",
+        patientReviews: "مریضوں کی رائے",
         bookAppointment: "اپوائنٹمنٹ بک کریں",
         about: "تعارف",
         specialization: "تخصص (Specialization)",
@@ -154,7 +183,34 @@ const translations = {
         clinicAddress: "کلینک کا پتہ",
         getDirections: "راستہ دیکھیں",
         operatingHours: "کام کے اوقات",
-        dr: "ڈاکٹر"
+        days: {
+            monday: "پیر", tuesday: "منگل", wednesday: "بدھ", thursday: "جمعرات", friday: "جمعہ", saturday: "ہفتہ", sunday: "اتوار"
+        },
+        dr: "ڈاکٹر",
+        pkr: "روپے",
+        years: "سال",
+        patients: "مریض",
+        rating: "درجہ بندی",
+        experience: "تجربہ",
+        currentlyAccepting: "مریضوں کے لیے دستیاب ہے",
+        acceptingNote: "ترجیحی مشاورت اور آن لائن بکنگ کے لیے دستیاب ہیں۔",
+        emergencyService: "ایمرجنسی سروس دستیاب ہے",
+        emergencyNote: "فوری طبی امداد کے لیے لیس۔",
+        professionalNarrative: "پیشہ ورانہ تعارف",
+        medicalDegree: "تصدیق شدہ میڈیکل ڈگری",
+        specializedPractice: "ماہرِ ",
+        pmcVerified: "PMC سے تصدیق شدہ",
+        certifiedProvider: "DocLink تصدیق شدہ ڈاکٹر",
+        primaryClinic: "بنیادی کلینک",
+        accessGPS: "جی پی ایس راستہ دیکھیں",
+        clinicalHours: "کلینک کے اوقات",
+        closed: "بند ہے",
+        patientConsensus: "مریضوں کی مجموعی رائے",
+        basedOnExperience: "مریضوں کے حقیقی تجربات کی بنیاد پر",
+        noConsensus: "ابھی تک کوئی تبصرہ نہیں ہے",
+        anonymous: "نامعلوم مریض",
+        consultFee: "مشاورت کی فیس",
+        feedbackVerification: "تبصروں کی صداقت کی تصدیق کی جاتی ہے۔"
     },
     sd: {
         verifiedProfile: "تصديق ٿيل عوامي پروفائل",
@@ -162,6 +218,7 @@ const translations = {
         overview: "جائزو",
         clinicalInfo: "طبي معلومات",
         patientExperience: "مريض جو تجربو",
+        patientReviews: "مريضن جا تاثرات",
         bookAppointment: "اپائنٽمينٽ بڪ ڪريو",
         about: "بابت",
         specialization: "خاص مهارت",
@@ -181,11 +238,38 @@ const translations = {
         clinicAddress: "ڪلينڪ جو پتو",
         getDirections: "رستو ڏسو",
         operatingHours: "ڪم جا ڪلاڪ",
-        dr: "ڊاڪٽر"
+        days: {
+            monday: "سومر", tuesday: "اڱارو", wednesday: "اربع", thursday: "خميس", friday: "جمعو", saturday: "ڇنڇر", sunday: "آچر"
+        },
+        dr: "ڊاڪٽر",
+        pkr: "روپيا",
+        years: "سال",
+        patients: "مريضن",
+        rating: "درجا بندي",
+        experience: "تجربو",
+        currentlyAccepting: "مريضن لاءِ دستياب",
+        acceptingNote: "ترجيحي صلاح مشوري ۽ آن لائن بڪنگ لاءِ دستياب آهن.",
+        emergencyService: "ايمرجنسي سروس دستياب آهي",
+        emergencyNote: "فوري طبي امداد لاءِ تيار.",
+        professionalNarrative: "پيشيورانه تعارف",
+        medicalDegree: "تصديق ٿيل ميڊيڪل ڊگري",
+        specializedPractice: "۾ ماهر",
+        pmcVerified: "PMC پاران تصديق ٿيل",
+        certifiedProvider: "DocLink تصديق ٿيل ڊاڪٽر",
+        primaryClinic: "بنيادي ڪلينڪ",
+        accessGPS: "رستو ڏسو",
+        clinicalHours: "ڪلينڪ جا وقت",
+        closed: "بند آهي",
+        patientConsensus: "مريضن جا گڏيل تاثرات",
+        basedOnExperience: "مريضن جي حقيقي تجربن جي بنياد تي",
+        noConsensus: "اڃا تائين ڪو ريويو ناهي",
+        anonymous: "نامعلوم مريض",
+        consultFee: "مشورتي فيس",
+        feedbackVerification: "تاثرات جي صداقت جي تصديق ڪئي وئي آهي."
     }
 };
 
-const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook }) => {
+const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, initialTab = 'overview' }) => {
     const { isDark } = useTheme();
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
@@ -193,9 +277,13 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
 
     const [reviews, setReviews] = useState([]);
-    const [activeTab, setActiveTab] = useState('overview'); // overview, location, reviews
+    const [activeTab, setActiveTab] = useState(initialTab); // overview, location, reviews
     const [doctorData, setDoctorData] = useState(null);
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) setActiveTab(initialTab || 'overview');
+    }, [isOpen, initialTab]);
 
     useEffect(() => {
         if (isOpen && initialDoctor) {
@@ -213,8 +301,11 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                     if (docRes.success) {
                         setDoctorData(docRes.data);
                     }
-                    if (reviewsRes.success) {
+                    if (reviewsRes.success && Array.isArray(reviewsRes.data)) {
                         setReviews(reviewsRes.data);
+                    } else {
+                        console.error('[PROFILE_REVIEWS] Reviews not found or invalid format:', reviewsRes);
+                        setReviews([]);
                     }
                 } catch (e) {
                     console.error("Failed to fetch doctor data", e);
@@ -235,8 +326,9 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
 
     const calculatedRating = reviews.length > 0
         ? (reviews.reduce((acc, curr) => acc + (curr.rating || 0), 0) / reviews.length)
-        : (doctor.rating || 0);
+        : (doctor.rating || doctorData?.rating || 0);
     const displayRating = Number(calculatedRating || 0).toFixed(1);
+    const reviewCount = reviews.length > 0 ? reviews.length : (doctor.numReviews || 0);
 
     const doctorDisplayName = (doctor.name || '').replace(/^(Dr\.|Dr)\s*/i, '').trim();
 
@@ -287,11 +379,14 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                                     {doctor.location || doctor.city}
                                 </span>
-                                <span className={`flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    <Star className="w-3.5 h-3.5 text-amber-400" />
-                                    <span className="text-amber-600 dark:text-amber-400">{displayRating}</span>
-                                    <span>({reviews.length} {t.reviews})</span>
-                                </span>
+                                <button
+                                    onClick={() => setActiveTab('reviews')}
+                                    className={`flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/50 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-amber-50 dark:hover:bg-amber-900/10 hover:border-amber-200 transition-all cursor-pointer ${isRTL ? 'flex-row-reverse' : ''}`}
+                                >
+                                    <Star className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                                    <span className="text-amber-600 dark:text-amber-400 font-bold">{displayRating}</span>
+                                    <span className="whitespace-nowrap">({reviewCount} {t.reviews})</span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -313,7 +408,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                             >
                                 {tab.label}
                                 {activeTab === tab.id && (
-                                    <div className="absolute bottom-0 left-0 w-full h-[3px] bg-[#38b6ff] rounded-t-full" />
+                                    <div className="absolute bottom-0 left-0 w-full h-[3px] bg-[#38b6ff] rounded-t-full animate-in fade-in slide-in-from-bottom-2 duration-300" />
                                 )}
                             </button>
                         ))}
@@ -430,6 +525,48 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                             ))}
                                         </div>
                                     </div>
+
+                                    {/* Recent Reviews Preview */}
+                                    <div className="space-y-6">
+                                        <div className={`flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                            <h3 className={`text-lg md:text-xl font-black text-slate-800 dark:text-slate-100 flex items-center gap-2.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                                <MessageSquare className="w-5 h-5 text-[#38b6ff]" />
+                                                {t.patientReviews}
+                                            </h3>
+                                            <button
+                                                onClick={() => setActiveTab('reviews')}
+                                                className="text-xs font-bold text-[#38b6ff] hover:underline uppercase tracking-widest"
+                                            >
+                                                {isRTL ? 'ØªÙ…Ø§Ù… Ø¯ÛŒÚ©Ú¾ÛŒÚº' : 'View All'}
+                                            </button>
+                                        </div>
+
+                                        {reviews.length > 0 ? (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {reviews.slice(0, 4).map((review) => (
+                                                    <div key={review._id} className={`p-4 md:p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/60 dark:border-slate-800 shadow-sm transition-all hover:border-[#38b6ff]/20 ${isRTL ? 'text-right' : ''}`}>
+                                                        <div className={`flex items-center gap-3 mb-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                                            <div className="flex gap-0.5 text-amber-400">
+                                                                {[...Array(5)].map((_, i) => (
+                                                                    <Star key={i} className={`w-2.5 h-2.5 ${i < review.rating ? 'fill-current' : 'text-slate-200 dark:text-slate-800 opacity-20'}`} />
+                                                                ))}
+                                                            </div>
+                                                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">
+                                                                {review.patientId?.name || review.manualPatientName || t.anonymous}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-[13px] text-slate-600 dark:text-slate-400 font-medium italic line-clamp-2 leading-relaxed">
+                                                            "{review.comment || 'Excellent treatment.'}"
+                                                        </p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800">
+                                                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{t.noConsensus}</p>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -542,10 +679,10 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                             <div className={`flex justify-between items-start mb-6 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                                 <div className={`flex items-center gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                                     <div className="w-12 h-12 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-600 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-200 font-black text-xl shadow-inner">
-                                                        {review.patientId?.name?.charAt(0) || 'P'}
+                                                        {(review.patientId?.name || review.manualPatientName || 'P').charAt(0)}
                                                     </div>
                                                     <div>
-                                                        <p className="font-black text-slate-900 dark:text-slate-100 tracking-tight">{review.patientId?.name || t.anonymous}</p>
+                                                        <p className="font-black text-slate-900 dark:text-slate-100 tracking-tight">{review.patientId?.name || review.manualPatientName || t.anonymous}</p>
                                                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{new Date(review.createdAt).toLocaleDateString(isRTL ? 'ur-PK' : undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</p>
                                                     </div>
                                                 </div>
@@ -553,22 +690,29 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                                                     {[...Array(5)].map((_, i) => (
                                                         <Star
                                                             key={i}
-                                                            className={`w-3 h-3 ${i < review.rating ? 'fill-current' : 'text-slate-200 dark:text-slate-700'}`}
+                                                            className={`w-3.5 h-3.5 ${i < review.rating ? 'fill-current' : 'text-slate-200 dark:text-slate-700 opacity-30'}`}
                                                         />
                                                     ))}
                                                 </div>
                                             </div>
-                                            <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed font-medium italic">
-                                                "{review.comment}"
-                                            </p>
+                                            <div className="relative">
+                                                <Quote className="absolute -top-1 -left-1 w-8 h-8 text-slate-100 dark:text-slate-700/30 -z-0 opacity-50" />
+                                                <p className="text-slate-600 dark:text-slate-400 text-sm md:text-base leading-relaxed font-semibold italic relative z-10">
+                                                    "{review.comment}"
+                                                </p>
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-slate-800 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
-                                    <MessageSquare className="w-16 h-16 text-slate-200 dark:text-slate-700 mx-auto mb-6" />
-                                    <p className="text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest mb-2">{t.noConsensus}</p>
-                                    <p className="text-xs text-slate-400 dark:text-slate-500 font-bold">{t.feedbackVerification}</p>
+                                <div className="flex flex-col items-center justify-center py-16 px-6 text-center border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-[2.5rem] bg-slate-50/30 dark:bg-slate-900/10">
+                                    <div className="w-20 h-20 bg-white dark:bg-slate-900 rounded-3xl shadow-sm flex items-center justify-center mb-6 border border-slate-100 dark:border-slate-800">
+                                        <MessageSquare className="w-10 h-10 text-slate-200 dark:text-slate-700" />
+                                    </div>
+                                    <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t.noConsensus}</h3>
+                                    <p className="text-slate-400 dark:text-slate-500 max-w-xs font-semibold text-sm leading-relaxed">
+                                        {t.basedOnExperience}
+                                    </p>
                                 </div>
                             )}
                         </div>
@@ -591,10 +735,13 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook })
                     <button
                         onClick={() => {
                             if (onBook) onBook();
-                            else onClose();
+                            else {
+                                onClose(); // If no onBook, just close
+                            }
                         }}
-                        className={`flex-1 sm:flex-none sm:w-auto px-4 md:px-10 py-3 md:py-3.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-xl font-bold text-xs md:text-sm shadow-lg shadow-blue-500/30 transition-all flex items-center justify-center gap-2 max-w-[220px] sm:max-w-none whitespace-nowrap ${isRTL ? 'flex-row-reverse' : ''}`}
+                        className={`flex-1 sm:flex-none sm:w-auto px-4 md:px-10 py-3 md:py-3.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-xl font-bold text-xs md:text-sm shadow-lg shadow-blue-500/30 transition-all flex items-center justify-center gap-2 max-w-[220px] sm:max-w-none whitespace-nowrap active:scale-[0.98] ${isRTL ? 'flex-row-reverse' : ''}`}
                     >
+                        <Calendar className="w-4 h-4" />
                         {t.bookAppointment}
                     </button>
                 </div>

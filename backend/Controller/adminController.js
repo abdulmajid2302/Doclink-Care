@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import mongoose from 'mongoose';
 import Patient from "../Models/Patient.js";
 import Admin from "../Models/Admin.js";
 import Doctor from "../Models/Doctor.js";
@@ -1344,7 +1345,8 @@ export const updatePatientDetails = async (req, res) => {
 // ✅ Add Manual Review for Doctor (Admin only)
 export const addManualReview = async (req, res) => {
   try {
-    const { doctorId, patientName, patientImage, rating, comment } = req.body;
+    let { doctorId, patientName, patientImage, rating, comment } = req.body;
+    doctorId = (typeof doctorId === 'string') ? doctorId.trim() : doctorId;
 
     if (!doctorId || !rating) {
       return res.status(400).json({ success: false, message: "Doctor ID and rating are required" });
@@ -1358,7 +1360,7 @@ export const addManualReview = async (req, res) => {
       return res.status(404).json({ success: false, message: "Doctor not found" });
     }
 
-    // Create manual review
+    // Create manual review using String ID (matches DB storage)
     const newReview = new Review({
       doctorId,
       rating: parseInt(rating),

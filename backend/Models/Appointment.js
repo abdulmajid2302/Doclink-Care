@@ -2,13 +2,13 @@ import mongoose from 'mongoose';
 
 const appointmentSchema = new mongoose.Schema({
   patientId: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: String,
     ref: 'Patient',
     required: [true, 'Patient ID is required'],
     index: true
   },
   doctorId: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: String,
     ref: 'Doctor',
     required: [true, 'Doctor ID is required'],
     index: true
