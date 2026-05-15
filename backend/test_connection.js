@@ -18,14 +18,13 @@ app.get('/api/reviews/:docId', async (req, res) => {
     try {
         const { docId } = req.params;
         const cleanId = docId.trim();
-        console.log(`� [TUNNEL] Fetching real reviews for: ${cleanId}`);
+        console.log(` [TUNNEL] Fetching real reviews for: ${cleanId}`);
 
         // Try to find by ID
         let reviews = await Review.find({ doctorId: cleanId })
             .populate('patientId', 'name profileImage profilePicture')
             .sort({ createdAt: -1 })
             .lean();
-
         // If no reviews found by ID, try finding the doctor name and searching by manualDoctorName
         if (reviews.length === 0) {
             const doctor = await Doctor.findById(cleanId).lean();

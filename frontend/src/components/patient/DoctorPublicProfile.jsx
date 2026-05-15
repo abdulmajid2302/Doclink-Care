@@ -1,13 +1,12 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import {
     X, Star, MapPin, Award, Clock,
-    Shield, CheckCircle, Globe, Phone, Quote,
-    Mail, Briefcase, Activity, Landmark, MessageSquare,
-    Calendar, GraduationCap, Stethoscope, Navigation, Users, AlertCircle, FileText, ChevronRight, ChevronLeft
+    Shield, CheckCircle, Quote,
+    Briefcase, MessageSquare,
+    Calendar, GraduationCap, Stethoscope, Landmark, Navigation, Users, AlertCircle, FileText
 } from 'lucide-react';
 import api from '../../utils/api';
 import DoctorAvatar from '../doctor/DoctorAvatar';
-import { useTheme } from '../../contexts/ThemeContext';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const specialtyDict = {
@@ -270,7 +269,6 @@ const translations = {
 };
 
 const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, initialTab = 'overview' }) => {
-    const { isDark } = useTheme();
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = translations[activeLang];
@@ -280,7 +278,6 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
     const [reviewsLoading, setReviewsLoading] = useState(true);
     const [activeTab, setActiveTab] = useState(initialTab); // overview, location, reviews
     const [doctorData, setDoctorData] = useState(null);
-    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         if (isOpen) setActiveTab(initialTab || 'overview');
@@ -289,7 +286,6 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
     useEffect(() => {
         if (isOpen && initialDoctor) {
             const docId = (typeof initialDoctor === 'object') ? (initialDoctor._id || initialDoctor.id) : initialDoctor;
-            setLoading(true);
             setReviewsLoading(true);
             setDoctorData(initialDoctor);
 
@@ -303,7 +299,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                             setReviewsLoading(false);
                             return true;
                         }
-                    } catch (e) {
+                    } catch {
                         // Silent fallback
                     }
                     return false;
@@ -327,9 +323,9 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                 try {
                     api(`/api/doctor/${docId}`).then(res => {
                         if (res.success && res.data) setDoctorData(res.data);
-                    }).finally(() => setLoading(false));
-                } catch (e) {
-                    setLoading(false);
+                    });
+                } catch {
+                    // Fail silently
                 }
             };
             fetchAllData();

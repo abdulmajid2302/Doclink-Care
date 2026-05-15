@@ -131,8 +131,8 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
           </div>
 
           {/* Navigation Items */}
-          <div className={`flex items-center space-x-3 sm:space-x-8 ml-auto ${isRTL ? 'space-x-reverse' : ''}`}>
-            <div className="hidden sm:block">
+          <div className={`flex items-center space-x-2 sm:space-x-8 ml-auto ${isRTL ? 'space-x-reverse' : ''}`}>
+            <div className="flex items-center">
               <LanguageSelector />
             </div>
             {isLoggedIn ? (

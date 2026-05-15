@@ -30,7 +30,6 @@ import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
 import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 import logo from '../../assets/logo.png';
-
 import toast from 'react-hot-toast';
 
 const translations = {
@@ -153,7 +152,7 @@ const translations = {
 const PatientDashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { theme, toggleTheme, isDark } = useTheme();
+
   const { language: lang } = useTranslation();
   const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
   const t = translations[activeLang];
@@ -167,7 +166,7 @@ const PatientDashboard = () => {
         const parsed = JSON.parse(stored);
         return parsed.isAuthenticated === true;
       }
-    } catch (e) { }
+    } catch { }
     return false;
   });
 
@@ -175,7 +174,7 @@ const PatientDashboard = () => {
     try {
       const stored = localStorage.getItem('patientData');
       if (stored) return JSON.parse(stored);
-    } catch (e) { }
+    } catch { }
     return null;
   });
 
@@ -199,7 +198,7 @@ const PatientDashboard = () => {
         const parsed = JSON.parse(stored);
         return { ...defaultPatient, name: parsed.name || "Guest", email: parsed.email || "", profileImage: parsed.profileImage || defaultPatient.profileImage };
       }
-    } catch (e) { }
+    } catch { }
     return defaultPatient;
   });
 
@@ -423,7 +422,7 @@ const PatientDashboard = () => {
           setMyAppointments(result.data);
           setAutoReceiptAppointment(newlyConfirmed);
         }
-      } catch (err) {
+      } catch {
         // Silently fail — polling must never break the UI
       }
     };
@@ -504,12 +503,12 @@ const PatientDashboard = () => {
       setProfileLoading(true);
       const res = await api(`/api/doctor/${doctorId}`);
       if (res.success && res.data) {
-        setProfileDoctor(prev => ({ ...doc, ...res.data }));
+        setProfileDoctor({ ...doc, ...res.data });
       } else {
         setProfileDoctor(doc);
       }
       setShowProfileModal(true);
-    } catch (err) {
+    } catch {
       setProfileDoctor(doc);
       setShowProfileModal(true);
     } finally {
@@ -589,29 +588,24 @@ const PatientDashboard = () => {
   const handleConfirmBooking = async (bookingDetails) => {
     if (!selectedDoctor) return;
 
-    try {
-      await api('/api/patient/appointments/book', {
-        method: 'POST',
-        body: JSON.stringify({
-          doctorId: selectedDoctor._id || selectedDoctor.id,
-          doctorName: selectedDoctor.name,
-          specialization: selectedDoctor.specialty,
-          consultationFee: selectedDoctor.consultationFee || 0,
-          preferredDate: bookingDetails.preferredDate || null,
-          preferredTime: bookingDetails.preferredTime || selectedDoctor.nextSlot
-        }),
-      });
+    await api('/api/patient/appointments/book', {
+      method: 'POST',
+      body: JSON.stringify({
+        doctorId: selectedDoctor._id || selectedDoctor.id,
+        doctorName: selectedDoctor.name,
+        specialization: selectedDoctor.specialty,
+        consultationFee: selectedDoctor.consultationFee || 0,
+        preferredDate: bookingDetails.preferredDate || null,
+        preferredTime: bookingDetails.preferredTime || selectedDoctor.nextSlot
+      }),
+    });
 
-      // Success: We let BookingModal.jsx handle the success UI (Request Sent Modal)
-      // instead of closing it immediately and showing a generic toast.
+    // Success: We let BookingModal.jsx handle the success UI (Request Sent Modal)
+    // instead of closing it immediately and showing a generic toast.
 
-      fetchAppointments(); // Refresh the appointments list in background
-      setCurrentView('appointments'); // Switch the underlying view
-      window.location.hash = 'appointments';
-    } catch (error) {
-      // Re-throw so BookingModal.jsx can catch it and show its own Error Modal
-      throw error;
-    }
+    fetchAppointments(); // Refresh the appointments list in background
+    setCurrentView('appointments'); // Switch the underlying view
+    window.location.hash = 'appointments';
   };
 
   const handleSwitchToDoctors = () => {

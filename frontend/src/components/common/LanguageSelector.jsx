@@ -29,29 +29,42 @@ const LanguageSelector = () => {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-[#38b6ff]/5 hover:border-[#38b6ff]/30 transition-all duration-300 shadow-sm group"
+                className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 backdrop-blur-md border border-[#38b6ff]/20 dark:border-[#38b6ff]/30 rounded-2xl hover:bg-[#38b6ff]/10 hover:border-[#38b6ff]/40 transition-all duration-300 shadow-sm group"
             >
-                <Globe className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-[#38b6ff] transition-colors ${isOpen ? 'rotate-12' : ''}`} />
-                <span className="text-[10px] sm:text-xs font-black text-slate-600 dark:text-slate-300 uppercase tracking-widest">{activeLang.code}</span>
-                <ChevronDown className={`w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 group-hover:text-[#38b6ff] transition-all duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                <div className="p-1 bg-[#38b6ff] rounded-lg shadow-sm">
+                    <Globe className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-white group-hover:rotate-[30deg] transition-all duration-500`} />
+                </div>
+                <div className="flex flex-col items-start leading-none ml-1 hidden sm:flex">
+                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter mb-0.5">Choose Language</span>
+                    <span className="text-xs font-black text-[#38b6ff] uppercase tracking-widest">{activeLang.native}</span>
+                </div>
+                <span className="text-xs font-black text-[#38b6ff] uppercase tracking-widest sm:hidden">{activeLang.code}</span>
+                <ChevronDown className={`w-3.5 h-3.5 text-[#38b6ff] transition-all duration-500 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isOpen && (
-                <div className="absolute top-full mt-2 right-0 w-36 sm:w-44 bg-white dark:bg-slate-900 rounded-[1.25rem] shadow-2xl border border-slate-100 dark:border-slate-800 py-2 animate-in fade-in zoom-in-95 duration-200 z-[110] overflow-hidden">
+                <div className="absolute top-full mt-3 right-0 w-44 sm:w-56 bg-white dark:bg-slate-900 rounded-[2rem] shadow-[0_20px_50px_rgba(56,182,255,0.2)] border border-[#38b6ff]/10 dark:border-slate-800 py-3 animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-300 z-[110] overflow-hidden">
+                    <div className="px-5 py-2 border-b border-slate-50 dark:border-slate-800 mb-2">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Select Preference</span>
+                    </div>
                     {languages.map((lang) => (
                         <button
                             key={lang.code}
                             onClick={() => { setLanguage(lang.code); setIsOpen(false); }}
-                            className={`w-full flex items-center justify-between px-4 py-2.5 text-xs sm:text-sm font-bold transition-all ${language === lang.code
-                                ? 'text-[#38b6ff] bg-[#38b6ff]/5'
+                            className={`w-full flex items-center justify-between px-5 py-3.5 text-sm font-bold transition-all ${language === lang.code
+                                ? 'text-[#38b6ff] bg-[#38b6ff]/5 cursor-default'
                                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff]'
                                 }`}
                         >
                             <div className="flex flex-col items-start leading-tight">
-                                <span className="font-black uppercase tracking-widest text-[9px] opacity-60 mb-0.5">{lang.name}</span>
-                                <span>{lang.native}</span>
+                                <span className={`font-black uppercase tracking-widest text-[9px] mb-0.5 ${language === lang.code ? 'text-[#38b6ff]' : 'text-slate-400'}`}>{lang.name}</span>
+                                <span className={language === lang.code ? 'text-lg' : ''}>{lang.native}</span>
                             </div>
-                            {language === lang.code && <Check className="w-3.5 h-3.5 animate-in slide-in-from-right-2 duration-300" />}
+                            {language === lang.code && (
+                                <div className="w-6 h-6 bg-[#38b6ff] rounded-full flex items-center justify-center shadow-lg shadow-blue-500/20">
+                                    <Check className="w-3.5 h-3.5 text-white" />
+                                </div>
+                            )}
                         </button>
                     ))}
                 </div>
