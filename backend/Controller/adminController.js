@@ -1360,9 +1360,9 @@ export const addManualReview = async (req, res) => {
       return res.status(404).json({ success: false, message: "Doctor not found" });
     }
 
-    // Create manual review using String ID (matches DB storage)
+    // Create manual review with ObjectId (matches DB storage format)
     const newReview = new Review({
-      doctorId,
+      doctorId: new mongoose.Types.ObjectId(doctorId),
       rating: parseInt(rating),
       comment: comment || "",
       isManual: true,

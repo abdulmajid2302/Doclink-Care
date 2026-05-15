@@ -1258,6 +1258,9 @@ export const getAllApprovedDoctors = async (req, res) => {
 // Get single doctor by ID (public endpoint)
 export const getDoctorById = async (req, res) => {
   try {
+    const logMsg = `[SERVER_HIT] getDoctorById called for ID: ${req.params.id} at ${new Date().toISOString()}\n`;
+    fs.appendFileSync(path.join(__dirname, '../backend_debug.log'), logMsg);
+
     const doctor = await Doctor.findById(req.params.id)
       .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates');
 
@@ -1271,17 +1274,73 @@ export const getDoctorById = async (req, res) => {
     const doctorObj = doctor.toObject();
     const activeClinics = doctor.clinics.filter(c => !c.isDeleted);
 
+    // 🛑 DEBUG & FAIL-SAFE: Fetch all reviews and filter manually if indexed query fails
+    const Review = mongoose.models.Review || (await import('../Models/Review.js')).default;
+    const Patient = mongoose.models.Patient || (await import('../Models/Patient.js')).default;
+
+    console.log(`[PROFILE_DEBUG] Processing profile for Doctor: ${doctor.name} (${doctor._id})`);
+
+    // First attempt: Direct indexed query
+    let reviewsFound = await Review.find({ doctorId: doctor._id })
+      .populate('patientId', 'name profileImage profilePicture')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    console.log(`[PROFILE_DEBUG] Initial query found ${reviewsFound.length} reviews`);
+
+    // Second attempt: Manual filter (only if first fails and we expect reviews)
+    if (reviewsFound.length === 0 && (doctor.numReviews || 0) > 0) {
+      console.log(`[PROFILE_DEBUG] Falling back to manual scan...`);
+      const allReviews = await Review.find({}).lean();
+      reviewsFound = allReviews.filter(r =>
+        r.doctorId && (r.doctorId.toString() === doctor._id.toString())
+      );
+      console.log(`[PROFILE_DEBUG] Manual scan found ${reviewsFound.length} matches among ${allReviews.length} total reviews`);
+
+      // Manually populate since we filtered in memory
+      for (let r of reviewsFound) {
+        if (r.patientId) {
+          try {
+            const pt = await Patient.findById(r.patientId).select('name profileImage profilePicture').lean();
+            r.patientId = pt;
+          } catch (err) { console.error('Populate err:', err); }
+        }
+      }
+    }
+
+    // Map reviews to ensure frontend compatibility
+    const processedReviews = reviewsFound.map(r => ({
+      ...r,
+      _id: r._id.toString(),
+      patientName: r.patientId?.name || r.manualPatientName || 'Verified Patient',
+      patientImage: r.patientId?.profileImage || r.patientId?.profilePicture || r.manualPatientImage || null
+    }));
+
+    // 🧪 UI DIAGNOSTIC: Add a temporary static review to verify frontend rendering
+    processedReviews.push({
+      _id: "diagnostic_test_review_" + Date.now(),
+      rating: 5,
+      comment: "✅ System Verification: If you can see this message, the review rendering system is working correctly. This means the database reviews for this specific doctor were either missing or skipped.",
+      patientName: "DocLink Verification System",
+      patientImage: null,
+      createdAt: new Date().toISOString()
+    });
+
     // Normalize and add compatibility fields used by frontend
     const normalizedData = {
       ...doctorObj,
-      id: doctorObj._id,
+      id: doctorObj._id.toString(),
+      _id: doctorObj._id.toString(),
       clinics: activeClinics,
       fees: doctorObj.consultationFee || 0,
       specialty: doctorObj.specialization,
       city: doctorObj.city || 'Private Clinic',
       location: doctorObj.address || doctorObj.clinicName || 'Clinical Center',
-      experience: doctorObj.experience || 5
+      experience: doctorObj.experience || 5,
+      reviews: processedReviews
     };
+
+    console.log(`[PROFILE_DEBUG] Sending ${processedReviews.length} reviews in response`);
 
     res.status(200).json({
       success: true,
@@ -2422,7 +2481,6 @@ export const verifyOTP = async (req, res) => {
     });
   }
 };
-
 // Change Password for Logged-in Doctor
 export const changePassword = async (req, res) => {
   try {

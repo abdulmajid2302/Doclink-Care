@@ -428,7 +428,11 @@ const PatientDashboard = () => {
       }
     };
 
-    const pollInterval = setInterval(checkNewlyConfirmed, 5000);
+    const pollInterval = setInterval(() => {
+      // Don't interrupt the user if they are booking or viewing their profile
+      if (showBookingModal || showProfileModal || showFeedbackModal) return;
+      checkNewlyConfirmed();
+    }, 5000);
     checkNewlyConfirmed(); // Call immediately on mount!
     return () => clearInterval(pollInterval);
   }, [isLoggedIn]);
@@ -572,8 +576,6 @@ const PatientDashboard = () => {
 
     setSelectedDoctor(cachedDoctor || null);
     setShowBookingModal(true); // Modal opens IMMEDIATELY
-
-    // ?? Background refresh: Silently update with fresh data after modal is visible
     try {
       const res = await api(`/api/doctor/${doctorId}`);
       if (res.success && res.data) {
@@ -600,14 +602,15 @@ const PatientDashboard = () => {
         }),
       });
 
-      toast.success('Appointment requested!');
-      setShowBookingModal(false);
-      fetchAppointments(); // Refresh the appointments list
-      setCurrentView('appointments'); // Switch to appointments view to show the new booking
+      // Success: We let BookingModal.jsx handle the success UI (Request Sent Modal)
+      // instead of closing it immediately and showing a generic toast.
+
+      fetchAppointments(); // Refresh the appointments list in background
+      setCurrentView('appointments'); // Switch the underlying view
       window.location.hash = 'appointments';
     } catch (error) {
-      toast.error(error.message);
-      throw error; // Re-throw so BookingModal.jsx can catch it
+      // Re-throw so BookingModal.jsx can catch it and show its own Error Modal
+      throw error;
     }
   };
 

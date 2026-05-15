@@ -277,6 +277,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
 
     const [reviews, setReviews] = useState([]);
+    const [reviewsLoading, setReviewsLoading] = useState(true);
     const [activeTab, setActiveTab] = useState(initialTab); // overview, location, reviews
     const [doctorData, setDoctorData] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -288,35 +289,54 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
     useEffect(() => {
         if (isOpen && initialDoctor) {
             const docId = (typeof initialDoctor === 'object') ? (initialDoctor._id || initialDoctor.id) : initialDoctor;
+            setLoading(true);
+            setReviewsLoading(true);
+            setDoctorData(initialDoctor);
+
             const fetchAllData = async () => {
-                setLoading(true);
-                setDoctorData(initialDoctor);
+                // PHASE 1: Priority Reviews (Independent of main server)
+                const tryTunnel = async () => {
+                    try {
+                        const tunnelRes = await api(`/api/patient/doctors/${docId}/reviews`);
+                        if (tunnelRes.success && Array.isArray(tunnelRes.data)) {
+                            setReviews(tunnelRes.data);
+                            setReviewsLoading(false);
+                            return true;
+                        }
+                    } catch (e) {
+                        // Silent fallback
+                    }
+                    return false;
+                };
 
+                // Execute Sync Pulse
+                let success = await tryTunnel();
+                if (!success) {
+                    let attempts = 0;
+                    const interval = setInterval(async () => {
+                        attempts++;
+                        const ok = await tryTunnel();
+                        if (ok || attempts >= 3) {
+                            clearInterval(interval);
+                            setReviewsLoading(false);
+                        }
+                    }, 800);
+                }
+
+                // PHASE 2: Basic Info (Secondary - can fail silently)
                 try {
-                    const [docRes, reviewsRes] = await Promise.all([
-                        api(`/api/doctor/${docId}`),
-                        api(`/api/patient/doctors/${docId}/reviews`)
-                    ]);
-
-                    if (docRes.success) {
-                        setDoctorData(docRes.data);
-                    }
-                    if (reviewsRes.success && Array.isArray(reviewsRes.data)) {
-                        setReviews(reviewsRes.data);
-                    } else {
-                        console.error('[PROFILE_REVIEWS] Reviews not found or invalid format:', reviewsRes);
-                        setReviews([]);
-                    }
+                    api(`/api/doctor/${docId}`).then(res => {
+                        if (res.success && res.data) setDoctorData(res.data);
+                    }).finally(() => setLoading(false));
                 } catch (e) {
-                    console.error("Failed to fetch doctor data", e);
-                } finally {
                     setLoading(false);
                 }
             };
             fetchAllData();
-        } else {
+        } else if (!isOpen) {
             setDoctorData(null);
             setReviews([]);
+            setReviewsLoading(true);
         }
     }, [isOpen, initialDoctor]);
 
@@ -334,7 +354,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
 
     return (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[9999] flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-300">
-            <div className={`bg-white dark:bg-slate-950 rounded-3xl md:rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-300 border border-slate-200/50 dark:border-slate-800 relative ${isRTL ? 'text-right local-font' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+            <div className={`bg-white dark:bg-slate-950 opacity-100 rounded-3xl md:rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-300 border border-slate-200/50 dark:border-slate-800 relative ${isRTL ? 'text-right local-font' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
                 <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
 
                 {/* Sleek Medical Banner */}
@@ -660,7 +680,9 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
                             <div className={`flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white dark:bg-slate-800 p-5 md:p-8 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm ${isRTL ? 'md:flex-row-reverse' : ''}`}>
                                 <div className={isRTL ? 'text-right' : 'text-left'}>
-                                    <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider italic mb-1">{t.patientConsensus}</h3>
+                                    <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-wider italic mb-1">
+                                        {t.patientConsensus}
+                                    </h3>
                                     <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">{t.basedOnExperience}</p>
                                 </div>
                                 <div className={`flex items-center gap-4 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-500 px-6 py-3 rounded-2xl border border-yellow-100 dark:border-yellow-900/30 ${isRTL ? 'flex-row-reverse' : ''}`}>
@@ -672,17 +694,27 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                                 </div>
                             </div>
 
-                            {reviews.length > 0 ? (
+                            {reviewsLoading ? (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-pulse">
+                                    {[...Array(2)].map((_, i) => (
+                                        <div key={i} className="bg-slate-50 dark:bg-slate-900/40 p-8 rounded-[2rem] h-48 border border-slate-100 dark:border-slate-800" />
+                                    ))}
+                                </div>
+                            ) : reviews.length > 0 ? (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     {reviews.map((review) => (
                                         <div key={review._id} className={`bg-white dark:bg-slate-800 p-5 md:p-8 rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm hover:border-[#38b6ff]/30 transition-all flex flex-col ${isRTL ? 'text-right' : 'text-left'}`}>
                                             <div className={`flex justify-between items-start mb-6 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                                 <div className={`flex items-center gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                    <div className="w-12 h-12 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-600 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-200 font-black text-xl shadow-inner">
-                                                        {(review.patientId?.name || review.manualPatientName || 'P').charAt(0)}
+                                                    <div className="w-12 h-12 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-600 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-200 font-black text-xl shadow-inner overflow-hidden">
+                                                        {review.patientImage ? (
+                                                            <img src={review.patientImage} alt={review.patientName} className="w-full h-full object-cover" />
+                                                        ) : (
+                                                            (review.patientName || review.manualPatientName || 'P').charAt(0)
+                                                        )}
                                                     </div>
                                                     <div>
-                                                        <p className="font-black text-slate-900 dark:text-slate-100 tracking-tight">{review.patientId?.name || review.manualPatientName || t.anonymous}</p>
+                                                        <p className="font-black text-slate-900 dark:text-slate-100 tracking-tight">{review.patientName || review.patientId?.name || review.manualPatientName || t.anonymous}</p>
                                                         <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{new Date(review.createdAt).toLocaleDateString(isRTL ? 'ur-PK' : undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</p>
                                                     </div>
                                                 </div>
@@ -709,9 +741,9 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                                     <div className="w-20 h-20 bg-white dark:bg-slate-900 rounded-3xl shadow-sm flex items-center justify-center mb-6 border border-slate-100 dark:border-slate-800">
                                         <MessageSquare className="w-10 h-10 text-slate-200 dark:text-slate-700" />
                                     </div>
-                                    <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t.noConsensus}</h3>
+                                    <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">{t.noConsensus || 'No Patient Reviews Yet'}</h3>
                                     <p className="text-slate-400 dark:text-slate-500 max-w-xs font-semibold text-sm leading-relaxed">
-                                        {t.basedOnExperience}
+                                        {t.basedOnExperience || 'Be the first to share your experience with this medical professional.'}
                                     </p>
                                 </div>
                             )}

@@ -232,7 +232,7 @@ const StepBar = ({ step, t, isRTL }) => {
         { label: t.confirm, icon: <CheckCircle className="w-3.5 h-3.5" /> },
     ];
     return (
-        <div className={`flex items-center px-6 pt-4 pb-3 gap-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+        <div className={`flex items-center px-6 pt-4 pb-3 gap-0 bg-white dark:bg-slate-950 ${isRTL ? 'flex-row-reverse' : ''}`}>
             {steps.map((s, i) => {
                 const done = i < step;
                 const active = i === step;
@@ -297,6 +297,28 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, doctor?._id, doctor?.id]);
+
+    useEffect(() => {
+        if (slotsData[selectedDayIndex]) {
+            const dayData = slotsData[selectedDayIndex];
+            if (!dayData.slots || dayData.slots.length === 0) return;
+
+            const hasMorning = dayData.slots.some(s => parseInt(s.time) < 12);
+            const hasAfternoon = dayData.slots.some(s => { const h = parseInt(s.time); return h >= 12 && h < 17; });
+            const hasEvening = dayData.slots.some(s => parseInt(s.time) >= 17);
+
+            if (activeSession === 'morning' && !hasMorning) {
+                if (hasAfternoon) setActiveSession('afternoon');
+                else if (hasEvening) setActiveSession('evening');
+            } else if (activeSession === 'afternoon' && !hasAfternoon) {
+                if (hasMorning) setActiveSession('morning');
+                else if (hasEvening) setActiveSession('evening');
+            } else if (activeSession === 'evening' && !hasEvening) {
+                if (hasMorning) setActiveSession('morning');
+                else if (hasAfternoon) setActiveSession('afternoon');
+            }
+        }
+    }, [selectedDayIndex, slotsData]); // intentionally omit activeSession to prevent infinite loop
 
     const fetchSlots = async () => {
         setLoading(true);
@@ -392,7 +414,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
         <div className={`fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden ${isRTL ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
             <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
             <div className="absolute inset-0 bg-[#0f172a]/60 backdrop-blur-md animate-in fade-in duration-500" onClick={onClose} />
-            <div className={`bg-white dark:bg-slate-950 rounded-[2.5rem] shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden flex flex-col border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 slide-in-from-bottom-6 duration-400 ${isLocal ? 'text-right local-font' : 'text-left'}`}>
+            <div className={`bg-white dark:bg-slate-950 opacity-100 rounded-[2.5rem] shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden flex flex-col border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 slide-in-from-bottom-6 duration-400 ${isLocal ? 'text-right local-font' : 'text-left'}`}>
 
                 <div className="relative bg-gradient-to-br from-[#38b6ff] via-[#1e88e5] to-[#0f172a] px-6 pt-5 pb-4 flex-shrink-0">
                     <button onClick={onClose} className={`absolute top-4 ${isRTL ? 'left-4' : 'right-4'} w-8 h-8 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors z-20`}>
@@ -423,11 +445,11 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                     </div>
                 </div>
 
-                <div className="flex-shrink-0 bg-white dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex-shrink-0 bg-white dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800 relative z-20">
                     <StepBar step={step} t={t} isRTL={isRTL} />
                 </div>
 
-                <div className="flex-1 overflow-y-auto no-scrollbar">
+                <div className="flex-1 overflow-y-auto no-scrollbar bg-white dark:bg-slate-950 relative z-10">
                     {step === 0 && (
                         <div className="p-6 space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                             <div className={`flex gap-3 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl border border-blue-100 dark:border-blue-900/20 ${isRTL ? 'flex-row-reverse' : ''}`}>
@@ -610,15 +632,15 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                     )}
                 </div>
 
-                <div className={`border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 p-6 flex flex-shrink-0 gap-3 ${isUrdu ? 'flex-row-reverse' : ''}`}>
+                <div className={`border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 opacity-100 relative z-20 p-6 flex flex-shrink-0 gap-3 ${isUrdu ? 'flex-row-reverse' : ''}`}>
                     {step === 0 ? (
                         <button onClick={onClose} className="flex-1 py-3 text-slate-400 text-xs font-black uppercase tracking-widest hover:text-slate-700 transition-colors uppercase">{t.cancel}</button>
                     ) : (
                         <button onClick={() => setStep(s => s - 1)} className="flex-1 py-3 text-slate-400 text-xs font-black uppercase tracking-widest hover:text-slate-700 transition-colors uppercase">{t.back}</button>
                     )}
-                    <button onClick={() => { if (step === 1 && !selectedSlot) { toast.error(t.chooseSlotError); return; } if (step === 2) handleConfirm(); else setStep(s => s + 1); }}
+                    <button onClick={() => { if (step === 2) handleConfirm(); else setStep(s => s + 1); }}
                         disabled={isSubmitting || (step === 1 && !selectedSlot)}
-                        className="flex-[2] py-3.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-blue-500/20 disabled:opacity-40"
+                        className="flex-[2] py-3.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-blue-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                     >
                         {isSubmitting ? t.booking : step === 0 ? t.chooseTime : step === 1 ? t.reviewDetails : t.confirm}
                     </button>

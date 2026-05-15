@@ -2,17 +2,17 @@ import mongoose from 'mongoose';
 
 const reviewSchema = new mongoose.Schema({
     doctorId: {
-        type: String, // Matching string storage in DB
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Doctor',
         required: true
     },
     patientId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Patient',
         required: false // Optional for manual reviews
     },
     appointmentId: {
-        type: String,
+        type: mongoose.Schema.Types.ObjectId,
         ref: 'Appointment',
         required: false, // Optional for manual reviews
         unique: true,

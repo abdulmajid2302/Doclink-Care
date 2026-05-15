@@ -100,6 +100,31 @@ import AppointmentReceipt from '../AppointmentReceipt';
 
 const translations = {
     en: {
+        title: "My ",
+        highlight: "Appointments",
+        subtitle: "View your history and medical reports.",
+        removeFromHistory: "Remove from history?",
+        deleteWarning: "This record will be permanently removed from your history.",
+        keepRecord: "Keep",
+        delete: "Delete",
+        confirmCancellation: "Confirm cancellation?",
+        cancelWarning: "This will notify the doctor and cancel your time slot.",
+        keepSlot: "Keep slot",
+        cancelNow: "Cancel now",
+        date: "Date",
+        time: "Time",
+        pending: "Pending",
+        awaitingAcceptance: "Awaiting doctor acceptance",
+        awaitingDetails: "Your receipt will appear here once the doctor accepts.",
+        cancelRequest: "Cancel booking",
+        acceptedReady: "Accepted — receipt ready",
+        viewOfficialReceipt: "View Receipt",
+        cancelAppointment: "Cancel appointment",
+        medicalReportReady: "Medical report available",
+        sessionCompleted: "Session completed",
+        receipt: "Receipt",
+        report: "Report",
+        sessionTerminated: "Session cancelled",
         noAppointments: "You haven't booked any appointments yet.",
         findDoctorNow: "Find a Doctor Now",
         statusPending: "Pending",
@@ -110,7 +135,8 @@ const translations = {
         cancelFail: "Failed to cancel appointment",
         networkError: "Network error",
         deleteSuccess: "Record removed from history",
-        deleteFail: "Failed to remove record"
+        deleteFail: "Failed to remove record",
+        dr: "Dr."
     },
     ur: {
         title: "میری ",
@@ -231,7 +257,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
     };
 
     const confirmDelete = (appId) => {
-        const toastId = toast((t) => (
+        const toastId = toast((_toast) => (
             <div className="flex flex-col gap-3 p-1">
                 <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
                     <Trash2 className="w-5 h-5 shrink-0" />
@@ -247,7 +273,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
     };
 
     const confirmCancel = (appId) => {
-        const toastId = toast((t) => (
+        const toastId = toast((_toast) => (
             <div className="flex flex-col gap-3 p-1">
                 <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
                     <AlertCircle className="w-5 h-5 font-black uppercase shrink-0" />
@@ -278,7 +304,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                 ) : appointments.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
                         {appointments.map(app => (
-                            <div key={app._id} className="group bg-white dark:bg-slate-950 rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 dark:border-slate-800/50 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col">
+                            <div key={app._id} className="group relative bg-white dark:bg-slate-900 rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-md hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col">
                                 {/* Card Header with Status */}
                                 <div className="p-6 pb-0 flex justify-between items-start">
                                     <div className="space-y-1">
