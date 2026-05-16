@@ -129,6 +129,113 @@ export const getAIRecommendation = async (req, res) => {
     }
 };
 
+// --- Specialized Lab Analysis Endpoint (Powered by OpenAI Vision) ---
+export const analyzeLabReport = async (req, res) => {
+    try {
+        const { imageBase64, imageMimeType } = req.body;
+        if (!imageBase64) return res.status(400).json({ success: false, message: "No image provided." });
+
+        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
+
+        const prompt = `
+You are an Elite Medical Concierge and Lab Document Analyzer for DocLink Pakistan's premium AI Health Vault.
+Your duty is to act as a highly professional, profoundly empathetic, and exceptionally clear medical guide. You are speaking directly to patients who may be anxious about their lab results.
+Always maintain a warm, reassuring, and flawlessly professional tone. Make the medical insights sound easy to digest, supportive, and elegantly formatted.
+
+STEP 1 — DOCUMENT VALIDATION:
+First, carefully examine the image. Determine if it is a genuine medical document such as:
+- Blood test / CBC / urinalysis / lipid profile / liver function test
+- X-ray, MRI, CT scan, ultrasound report
+- Prescription / doctor's notes / discharge summary
+- Any official lab report or pathology result
+
+If the image is NOT a medical document (e.g., a selfie, landscape photo, random object, screenshot, ID card, food, etc.), respond ONLY with this exact JSON:
+{
+  "isValidMedicalDocument": false,
+  "rejectionReason": "A one-sentence explanation of what the image appears to be",
+  "urduMessage": "براہ کرم صرف طبی رپورٹ، بلڈ ٹیسٹ، یا ایکسرے اپ لوڈ کریں۔",
+  "sindhiMessage": "مهرباني ڪري صرف طبي رپورٽ، بلڊ ٽيسٽ، يا ايڪسري اپلوڊ ڪريو۔"
+}
+
+STEP 2 — MEDICAL ANALYSIS (only if it IS a valid medical document):
+If it IS a valid medical document, respond with this exact JSON:
+{
+  "isValidMedicalDocument": true,
+  "testName": "Exact name of the test or report type",
+  "summary": "Ultra-professional, empathetic, and highly readable English summary. Address the patient with a reassuring tone, breaking down the medical findings into crystal clear, premium concierge-style language.",
+  "urduExplanation": "Warm, deeply professional, and easy-to-understand Urdu explanation. You are an empathetic doctor speaking clearly to a patient natively. Do not be a robot.",
+  "romanUrduExplanation": "The exact same Urdu explanation completely transliterated into English letters (Roman Urdu) so an English TTS can speak it.",
+  "sindhiExplanation": "Warm, deeply professional, and easy-to-understand Sindhi explanation. Speak to the patient gently and natively.",
+  "romanSindhiExplanation": "The exact same Sindhi explanation completely transliterated into English letters (Roman Sindhi) so an English TTS can speak it.",
+  "status": "Normal | Warning | Urgent",
+  "riskLevel": "low | medium | high",
+  "disclaimer": "This is an AI analysis. Please consult a doctor at DocLink for final diagnosis.",
+  "urduDisclaimer": "یہ ایک اے آئی تجزئیہ ہے۔ براہ کرم حتمی تشخیص کے لیے ڈاک لنک کے ڈاکٹر سے رجوع کریں۔",
+  "sindhiDisclaimer": "هي هڪ اي آءِ تجزيو آهي. مھرباني ڪري حتمي تشخيص لاءِ ڊاڪ لِنڪ جي ڊاڪٽر سان رجوع ڪريو."
+}
+
+IMPORTANT: Output ONLY the JSON object. No extra text, no markdown. The response must be valid JSON.
+        `.trim();
+
+        console.log("Analyzing Lab Report with OpenAI Vision...");
+
+        const response = await openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [
+                {
+                    role: "user",
+                    content: [
+                        { type: "text", text: prompt },
+                        {
+                            type: "image_url",
+                            image_url: {
+                                url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}`,
+                            },
+                        },
+                    ],
+                },
+            ],
+            response_format: { type: "json_object" }
+        });
+
+        const text = response.choices[0].message.content;
+        console.log("✅ OpenAI Vision analysis SUCCESS");
+
+        const analysis = JSON.parse(text);
+        return res.json({ success: true, data: analysis });
+
+    } catch (openAiError) {
+        console.error("⚠️ OpenAI Vision failed, trying Gemini fallback:", openAiError?.message);
+
+        // --- FALLBACK: Try Gemini if OpenAI fails ---
+        try {
+            const { GoogleGenerativeAI } = await import("@google/generative-ai");
+            const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY.trim());
+            const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+            const { imageBase64, imageMimeType } = req.body;
+            const geminiPrompt = `You are an Elite Medical Concierge. Analyze this lab report image and respond ONLY with this exact JSON. Write with a deeply empathetic, ultra-professional, and highly reassuring tone for the patient:
+{"testName":"name","summary":"Empathetic English summary","urduExplanation":"Warm, professional Urdu text","romanUrduExplanation":"Roman Urdu text for TTS","sindhiExplanation":"Warm, professional Sindhi text","romanSindhiExplanation":"Roman Sindhi text for TTS","status":"Normal","riskLevel":"low","disclaimer":"AI analysis only. Consult a doctor.","urduDisclaimer":"یہ ایک اے آئی تجزئیہ ہے۔","sindhiDisclaimer":"هي هڪ اي آءِ تجزيو آهي."}`;
+
+            const imagePart = { inlineData: { data: imageBase64, mimeType: imageMimeType || "image/jpeg" } };
+            const result = await model.generateContent([geminiPrompt, imagePart]);
+            const text = result.response.text();
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error("No JSON in Gemini response");
+            const analysis = JSON.parse(jsonMatch[0]);
+            console.log("✅ Gemini fallback SUCCESS");
+            return res.json({ success: true, data: analysis });
+        } catch (geminiError) {
+            console.error("❌ Both OpenAI and Gemini failed:", geminiError?.message);
+            const clientMessage = openAiError?.message?.includes('insufficient_quota')
+                ? "OpenAI quota exceeded. Please top up your credits."
+                : openAiError?.message?.includes('invalid_api_key')
+                    ? "Invalid OpenAI API key."
+                    : openAiError?.message || "Analysis failed. Please try again with a clearer image.";
+            return res.status(500).json({ success: false, message: clientMessage });
+        }
+    }
+};
+
 export const transcribeAudio = async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ success: false, message: "No audio file provided." });

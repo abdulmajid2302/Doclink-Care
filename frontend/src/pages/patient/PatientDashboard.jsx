@@ -14,7 +14,14 @@ import {
   Home,
   Bot,
   Stethoscope,
-  Star
+  Star,
+  Sparkles,
+  FileText,
+  ChevronRight,
+  Globe,
+  FileUp,
+  Zap,
+  Image as ImageIcon
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -29,6 +36,7 @@ import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery"
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
 import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
+import LabAnalyzerModal from "../../components/patient/LabAnalyzerModal";
 import logo from '../../assets/logo.png';
 import toast from 'react-hot-toast';
 
@@ -40,6 +48,7 @@ const translations = {
     eliteMobile: "Elite",
     appointments: "Appointments",
     profile: "Profile",
+    healthVault: "Health Vault",
     hi: "Hi",
     friend: "Friend",
     secureAccess: "Secure Access",
@@ -78,6 +87,7 @@ const translations = {
     eliteMobile: "بہترین",
     appointments: "اپوائنٹمنٹس",
     profile: "پروفائل",
+    healthVault: "صحت والٹ",
     hi: "خوش آمدید",
     friend: "دوست",
     secureAccess: "محفوظ رسائی",
@@ -116,6 +126,7 @@ const translations = {
     eliteMobile: "بهترين",
     appointments: "اپائنٽمينٽس",
     profile: "پروفائل",
+    healthVault: "صحت والٽ",
     hi: "ڀلي ڪري آيا",
     friend: "دوست",
     secureAccess: "محفوظ رسائي",
@@ -217,6 +228,7 @@ const PatientDashboard = () => {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDoctor, setProfileDoctor] = useState(null);
+  const [showLabModal, setShowLabModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
   const [feedbackAppointment, setFeedbackAppointment] = useState(null);
@@ -435,6 +447,12 @@ const PatientDashboard = () => {
     checkNewlyConfirmed(); // Call immediately on mount!
     return () => clearInterval(pollInterval);
   }, [isLoggedIn]);
+
+  useEffect(() => {
+    const handleOpenVault = () => setShowLabModal(true);
+    window.addEventListener('openLabVault', handleOpenVault);
+    return () => window.removeEventListener('openLabVault', handleOpenVault);
+  }, []);
 
   const fetchDoctors = async () => {
     try {
@@ -1099,10 +1117,11 @@ const PatientDashboard = () => {
         </div >
 
         <main className="w-full max-w-[1920px] mx-auto px-4 md:px-8 py-4 md:py-8">
-          {/* VIEW 0: OVERVIEW (HOME) */}
+
+
+          {/* VIEW-SPECIFIC CONTENT starts here */}
           {currentView === 'home' && (
             <div className="space-y-6">
-
               {/* COMPREHENSIVE HUB (AI -> INSTANT DOCTOR -> CARE JOURNEY -> SEARCH/GRID) */}
               <DoctorDiscovery
                 doctors={doctors}
@@ -1118,7 +1137,7 @@ const PatientDashboard = () => {
                 setShowNearbyOnly={setShowNearbyOnly}
                 userCoords={userCoords}
                 setUserCoords={setUserCoords}
-                hideHero={false}
+                hideHero={false} // RESTORED HERO BANNER
                 showInstantDoctorCard={true}
                 onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 onDiseaseClick={(disease) => {
@@ -1128,6 +1147,8 @@ const PatientDashboard = () => {
                   window.location.hash = `disease/${disease.searchTerm.toLowerCase()}`;
                 }}
                 showCareJourneyCard={true}
+                showLabAnalyzerCard={true}
+                onShowLabModal={() => setShowLabModal(true)}
                 limitCount={3}
                 onShowMoreDoctors={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 eliteDoctors={eliteDoctors}
@@ -1340,6 +1361,15 @@ const PatientDashboard = () => {
           doctorName={feedbackAppointment?.doctorName || 'Doctor'}
         />
 
+        <AIRecordModal
+          isOpen={showAIModal}
+          onClose={() => setShowAIModal(false)}
+          onBookDoctor={(doc) => {
+            setShowAIModal(false);
+            handleBookAppointment(doc);
+          }}
+        />
+
         <BookingModal
           isOpen={showBookingModal}
           onClose={() => setShowBookingModal(false)}
@@ -1361,7 +1391,12 @@ const PatientDashboard = () => {
           }}
         />
 
-        {/* AUTO RECEIPT POPUP */}
+        {/* HEALTH VAULT: Lab Report Analyzer */}
+        <LabAnalyzerModal
+          isOpen={showLabModal}
+          onClose={() => setShowLabModal(false)}
+        />
+
         <AppointmentReceipt
           isOpen={!!autoReceiptAppointment}
           onClose={() => { setAutoReceiptAppointment(null); fetchAppointments(); }}

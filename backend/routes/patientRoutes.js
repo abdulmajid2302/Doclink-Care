@@ -24,7 +24,7 @@ import {
   updatePatientProfile
 } from '../Controller/patientController.js';
 import { getPublicAnnouncements } from '../Controller/adminController.js';
-import { getAIRecommendation, transcribeAudio, getAIHelp, getSpeech } from '../Controller/aiController.js';
+import { getAIRecommendation, transcribeAudio, getAIHelp, getSpeech, analyzeLabReport } from '../Controller/aiController.js';
 import uploadAudio from '../config/multerAudio.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
@@ -68,6 +68,7 @@ router.get('/announcements', (req, res) => {
   getPublicAnnouncements(req, res);
 });
 router.post('/ai/transcribe', uploadAudio.single('audio'), transcribeAudio);
+router.post('/ai/analyze-report', analyzeLabReport);
 router.post('/ai/help', getAIHelp);
 router.post('/ai/speech', getSpeech);
 

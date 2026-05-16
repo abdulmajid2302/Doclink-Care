@@ -1,7 +1,8 @@
 ﻿import { useState, useEffect, useRef } from 'react';
 import {
     X, Mic, Loader2, User, Trash2, ArrowRight, Square,
-    AlertCircle, ImagePlus, Camera, Clock, Sparkles
+    AlertCircle, ImagePlus, Camera, Clock, Sparkles, MapPin,
+    Navigation, Globe, Bot
 } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -471,11 +472,11 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
             <div className={`relative bg-white dark:bg-slate-950 w-full max-w-2xl h-auto max-h-[90vh] rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in zoom-in-95 overflow-hidden ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
 
-                {/* â”€â”€ Header â”€â”€ */}
+                {/* Header */}
                 <div className={`px-5 py-4 sm:px-8 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-950 sticky top-0 z-20 ${isRTL ? 'flex-row-reverse' : ''}`}>
                     <div className={`flex items-center gap-3 sm:gap-4 flex-1 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
                         <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-blue-400/20 shrink-0">
-                            <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
+                            <Bot className="w-5 h-5 sm:w-6 sm:h-6" />
                         </div>
                         <div className={`min-w-0 flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
                             <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white leading-tight truncate tracking-tight uppercase">

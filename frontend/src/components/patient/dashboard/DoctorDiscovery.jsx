@@ -3,7 +3,7 @@ import {
     Search, MapPin, Sparkles, Star, ShieldCheck,
     Calendar, Navigation, User, ChevronDown,
     Phone, Activity, ArrowRight, Stethoscope, MessageSquare,
-    LocateFixed, Compass, Map as MapIcon, Globe, Languages
+    LocateFixed, Compass, Map as MapIcon, Globe, Languages, FileText, Bot, FileUp
 } from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
@@ -109,7 +109,7 @@ const translations = {
     en: {
         allSpecialties: "All Specialties",
         smartAIDiscovery: "Smart Discovery",
-        findPerfectExpert: "Precision Care <br /> <span class=\"text-[#38b6ff]\">Found Instantly.</span>",
+        findPerfectExpert: "AI Disease <br /> <span class=\"text-[#38b6ff]\">Detector</span>",
         aiDescription: "Describe your symptoms and our system connects you with the right specialist.",
         iFeel: "What brings you in today?",
         askAI: "Ask AI",
@@ -135,7 +135,15 @@ const translations = {
         verified: "Verified",
         viewEntireFaculty: "View Entire Directory",
         dr: "Dr.",
-        pkr: "PKR"
+        pkr: "PKR",
+        healthIntelligence: "Health Intelligence",
+        labReport: "Lab Report",
+        analyzerPro: "Analyzer Pro",
+        labDescription: "Upload medical reports or blood tests. Get instant summaries translated into <span class=\"font-bold text-white border-b-2 border-emerald-500/50 pb-0.5\">Urdu & Sindhi</span> automatically.",
+        uploadReport: "Upload Report",
+        openAIVision: "OpenAI Vision",
+        biomarkers: "Biomarkers",
+        analysisTime: "Analysis Time"
     },
     ur: {
         allSpecialties: "تمام طبی شعبے",
@@ -166,7 +174,15 @@ const translations = {
         verified: "تصدیق شدہ",
         viewEntireFaculty: "تمام ڈاکٹروں کو دیکھیں",
         dr: "ڈاکٹر",
-        pkr: "روپے"
+        pkr: "روپے",
+        healthIntelligence: "صحت کی معلومات",
+        labReport: "لیب رپورٹ",
+        analyzerPro: "تجزیہ کار پرو",
+        labDescription: "میڈیکل رپورٹس یا خون کے ٹیسٹ اپ لوڈ کریں۔ سسٹم خودکار طور پر اس کا آسان <span class=\"font-bold text-white border-b-2 border-emerald-500/50 pb-0.5\">اردو اور سندھی</span> میں خلاصہ پیش کرے گا۔",
+        uploadReport: "رپورٹ اپ لوڈ کریں",
+        openAIVision: "اوپن اے آئی وژن",
+        biomarkers: "بائیومارکرز",
+        analysisTime: "تجزیے کا وقت"
     },
     sd: {
         allSpecialties: "تمام طبي شعبا",
@@ -197,7 +213,15 @@ const translations = {
         verified: "تصديق ٿيل",
         viewEntireFaculty: "تمام ڊاڪٽرن کي ڏسو",
         dr: "ڊاڪٽر",
-        pkr: "روپيا"
+        pkr: "روپيا",
+        healthIntelligence: "صحت جي ڄاڻ",
+        labReport: "ليب رپورٽ",
+        analyzerPro: "تجزيو ڪندڙ پرو",
+        labDescription: "ميڊيڪل رپورٽون يا رت جا ٽيسٽ اپ لوڊ ڪريو. سسٽم پاڻمرادو ان جو آسان <span class=\"font-bold text-white border-b-2 border-emerald-500/50 pb-0.5\">سنڌي ۽ اردو</span> ۾ خلاصو پيش ڪندو.",
+        uploadReport: "رپورٽ اپ لوڊ ڪيو",
+        openAIVision: "اوپن اي آءِ ويزن",
+        biomarkers: "بائيو مارڪرز",
+        analysisTime: "تجزئي جو وقت"
     }
 };
 
@@ -219,6 +243,8 @@ const DoctorDiscovery = ({
     showInstantDoctorCard = false,
     onInstantDoctorClick = null,
     showCareJourneyCard = false,
+    showLabAnalyzerCard = false,
+    onShowLabModal = null,
     showHealthInsightsCard = false,
     limitCount = null,
     onShowMoreDoctors = null,
@@ -359,47 +385,109 @@ const DoctorDiscovery = ({
 
             {/* AI HERO WIDGET */}
             {!hideHero && (
-                <div className="relative mb-6 flex justify-center px-4 mt-12 md:mt-0">
-                    <div className="relative overflow-hidden bg-[#0f172a] rounded-[2.5rem] p-4 md:p-8 text-white shadow-2xl border border-white/5 w-full max-w-5xl">
-                        <div className={`absolute top-0 w-[300px] h-[300px] bg-blue-600/10 blur-[90px] rounded-full -translate-y-1/2 pointer-events-none ${isRTL ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'}`} />
-                        <div className={`relative z-20 flex flex-col md:flex-row items-center gap-8 md:gap-12`}>
-                            <div className={`flex-1 text-center space-y-4 ${isRTL ? 'md:text-right' : 'md:text-left'}`}>
+                <div className="relative mb-8 flex flex-col items-center px-4 mt-8 md:mt-0 space-y-4 md:space-y-6 w-full max-w-7xl mx-auto">
+                    {/* 1. AI DISEASE DETECTOR (SMART DISCOVERY) - SOLID DARK HERO */}
+                    <div className="relative z-10 overflow-hidden bg-[#0f172a] rounded-[2rem] p-5 md:p-8 text-white shadow-2xl border border-white/5 w-full max-w-5xl transition-all duration-500">
+                        <div className={`absolute top-0 w-[300px] h-[300px] bg-blue-600/10 blur-[100px] rounded-full -translate-y-1/2 pointer-events-none ${isRTL ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'}`} />
+                        <div className={`relative z-20 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8`}>
+                            <div className={`flex-1 space-y-3 md:space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'}`}>
                                 <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full backdrop-blur-xl">
                                     <Sparkles size={14} className="text-[#38b6ff] animate-pulse" />
                                     <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-[#38b6ff]">{t.smartAIDiscovery}</span>
                                 </div>
                                 <h2
-                                    className="text-3xl md:text-5xl font-black tracking-tight leading-normal md:leading-none text-white"
+                                    className="text-4xl md:text-5xl font-black tracking-tight leading-tight md:leading-none text-white drop-shadow-lg"
                                     dangerouslySetInnerHTML={{ __html: t.findPerfectExpert }}
                                 />
-                                <p className="text-slate-400 font-medium text-sm md:text-base max-w-md mx-auto md:mx-0">
+                                <p className="text-slate-400 font-medium text-sm md:text-base max-w-md mx-auto md:mx-0 leading-relaxed">
                                     {t.aiDescription}
                                 </p>
-                                <div
-                                    onClick={onShowAIModal}
-                                    className="group relative cursor-pointer flex items-center bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#38b6ff]/40 rounded-full p-1.5 transition-all duration-300"
-                                >
-                                    <span className="flex-1 px-6 text-slate-400 group-hover:text-white font-bold truncate">{t.iFeel}</span>
-                                    <button className="bg-[#38b6ff] text-white px-8 py-3 rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform">
-                                        {t.askAI}
-                                    </button>
+                                <div className="pt-1">
+                                    <div
+                                        onClick={onShowAIModal}
+                                        className="group/input relative cursor-pointer flex items-center bg-[#1e293b]/80 backdrop-blur-md hover:bg-[#1e293b] border border-white/10 hover:border-[#38b6ff]/40 rounded-full p-2 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0"
+                                    >
+                                        <span className="flex-1 px-4 text-slate-400 group-hover/input:text-white font-bold truncate text-sm">{t.iFeel}</span>
+                                        <button className="bg-[#38b6ff] hover:bg-[#2e9ee0] text-white px-6 py-2.5 rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#38b6ff]/30 group-hover/input:scale-[1.02] transition-transform flex items-center gap-2">
+                                            <Bot size={14} /> {t.askAI}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="hidden md:block relative w-64 h-64">
-                                <img src={aiHeroImage} alt="AI" className="w-full h-full object-contain relative z-10 animate-float" />
+                            <div className="hidden md:flex relative w-72 h-72 lg:w-80 lg:h-80 shrink-0 items-center justify-center pointer-events-none -mr-4">
+                                <div className="absolute inset-0 bg-[#38b6ff]/20 blur-3xl rounded-full mix-blend-screen scale-150" />
+                                <img src={aiHeroImage} alt="AI" className="w-full h-full object-contain relative z-10 animate-float drop-shadow-2xl scale-[1.15]" />
                             </div>
                         </div>
                     </div>
+
+                    {/* 2. LAB REPORT ANALYZER PRO - DEEP EMERALD GLASS */}
+                    {showLabAnalyzerCard && (
+                        <div
+                            onClick={onShowLabModal}
+                            className="relative overflow-hidden bg-slate-900 rounded-[2rem] p-5 md:p-8 text-white shadow-2xl border border-emerald-500/20 w-full max-w-7xl cursor-pointer group transition-all duration-500 hover:border-emerald-500/40 hover:-translate-y-1 hover:shadow-[0_15px_40px_-10px_rgba(16,185,129,0.3)]"
+                        >
+                            <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-emerald-500/10 blur-[100px] -mr-20 -mt-20 group-hover:bg-emerald-500/20 transition-colors duration-700 pointer-events-none" />
+                            <div className="absolute bottom-0 left-0 w-64 h-64 bg-teal-500/5 blur-[80px] -ml-20 -mb-20 pointer-events-none" />
+
+                            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8">
+                                <div className={`flex-1 space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'} max-w-xl`}>
+                                    <div className="inline-flex items-center gap-3">
+                                        <div className="px-4 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
+                                            <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-emerald-400">{t.healthIntelligence}</span>
+                                        </div>
+                                    </div>
+
+                                    <h2 className="text-3xl md:text-4xl font-black tracking-tight leading-tight text-white uppercase drop-shadow-sm">
+                                        {t.labReport}<br />
+                                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">{t.analyzerPro}</span>
+                                    </h2>
+
+                                    <p
+                                        className="text-slate-300 font-medium text-sm md:text-base leading-relaxed"
+                                        dangerouslySetInnerHTML={{ __html: t.labDescription }}
+                                    />
+
+                                    <div className="flex flex-wrap items-center gap-4 pt-1 justify-center md:justify-start">
+                                        <button className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 px-6 py-3 rounded-full font-black uppercase text-[10px] tracking-widest shadow-xl shadow-emerald-500/20 active:scale-95 transition-all flex items-center gap-2">
+                                            <FileUp className="w-4 h-4" /> {t.uploadReport}
+                                        </button>
+                                        <span className="text-[10px] font-bold text-slate-300 tracking-widest uppercase flex items-center gap-1.5 bg-white/5 border border-white/5 px-4 py-2.5 rounded-full">
+                                            <Sparkles className="w-3 h-3 text-emerald-400" /> {t.openAIVision}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* MIDDLE STATS - Fills the empty space */}
+                                <div className="hidden md:flex flex-col gap-4 mx-auto border-l border-white/10 pl-8">
+                                    <div className="flex flex-col">
+                                        <span className="text-xl font-bold text-white">100+</span>
+                                        <span className="text-[10px] font-bold text-slate-400 tracking-widest uppercase">{t.biomarkers}</span>
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="text-xl font-bold text-emerald-400">0.5s</span>
+                                        <span className="text-[10px] font-bold text-slate-400 tracking-widest uppercase">{t.analysisTime}</span>
+                                    </div>
+                                </div>
+
+                                {/* RIGHT ICON BOX */}
+                                <div className="hidden md:flex relative w-40 h-40 shrink-0 items-center justify-center bg-white/5 border border-white/10 rounded-3xl shadow-2xl backdrop-blur-xl transform rotate-3 group-hover:rotate-0 transition-all duration-500">
+                                    <div className="absolute inset-0 bg-emerald-500/10 rounded-3xl" />
+                                    <FileText className="w-16 h-16 text-emerald-400 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)] z-10" />
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 
             {/* QUICK HELP CARDS */}
             {(showInstantDoctorCard || showCareJourneyCard) && (
-                <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+                <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
                     {showInstantDoctorCard && (
                         <div
                             onClick={onInstantDoctorClick}
-                            className="group relative overflow-hidden bg-[#38b6ff] rounded-[3rem] p-8 text-white cursor-pointer shadow-xl transition-all hover:-translate-y-2"
+                            className="group relative overflow-hidden bg-[#38b6ff] rounded-[3rem] p-8 text-white cursor-pointer shadow-xl origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-2xl"
                         >
                             <div className={`absolute bottom-0 w-1/2 h-full opacity-20 pointer-events-none ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <img src={doctorConsultImage} className="object-cover h-full w-full" />
@@ -416,7 +504,7 @@ const DoctorDiscovery = ({
                         </div>
                     )}
                     {showCareJourneyCard && (
-                        <div className={`bg-white dark:bg-slate-900 rounded-[3rem] p-8 border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div className={`bg-white dark:bg-slate-900 rounded-[3rem] p-8 border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-xl ${isRTL ? 'text-right' : 'text-left'}`}>
                             <div className={`absolute top-0 w-40 h-full opacity-10 ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <img src={carePathwayPortrait} className="object-cover h-full" />
                             </div>
@@ -425,89 +513,99 @@ const DoctorDiscovery = ({
                                     <ShieldCheck className="text-emerald-500" />
                                     <span className="text-[10px] sm:text-[12px] font-black uppercase tracking-widest text-slate-400">{t.yourJourney}</span>
                                 </div>
-                                <div className={`flex gap-4 ${isRTL ? 'flex-row-reverse md:flex-row' : ''}`}>
-                                    {[Activity, User, Search, Calendar].map((Icon, i) => (
-                                        <div key={i} className="flex-1 flex flex-col items-center gap-2">
-                                            <div className="w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center text-[#38b6ff]">
-                                                <Icon size={18} />
+                                <div className={`flex gap-3 xl:gap-4 ${isRTL ? 'flex-row-reverse md:flex-row' : ''}`}>
+                                    {[
+                                        { Icon: Activity, name: isRTL ? 'علامات' : 'Symptoms' },
+                                        { Icon: User, name: isRTL ? 'ڈاکٹر' : 'Match' },
+                                        { Icon: Search, name: isRTL ? 'تلاش' : 'Book' },
+                                        { Icon: Calendar, name: isRTL ? 'وقت' : 'Care' }
+                                    ].map(({ Icon, name }, i) => (
+                                        <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+                                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center text-[#38b6ff] shrink-0">
+                                                <Icon size={16} />
                                             </div>
-                                            <span className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase">{t.step} 0{i + 1}</span>
+                                            <span className="text-[7px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest">{name}</span>
+                                            <span className="text-[7px] font-bold text-slate-300">0{i + 1}</span>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         </div>
                     )}
+
                 </div>
             )}
+
 
             {/* TOP CHOICE CAROUSEL */}
-            {!hideHero && eliteList.length > 0 && (
-                <div className="w-screen relative right-1/2 left-1/2 mr-[-50vw] ml-[-50vw] mb-20 overflow-hidden">
-                    <div className="flex items-center justify-between mb-12 px-4 md:px-8">
-                        <div className="flex items-center gap-6">
-                            <div className="relative">
-                                <div className="w-16 h-16 rounded-[2rem] bg-amber-500 flex items-center justify-center text-white shadow-[0_20px_40px_-10px_rgba(245,158,11,0.4)] md:-rotate-3">
-                                    <Star size={28} className="fill-white" />
+            {
+                !hideHero && eliteList.length > 0 && (
+                    <div className="w-screen relative right-1/2 left-1/2 mr-[-50vw] ml-[-50vw] mb-20 overflow-hidden">
+                        <div className="flex items-center justify-between mb-12 px-4 md:px-8">
+                            <div className="flex items-center gap-6">
+                                <div className="relative">
+                                    <div className="w-16 h-16 rounded-[2rem] bg-amber-500 flex items-center justify-center text-white shadow-[0_20px_40px_-10px_rgba(245,158,11,0.4)] md:-rotate-3">
+                                        <Star size={28} className="fill-white" />
+                                    </div>
+                                    <div className={`absolute -top-1 w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-sm ${isRTL ? '-left-1' : '-right-1'}`}>
+                                        <Sparkles size={12} className="text-amber-500 animate-pulse" />
+                                    </div>
                                 </div>
-                                <div className={`absolute -top-1 w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-sm ${isRTL ? '-left-1' : '-right-1'}`}>
-                                    <Sparkles size={12} className="text-amber-500 animate-pulse" />
+                                <div className={isRTL ? 'text-right' : 'text-left'}>
+                                    <h3 className="text-3xl md:text-4xl font-black text-slate-900 uppercase tracking-tighter leading-none">{t.ourTopChoice}</h3>
+                                    <p className={`text-[10px] sm:text-[11px] font-black text-amber-500 uppercase tracking-[0.3em] mt-2 flex items-center gap-2 ${isRTL ? 'justify-end' : ''}`}>
+                                        <span className="w-8 h-[2px] bg-amber-500/30"></span>
+                                        {t.highlyRecommended}
+                                    </p>
                                 </div>
-                            </div>
-                            <div className={isRTL ? 'text-right' : 'text-left'}>
-                                <h3 className="text-3xl md:text-4xl font-black text-slate-900 uppercase tracking-tighter leading-none">{t.ourTopChoice}</h3>
-                                <p className={`text-[10px] sm:text-[11px] font-black text-amber-500 uppercase tracking-[0.3em] mt-2 flex items-center gap-2 ${isRTL ? 'justify-end' : ''}`}>
-                                    <span className="w-8 h-[2px] bg-amber-500/30"></span>
-                                    {t.highlyRecommended}
-                                </p>
                             </div>
                         </div>
-                    </div>
-                    <div className="flex gap-6 overflow-x-auto pb-10 no-scrollbar snap-x px-4 md:px-8">
-                        {eliteList.map((doc) => (
-                            <div
-                                key={doc.id}
-                                onClick={() => onViewProfile(doc)}
-                                className="snap-start shrink-0 w-[260px] md:w-[300px] group bg-white rounded-3xl border border-slate-100 p-6 shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer flex flex-col items-center text-center gap-5"
-                            >
-                                <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-slate-50 shadow-md group-hover:scale-105 transition-transform duration-500 bg-slate-50">
-                                    {doc.profileImage ? (
-                                        <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-slate-300">
-                                            <User size={32} />
+                        <div className="flex gap-6 overflow-x-auto pb-10 no-scrollbar snap-x px-4 md:px-8">
+                            {eliteList.map((doc) => (
+                                <div
+                                    key={doc.id}
+                                    onClick={() => onViewProfile(doc)}
+                                    className="snap-start shrink-0 w-[260px] md:w-[300px] group bg-white rounded-3xl border border-slate-100 p-6 shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer flex flex-col items-center text-center gap-5"
+                                >
+                                    <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-slate-50 shadow-md group-hover:scale-105 transition-transform duration-500 bg-slate-50">
+                                        {doc.profileImage ? (
+                                            <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                                <User size={32} />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-1">
+                                        <div className={`flex items-center justify-center gap-1.5 mb-1 px-3 py-1 bg-amber-50 rounded-full w-fit mx-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                            <Star size={12} className="text-amber-500 fill-amber-500" />
+                                            <span className="text-xs font-bold text-amber-700" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
                                         </div>
-                                    )}
-                                </div>
-
-                                <div className="space-y-1">
-                                    <div className={`flex items-center justify-center gap-1.5 mb-1 px-3 py-1 bg-amber-50 rounded-full w-fit mx-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        <Star size={12} className="text-amber-500 fill-amber-500" />
-                                        <span className="text-xs font-bold text-amber-700" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
+                                        <h4 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight leading-tight group-hover:text-[#38b6ff] transition-colors line-clamp-1">
+                                            {t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}
+                                        </h4>
+                                        <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest">{translateSpecialty(doc.specialty, activeLang)}</p>
                                     </div>
-                                    <h4 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight leading-tight group-hover:text-[#38b6ff] transition-colors line-clamp-1">
-                                        {t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}
-                                    </h4>
-                                    <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest">{translateSpecialty(doc.specialty, activeLang)}</p>
-                                </div>
 
-                                <div className={`w-full pt-5 border-t border-slate-50 flex items-center justify-between mt-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    <div className={isRTL ? 'text-right' : 'text-left'}>
-                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t.consultFee}</p>
-                                        <p className="text-base font-black text-slate-900 leading-none" dir="ltr">{doc.fees || 0} {t.pkr}</p>
+                                    <div className={`w-full pt-5 border-t border-slate-50 flex items-center justify-between mt-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        <div className={isRTL ? 'text-right' : 'text-left'}>
+                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t.consultFee}</p>
+                                            <p className="text-base font-black text-slate-900 leading-none" dir="ltr">{doc.fees || 0} {t.pkr}</p>
+                                        </div>
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
+                                            className="bg-slate-900 text-white px-5 py-2.5 rounded-2xl text-[10px] sm:text-xs font-bold uppercase tracking-widest hover:bg-[#38b6ff] transition-all shadow-lg active:scale-95"
+                                        >
+                                            {t.bookNow}
+                                        </button>
                                     </div>
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                        className="bg-slate-900 text-white px-5 py-2.5 rounded-2xl text-[10px] sm:text-xs font-bold uppercase tracking-widest hover:bg-[#38b6ff] transition-all shadow-lg active:scale-95"
-                                    >
-                                        {t.bookNow}
-                                    </button>
                                 </div>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* RESULTS LIST */}
             <div className="w-full mx-auto px-4 md:px-8 pt-4 pb-8" id="doctors">
@@ -535,8 +633,7 @@ const DoctorDiscovery = ({
                     {loading ? (
                         Array(limitCount || 4).fill(0).map((_, i) => <DoctorCardSkeleton key={i} />)
                     ) : filtered.length === 0 ? (
-                        <div cla
-                            ssName="col-span-full py-16 sm:py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] sm:rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
+                        <div className="col-span-full py-16 sm:py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] sm:rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
                             <p className="text-xl sm:text-2xl font-black text-slate-300 uppercase tracking-widest">{t.noMatchingExperts}</p>
                             <button onClick={() => setSearchTerm('')} className="mt-4 px-6 sm:px-8 py-2.5 sm:py-3 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl font-black uppercase text-[10px] sm:text-[12px] shadow-sm">{t.clearSearch}</button>
                         </div>
@@ -652,7 +749,7 @@ const DoctorDiscovery = ({
                     </div>
                 )}
             </div>
-        </div>
+        </div >
     );
 };
 
