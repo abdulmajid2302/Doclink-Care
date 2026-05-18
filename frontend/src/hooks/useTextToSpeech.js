@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import axios from 'axios';
 
 const useTextToSpeech = () => {
     const [voices, setVoices] = useState([]);
     const [isPremiumLoading, setIsPremiumLoading] = useState(false);
+    const audioRef = useRef(null); // Track the active AI Audio instance
+    const fetchIdRef = useRef(0); // Track fetch sessions to avoid race conditions
     const apiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
 
     useEffect(() => {
@@ -16,33 +18,68 @@ const useTextToSpeech = () => {
         if (window.speechSynthesis.onvoiceschanged !== undefined) {
             window.speechSynthesis.onvoiceschanged = loadVoices;
         }
+
+        return () => {
+            stop(); // Cleanup on unmount
+        };
+    }, []);
+
+    const stop = useCallback(() => {
+        // 1. Stop Native OS Voice
+        window.speechSynthesis.cancel();
+
+        // 2. Stop Premium AI Voice
+        fetchIdRef.current = Date.now(); // Cancel any pending fetches
+        if (audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.src = "";
+            audioRef.current = null;
+        }
+        setIsPremiumLoading(false);
     }, []);
 
     const speak = useCallback(async (text) => {
         if (!text) return;
 
+        // Stop EVERYTHING before starting new speech
+        stop();
+
         // Arabic-based scripts (Urdu, Sindhi, Persian, Arabic)
         const arabicScriptRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
         const isArabicBased = arabicScriptRegex.test(text);
 
-        // Cancel any ongoing speech
-        window.speechSynthesis.cancel();
+        const currentFetchId = fetchIdRef.current;
 
-        // 1. Premium AI Voice Fallback (Specifically for Sindhi/Urdu or poor OS voices)
-        // We use the server-side OpenAI TTS for high quality regional reading
+        // 1. Premium AI Voice (Specifically for Sindhi/Urdu)
         if (isArabicBased) {
             setIsPremiumLoading(true);
             try {
-                const response = await axios.post(`${apiUrl}/api/patient/ai/speech`, { text }, { responseType: 'blob' });
+                const response = await axios.post(`${apiUrl}/api/patient/ai/speech`,
+                    { text: text.replace(/[*#_`~]/g, '') },
+                    { responseType: 'blob' }
+                );
+
+                // If a new request was started while this one was fetching, ABORT
+                if (fetchIdRef.current !== currentFetchId) {
+                    setIsPremiumLoading(false);
+                    return;
+                }
+
                 const audioUrl = URL.createObjectURL(response.data);
                 const audio = new Audio(audioUrl);
-                audio.play();
+                audioRef.current = audio;
+
+                audio.onended = () => {
+                    URL.revokeObjectURL(audioUrl);
+                    if (audioRef.current === audio) setIsPremiumLoading(false);
+                };
+
+                await audio.play();
                 setIsPremiumLoading(false);
-                return; // Exit after successful premium playback
+                return;
             } catch (error) {
                 console.error("Premium TTS failed, falling back to OS:", error);
                 setIsPremiumLoading(false);
-                // Continue to native fallback
             }
         }
 
@@ -67,11 +104,7 @@ const useTextToSpeech = () => {
 
         utterance.rate = isArabicBased ? 0.9 : 1.0;
         window.speechSynthesis.speak(utterance);
-    }, [voices, apiUrl]);
-
-    const stop = useCallback(() => {
-        window.speechSynthesis.cancel();
-    }, []);
+    }, [voices, apiUrl, stop]);
 
     return { speak, stop, isPremiumLoading };
 };

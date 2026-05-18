@@ -169,6 +169,10 @@ If it IS a valid medical document, respond with this exact JSON:
   "romanSindhiExplanation": "The exact same Sindhi explanation completely transliterated into English letters (Roman Sindhi) so an English TTS can speak it.",
   "status": "Normal | Warning | Urgent",
   "riskLevel": "low | medium | high",
+  "doctorType": "The field of specialty required (e.g., Cardiologist, Nephrologist, General Physician).",
+  "specialistReason": "A professional one-sentence reason why this specialist is needed.",
+  "specialistReasonUrdu": "اردو میں وجہ بتائیں کہ اس ماہرِ امراض کی ضرورت کیوں ہے۔",
+  "specialistReasonSindhi": "سنڌي ۾ ٻڌايو ته هن ماهرِ امراض جي ضرورت ڇو آهي۔",
   "disclaimer": "This is an AI analysis. Please consult a doctor at DocLink for final diagnosis.",
   "urduDisclaimer": "یہ ایک اے آئی تجزئیہ ہے۔ براہ کرم حتمی تشخیص کے لیے ڈاک لنک کے ڈاکٹر سے رجوع کریں۔",
   "sindhiDisclaimer": "هي هڪ اي آءِ تجزيو آهي. مھرباني ڪري حتمي تشخيص لاءِ ڊاڪ لِنڪ جي ڊاڪٽر سان رجوع ڪريو."
@@ -214,7 +218,7 @@ IMPORTANT: Output ONLY the JSON object. No extra text, no markdown. The response
             const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
             const { imageBase64, imageMimeType } = req.body;
             const geminiPrompt = `You are an Elite Medical Concierge. Analyze this lab report image and respond ONLY with this exact JSON. Write with a deeply empathetic, ultra-professional, and highly reassuring tone for the patient:
-{"testName":"name","summary":"Empathetic English summary","urduExplanation":"Warm, professional Urdu text","romanUrduExplanation":"Roman Urdu text for TTS","sindhiExplanation":"Warm, professional Sindhi text","romanSindhiExplanation":"Roman Sindhi text for TTS","status":"Normal","riskLevel":"low","disclaimer":"AI analysis only. Consult a doctor.","urduDisclaimer":"یہ ایک اے آئی تجزئیہ ہے۔","sindhiDisclaimer":"هي هڪ اي آءِ تجزيو آهي."}`;
+{"testName":"name", "summary":"Empathetic English summary", "doctorType": "Specialty", "specialistReason":"English reason", "specialistReasonUrdu":"اردو وجہ", "specialistReasonSindhi":"سنڌي وجہ", "urduExplanation":"Warm, professional Urdu text","romanUrduExplanation":"Roman Urdu text for TTS","sindhiExplanation":"Warm, professional Sindhi text","romanSindhiExplanation":"Roman Sindhi text for TTS","status":"Normal","riskLevel":"low","disclaimer":"AI analysis only. Consult a doctor.","urduDisclaimer":"یہ ایک اے آئی تجزئیہ ہے۔","sindhiDisclaimer":"هي هڪ اي آءِ تجزيو آهي."}`;
 
             const imagePart = { inlineData: { data: imageBase64, mimeType: imageMimeType || "image/jpeg" } };
             const result = await model.generateContent([geminiPrompt, imagePart]);

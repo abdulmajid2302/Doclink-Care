@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
     X, Upload, FileText, Activity, AlertCircle, Volume2, Square,
     CheckCircle, Languages, Play, Clock, Save, Trash2,
-    ChevronRight, Sparkles, Image as ImageIcon, FileWarning
+    ChevronRight, Sparkles, Image as ImageIcon, FileWarning, Search
 } from 'lucide-react';
 import { useTranslation } from '../../contexts/TranslationContext';
 import api, { API_URL } from '../../utils/api';
@@ -120,6 +120,11 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
             return JSON.parse(localStorage.getItem('doclink_lab_history')) || [];
         } catch { return []; }
     });
+    const [freeUses, setFreeUses] = useState(() => {
+        return parseInt(localStorage.getItem('doclink_lab_free_uses') || '0');
+    });
+    const FREE_LIMIT = 2;
+    const isPremium = false; // This can be connected to user context later
     const [activeTab, setActiveTab] = useState('new'); // 'new' or 'history'
 
     const [speaking, setSpeaking] = useState(null); // 'urdu', 'sindhi', or 'en'
@@ -129,9 +134,9 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
     const speakText = async (text, langCode) => {
         if (!text) return;
 
-        // Stop current audio if the same button is clicked
+        // 1. If currently speaking THIS language, STOP IT and exit
         if (speaking === langCode) {
-            fetchIdRef.current = Date.now(); // cancel any pending fetch
+            fetchIdRef.current = Date.now(); // Cancel pending fetches
             if (audioRef.current) {
                 audioRef.current.pause();
                 audioRef.current.currentTime = 0;
@@ -140,13 +145,14 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
             return;
         }
 
-        // Cancel previous if different language
+        // 2. Clear any existing audio/fetches from OTHER languages
         fetchIdRef.current = Date.now();
         const currentFetchId = fetchIdRef.current;
 
         if (audioRef.current) {
             audioRef.current.pause();
-            audioRef.current.currentTime = 0;
+            audioRef.current.src = ""; // Clear source to stop buffering
+            audioRef.current = null;
         }
 
         setSpeaking(langCode);
@@ -154,6 +160,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
         try {
             const token = localStorage.getItem('token');
             const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
+            // Remove markdown characters for cleaner speech
             const cleanText = text.replace(/[*#_`~]/g, '');
 
             const response = await fetch(`${baseUrl}/api/patient/ai/speech`, {
@@ -165,31 +172,48 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                 body: JSON.stringify({ text: cleanText })
             });
 
-            if (fetchIdRef.current !== currentFetchId) return; // Abort if another request started
+            // 3. ABORT if user clicked something else while we were downloading
+            if (fetchIdRef.current !== currentFetchId) {
+                console.log("Fetch cancelled for:", langCode);
+                return;
+            }
+
             if (!response.ok) throw new Error('Audio fetch failed');
 
             const blob = await response.blob();
-            if (fetchIdRef.current !== currentFetchId) return; // Abort again before playing
+
+            // 4. ABORT AGAIN if user clicked something else while blob was processing
+            if (fetchIdRef.current !== currentFetchId) return;
 
             const url = URL.createObjectURL(blob);
-
             const audio = new Audio(url);
             audioRef.current = audio;
 
             audio.onended = () => {
-                setSpeaking(null);
+                if (fetchIdRef.current === currentFetchId) {
+                    setSpeaking(null);
+                }
                 URL.revokeObjectURL(url);
             };
+
             audio.onerror = () => {
                 setSpeaking(null);
                 URL.revokeObjectURL(url);
             };
 
-            await audio.play();
+            // 5. Final check before playing
+            if (fetchIdRef.current === currentFetchId) {
+                await audio.play();
+            } else {
+                URL.revokeObjectURL(url);
+            }
+
         } catch (error) {
             console.error("Speech Error:", error);
-            toast.error("Could not load professional audio stream.");
-            setSpeaking(null);
+            if (fetchIdRef.current === currentFetchId) {
+                toast.error("Could not load audio. Please try again.");
+                setSpeaking(null);
+            }
         }
     };
 
@@ -338,6 +362,12 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                 };
                 setResult(analysisData);
                 setHistory(prev => [analysisData, ...prev]);
+
+                // Track usage
+                const newCount = freeUses + 1;
+                setFreeUses(newCount);
+                localStorage.setItem('doclink_lab_free_uses', newCount.toString());
+
                 toast.success("Analysis Complete! Saved to your Health Vault.");
             } else {
                 throw new Error(res.message || "Analysis failed. Please try again.");
@@ -369,7 +399,10 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                             <Sparkles className="w-6 h-6 text-white" />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight uppercase">{t.title}</h2>
+                            <div className="flex items-center gap-2">
+                                <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight uppercase">{t.title}</h2>
+                                <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[8px] font-black uppercase rounded-md border border-amber-200">PRO AI</span>
+                            </div>
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{t.subtitle}</p>
                         </div>
                     </div>
@@ -399,7 +432,87 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                 <div className="flex-1 overflow-y-auto p-6 md:p-8">
                     {activeTab === 'new' ? (
                         <div className="max-w-2xl mx-auto space-y-8">
-                            {!result ? (
+                            {(!isPremium && freeUses >= FREE_LIMIT && !result) ? (
+                                /* Upgrade Wall - Enhanced Payment UI */
+                                <div className="space-y-6 animate-in zoom-in-95 duration-500">
+                                    <div className="text-center py-8 px-6 bg-amber-50 dark:bg-amber-500/5 rounded-[2.5rem] border-2 border-dashed border-amber-200 dark:border-amber-500/20 space-y-4">
+                                        <div className="w-16 h-16 bg-amber-500 rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-amber-500/20">
+                                            <Sparkles className="w-8 h-8 text-white" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <h3 className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Upgrade to Premium</h3>
+                                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 leading-relaxed uppercase tracking-wider">
+                                                Unlock Unlimited AI Lab Analysis & Advanced Insights
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center justify-center gap-2 py-2">
+                                            <span className="text-3xl font-black text-slate-900 dark:text-white">Rs. 1,500</span>
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md">One-Time / Month</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Payment Methods */}
+                                    <div className="grid grid-cols-1 gap-3">
+                                        <div className="p-5 bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-3xl group hover:border-amber-500 transition-all shadow-sm">
+                                            <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest mb-3">Option 1: Mobile Wallets</p>
+                                            <div className="flex flex-col gap-3">
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-[10px] text-white font-black">JC</div>
+                                                        <div>
+                                                            <p className="text-[10px] font-black text-slate-900 dark:text-white">JazzCash</p>
+                                                            <p className="text-[9px] font-bold text-slate-400">03xx-xxxxxxx</p>
+                                                        </div>
+                                                    </div>
+                                                    <button className="text-[8px] font-black uppercase text-amber-600 hover:bg-amber-50 px-2 py-1 rounded-md border border-amber-100 transition-all">Copy</button>
+                                                </div>
+                                                <div className="h-px bg-slate-50 dark:bg-slate-800" />
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-[10px] text-white font-black">EP</div>
+                                                        <div>
+                                                            <p className="text-[10px] font-black text-slate-900 dark:text-white">EasyPaisa</p>
+                                                            <p className="text-[9px] font-bold text-slate-400">03xx-xxxxxxx</p>
+                                                        </div>
+                                                    </div>
+                                                    <button className="text-[8px] font-black uppercase text-amber-600 hover:bg-amber-50 px-2 py-1 rounded-md border border-amber-100 transition-all">Copy</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="p-5 bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 rounded-3xl group hover:border-emerald-500 transition-all shadow-sm">
+                                            <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-3">Option 2: Bank Transfer</p>
+                                            <div className="space-y-1">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Bank</span>
+                                                    <span className="text-[10px] font-black text-slate-700 dark:text-slate-300">Habib Bank (HBL)</span>
+                                                </div>
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Account</span>
+                                                    <span className="text-[10px] font-black text-slate-700 dark:text-slate-300">xxxx-xxxx-xxxx-xxxx</span>
+                                                </div>
+                                                <div className="flex justify-between items-center pt-2">
+                                                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Title</span>
+                                                    <span className="text-[10px] font-black text-emerald-600">DocLink Health</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="grid grid-cols-2 gap-3 pt-2">
+                                        <button className="py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-2">
+                                            <Upload className="w-3.5 h-3.5" /> Upload Slip
+                                        </button>
+                                        <button className="py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl active:scale-95 transition-all flex items-center justify-center gap-2">
+                                            <Activity className="w-3.5 h-3.5" /> Support
+                                        </button>
+                                    </div>
+                                    <button onClick={() => setActiveTab('history')} className="w-full text-slate-400 text-[10px] font-black uppercase tracking-widest hover:text-slate-600 transition-colors">
+                                        Not now, view my history
+                                    </button>
+                                </div>
+                            ) : !result ? (
                                 <div className="space-y-6">
                                     <div className="bg-emerald-50 dark:bg-emerald-500/5 border-2 border-dashed border-emerald-200 dark:border-emerald-500/20 rounded-[2rem] p-10 flex flex-col items-center justify-center text-center group hover:border-emerald-500 transition-all cursor-pointer relative overflow-hidden">
                                         <input
@@ -450,6 +563,17 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                             </>
                                         )}
                                     </div>
+
+                                    {/* Usage Indicator */}
+                                    {!isPremium && (
+                                        <div className="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                                            <div className="flex items-center gap-2">
+                                                <Activity className="w-4 h-4 text-emerald-500" />
+                                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Free Uses Left</span>
+                                            </div>
+                                            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">{Math.max(0, FREE_LIMIT - freeUses)} / {FREE_LIMIT}</span>
+                                        </div>
+                                    )}
 
                                     {file && !analyzing && !convertingPdf && (
                                         <button
@@ -547,6 +671,35 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                     {speaking === 'en' ? t.stopAudio : t.playAudio}
                                                 </button>
                                             </div>
+
+                                            {/* Specialist Recommendation Card */}
+                                            {result.doctorType && (result.status === 'Warning' || result.status === 'Urgent') && (
+                                                <div className="mb-8 bg-white/50 dark:bg-black/20 rounded-3xl p-6 border border-current/10 space-y-4">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center shadow-lg">
+                                                            <Activity className="w-5 h-5 text-white" />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-[10px] font-black uppercase tracking-widest opacity-50">Recommended Specialist</p>
+                                                            <p className="text-xl font-black uppercase tracking-tight">{result.doctorType}</p>
+                                                        </div>
+                                                    </div>
+
+                                                    <p className={`text-base font-bold leading-relaxed ${lang === 'en' ? 'opacity-80' : (lang === 'ur' ? 'urdu-text text-xl pt-2' : 'sindhi-text text-xl pt-2')}`}>
+                                                        {lang === 'en' ? result.specialistReason : (lang === 'ur' ? result.specialistReasonUrdu : result.specialistReasonSindhi)}
+                                                    </p>
+
+                                                    <button
+                                                        onClick={() => {
+                                                            window.location.href = `/doctors?specialization=${encodeURIComponent(result.doctorType)}`;
+                                                        }}
+                                                        className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-emerald-500/20 transition-all active:scale-95 flex items-center justify-center gap-2"
+                                                    >
+                                                        <Search className="w-4 h-4" />
+                                                        Find & Book {result.doctorType}
+                                                    </button>
+                                                </div>
+                                            )}
 
                                             {/* Multilingual Explanations */}
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
