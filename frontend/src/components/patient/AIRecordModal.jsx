@@ -2,7 +2,7 @@
 import {
     X, Mic, Loader2, User, Trash2, ArrowRight, Square,
     AlertCircle, ImagePlus, Camera, Clock, Sparkles, MapPin,
-    Navigation, Globe, Bot
+    Navigation, Globe, Bot, ShieldCheck, Calendar
 } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -66,7 +66,8 @@ const translations = {
         sizeLimit: "Image must be smaller than 5MB.",
         processError: "Failed to process image. Please try again.",
         aiInitial: "Hi! How are you feeling today? Aap mujhse Urdu (اردو), English, ya Roman Urdu mein baat kar sakte hain. Aapko kya takleef hai? Tell me how you're feeling or upload a photo.",
-        pkr: "Rs."
+        pkr: "Rs.",
+        confirmReset: "Are you sure you want to delete this conversation and start fresh?"
     },
     ur: {
         aiAssistant: "اے آئی اسسٹنٹ",
@@ -100,7 +101,8 @@ const translations = {
         sizeLimit: "تصویر 5MB سے چھوٹی ہونی چاہیے۔",
         processError: "تصویر پر کارروائی نہیں ہو سکی۔",
         aiInitial: "اسلام علیکم! میں آپ کا اے آئی ہیلتھ اسسٹنٹ ہوں۔ آپ مجھ سے اردو، انگلش یا رومن اردو میں بات کر سکتے ہیں۔ آپ کو کیا تکلیف ہے؟",
-        pkr: "روپے"
+        pkr: "روپے",
+        confirmReset: "کیا آپ واقعی یہ گفتگو مٹانا اور نئی تشخیص شروع کرنا چاہتے ہیں؟"
     },
     sd: {
         aiAssistant: "اي آئي اسسٽنٽ",
@@ -134,7 +136,8 @@ const translations = {
         sizeLimit: "تصویر 5MB کان ننڍي هجڻ گھرجي.",
         processError: "تصوير تي ڪم ڪرڻ ۾ ناڪامي ٿي. وري ڪوشش ڪريو.",
         aiInitial: "ڀلي ڪري آيا! توهان اڄ ڪيئن محسوس ڪري رهيا آهيو؟ توهان مون سان سنڌي، اردو يا انگريزي ۾ ڳالهائي سگهو ٿا. توهان کي ڪهڙي تڪليف آهي؟ ٻڌايو يا ڪا فوٽو اپ لوڊ ڪريو.",
-        pkr: "روپيا"
+        pkr: "روپيا",
+        confirmReset: "ڇا توهان واقعي هي گفتگو ختم ڪري نئين تشخيص شروع ڪرڻ چاهيو ٿا؟"
     }
 };
 
@@ -149,7 +152,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
     const [isLoading, setIsLoading] = useState(false);
     const [recommendations, setRecommendations] = useState(null);
     const [chatHistory, setChatHistory] = useState([
-        { role: 'ai', content: t.aiInitial }
+        { role: 'assistant', content: t.aiInitial }
     ]);
     const chatEndRef = useRef(null);
 
@@ -170,6 +173,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
     const [showLocationModal, setShowLocationModal] = useState(false);
     const [recentLocations, setRecentLocations] = useState([]);
     const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
+    const [showConfirmReset, setShowConfirmReset] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
@@ -381,11 +385,11 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
 
             if (res.success) {
                 if (res.data.isClarificationNeeded && res.data.followUpQuestion) {
-                    setChatHistory(prev => [...prev, { role: 'ai', content: res.data.followUpQuestion }]);
+                    setChatHistory(prev => [...prev, { role: 'assistant', content: res.data.followUpQuestion }]);
                     setRecommendations(null);
                     setUploadedImage(null);
                 } else {
-                    setChatHistory(prev => [...prev, { role: 'ai', content: res.data.message || res.data.explanation }]);
+                    setChatHistory(prev => [...prev, { role: 'assistant', content: res.data.message || res.data.explanation }]);
                     setRecommendations({ ...res.data, activeFilter: filter });
                     setUploadedImage(null);
                 }
@@ -404,6 +408,15 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
         if (newFilter === activeFilter || isSwitchingFilter) return;
         setIsSwitchingFilter(true);
         await handleFindDoctor(newFilter);
+    };
+
+    const resetChat = () => {
+        setChatHistory([{ role: 'assistant', content: t.aiInitial }]);
+        setRecommendations(null);
+        setDescription('');
+        setUploadedImage(null);
+        setShowConfirmReset(false);
+        toast.success(isRTL ? 'نئی تشخیص شروع ہو گئی' : 'New assessment started.');
     };
 
     if (!isOpen) return null;
@@ -506,12 +519,27 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                             </div>
                         </div>
                     </div>
-                    <button
-                        onClick={onClose}
-                        className={`p-2 ${isRTL ? 'mr-2' : 'ml-2'} text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all active:scale-90`}
-                    >
-                        <X className="w-5 h-5 sm:w-6 sm:h-6" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => {
+                                if (chatHistory.length > 1) {
+                                    setShowConfirmReset(true);
+                                } else {
+                                    resetChat();
+                                }
+                            }}
+                            className={`p-2 text-slate-400 hover:text-[#38b6ff] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all active:scale-90 group/refresh relative`}
+                            title="Restart Chat"
+                        >
+                            <Trash2 className="w-5 h-5" />
+                        </button>
+                        <button
+                            onClick={onClose}
+                            className={`p-2 ${isRTL ? 'mr-0' : 'ml-0'} text-slate-400 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all active:scale-90`}
+                        >
+                            <X className="w-5 h-5 sm:w-6 sm:h-6" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* â”€â”€ Scrollable Body â”€â”€ */}
@@ -525,7 +553,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                         ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-br-sm shadow-none'
                                         : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-xl border border-slate-100 dark:border-slate-800 rounded-bl-sm'}`}>
 
-                                        {msg.role === 'ai' && (
+                                        {msg.role === 'assistant' && (
                                             <div className={`flex items-center gap-2 mb-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                                 <Sparkles className="w-4 h-4 text-[#38b6ff]" />
                                                 <span className="text-[10px] font-black uppercase tracking-widest text-[#38b6ff]">{t.aiAssistant}</span>
@@ -537,7 +565,7 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                                         )}
 
                                         <p className="text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">
-                                            {msg.role === 'ai' && index === chatHistory.length - 1 ? (
+                                            {msg.role === 'assistant' && index === chatHistory.length - 1 ? (
                                                 <TypingMessage message={msg.content} />
                                             ) : (
                                                 msg.content
@@ -761,6 +789,38 @@ const AIRecordModal = ({ isOpen, onClose, onBookDoctor }) => {
                     }
                 </div >
             </div >
+
+            {/* â”€â”€ Custom Confirmation Modal â”€â”€ */}
+            {showConfirmReset && (
+                <div className="absolute inset-0 z-[300] flex items-center justify-center p-6 animate-in fade-in duration-300">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={() => setShowConfirmReset(false)} />
+                    <div className="relative bg-white dark:bg-slate-900 w-full max-w-sm p-8 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-6 animate-in zoom-in-95 duration-300">
+                        <div className="w-20 h-20 bg-red-50 dark:bg-red-500/10 rounded-[2rem] flex items-center justify-center mx-auto shadow-inner">
+                            <Trash2 className="w-10 h-10 text-red-500" />
+                        </div>
+                        <div className="space-y-2">
+                            <h4 className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Confirm Refresh</h4>
+                            <p className={`text-sm font-bold text-slate-500 leading-relaxed ${isRTL ? 'urdu-text' : ''}`}>
+                                {t.confirmReset}
+                            </p>
+                        </div>
+                        <div className="flex flex-col gap-3 pt-2">
+                            <button
+                                onClick={resetChat}
+                                className="w-full py-4 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-black uppercase tracking-widest text-xs transition-all active:scale-95 shadow-xl shadow-red-500/20"
+                            >
+                                Yes, Delete All
+                            </button>
+                            <button
+                                onClick={() => setShowConfirmReset(false)}
+                                className="w-full py-4 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-2xl font-black uppercase tracking-widest text-xs transition-all active:scale-95"
+                            >
+                                No, Keep Chat
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div >
     );
 };
