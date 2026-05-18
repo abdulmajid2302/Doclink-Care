@@ -360,7 +360,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300" onClick={onClose} />
 
-            <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-100 dark:border-slate-800 flex flex-col max-h-[90vh]">
+            <div className={`relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 border border-slate-100 dark:border-slate-800 flex flex-col max-h-[90vh] ${language === 'ur' ? 'urdu-text' : language === 'sd' ? 'sindhi-text' : ''}`}>
 
                 {/* Header */}
                 <div className="p-6 md:p-8 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-emerald-500/5 to-teal-500/5">
@@ -517,14 +517,12 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
 
                                                 {/* Urdu */}
                                                 <div className="bg-white/60 dark:bg-slate-900/50 p-5 rounded-2xl border border-amber-100 dark:border-amber-500/10" dir="rtl">
-                                                    <p className="text-[9px] font-black uppercase tracking-widest text-amber-500 mb-2 text-right">اردو</p>
-                                                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200 leading-relaxed text-right">{result.urduMessage}</p>
+                                                    <p className="urdu-text text-slate-800 dark:text-slate-200 text-right">{result.urduMessage}</p>
                                                 </div>
 
                                                 {/* Sindhi */}
                                                 <div className="bg-white/60 dark:bg-slate-900/50 p-5 rounded-2xl border border-amber-100 dark:border-amber-500/10" dir="rtl">
-                                                    <p className="text-[9px] font-black uppercase tracking-widest text-amber-500 mb-2 text-right">سنڌي</p>
-                                                    <p className="text-lg font-bold text-slate-800 dark:text-slate-200 leading-relaxed text-right">{result.sindhiMessage}</p>
+                                                    <p className="sindhi-text text-slate-800 dark:text-slate-200 text-right">{result.sindhiMessage}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -557,7 +555,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                         <Languages className="w-4 h-4" />
                                                         <span className="font-black uppercase tracking-widest text-[9px]">{t.urduEx}</span>
                                                     </div>
-                                                    <p className="text-lg font-bold leading-relaxed text-right mb-4" dir="rtl">{result.urduExplanation}</p>
+                                                    <p className="urdu-text text-slate-800 dark:text-slate-200 text-right mb-4" dir="rtl">{result.urduExplanation}</p>
                                                     <button
                                                         onClick={() => speakText(result.romanUrduExplanation || result.urduExplanation, 'urdu')}
                                                         className="w-full py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center gap-2 text-xs font-black uppercase transition-all"
@@ -571,7 +569,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                                         <Languages className="w-4 h-4" />
                                                         <span className="font-black uppercase tracking-widest text-[9px]">{t.sindhiEx}</span>
                                                     </div>
-                                                    <p className="text-lg font-bold leading-relaxed text-right mb-4" dir="rtl">{result.sindhiExplanation}</p>
+                                                    <p className="sindhi-text text-slate-800 dark:text-slate-200 text-right mb-4" dir="rtl">{result.sindhiExplanation}</p>
                                                     <button
                                                         onClick={() => speakText(result.romanSindhiExplanation || result.sindhiExplanation, 'sindhi')}
                                                         className="w-full py-2 bg-[#38b6ff]/10 hover:bg-[#38b6ff]/20 text-[#38b6ff] rounded-xl flex items-center justify-center gap-2 text-xs font-black uppercase transition-all"
@@ -586,7 +584,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                             {result.disclaimer && (
                                                 <div className="mt-6 flex items-start gap-2 bg-white/30 dark:bg-black/10 p-4 rounded-2xl">
                                                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 opacity-60" />
-                                                    <p className="text-[11px] font-semibold opacity-70 leading-relaxed">
+                                                    <p className={`text-[11px] font-semibold opacity-70 leading-relaxed ${language === 'ur' ? 'urdu-text' : language === 'sd' ? 'sindhi-text' : ''}`}>
                                                         {language === 'ur' ? result.urduDisclaimer : language === 'sd' ? result.sindhiDisclaimer : result.disclaimer}
                                                     </p>
                                                 </div>
