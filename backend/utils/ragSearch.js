@@ -6,44 +6,35 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
- * Simple RAG (Retrieval-Augmented Generation) Search
+ * Optimized RAG (Retrieval-Augmented Generation) Search
  * Scans the provided datasets for the most relevant entries based on user keywords.
  */
-
-const dataFolder = path.join(__dirname, '../data/ai');
-
-export const searchKnowledge = (query) => {
+export const searchKnowledge = (query, platformKnowledge) => {
     let relevantSnippets = [];
     const keywords = query.toLowerCase().split(/\s+/).filter(w => w.length > 3);
 
+    if (!keywords.length || !platformKnowledge?.customData) return [];
+
     try {
-        if (fs.existsSync(dataFolder)) {
-            const files = fs.readdirSync(dataFolder).filter(file => file.endsWith('.json'));
-
-            files.forEach(file => {
-                const filePath = path.join(dataFolder, file);
-                const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-
-                // If it's an array (like the healthcare dataset), search inside
-                if (Array.isArray(data)) {
-                    const matches = data.filter(item => {
-                        const text = JSON.stringify(item).toLowerCase();
-                        return keywords.some(k => text.includes(k));
-                    }).slice(0, 5); // Take top 5 matches
-
-                    relevantSnippets.push(...matches);
-                } else {
-                    // If it's an object, just include it if relevant
-                    const text = JSON.stringify(data).toLowerCase();
-                    if (keywords.some(k => text.includes(k))) {
-                        relevantSnippets.push(data);
-                    }
+        Object.values(platformKnowledge.customData).forEach(data => {
+            if (Array.isArray(data)) {
+                // Search in arrays (like MedQuad)
+                const matches = data.filter(item => {
+                    const text = JSON.stringify(item).toLowerCase();
+                    return keywords.some(k => text.includes(k));
+                }).slice(0, 8); // Take top 8 matches
+                relevantSnippets.push(...matches);
+            } else if (typeof data === 'object') {
+                // Search in objects
+                const text = JSON.stringify(data).toLowerCase();
+                if (keywords.some(k => text.includes(k))) {
+                    relevantSnippets.push(data);
                 }
-            });
-        }
+            }
+        });
     } catch (error) {
         console.error("RAG Search Error:", error);
     }
 
-    return relevantSnippets;
+    return relevantSnippets.slice(0, 15); // Return top 15 total snippets
 };

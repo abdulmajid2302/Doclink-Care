@@ -130,6 +130,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
     const [speaking, setSpeaking] = useState(null); // 'urdu', 'sindhi', or 'en'
     const audioRef = useRef(null);
     const fetchIdRef = useRef(0); // Prevents overlapping concurrent audio fetches
+    const fileInputRef = useRef(null);
 
     const speakText = async (text, langCode) => {
         if (!text) return;
@@ -514,12 +515,16 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
                                 </div>
                             ) : !result ? (
                                 <div className="space-y-6">
-                                    <div className="bg-emerald-50 dark:bg-emerald-500/5 border-2 border-dashed border-emerald-200 dark:border-emerald-500/20 rounded-[2rem] p-10 flex flex-col items-center justify-center text-center group hover:border-emerald-500 transition-all cursor-pointer relative overflow-hidden">
+                                    <div
+                                        onClick={() => !convertingPdf && fileInputRef.current?.click()}
+                                        className="bg-emerald-50 dark:bg-emerald-500/5 border-2 border-dashed border-emerald-200 dark:border-emerald-500/20 rounded-[2rem] p-10 flex flex-col items-center justify-center text-center group hover:border-emerald-500 transition-all cursor-pointer relative overflow-hidden active:scale-[0.98]"
+                                    >
                                         <input
+                                            ref={fileInputRef}
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf"
                                             onChange={handleFileChange}
-                                            className="absolute inset-0 opacity-0 cursor-pointer"
+                                            className="hidden"
                                         />
 
                                         {/* Converting PDF spinner */}

@@ -25,10 +25,14 @@ export const getAIRecommendation = async (req, res) => {
         }
         const doctors = await Doctor.find(doctorQuery).select('name specialization experience clinics city profileImage bio consultationFee');
 
-        // ── History Analysis ──
+        // ── History & Multi-Layer RAG ──
         const fullConversationText = (history || []).map(m => m.content).join(" ") + " " + (description || "");
         const extractedSymptoms = await extractSymptoms(fullConversationText);
-        const retrievedMedicalData = await searchMedicalData(description || extractedSymptoms.join(", "));
+
+        // Layer 1: Vector Search (Specific Diseases)
+        const retrievedDiseases = await searchMedicalData(description || extractedSymptoms.join(", "));
+        // Layer 2: Keyword Search (General Medical Knowledge, MedQuad, MPlus)
+        const generalMedicalKnowledge = searchKnowledge(description || extractedSymptoms.join(" "), platformKnowledge);
 
         const doctorContext = doctors.map(d => ({
             id: d._id.toString(),
@@ -40,44 +44,37 @@ export const getAIRecommendation = async (req, res) => {
         }));
 
         const promptText = `
-        You are "Nurse Assistant," a professional medical triage concierge for DocLink Pakistan.
-        You MUST return your response in a valid JSON format.
-        
-        CONTINUITY & CONTEXT:
-        - You are in a continuous conversation. ALWAYS prioritize the "History" to understand what the user has already told you.
-        - DO NOT repeat the language invite ("Aap mujhse Urdu...") if it is already in the history.
-        - If the user has already provided enough symptoms, move directly to analysis and doctor recommendation instead of asking more follow-up questions.
-        - Your goal is to guide the user to the right specialist based on the cumulative information provided.
+        You are "DocLink Health Assistant," a friendly, ultra-intelligent medical assistant from DocLink Pakistan.
+        Your goal is to be a helpful guide who explains things in "Very Simple Words" (Asaan Alfaz) so that even a common person can easily understand.
 
-        LANGUAGE RULES:
-        1. MULTILINGUAL SUPPORT: You can understand and reply in English, Urdu (اردو), Sindhi (سنڌي), and Roman Urdu.
-        2. STRICT LANGUAGE MATCHING: You MUST provide ALL conversational and explanatory fields ("message", "followUpQuestion", "explanation", "recommendedAction") in the SAME LANGUAGE the user is using.
-        3. NATURAL LANGUAGE: Use "takleef" or "masla" instead of "symptoms". Use "raabta karein" or "dikhaein" instead of "consultation". Keep the tone empathetic.
+        STRICT COMMUNICATION RULES:
+        1. SIMPLE WORDS ONLY: Use the simplest possible language. Avoid high-level medical jargon. If you must use a medical term, explain it immediately in very easy words.
+        2. ILLNESS CLARIFICATION: To provide a better doctor match, gently ask the patient if they have any other existing illnesses (like Sugar/Diabetes, Blood Pressure, etc.). 
+        3. CONVERSATIONAL TRIAGE: Ask one or two simple questions at a time to narrow down the right doctor for their pain.
+        4. GPT HELPFULNESS: Be thorough and answer their specific "How/Why" questions, but keep the explanation simple and structural.
 
-        STRICT OPERATIONAL RULES:
-        1. TRIAGE QUALITY: Ask at least one high-quality follow-up question if the symptoms are vague.
-        2. TOPIC SHIFT: Reset the interview ONLY if the user completely changes the subject to an unrelated health issue.
-        3. DOCTOR FALLBACK: if a required specialist is missing from the "AVAILABLE DOCTORS" list, recommend "General Physician" and explain why.
+        LANGUAGE & EMPATHY:
+        1. STRICT LANGUAGE MATCHING: Respond in the EXACT script and language used by the patient (Urdu, Sindhi, English, or Roman Urdu).
+        2. EMOTIONAL SUPPORT: Use warm, encouraging words. Make the patient feel that their health is your priority.
 
-        INPUT:
-        - Latest Message: "${description || "Analyze current symptoms based on history"}"
-        - History: ${JSON.stringify(history)}
-        - AVAILABLE DOCTORS: ${JSON.stringify(doctorContext)}
+        MEDICAL CONTEXT:
+        - Expert Data: ${JSON.stringify(retrievedDiseases)}
+        - Research/Knowledge: ${JSON.stringify(generalMedicalKnowledge)}
+        - Available Specialists: ${JSON.stringify(doctorContext)}
 
-        OUTPUT FORMAT:
+        OUTPUT JSON SCHEMA (ALWAYS return valid JSON):
         {
-          "isClarificationNeeded": boolean,
-          "followUpQuestion": "Professional question responding to user (Match User Language).",
-          "explanation": "Brief context/summary of the analysis (Match User Language).",
-          "riskLevel": "high | medium | low",
-          "recommendedAction": "Immediate home care guidance (Match User Language).",
-          "doctorType": "Field specialty in English (e.g., Cardiologist, General Physician).",
-          "recommendations": [{ "id": "doctor_id", "reason": "reason why matching (Match User Language)" }],
-          "disclaimer": "Safety note (Match User Language).",
-          "message": "Empathic reply bubble (Match User Language)."
+          "isClarificationNeeded": boolean, 
+          "followUpQuestion": "Simple, friendly question about symptoms or existing illnesses (Match User Language).",
+          "explanation": "Ultra-simple, easy-to-understand medical explanation (Match User Language).",
+          "riskLevel": "low | medium | high",
+          "recommendedAction": "Simple, actionable advice (Match User Language).",
+          "doctorType": "Field specialty in English.",
+          "recommendations": [{ "id": "doctor_id", "reason": "Simple reason for match (Match User Language)" }],
+          "disclaimer": "Standard safety note in simple words (Match User Language).",
+          "message": "A warm, very simple conversational response (Match User Language)."
         }
         `.trim();
-
         const messages = [
             { role: "system", content: promptText },
             ...(history || []).map(msg => ({ role: msg.role === 'user' ? 'user' : 'assistant', content: msg.content })),
@@ -93,21 +90,14 @@ export const getAIRecommendation = async (req, res) => {
             model: modelName,
             messages: messages,
             response_format: { type: "json_object" },
-            max_tokens: 1000,
+            max_tokens: 1500,
         });
 
         const recommendation = JSON.parse(response.choices[0].message.content);
 
-        // Turn count hard check
-        const actualTurn = (history || []).length;
-        if (actualTurn < 2) {
-            recommendation.isClarificationNeeded = true;
-            recommendation.recommendations = [];
-        }
-
         const recommendedDoctors = (recommendation.recommendations || []).map(rec => {
             const doc = doctors.find(d => d._id.toString() === rec.id);
-            if (doc) return { ...doc.toObject(), reason: rec.reason, id: doc._id, displayCity: doc.clinics?.[0]?.city || d.city || 'N/A', displayFee: doc.clinics?.[0]?.consultationFee || d.consultationFee || 'N/A' };
+            if (doc) return { ...doc.toObject(), reason: rec.reason, id: doc._id, displayCity: doc.clinics?.[0]?.city || doc.city || 'N/A', displayFee: doc.clinics?.[0]?.consultationFee || doc.consultationFee || 'N/A' };
             return null;
         }).filter(d => d !== null);
 

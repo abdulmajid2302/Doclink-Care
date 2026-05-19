@@ -51,7 +51,10 @@ let combinedKnowledge = {
         "Liver Disease": "Gastroenterology",
         "Kidney Disease": "Urology",
         "Skin Rash": "Dermatology",
-        "Mental Health": "Psychiatry"
+        "Mental Health": "Psychiatry",
+        "Headache": "General Physician",
+        "Fever": "General Physician",
+        "Body Aches": "General Physician"
     },
     customData: {} // This will hold data from your external JSON files
 };
