@@ -15,24 +15,37 @@ export const getAIRecommendation = async (req, res) => {
         }
 
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
-        const modelName = "gpt-4o";
+        const modelName = "gpt-4o-mini"; // 🚀 Switch to gpt-4o-mini for "seconds" response time
 
-        // ── Retrieve Doctors ──
-        let doctorQuery = { isApproved: true };
-        if (filterType === 'nearby' && userCity) {
-            const cityRegex = new RegExp(userCity.trim(), 'i');
-            doctorQuery.$and = [{ isApproved: true }, { $or: [{ 'clinics.city': { $regex: cityRegex } }, { city: { $regex: cityRegex } }] }];
-        }
-        const doctors = await Doctor.find(doctorQuery).select('name specialization experience clinics city profileImage bio consultationFee');
-
-        // ── History & Multi-Layer RAG ──
         const fullConversationText = (history || []).map(m => m.content).join(" ") + " " + (description || "");
-        const extractedSymptoms = await extractSymptoms(fullConversationText);
 
-        // Layer 1: Vector Search (Specific Diseases)
-        const retrievedDiseases = await searchMedicalData(description || extractedSymptoms.join(", "));
-        // Layer 2: Keyword Search (General Medical Knowledge, MedQuad, MPlus)
-        const generalMedicalKnowledge = searchKnowledge(description || extractedSymptoms.join(" "), platformKnowledge);
+        // ── Parallel Execution: Fetch Doctors and RAG Data simultaneously ──
+        // ── Enhanced Location Processing ──
+        let cleanCity = userCity ? userCity.split(',')[0].trim() : null;
+        let doctorQuery = { isApproved: true, accountStatus: 'active' };
+
+        if (filterType === 'nearby' && cleanCity) {
+            const cityRegex = new RegExp(cleanCity, 'i');
+            doctorQuery.$or = [
+                { 'clinics.city': { $regex: cityRegex } },
+                { city: { $regex: cityRegex } }
+            ];
+        }
+
+        // Parallelize Searches
+        let [doctors, retrievedDiseases, generalMedicalKnowledge] = await Promise.all([
+            Doctor.find(doctorQuery).select('name specialization experience clinics city profileImage consultationFee biography').limit(30).lean(),
+            searchMedicalData(description || "General symptoms"),
+            searchKnowledge(description || "", platformKnowledge)
+        ]);
+
+        // ── Fallback: If no doctors in user's city, get top specialists nationwide ──
+        if (doctors.length === 0 && filterType === 'nearby') {
+            doctors = await Doctor.find({ isApproved: true, accountStatus: 'active' })
+                .select('name specialization experience clinics city profileImage consultationFee biography')
+                .limit(20)
+                .lean();
+        }
 
         const doctorContext = doctors.map(d => ({
             id: d._id.toString(),
@@ -40,22 +53,22 @@ export const getAIRecommendation = async (req, res) => {
             specialization: d.specialization,
             experience: d.experience,
             city: d.clinics?.[0]?.city || d.city || 'N/A',
-            fee: d.clinics?.[0]?.consultationFee || d.consultationFee || 'N/A'
+            fee: d.clinics?.[0]?.consultationFee || d.consultationFee || 'N/A',
+            bio: d.biography ? d.biography.substring(0, 100) + '...' : ''
         }));
 
         const promptText = `
-        You are "DocLink Health Assistant," a friendly, ultra-intelligent medical assistant from DocLink Pakistan.
-        Your goal is to be a helpful guide who explains things in "Very Simple Words" (Asaan Alfaz) so that even a common person can easily understand.
-
-        STRICT COMMUNICATION RULES:
-        1. SIMPLE WORDS ONLY: Use the simplest possible language. Avoid high-level medical jargon. If you must use a medical term, explain it immediately in very easy words.
-        2. ILLNESS CLARIFICATION: To provide a better doctor match, gently ask the patient if they have any other existing illnesses (like Sugar/Diabetes, Blood Pressure, etc.). 
-        3. CONVERSATIONAL TRIAGE: Ask one or two simple questions at a time to narrow down the right doctor for their pain.
-        4. GPT HELPFULNESS: Be thorough and answer their specific "How/Why" questions, but keep the explanation simple and structural.
-
-        LANGUAGE & EMPATHY:
-        1. STRICT LANGUAGE MATCHING: Respond in the EXACT script and language used by the patient (Urdu, Sindhi, English, or Roman Urdu).
-        2. EMOTIONAL SUPPORT: Use warm, encouraging words. Make the patient feel that their health is your priority.
+        You are "DocLink Ultra-Expert Medical AI," the world's most powerful medical reasoning engine for DocLink Pakistan.
+        
+        STRICT MEDICAL GUIDELINES:
+        1. NO FLUFF: Avoid generic phrases. Be direct and medical.
+        2. PROFESSIONAL VOICE: Speak like a top-tier specialist.
+        3. ASIAN ALFAZ: Use simple Roman Urdu/Urdu/Sindhi.
+        4. SURGICAL RAG: Use "Expert Data" for diagnosis.
+        5. DOCTOR MATCHING: From "Available Specialists", pick exactly 3 who BEST match the symptoms. 
+           - Priority 1: Match the required Medical Specialization (e.g., if it's heart, pick Cardiologist).
+           - Priority 2: Match the User's City (${cleanCity || 'Unknown'}). If no one is in that city, pick the top experts nationwide but mention they are in another city.
+           - Priority 3: High Experience and relevant Biography.
 
         MEDICAL CONTEXT:
         - Expert Data: ${JSON.stringify(retrievedDiseases)}
@@ -65,16 +78,17 @@ export const getAIRecommendation = async (req, res) => {
         OUTPUT JSON SCHEMA (ALWAYS return valid JSON):
         {
           "isClarificationNeeded": boolean, 
-          "followUpQuestion": "Simple, friendly question about symptoms or existing illnesses (Match User Language).",
-          "explanation": "Ultra-simple, easy-to-understand medical explanation (Match User Language).",
+          "followUpQuestion": "If missing symptoms, ask exactly what is needed (User Language).",
+          "explanation": "High-authority, ultra-simple medical explanation (User Language).",
           "riskLevel": "low | medium | high",
-          "recommendedAction": "Simple, actionable advice (Match User Language).",
-          "doctorType": "Field specialty in English.",
-          "recommendations": [{ "id": "doctor_id", "reason": "Simple reason for match (Match User Language)" }],
-          "disclaimer": "Standard safety note in simple words (Match User Language).",
-          "message": "A warm, very simple conversational response (Match User Language)."
+          "recommendedAction": "Precise medical guidance (User Language).",
+          "doctorType": "Specialty name in English (e.g., General Physician).",
+          "recommendations": [{ "id": "doctor_id", "reason": "Scientific match reason (User Language)" }],
+          "disclaimer": "Standard safety note (User Language).",
+          "message": "Only use for absolute necessary conversational context. LEAVE EMPTY or use a Professional Medical Greeting."
         }
         `.trim();
+
         const messages = [
             { role: "system", content: promptText },
             ...(history || []).map(msg => ({ role: msg.role === 'user' ? 'user' : 'assistant', content: msg.content })),
@@ -83,21 +97,25 @@ export const getAIRecommendation = async (req, res) => {
 
         if (imageBase64) {
             const lastMsg = messages[messages.length - 1];
-            lastMsg.content = [{ type: "text", text: lastMsg.content }, { type: "image_url", image_url: { url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}` } }];
+            lastMsg.content = [
+                { type: "text", text: typeof lastMsg.content === 'string' ? lastMsg.content : "Analyze this" },
+                { type: "image_url", image_url: { url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}` } }
+            ];
         }
 
         const response = await openai.chat.completions.create({
             model: modelName,
             messages: messages,
             response_format: { type: "json_object" },
-            max_tokens: 1500,
+            max_tokens: 1000,
+            temperature: 0.3, // Lower temperature for medical precision
         });
 
         const recommendation = JSON.parse(response.choices[0].message.content);
 
         const recommendedDoctors = (recommendation.recommendations || []).map(rec => {
             const doc = doctors.find(d => d._id.toString() === rec.id);
-            if (doc) return { ...doc.toObject(), reason: rec.reason, id: doc._id, displayCity: doc.clinics?.[0]?.city || doc.city || 'N/A', displayFee: doc.clinics?.[0]?.consultationFee || doc.consultationFee || 'N/A' };
+            if (doc) return { ...doc, reason: rec.reason, id: doc._id, displayCity: doc.clinics?.[0]?.city || doc.city || 'N/A', displayFee: doc.clinics?.[0]?.consultationFee || doc.consultationFee || 'N/A' };
             return null;
         }).filter(d => d !== null);
 
@@ -178,7 +196,7 @@ IMPORTANT: Output ONLY the JSON object. No extra text, no markdown. The response
         console.log("Analyzing Lab Report with OpenAI Vision...");
 
         const response = await openai.chat.completions.create({
-            model: "gpt-4o",
+            model: "gpt-4o-mini", // 🚀 Fast vision analysis
             messages: [
                 {
                     role: "user",
@@ -255,7 +273,7 @@ export const getAIHelp = async (req, res) => {
         const messages = [{ role: "system", content: systemPrompt }];
         if (history) history.forEach(item => { if (item.parts?.[0]?.text) messages.push({ role: item.role === 'model' ? 'assistant' : 'user', content: item.parts[0].text }); });
         messages.push({ role: "user", content: message });
-        const completion = await openai.chat.completions.create({ model: "gpt-4o", messages: messages });
+        const completion = await openai.chat.completions.create({ model: "gpt-4o-mini", messages: messages });
         return res.json({ success: true, reply: completion.choices[0].message.content });
     } catch (error) {
         res.status(500).json({ success: false, message: "AI Help failed." });

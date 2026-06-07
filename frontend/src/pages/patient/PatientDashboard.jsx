@@ -78,7 +78,25 @@ const translations = {
     sessionTerminated: "Session Terminated",
     clinicalMatches: "Clinical Matches Found",
     dr: "Dr.",
-    pkr: "PKR"
+    pkr: "PKR",
+    // AI Modal Keys
+    aiAssistant: "AI Health Assistant",
+    aiInitial: "Assalam-o-Alaikum! How can I help you today?",
+    detecting: "Detecting...",
+    setLocation: "Set Location",
+    detectIn: "Detected in",
+    risk: "Risk",
+    healthGuidance: "Health Tip",
+    consultPrompt: "Consult",
+    note: "Note",
+    recommendedDoctors: "Recommended Doctors",
+    adjustProblem: "Adjust Search",
+    askMore: "Ask more questions...",
+    howFeeling: "How are you feeling?",
+    findNearby: "Find Nearby Doctors",
+    specialistsIn: "Specialists in",
+    wholePakistan: "Whole Pakistan",
+    confirmReset: "This will clear all messages."
   },
   ur: {
     home: "ہوم",
@@ -117,7 +135,25 @@ const translations = {
     sessionTerminated: "سیشن ختم ہو گیا",
     clinicalMatches: "تلاش کیے گئے نتائج",
     dr: "ڈاکٹر",
-    pkr: "روپے"
+    pkr: "روپے",
+    // AI Modal Keys (Urdu)
+    aiAssistant: "اے آئی ہیلتھ اسسٹنٹ",
+    aiInitial: "اسلام علیکم! میں آپ کی کیا مدد کر سکتا ہوں؟",
+    detecting: "تلاش جاری ہے...",
+    setLocation: "مقام منتخب کریں",
+    detectIn: "آپ کا مقام",
+    risk: "خطرہ",
+    healthGuidance: "صحت کے لیے مشورہ",
+    consultPrompt: "مشورہ کریں",
+    note: "نوٹ",
+    recommendedDoctors: "تجویز کردہ ڈاکٹرز",
+    adjustProblem: "تلاش درست کریں",
+    askMore: "مزید سوالات پوچھیں...",
+    howFeeling: "آپ کیسا محسوس کر رہے ہیں؟",
+    findNearby: "قریبی ڈاکٹرز تلاش کریں",
+    specialistsIn: "میں ماہرین",
+    wholePakistan: "پورے پاکستان میں",
+    confirmReset: "یہ تمام چیٹ ختم کر دے گا۔"
   },
   sd: {
     home: "گھر",
@@ -154,9 +190,27 @@ const translations = {
     verifiedSpecialists: "تصديق ٿيل ڊاڪٽر",
     currentDatabase: "موجوده لسٽ",
     sessionTerminated: "سيشن ختم ٿي ويو",
-    clinicalMatches: "ڳولا ڪيل نتيجا",
+    clinicalMatches: "تلاش کیے گئے نتائج",
     dr: "ڊاڪٽر",
-    pkr: "روپيا"
+    pkr: "روپيا",
+    // AI Modal Keys
+    aiAssistant: "AI Health Assistant",
+    aiInitial: "Assalam-o-Alaikum! How can I help you today?",
+    detecting: "Detecting...",
+    setLocation: "Set Location",
+    detectIn: "Detected in",
+    risk: "Risk",
+    healthGuidance: "Health Tip",
+    consultPrompt: "Consult",
+    note: "Note",
+    recommendedDoctors: "Recommended Doctors",
+    adjustProblem: "Adjust Search",
+    askMore: "Ask more questions...",
+    howFeeling: "How are you feeling?",
+    findNearby: "Find Nearby Doctors",
+    specialistsIn: "Specialists in",
+    wholePakistan: "Whole Pakistan",
+    confirmReset: "This will clear all messages."
   }
 };
 
@@ -256,6 +310,53 @@ const PatientDashboard = () => {
   // isUpdating acts as a re-entry lock so layout-triggered scroll events are ignored
   const isUpdating = useRef(false);
   const [doctorsLimit, setDoctorsLimit] = useState(15);
+  const [userCity, setUserCity] = useState("");
+  const [locationStatus, setLocationStatus] = useState("idle"); // idle, detecting, found, error
+  const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
+
+  // --- REVERSE GEOCODING (CITY DETECTION) ---
+  const detectCity = async (lat, lng) => {
+    try {
+      setLocationStatus('detecting');
+      // Using BigDataCloud or OpenStreetMap (Free, no key required for low volume)
+      const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
+      const data = await res.json();
+      const city = data.city || data.locality || data.principalSubdivision || "Unknown City";
+      setUserCity(city);
+      setLocationStatus('found');
+
+      // Auto-open location confirmation if not confirmed yet
+      if (!hasConfirmedLocation) {
+        // We'll let the AIRecordModal handle the confirmation UI if it's open
+      }
+    } catch (error) {
+      console.error('City Detection Error:', error);
+      setLocationStatus('error');
+    }
+  };
+
+  useEffect(() => {
+    if (userCoords) {
+      detectCity(userCoords.lat, userCoords.lng);
+    } else {
+      // Try to get coords automatically on first load
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setUserCoords(coords);
+          detectCity(coords.lat, coords.lng);
+        },
+        () => setLocationStatus('error'),
+        { enableHighAccuracy: true }
+      );
+    }
+  }, []);
+
+  const confirmLocation = (city) => {
+    setUserCity(city);
+    setHasConfirmedLocation(true);
+    toast.success(`Location set to ${city}`);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -1314,15 +1415,7 @@ const PatientDashboard = () => {
           )}
         </main>
 
-        {/* AI DOCTOR FINDER MODAL */}
-        <AIRecordModal
-          isOpen={showAIModal}
-          onClose={() => setShowAIModal(false)}
-          onBookDoctor={(doc) => {
-            setShowAIModal(false);
-            handleBookAppointment(doc);
-          }}
-        />
+
 
         {/* FLOATING ACTION GROUP (AI + SCROLL TO TOP) */}
         <div className={`fixed bottom-8 right-6 md:right-8 z-[100] transition-all duration-700 space-y-3 md:space-y-4 ${showScrollTop ? 'translate-x-0 opacity-100' : 'translate-x-32 opacity-0'}`}>
@@ -1364,6 +1457,11 @@ const PatientDashboard = () => {
         <AIRecordModal
           isOpen={showAIModal}
           onClose={() => setShowAIModal(false)}
+          t={t}
+          isRTL={isRTL}
+          userCity={userCity}
+          locationStatus={locationStatus}
+          confirmLocation={confirmLocation}
           onBookDoctor={(doc) => {
             setShowAIModal(false);
             handleBookAppointment(doc);

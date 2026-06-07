@@ -11,7 +11,7 @@ const openai = new OpenAI({
 export const extractSymptoms = async (text) => {
     try {
         const response = await openai.chat.completions.create({
-            model: "gpt-4o",
+            model: "gpt-4o-mini",
             messages: [
                 {
                     role: "system",
@@ -47,29 +47,44 @@ export const searchMedicalData = async (queryText) => {
         });
         const queryEmbedding = embeddingResponse.data[0].embedding;
 
-        // 2. Fetch all medical data (for small datasets, we can do similarity in memory)
-        // For production with many records, use MongoDB Vector Search index.
-        const allData = await MedicalDisease.find({}).lean();
+        // 2. Fetch all medical data (Optimized: select only embedding and name)
+        const allData = await MedicalDisease.find({}).select('name symptoms possibleCauses embedding').lean();
 
-        // 3. Calculate cosine similarity
-        const cosineSimilarity = (vecA, vecB) => {
-            const dotProduct = vecA.reduce((sum, a, i) => sum + a * vecB[i], 0);
-            const magA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));
-            const magB = Math.sqrt(vecB.reduce((sum, b) => sum + b * b, 0));
-            return dotProduct / (magA * magB);
-        };
+        // 3. Optimized Cosine Similarity using typed arrays/raw loops
+        const queryVec = new Float32Array(queryEmbedding);
+        const results = [];
 
-        const results = allData.map(item => ({
-            ...item,
-            score: cosineSimilarity(queryEmbedding, item.embedding)
-        }));
+        for (let i = 0; i < allData.length; i++) {
+            const item = allData[i];
+            const itemVec = new Float32Array(item.embedding);
 
-        // 4. Return top 3 matches above a threshold
+            let dotProduct = 0;
+            let magA = 0;
+            let magB = 0;
+
+            for (let j = 0; j < queryVec.length; j++) {
+                const a = queryVec[j];
+                const b = itemVec[j];
+                dotProduct += a * b;
+                magA += a * a;
+                magB += b * b;
+            }
+
+            const score = dotProduct / (Math.sqrt(magA) * Math.sqrt(magB));
+            if (score > 0.4) { // Slightly higher threshold for speed
+                results.push({
+                    name: item.name,
+                    symptoms: item.symptoms,
+                    possibleCauses: item.possibleCauses,
+                    score
+                });
+            }
+        }
+
+        // 4. Return top 3 matches
         return results
             .sort((a, b) => b.score - a.score)
-            .filter(item => item.score > 0.3) // Adjust threshold as needed
             .slice(0, 3);
-
     } catch (error) {
         console.error("Medical RAG Search Error:", error);
         return [];
