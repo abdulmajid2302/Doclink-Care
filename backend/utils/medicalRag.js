@@ -33,6 +33,8 @@ export const extractSymptoms = async (text) => {
     }
 };
 
+let cachedMedicalData = null;
+
 /**
  * Search medical database using embeddings (Vector Search)
  * Note: This implements a simple cosine similarity in memory if MongoDB Atlas Vector Search index is not yet configured.
@@ -47,8 +49,25 @@ export const searchMedicalData = async (queryText) => {
         });
         const queryEmbedding = embeddingResponse.data[0].embedding;
 
-        // 2. Fetch all medical data (Optimized: select only embedding and name)
-        const allData = await MedicalDisease.find({}).select('name symptoms possibleCauses embedding').lean();
+        // 2. Fetch all medical data (Cached in-memory to prevent database latency)
+        if (!cachedMedicalData || cachedMedicalData.length === 0) {
+            console.log("[RAG] Loading medical diseases into cache for vector similarity...");
+            const data = await MedicalDisease.find({}).select('disease symptoms description embedding').lean();
+            // Only cache if there's actually data
+            if (data && data.length > 0) {
+                cachedMedicalData = data.map(item => ({
+                    ...item,
+                    // Ensure embedding is a Float32Array for high-speed computation
+                    embeddingVec: new Float32Array(item.embedding || [])
+                }));
+                console.log(`[RAG] Loaded ${cachedMedicalData.length} diseases into cache.`);
+            } else {
+                cachedMedicalData = [];
+            }
+        }
+
+        const allData = cachedMedicalData;
+        if (allData.length === 0) return [];
 
         // 3. Optimized Cosine Similarity using typed arrays/raw loops
         const queryVec = new Float32Array(queryEmbedding);
@@ -56,7 +75,8 @@ export const searchMedicalData = async (queryText) => {
 
         for (let i = 0; i < allData.length; i++) {
             const item = allData[i];
-            const itemVec = new Float32Array(item.embedding);
+            const itemVec = item.embeddingVec;
+            if (!itemVec || itemVec.length !== queryVec.length) continue;
 
             let dotProduct = 0;
             let magA = 0;
@@ -73,9 +93,9 @@ export const searchMedicalData = async (queryText) => {
             const score = dotProduct / (Math.sqrt(magA) * Math.sqrt(magB));
             if (score > 0.4) { // Slightly higher threshold for speed
                 results.push({
-                    name: item.name,
+                    name: item.disease,
                     symptoms: item.symptoms,
-                    possibleCauses: item.possibleCauses,
+                    possibleCauses: item.description,
                     score
                 });
             }

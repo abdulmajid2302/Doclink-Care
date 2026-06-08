@@ -4,13 +4,8 @@ import Doctor from './Models/Doctor.js';
 
 async function check() {
     await mongoose.connect(process.env.MONGO_URI);
-    const all = await Doctor.find({});
-    console.log(`Total doctors: ${all.length}`);
-    for (const d of all) {
-        if (d.name.includes('Hussain')) {
-            console.log(`- "${d.name}" (${d._id})`);
-        }
-    }
+    const doc = await Doctor.findOne({});
+    console.log("Doctor Document:", JSON.stringify(doc, null, 2));
     process.exit();
 }
 check();

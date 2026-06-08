@@ -2,19 +2,58 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, Sparkles, MessageCircle, Bot, User, Loader2, Globe, Languages } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { useTranslation } from '../../contexts/TranslationContext';
+
+const translations = {
+    en: {
+        welcome: "👋 Welcome to DocLink Support! I am your personal AI Guide.\n\nI can help you with:\n• Booking appointments 🏥\n• Finding specialist doctors 🔍\n• Retrieving medical records 📄\n• Technical platform help ⚙️\n\nHow can I guide you today?",
+        supportTitle: "DocLink AI Guide",
+        activeAssistant: "Active Assistant",
+        subHeader: "Supports English, Urdu & Sindhi",
+        placeholder: "How can I help you today?",
+        poweredBy: "Powered by DocLink AI Core"
+    },
+    ur: {
+        welcome: "👋 ڈاک لنک سپورٹ میں خوش آمدید! میں آپ کا اے آئی گائیڈ ہوں۔\n\nمیں درج ذیل کاموں میں آپ کی مدد کر سکتا ہوں:\n• اپائنٹمنٹ بک کرنا 🏥\n• ماہر ڈاکٹرز تلاش کرنا 🔍\n• طبی ریکارڈ حاصل کرنا 📄\n• پلیٹ فارم کے تکنیکی مسائل ⚙️\n\nآج میں آپ کی کیا مدد کر سکتا ہوں؟",
+        supportTitle: "ڈاک لنک اے آئی گائیڈ",
+        activeAssistant: "فعال اسسٹنٹ",
+        subHeader: "انگلش، اردو اور سندھی میں دستیاب ہے",
+        placeholder: "میں آج آپ کی کیا مدد کر سکتا ہوں؟",
+        poweredBy: "ڈاک لنک اے آئی کور کی طرف سے پیش کردہ"
+    },
+    sd: {
+        welcome: "👋 ڊاڪ لنڪ سپورٽ ۾ ڀليڪار! مان اوهان جو اي آئي گائيڊ آهيان.\n\nمان هيٺين ڪمن ۾ اوهان جي مدد ڪري سگهان ٿو:\n• اپائنٽمينٽ بڪ ڪرڻ 🏥\n• ماهر ڊاڪٽر ڳولڻ 🔍\n• طبي رڪارڊ حاصل ڪرڻ 📄\n• پليٽ فارم جا فني مسئلا ⚙️\n\nاڄ مان اوهان جي ڪهڙي مدد ڪري سگهان ٿو؟",
+        supportTitle: "ڊاڪ لنڪ اي آئي گائيڊ",
+        activeAssistant: "فعال اسسٽنٽ",
+        subHeader: "انگريزي، اردو ۽ سنڌي ۾ دستياب آهي",
+        placeholder: "مان اڄ اوهان جي ڪهڙي مدد ڪري سگهان ٿو؟",
+        poweredBy: "ڊاڪ لنڪ اي آئي ڪور پاران تيار ڪيل"
+    }
+};
 
 const HelpAIModal = ({ isOpen, onClose }) => {
+    const { language: lang } = useTranslation();
+    const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+    const t = translations[activeLang];
+    const isRTL = activeLang === 'ur' || activeLang === 'sd';
+
     const [isOpenState, setIsOpenState] = useState(isOpen || false);
     const [message, setMessage] = useState('');
-    const [chatHistory, setChatHistory] = useState([
-        {
-            role: 'model',
-            parts: [{ text: "👋 Welcome to DocLink Support! I am your personal AI Guide.\n\nI can help you with:\n• Booking appointments 🏥\n• Finding specialist doctors 🔍\n• Retrieving medical records 📄\n• Technical platform help ⚙️\n\nAap mujhse Roman Urdu ya English kisi bhi zaban mein sawal puch sakte hain. Main aapki har tarah se madad karunga. How can I guide you today?" }]
-        }
-    ]);
+    const [chatHistory, setChatHistory] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const scrollRef = useRef(null);
     const apiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
+
+    useEffect(() => {
+        if (chatHistory.length <= 1) {
+            setChatHistory([
+                {
+                    role: 'model',
+                    parts: [{ text: t.welcome }]
+                }
+            ]);
+        }
+    }, [activeLang]);
 
     useEffect(() => {
         setIsOpenState(isOpen);
@@ -49,7 +88,8 @@ const HelpAIModal = ({ isOpen, onClose }) => {
         try {
             const response = await axios.post(`${apiUrl}/api/patient/ai/help`, {
                 message: userMsg,
-                history: chatHistory
+                history: chatHistory,
+                preferredLanguage: activeLang
             });
 
             if (response.data.success) {
@@ -87,15 +127,15 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                     {/* Background Glow */}
                     <div className="absolute top-0 right-0 w-32 h-32 bg-[#38b6ff]/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2 pointer-events-none" />
 
-                    <div className="flex items-center gap-3 relative z-10">
+                    <div className={`flex items-center gap-3 relative z-10 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
                         <div className="w-10 h-10 bg-gradient-to-tr from-[#38b6ff] to-[#7ed957] rounded-xl flex items-center justify-center shadow-lg border border-white/20">
                             <Sparkles size={20} className="text-white animate-pulse" />
                         </div>
-                        <div>
-                            <h3 className="text-sm font-black uppercase tracking-wider">DocLink AI Guide</h3>
-                            <div className="flex items-center gap-1.5">
+                        <div className={isRTL ? 'text-right' : 'text-left'}>
+                            <h3 className="text-sm font-black uppercase tracking-wider">{t.supportTitle}</h3>
+                            <div className={`flex items-center gap-1.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
-                                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Active Assistant</span>
+                                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{t.activeAssistant}</span>
                             </div>
                         </div>
                     </div>
@@ -109,10 +149,10 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                 </div>
 
                 {/* Sub-header: Subtle Info Bar */}
-                <div className="bg-slate-50 dark:bg-slate-800/30 px-6 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-1.5 text-slate-400">
+                <div className={`bg-slate-50 dark:bg-slate-800/30 px-6 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                    <div className={`flex items-center gap-1.5 text-slate-400 ${isRTL ? 'flex-row-reverse' : ''}`}>
                         <Languages size={12} />
-                        <span className="text-[9px] font-bold uppercase tracking-widest">Supports English & Roman Urdu</span>
+                        <span className="text-[9px] font-bold uppercase tracking-widest">{t.subHeader}</span>
                     </div>
                 </div>
 
@@ -126,17 +166,20 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                             key={index}
                             className={`flex ${chat.role === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
                         >
-                            <div className={`flex gap-2.5 max-w-[88%] ${chat.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                            <div className={`flex gap-2.5 max-w-[88%] ${chat.role === 'user' ? 'flex-row-reverse' : ''} ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm mt-1 ${chat.role === 'user'
                                         ? 'bg-[#38b6ff] text-white'
                                         : 'bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-[#7ed957]'
                                     }`}>
                                     {chat.role === 'user' ? <User size={16} /> : <Bot size={16} />}
                                 </div>
-                                <div className={`p-3.5 rounded-2xl text-[13px] font-semibold leading-relaxed ${chat.role === 'user'
+                                <div 
+                                    dir="auto"
+                                    className={`p-3.5 rounded-2xl text-[13px] font-semibold leading-relaxed ${chat.role === 'user' ? '' : (isRTL ? 'urdu-font' : '')} ${chat.role === 'user'
                                         ? 'bg-[#38b6ff] text-white rounded-tr-none shadow-md shadow-blue-500/10'
                                         : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-tl-none border border-slate-100 dark:border-slate-700/50 shadow-sm'
-                                    }`}>
+                                    }`}
+                                >
                                     {chat.parts[0].text.split('\n').map((line, i) => (
                                         <p key={i} className={i > 0 ? 'mt-2' : ''}>{line}</p>
                                     ))}
@@ -165,8 +208,9 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                     <form onSubmit={handleSend} className="relative">
                         <input
                             type="text"
-                            placeholder="How can I help you today?"
-                            className="w-full pl-5 pr-14 py-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-[#38b6ff] focus:outline-none focus:ring-4 focus:ring-[#38b6ff]/5 transition-all text-sm font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400"
+                            dir="auto"
+                            placeholder={t.placeholder}
+                            className={`w-full pl-5 pr-14 py-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-[#38b6ff] focus:outline-none focus:ring-4 focus:ring-[#38b6ff]/5 transition-all text-sm font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             disabled={isLoading}
@@ -179,13 +223,13 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                                     : 'bg-[#38b6ff] text-white hover:bg-blue-600'
                                 }`}
                         >
-                            {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                            {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} className={isRTL ? 'rotate-180' : ''} />}
                         </button>
                     </form>
                     <div className="flex items-center justify-center gap-2 mt-3 opacity-40">
                         <div className="h-px w-8 bg-slate-300"></div>
                         <p className="text-[8px] text-slate-500 font-bold uppercase tracking-widest whitespace-nowrap">
-                            Powered by DocLink AI Core
+                            {t.poweredBy}
                         </p>
                         <div className="h-px w-8 bg-slate-300"></div>
                     </div>

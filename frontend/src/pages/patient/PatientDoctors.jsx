@@ -188,11 +188,33 @@ const PatientDoctors = () => {
     const [showAIModal, setShowAIModal] = useState(false);
     const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
     const [profileLoading, setProfileLoading] = useState(false);
+    const [userCity, setUserCity] = useState(null);
+    const [locationStatus, setLocationStatus] = useState('idle'); // idle | detecting | found | denied
 
     const specialtiesList = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
 
     useEffect(() => {
         fetchDoctors();
+        // Auto-detect user city for AI modal
+        if (navigator.geolocation) {
+            setLocationStatus('detecting');
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    try {
+                        const { latitude, longitude } = pos.coords;
+                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
+                        const data = await res.json();
+                        const city = data.address?.city || data.address?.town || data.address?.village || data.address?.county || null;
+                        setUserCity(city);
+                        setLocationStatus('found');
+                    } catch {
+                        setLocationStatus('denied');
+                    }
+                },
+                () => setLocationStatus('denied'),
+                { enableHighAccuracy: false, timeout: 8000 }
+            );
+        }
         const handleClickOutside = (e) => {
             if (specialtyRef.current && !specialtyRef.current.contains(e.target)) setIsSpecialtyOpen(false);
         };
@@ -415,7 +437,16 @@ const PatientDoctors = () => {
                 loading={profileLoading}
                 onBook={() => { if (profileDoctor) { setShowProfileModal(false); handleBookAppointment(profileDoctor.id || profileDoctor._id); } }}
             />
-            <AIRecordModal isOpen={showAIModal} onClose={() => setShowAIModal(false)} onBookDoctor={(doc) => { setShowAIModal(false); handleBookAppointment(doc); }} />
+            <AIRecordModal 
+                isOpen={showAIModal} 
+                onClose={() => setShowAIModal(false)} 
+                onBookDoctor={(doc) => { setShowAIModal(false); handleBookAppointment(doc); }} 
+                t={t}
+                isRTL={isRTL}
+                userCity={userCity}
+                locationStatus={locationStatus}
+                confirmLocation={(city) => { setUserCity(city); setLocationStatus('found'); }}
+            />
             <AppointmentReceipt isOpen={!!autoReceiptAppointment} onClose={() => setAutoReceiptAppointment(null)} appointment={autoReceiptAppointment} />
         </div>
     );
