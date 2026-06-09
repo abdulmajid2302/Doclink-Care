@@ -124,7 +124,7 @@ const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
                     </div>
                 )}
             </div>
-            <button 
+            <button
                 onClick={() => onBookDoctor && onBookDoctor(doctor)}
                 className="mt-4 w-full py-2.5 bg-[#38b6ff] hover:bg-blue-500 active:scale-95 text-white rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-blue-200 dark:shadow-blue-900/30"
             >
@@ -171,7 +171,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
     const [recordingDuration, setRecordingDuration] = useState(0);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [speakingIndex, setSpeakingIndex] = useState(null);
- 
+
     const chatEndRef = useRef(null);
     const fileInputRef = useRef(null);
     const lastMessageRef = useRef(null);
@@ -206,17 +206,16 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         }
     }, [chatHistory, isLoading]);
 
-    const handleImageSelect = async (e) => {
-        const file = e.target.files?.[0];
+    const processImageFile = async (file) => {
         if (!file) return;
-        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-        if (!allowedTypes.includes(file.type)) {
-            toast.error('Invalid image type');
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+        if (!allowedTypes.includes(file.type) && !file.type.startsWith('image/')) {
+            toast.error('Please upload a valid image file (JPG, PNG, or WebP)');
             return;
         }
-
         try {
-            const compressedBase64 = await new Promise((resolve) => {
+            toast.loading('Processing image for analysis...', { id: 'img-load' });
+            const compressedBase64 = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.readAsDataURL(file);
                 reader.onload = (event) => {
@@ -225,20 +224,34 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
                         let { width, height } = img;
-                        const maxSide = 1024;
-                        if (width > height && width > maxSide) { height *= maxSide / width; width = maxSide; }
-                        else if (height > maxSide) { width *= maxSide / height; height = maxSide; }
+                        // Use higher resolution (1280px) for better AI analysis accuracy
+                        const maxSide = 1280;
+                        if (width > height && width > maxSide) { height = Math.round(height * maxSide / width); width = maxSide; }
+                        else if (height > maxSide) { width = Math.round(width * maxSide / height); height = maxSide; }
                         canvas.width = width; canvas.height = height;
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, width, height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.6).split(',')[1]);
+                        // Higher quality (0.85) so AI can see details clearly
+                        resolve(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]);
                     };
+                    img.onerror = reject;
                 };
+                reader.onerror = reject;
             });
+            toast.dismiss('img-load');
+            toast.success('Image ready! You can describe what you need or just send it.');
             setUploadedImage({ file, preview: URL.createObjectURL(file), base64: compressedBase64, mimeType: 'image/jpeg' });
         } catch {
-            toast.error('Image upload failed');
+            toast.dismiss('img-load');
+            toast.error('Image processing failed. Please try again.');
         }
+    };
+
+    const handleImageSelect = async (e) => {
+        const file = e.target.files?.[0];
+        if (file) await processImageFile(file);
+        // Reset input so same file can be re-selected
+        e.target.value = '';
     };
 
     const removeImage = () => {
@@ -246,17 +259,19 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         setUploadedImage(null);
     };
 
-    const handleFindDoctor = async (filterOverride) => {
-        if (isLoading || (!description.trim() && !uploadedImage)) return;
+    const handleFindDoctor = async (filterOverride, voiceText) => {
+        // voiceText: passed directly from voice transcription (bypasses description state)
+        const textToSend = voiceText || description;
+        if (isLoading || (!textToSend.trim() && !uploadedImage)) return;
 
         const filter = filterOverride || activeFilter;
         setIsLoading(true);
         setActiveFilter(filter);
 
-        const currentDesc = description;
+        const currentDesc = textToSend;
         const newHistory = [...chatHistory, { role: 'user', content: currentDesc, image: uploadedImage?.preview }];
         setChatHistory(newHistory);
-        setDescription('');
+        setDescription(''); // Clear input after sending
 
         try {
             const res = await api('/api/patient/ai-recommend', {
@@ -296,6 +311,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         }
     };
 
+
     const resetChat = () => {
         setChatHistory([{ role: 'assistant', content: t?.aiInitial || 'Ready for a new session.' }]);
         setRecommendations(null);
@@ -311,11 +327,35 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         }
 
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            // ── High-quality audio constraints for clearest voice capture ──
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    sampleRate: 48000,          // High sample rate for clarity
+                    sampleSize: 16,             // 16-bit audio
+                    channelCount: 1,            // Mono — best for speech recognition
+                    echoCancellation: true,     // Remove echo from speakers
+                    noiseSuppression: true,     // Remove background noise
+                    autoGainControl: true,      // Normalize volume automatically
+                }
+            });
+
             audioChunksRef.current = [];
-            const mediaRecorder = new MediaRecorder(stream);
+
+            // ── Pick the best available codec for voice quality ──
+            const mimeTypes = [
+                'audio/webm;codecs=opus',  // Best: Opus codec in WebM
+                'audio/ogg;codecs=opus',   // Good alternative
+                'audio/webm',              // Fallback
+            ];
+            const supportedMime = mimeTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
+
+            const mediaRecorder = new MediaRecorder(stream, {
+                ...(supportedMime ? { mimeType: supportedMime } : {}),
+                audioBitsPerSecond: 128000,  // 128 kbps for clear voice
+            });
             mediaRecorderRef.current = mediaRecorder;
 
+            // Collect audio data every 250ms for smoother chunks
             mediaRecorder.ondataavailable = (event) => {
                 if (event.data.size > 0) {
                     audioChunksRef.current.push(event.data);
@@ -323,12 +363,14 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
             };
 
             mediaRecorder.onstop = async () => {
-                const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+                const mimeType = mediaRecorder.mimeType || 'audio/webm';
+                const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
                 audioChunksRef.current = [];
-                await uploadAndTranscribe(audioBlob);
+                // Pass the detected MIME type and user language for accurate transcription
+                await uploadAndTranscribe(audioBlob, mimeType);
             };
 
-            mediaRecorder.start();
+            mediaRecorder.start(250); // Collect data every 250ms
             setIsRecording(true);
             setRecordingDuration(0);
 
@@ -337,7 +379,13 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
             }, 1000);
         } catch (error) {
             console.error('Microphone error:', error);
-            toast.error('Could not access microphone. Please grant permissions.');
+            if (error.name === 'NotAllowedError') {
+                toast.error('Microphone permission denied. Please allow microphone access in your browser settings.');
+            } else if (error.name === 'NotFoundError') {
+                toast.error('No microphone found. Please connect a microphone.');
+            } else {
+                toast.error('Could not access microphone. Please try again.');
+            }
         }
     };
 
@@ -353,10 +401,15 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         setIsRecording(false);
     };
 
-    const uploadAndTranscribe = async (audioBlob) => {
+    const uploadAndTranscribe = async (audioBlob, mimeType) => {
         setIsTranscribing(true);
         const formData = new FormData();
-        formData.append('audio', audioBlob, 'symptom-voice.webm');
+
+        // Use proper file extension based on mime type for Whisper
+        const ext = (mimeType || 'audio/webm').includes('ogg') ? '.ogg'
+            : (mimeType || '').includes('mp4') || (mimeType || '').includes('m4a') ? '.m4a'
+            : '.webm';
+        formData.append('audio', audioBlob, `symptom-voice${ext}`);
 
         try {
             const res = await api('/api/patient/ai/transcribe', {
@@ -365,18 +418,23 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
             });
 
             if (res.success && res.text) {
-                setDescription(prev => prev ? `${prev} ${res.text}` : res.text);
-                toast.success(isRTL ? 'آواز کامیابی کے ساتھ تحریر میں تبدیل ہو گئی!' : 'Speech transcribed successfully!');
+                const transcribedText = res.text.trim();
+                // ── Auto-submit to AI immediately after voice transcription ──
+                // User spoke → text is transcribed → send directly to AI
+                // No need to press send button after speaking
+                setIsTranscribing(false);
+                await handleFindDoctor(activeFilter, transcribedText);
             } else {
-                toast.error('Could not transcribe audio. Please try again.');
+                toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
+                setIsTranscribing(false);
             }
         } catch (error) {
             console.error('Transcription error:', error);
-            toast.error('Failed to transcribe audio.');
-        } finally {
+            toast.error(isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Failed to transcribe audio.');
             setIsTranscribing(false);
         }
     };
+
 
     const speakText = async (text, index) => {
         if (isSpeaking && speakingIndex === index) {
@@ -390,34 +448,109 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         if (!text || !text.trim()) return;
         setIsSpeaking(true);
         setSpeakingIndex(index);
+
+        const cleanText = text.replace(/[*#_`~]/g, '').substring(0, 4000);
+        let objectUrl = null;
+
         try {
             const response = await fetch(`${API_URL.replace(/\/$/, '')}/api/patient/ai/speech`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: text.substring(0, 4000) })
+                body: JSON.stringify({ text: cleanText }),
             });
-            if (!response.ok) throw new Error('Speech failed');
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            const audio = new Audio(url);
-            ttsAudioRef.current = audio;
-            audio.onended = () => {
-                setIsSpeaking(false);
-                setSpeakingIndex(null);
-                URL.revokeObjectURL(url);
-                ttsAudioRef.current = null;
-            };
-            audio.onerror = () => {
-                setIsSpeaking(false);
-                setSpeakingIndex(null);
-                ttsAudioRef.current = null;
-            };
-            await audio.play();
+
+            if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+            // ── STREAMING PLAYBACK via MediaSource ──────────────────────────────
+            // Starts playing the moment the FIRST audio bytes arrive from the
+            // server stream — no waiting for the full file to download.
+            if ('MediaSource' in window && MediaSource.isTypeSupported('audio/mpeg')) {
+                const mediaSource = new MediaSource();
+                objectUrl = URL.createObjectURL(mediaSource);
+                const audio = new Audio(objectUrl);
+                ttsAudioRef.current = audio;
+
+                const cleanup = () => {
+                    URL.revokeObjectURL(objectUrl);
+                    setIsSpeaking(false);
+                    setSpeakingIndex(null);
+                    ttsAudioRef.current = null;
+                };
+                audio.onended = cleanup;
+                audio.onerror = cleanup;
+
+                mediaSource.addEventListener('sourceopen', async () => {
+                    let sourceBuffer;
+                    try {
+                        sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg');
+                    } catch (e) {
+                        console.error('MediaSource buffer error:', e);
+                        return;
+                    }
+
+                    const reader = response.body.getReader();
+
+                    const pumpChunk = async () => {
+                        try {
+                            const { done, value } = await reader.read();
+                            if (done) {
+                                // End stream after buffer finishes updating
+                                const endStream = () => {
+                                    if (mediaSource.readyState === 'open') mediaSource.endOfStream();
+                                };
+                                if (sourceBuffer.updating) sourceBuffer.addEventListener('updateend', endStream, { once: true });
+                                else endStream();
+                                return;
+                            }
+                            // Wait for previous append to finish before appending next
+                            if (sourceBuffer.updating) {
+                                await new Promise(r => sourceBuffer.addEventListener('updateend', r, { once: true }));
+                            }
+                            sourceBuffer.appendBuffer(value);
+                            sourceBuffer.addEventListener('updateend', pumpChunk, { once: true });
+                        } catch (e) {
+                            console.error('Chunk pump error:', e);
+                        }
+                    };
+
+                    pumpChunk();
+                });
+
+                // Start playback — browser plays as soon as enough data is buffered
+                audio.play().catch(e => console.error('Audio play error:', e));
+
+            } else {
+                // ── FALLBACK: Full blob for browsers without MediaSource ──────────
+                const blob = await response.blob();
+                objectUrl = URL.createObjectURL(blob);
+                const audio = new Audio(objectUrl);
+                ttsAudioRef.current = audio;
+                const cleanup = () => { URL.revokeObjectURL(objectUrl); setIsSpeaking(false); setSpeakingIndex(null); ttsAudioRef.current = null; };
+                audio.onended = cleanup;
+                audio.onerror = cleanup;
+                await audio.play();
+            }
+
         } catch (error) {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
             console.error('TTS Error:', error);
-            toast.error('Could not play audio. Please try again.');
-            setIsSpeaking(false);
-            setSpeakingIndex(null);
+            // ── LAST RESORT: Browser built-in SpeechSynthesis ───────────────────
+            try {
+                const utterance = new SpeechSynthesisUtterance(text.substring(0, 2000));
+                const arabicScript = /[\u0600-\u06FF]/.test(text);
+                if (arabicScript) {
+                    const urduVoice = window.speechSynthesis.getVoices().find(v => v.lang.startsWith('ur') || v.lang.startsWith('ar'));
+                    if (urduVoice) { utterance.voice = urduVoice; utterance.lang = urduVoice.lang; }
+                    utterance.rate = 0.9;
+                }
+                utterance.onend = () => { setIsSpeaking(false); setSpeakingIndex(null); };
+                utterance.onerror = () => { setIsSpeaking(false); setSpeakingIndex(null); };
+                window.speechSynthesis.speak(utterance);
+            } catch {
+                toast.error('Could not play audio. Please try again.');
+                setIsSpeaking(false);
+                setSpeakingIndex(null);
+            }
         }
     };
 
@@ -506,113 +639,115 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
                             const isLast = index === chatHistory.length - 1;
                             return (
                                 <div key={index} ref={isLast ? lastMessageRef : null} className={`flex ${msg.role === 'user' ? (isRTL ? 'justify-start' : 'justify-end') : (isRTL ? 'justify-end' : 'justify-start')} animate-in fade-in slide-in-from-bottom-2`}>
-                                <div className={`max-w-[95%] sm:max-w-[85%] rounded-3xl ${msg.role === 'user' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 p-4 sm:px-6 rounded-br-sm' : msg.analysis ? 'w-full' : 'bg-white dark:bg-slate-900 p-4 sm:px-6 shadow-xl border border-slate-100 dark:border-slate-800 rounded-bl-sm'}`}>
+                                    <div className={`max-w-[95%] sm:max-w-[85%] rounded-3xl ${msg.role === 'user' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 p-4 sm:px-6 rounded-br-sm' : msg.analysis ? 'w-full' : 'bg-white dark:bg-slate-900 p-4 sm:px-6 shadow-xl border border-slate-100 dark:border-slate-800 rounded-bl-sm'}`}>
 
-                                    {msg.role === 'assistant' && !msg.analysis && (
-                                        <div className="flex items-center justify-between gap-2 mb-2">
-                                            <div className="flex items-center gap-2">
-                                                <Sparkles className="w-4 h-4 text-[#38b6ff]" />
-                                                <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.aiAssistant || 'AI Health Assistant'}</span>
-                                            </div>
-                                            {msg.content && (
-                                                <button
-                                                    onClick={() => speakText(msg.content, index)}
-                                                    className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
-                                                    title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Response'}
-                                                >
-                                                    {isSpeaking && speakingIndex === index ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {msg.image && <img src={msg.image} className="w-48 h-48 object-cover rounded-2xl mb-4 shadow-md" alt="Symptom" />}
-
-                                    {msg.analysis ? (
-                                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 relative overflow-hidden group/box text-left">
-                                            <div className="space-y-6 relative z-10">
-                                                <div className={`flex items-center gap-2 mb-4 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                    <ShieldCheck className="w-4 h-4 text-[#38b6ff]" />
-                                                    <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.assistantAdvisor || 'Expert Analysis'}</span>
-                                                    <div className="ml-auto flex items-center gap-2">
-                                                        {msg.analysis.explanation && (
-                                                            <button
-                                                                onClick={() => speakText(`${msg.analysis.message ? msg.analysis.message + '. ' : ''}${msg.analysis.explanation}. ${msg.analysis.recommendedAction || ''}`, index)}
-                                                                className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
-                                                                title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Analysis'}
-                                                            >
-                                                                {isSpeaking && speakingIndex === index ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                                                            </button>
-                                                        )}
-                                                        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                                                            <span className={`w-1.5 h-1.5 rounded-full ${msg.analysis.riskLevel?.toLowerCase() === 'high' ? 'bg-red-500' : 'bg-emerald-500'}`} />
-                                                            <span className="text-[9px] text-slate-500 font-bold uppercase">{msg.analysis.riskLevel || 'Normal'} {t?.risk || 'Risk'}</span>
-                                                        </div>
-                                                    </div>
+                                        {msg.role === 'assistant' && !msg.analysis && (
+                                            <div className="flex items-center justify-between gap-2 mb-2">
+                                                <div className="flex items-center gap-2">
+                                                    <Sparkles className="w-4 h-4 text-[#38b6ff]" />
+                                                    <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.aiAssistant || 'AI Health Assistant'}</span>
                                                 </div>
-
-                                                {msg.analysis.message && <p className="text-sm font-bold text-[#38b6ff] mb-2">{msg.analysis.message}</p>}
-                                                <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">{msg.analysis.explanation}</p>
- 
-                                                {msg.analysis.doctorType && (
-                                                    <div className={`flex items-center gap-3 p-4 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/60 rounded-2xl ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                        <div className="w-10 h-10 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shrink-0 shadow-md">
-                                                            <Stethoscope className="w-5 h-5" />
-                                                        </div>
-                                                        <div className="min-w-0 flex-1">
-                                                            <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">{t?.requiredSpecialist || 'Required Specialist'}</span>
-                                                            <span className="text-sm font-black text-slate-850 dark:text-white uppercase tracking-tight block truncate">{msg.analysis.doctorType}</span>
-                                                        </div>
-                                                    </div>
+                                                {msg.content && (
+                                                    <button
+                                                        onClick={() => speakText(msg.content, index)}
+                                                        className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
+                                                        title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Response'}
+                                                    >
+                                                        {isSpeaking && speakingIndex === index ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                                                    </button>
                                                 )}
+                                            </div>
+                                        )}
 
-                                                <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100">
-                                                    <span className="text-[9px] font-black uppercase text-emerald-600 mb-2 block">{t?.healthGuidance || 'Health Tip'}</span>
-                                                    <p className="text-sm sm:text-base font-bold italic text-emerald-800 leading-relaxed">{msg.analysis.recommendedAction}</p>
-                                                </div>
- 
-                                                {/* Recommended Doctors Section */}
-                                                {msg.analysis.recommendedDoctors && msg.analysis.recommendedDoctors.length > 0 ? (
-                                                    <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-                                                        <h5 className={`text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                            <Stethoscope className="w-4 h-4 text-[#38b6ff]" />
-                                                            {t?.recommendedDoctors || 'Recommended Doctors'}
-                                                        </h5>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                            {msg.analysis.recommendedDoctors.map((doc, docIdx) => (
-                                                                <DoctorCard 
-                                                                    key={doc.id || doc._id || docIdx} 
-                                                                    doctor={doc} 
-                                                                    reason={doc.reason} 
-                                                                    t={t} 
-                                                                    isRTL={isRTL}
-                                                                    onBookDoctor={onBookDoctor}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ) : msg.analysis.doctorType && (
-                                                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                                                        <div className={`flex items-center gap-3 p-4 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 rounded-2xl ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                            <Info className="w-5 h-5 text-amber-500 shrink-0" />
-                                                            <div>
-                                                                <p className="text-xs font-black text-amber-700 dark:text-amber-400 uppercase">No Matching Doctors Found Nearby</p>
-                                                                <p className="text-[10px] text-amber-600 dark:text-amber-500 font-semibold mt-0.5">Try searching Whole Pakistan or use the Doctors tab to find a {msg.analysis.doctorType}.</p>
+                                        {msg.image && <img src={msg.image} className="w-48 h-48 object-cover rounded-2xl mb-4 shadow-md" alt="Symptom" />}
+
+                                        {msg.analysis ? (
+                                            <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 relative overflow-hidden group/box text-left">
+                                                <div className="space-y-6 relative z-10">
+                                                    <div className={`flex items-center gap-2 mb-4 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                                                        <ShieldCheck className="w-4 h-4 text-[#38b6ff]" />
+                                                        <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.assistantAdvisor || 'Expert Analysis'}</span>
+                                                        <div className="ml-auto flex items-center gap-2">
+                                                            {msg.analysis.explanation && (
+                                                                <button
+                                                                    onClick={() => speakText(`${msg.analysis.message ? msg.analysis.message + '. ' : ''}${msg.analysis.explanation}. ${msg.analysis.recommendedAction || ''}`, index)}
+                                                                    className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
+                                                                    title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Analysis'}
+                                                                >
+                                                                    {isSpeaking && speakingIndex === index ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                                                </button>
+                                                            )}
+                                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                                                                <span className={`w-1.5 h-1.5 rounded-full ${msg.analysis.riskLevel?.toLowerCase() === 'high' ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                                                                <span className="text-[9px] text-slate-500 font-bold uppercase">{msg.analysis.riskLevel || 'Normal'} {t?.risk || 'Risk'}</span>
                                                             </div>
                                                         </div>
                                                     </div>
-                                                )}
- 
-                                                <div className="pt-4 border-t border-slate-100 mt-6"><p className="text-[9px] italic text-slate-400 font-medium">{t?.note || 'Note'}: {msg.analysis.disclaimer}</p></div>
+
+                                                    {msg.analysis.message && <p className="text-sm font-bold text-[#38b6ff] mb-2">{msg.analysis.message}</p>}
+                                                    <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">{msg.analysis.explanation}</p>
+
+                                                    {msg.analysis.doctorType && (
+                                                        <div className={`flex items-center gap-3 p-4 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/60 rounded-2xl ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                                                            <div className="w-10 h-10 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shrink-0 shadow-md">
+                                                                <Stethoscope className="w-5 h-5" />
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">{t?.requiredSpecialist || 'Required Specialist'}</span>
+                                                                <span className="text-sm font-black text-slate-850 dark:text-white uppercase tracking-tight block truncate">{msg.analysis.doctorType}</span>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {msg.analysis.recommendedAction && (
+                                                        <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100">
+                                                            <span className="text-[9px] font-black uppercase text-emerald-600 mb-2 block">{t?.healthGuidance || 'Health Tip'}</span>
+                                                            <p className="text-sm sm:text-base font-bold italic text-emerald-800 leading-relaxed">{msg.analysis.recommendedAction}</p>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Recommended Doctors Section */}
+                                                    {msg.analysis.recommendedDoctors && msg.analysis.recommendedDoctors.length > 0 ? (
+                                                        <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                                                            <h5 className={`text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                                                                <Stethoscope className="w-4 h-4 text-[#38b6ff]" />
+                                                                {t?.recommendedDoctors || 'Recommended Doctors'}
+                                                            </h5>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                                {msg.analysis.recommendedDoctors.map((doc, docIdx) => (
+                                                                    <DoctorCard
+                                                                        key={doc.id || doc._id || docIdx}
+                                                                        doctor={doc}
+                                                                        reason={doc.reason}
+                                                                        t={t}
+                                                                        isRTL={isRTL}
+                                                                        onBookDoctor={onBookDoctor}
+                                                                    />
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    ) : msg.analysis.doctorType && (
+                                                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                                                            <div className={`flex items-center gap-3 p-4 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 rounded-2xl ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                                                <Info className="w-5 h-5 text-amber-500 shrink-0" />
+                                                                <div>
+                                                                    <p className="text-xs font-black text-amber-700 dark:text-amber-400 uppercase">No Matching Doctors Found Nearby</p>
+                                                                    <p className="text-[10px] text-amber-600 dark:text-amber-500 font-semibold mt-0.5">Try searching Whole Pakistan or use the Doctors tab to find a {msg.analysis.doctorType}.</p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="pt-4 border-t border-slate-100 mt-6"><p className="text-[9px] italic text-slate-400 font-medium">{t?.note || 'Note'}: {msg.analysis.disclaimer}</p></div>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">
-                                            {msg.role === 'assistant' && index === chatHistory.length - 1 ? <TypingMessage message={msg.content} /> : msg.content}
-                                        </p>
-                                    )}
+                                        ) : (
+                                            <p className="text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">
+                                                {msg.role === 'assistant' && index === chatHistory.length - 1 ? <TypingMessage message={msg.content} /> : msg.content}
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
                             );
                         })}
                         {isLoading && (
@@ -636,8 +771,8 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
                                         {isRTL ? `ریکارڈنگ جاری ہے... (${recordingDuration} سیکنڈ)` : `Recording Voice... (${recordingDuration}s)`}
                                     </span>
                                 </div>
-                                <button 
-                                    onClick={stopRecording} 
+                                <button
+                                    onClick={stopRecording}
                                     className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black text-[9px] uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 shrink-0"
                                 >
                                     {isRTL ? 'روکیں اور تبدیل کریں' : 'Stop & Transcribe'}
@@ -651,10 +786,47 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
                         ) : (
                             <>
                                 {!uploadedImage && (
-                                    <label htmlFor="symptom-image-input" className="p-3.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer"><ImagePlus className="w-6 h-6" /><input id="symptom-image-input" ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} /></label>
+                                    <div className="flex items-center gap-1">
+                                        {/* Gallery upload */}
+                                        <label
+                                            htmlFor="symptom-image-input"
+                                            className="p-3 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20"
+                                            title="Upload image for AI analysis"
+                                        >
+                                            <ImagePlus className="w-5 h-5" />
+                                            <input id="symptom-image-input" ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
+                                        </label>
+                                        {/* Camera capture (mobile) */}
+                                        <label
+                                            htmlFor="symptom-camera-input"
+                                            className="p-3 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20 sm:hidden"
+                                            title="Take photo for AI analysis"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                            <input id="symptom-camera-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageSelect} />
+                                        </label>
+                                    </div>
                                 )}
                                 {uploadedImage && (
-                                    <div className="relative shrink-0"><div className="w-12 h-12 rounded-2xl overflow-hidden border-2 border-[#38b6ff] cursor-pointer" onClick={() => setImagePreviewOpen(true)}><img src={uploadedImage.preview} className="w-full h-full object-cover" /></div><button onClick={removeImage} className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"><X className="w-3 h-3" /></button></div>
+                                    <div className="relative shrink-0 group">
+                                        <div
+                                            className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#38b6ff] cursor-pointer shadow-md hover:shadow-lg transition-all"
+                                            onClick={() => setImagePreviewOpen(true)}
+                                            title="Click to preview image"
+                                        >
+                                            <img src={uploadedImage.preview} className="w-full h-full object-cover" alt="Symptom" />
+                                        </div>
+                                        {/* AI analysis badge */}
+                                        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#38b6ff] text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap shadow">
+                                            AI Ready
+                                        </div>
+                                        <button
+                                            onClick={removeImage}
+                                            className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
+                                        >
+                                            <X className="w-3 h-3" />
+                                        </button>
+                                    </div>
                                 )}
                                 <div className="flex-1"><textarea className={`w-full max-h-[140px] min-h-[48px] py-3.5 px-3 bg-transparent text-slate-800 dark:text-slate-100 text-sm font-bold placeholder:text-slate-500 focus:outline-none resize-none ${isRTL ? 'text-right' : ''}`} placeholder={recommendations ? (t?.askMore || 'Ask more...') : (t?.howFeeling || 'How are you feeling?')} value={description} onChange={(e) => setDescription(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleFindDoctor(); } }} style={{ height: '48px' }} /></div>
                             </>

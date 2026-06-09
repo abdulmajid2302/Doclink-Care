@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import Doctor from "../Models/Doctor.js";
 import fs from "fs";
+import { Readable } from "stream";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { platformKnowledge } from "../utils/aiKnowledge.js";
 import { searchKnowledge } from "../utils/ragSearch.js";
@@ -24,8 +25,8 @@ export const getAIRecommendation = async (req, res) => {
         // ── Parallel Execution: Fetch Doctors and RAG Data simultaneously ──
         // ── Enhanced Location Processing ──
         let cleanCity = userCity ? userCity.split(',')[0].trim() : null;
-        let doctorQuery = { 
-            isApproved: true, 
+        let doctorQuery = {
+            isApproved: true,
             verificationStatus: 'approved',
             isDeleted: { $ne: true },
             isSuspended: { $ne: true },
@@ -49,8 +50,8 @@ export const getAIRecommendation = async (req, res) => {
 
         // ── Fallback: If no doctors in user's city, get top specialists nationwide ──
         if (doctors.length === 0 && filterType === 'nearby') {
-            doctors = await Doctor.find({ 
-                isApproved: true, 
+            doctors = await Doctor.find({
+                isApproved: true,
                 verificationStatus: 'approved',
                 isDeleted: { $ne: true },
                 isSuspended: { $ne: true },
@@ -132,10 +133,19 @@ MANDATORY CLARIFICATION — set isClarificationNeeded: true — when ANY of thes
 
 SKIP CLARIFICATION — set isClarificationNeeded: false — when:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• A specific symptom, body part, or condition is mentioned or can be inferred (e.g., "ear pain", "headache", "stomach ache", "fever", "cough", "kan ma dard", "pait me dard", "flu", "sore throat").
+• If the patient mentions "ear pain" or asks how it happens ("kan ma dard kaisa hota hai", "how does ear pain happen"), DO NOT ask clarification questions. Assume they have or are concerned about ear pain, explain it simply, provide the health tip, and recommend doctors immediately.
 • Sufficient detail given (e.g., "sharp chest pain for 2 days with shortness of breath")
 • Named disease question (e.g., "what is diabetes?", "explain asthma to me")
+• EDUCATIONAL / INFORMATIONAL questions about a disease: e.g., "how does this disease happen?", "what causes diabetes?", "ye bemari kaise hoti hai?", "yeh disease kyon hoti hai?", "is bimari ki wajah kya hai?", "اس بیماری کی وجہ کیا ہے؟", "یہ مرض کیسے ہوتا ہے؟" — These are KNOWLEDGE questions, NOT symptom reports. Answer them educationally (MODE B). Do NOT ask symptom follow-up questions.
+• GENERAL HEALTH INFORMATION questions: e.g., "what are symptoms of malaria?", "how is cancer treated?", "blood pressure kya hota hai?" — Answer directly and educationally.
 • Previous messages in conversation already clarified the condition
 • Emergency symptoms (chest pain, stroke signs, difficulty breathing) — HELP FIRST, NEVER DELAY
+
+⚠️ CRITICAL DISTINCTION — Read carefully:
+  • Patient says "mujhe dard hai" (I HAVE pain) with no body part → They are REPORTING a symptom → ASK clarification.
+  • Patient asks "yeh bimari kaise hoti hai?" (HOW does this disease happen?) or mentions/queries a specific symptom/body part like ear pain (e.g., "ya kan ma dard kaisa hota hai", "kaan mein dard", "I have ear pain") → SKIP clarification. Answer them directly, explain it, and always include a 100% correct, helpful, non-empty health tip in recommendedAction.
+  • The key signal: If the message contains "kaise hoti hai", "kyun hoti hai", "kya hota hai", "how does it happen", "what causes", "explain", "kya hai", "what is", "بیماری کیسے", "وجہ کیا ہے" → It is an EDUCATIONAL question. Answer it directly.
 
 HOW TO ASK CLARIFICATION (warm, human, caring):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -176,6 +186,32 @@ HOW TO ASK CLARIFICATION (warm, human, caring):
 ════════════════════════════════════════════════════
 • If condition unclear → clarify first
 • Once clear → match BEST 3 from the specialists list
+
+════════════════════════════════════════════════════
+🖼️ MODE E — MEDICAL IMAGE ANALYSIS (HIGHEST PRIORITY when image is present):
+════════════════════════════════════════════════════
+When a patient shares a photo/image, THIS MODE ACTIVATES AUTOMATICALLY. You are a world-class visual medical analyst. Examine the image carefully and provide a thorough, compassionate, structured analysis.
+
+YOU MUST analyze these visual details in the image:
+• SKIN CONDITIONS: Color changes (redness, pallor, jaundice, cyanosis), rashes, spots, lesions, blisters, hives, eczema, psoriasis, acne, fungal infection, warts, moles (check for irregular borders/color variation)
+• WOUNDS & INJURIES: Cuts, bruises, swelling, burns (degree), infection signs (pus, warmth, redness border), healing status
+• EYES: Redness, discharge, swelling, yellowing (jaundice), cloudy cornea, stye, conjunctivitis
+• BODY PARTS: Swollen joints, deformity, lumps, bumps, abnormal growths
+• LAB REPORTS / PRESCRIPTIONS: Read and interpret all text, values, and results clearly in simple language
+• X-RAYS / MRI / CT SCANS: Describe visible findings in layman's terms
+• TONGUE / THROAT / MOUTH: Coating, ulcers, swelling, discoloration
+
+IMAGE ANALYSIS OUTPUT RULES:
+1. Start by describing EXACTLY what you see visually in the image — be specific and detailed
+2. Give your best assessment of what the condition might be (top 1-2 possibilities)
+3. Explain WHY you think so (what visual signs led to that conclusion)
+4. State clearly: "This is a visual assessment — please see a doctor for official diagnosis"
+5. Provide IMMEDIATE actionable home care steps in recommendedAction
+6. If the patient also typed something with the image, COMBINE both the visual findings AND their description to give the most complete answer
+7. NEVER say "I cannot analyze images" — you are fully capable of analyzing medical photos
+8. NEVER leave the image unanalyzed — always describe what you see, even if uncertain
+9. If image quality is poor, still try your best and mention the image quality
+10. Match ALL output to the patient's language/script as per Language and Script Rules
 
 ════════════════════════════════════════════════════
 DOCTOR MATCHING RULES:
@@ -227,7 +263,7 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
   "message": "Short warm empathetic opening line in the language and script determined by the Language and Script Rules. Empty string is fine.",
   "explanation": "Simple, friendly medical explanation in the language and script determined by the Language and Script Rules. For off-topic: polite refusal. For clarification mode: empty string.",
   "riskLevel": "low | medium | high",
-  "recommendedAction": "Safe immediate self-care steps in the language and script determined by the Language and Script Rules. Empty string if clarification needed or off-topic.",
+  "recommendedAction": "Safe immediate self-care steps (Health Tip) in the language and script determined by the Language and Script Rules. You MUST always provide a detailed, accurate, and 100% correct health tip here when isClarificationNeeded is false (never leave it empty).",
   "doctorType": "Specialist type in English. Empty string if clarification needed or off-topic.",
   "recommendations": [
     { "id": "exact_doctor_id_from_available_list", "reason": "Why this doctor is the best match (in the language and script determined by the Language and Script Rules, warm and specific)" }
@@ -244,9 +280,18 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
 
         if (imageBase64) {
             const lastMsg = messages[messages.length - 1];
+            const patientText = typeof lastMsg.content === 'string' && lastMsg.content.trim()
+                ? lastMsg.content
+                : '';
+
+            // Build a rich image analysis instruction that combines visual analysis + patient text
+            const imageInstruction = patientText
+                ? `The patient shared a medical image AND wrote: "${patientText}". First, carefully analyze the image visually — describe all visible signs, skin conditions, wounds, discoloration, swelling, or any abnormality you see. Then combine your visual findings with what the patient described to give a complete, accurate medical assessment. Use MODE E (Medical Image Analysis) for this response.`
+                : `The patient shared a medical image for analysis. Carefully examine every visual detail — describe exactly what you see (skin color, texture, lesions, redness, swelling, wounds, rashes, discharge, or any abnormality). Provide a thorough visual medical assessment, your best assessment of what the condition might be, and immediate home care steps. Use MODE E (Medical Image Analysis) for this response.`;
+
             lastMsg.content = [
-                { type: "text", text: typeof lastMsg.content === 'string' ? lastMsg.content : "Analyze this" },
-                { type: "image_url", image_url: { url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}` } }
+                { type: "text", text: imageInstruction },
+                { type: "image_url", image_url: { url: `data:${imageMimeType || 'image/jpeg'};base64,${imageBase64}`, detail: "high" } }
             ];
         }
 
@@ -265,14 +310,14 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
             if (doc) {
                 const city = doc.clinics?.[0]?.city || doc.city || 'N/A';
                 const fee = doc.clinics?.[0]?.consultationFee || doc.consultationFee || 0;
-                return { 
-                    ...doc, 
-                    reason: rec.reason, 
-                    id: doc._id, 
+                return {
+                    ...doc,
+                    reason: rec.reason,
+                    id: doc._id,
                     city,
                     consultationFee: fee,
-                    displayCity: city, 
-                    displayFee: fee 
+                    displayCity: city,
+                    displayFee: fee
                 };
             }
             return null;
@@ -412,16 +457,63 @@ IMPORTANT: Output ONLY the JSON object. No extra text, no markdown. The response
 };
 
 export const transcribeAudio = async (req, res) => {
+    const filePath = req.file?.path;
     try {
-        if (!req.file) return res.status(400).json({ success: false, message: "No audio file provided." });
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: "No audio file provided." });
+        }
+
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
-        const transcription = await openai.audio.transcriptions.create({ file: fs.createReadStream(req.file.path), model: "whisper-1" });
-        if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-        return res.json({ success: true, text: transcription.text });
+
+        // ─────────────────────────────────────────────────────────────────
+        // KEY FIX: Do NOT force a language. Let Whisper auto-detect.
+        // Forcing language: 'en' was causing Urdu speech to be transcribed
+        // as English. Now Whisper detects automatically — Urdu stays Urdu,
+        // English stays English, Roman Urdu stays Roman Urdu.
+        // ─────────────────────────────────────────────────────────────────
+
+        // IMPORTANT: Use ONLY Latin/English characters in this prompt.
+        // Whisper biases its output script based on the prompt's script.
+        // If the prompt contains Urdu Arabic script → ALL output comes out in Urdu.
+        // With only Latin chars → Whisper respects the actual spoken language:
+        //   English speech  → English text output
+        //   Urdu speech     → Urdu text output  (auto-detected correctly)
+        //   Roman Urdu      → Roman Urdu output
+        const medicalPrompt =
+            "Patient describing medical symptoms. English: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling. " +
+            "Roman Urdu: bukhaar, khaansi, sar dard, kaan dard, pait dard, seena dard, chakkar, ulti, dast, sugar, BP, gala kharaab, khujli, kamar dard, saans takleef, mujhe dard, bemari, dawa.";
+
+        // Use verbose_json so we know what language Whisper detected
+        const transcription = await openai.audio.transcriptions.create({
+            file: fs.createReadStream(filePath),
+            model: "whisper-1",
+            // NO language field → Whisper auto-detects (Urdu, English, Roman Urdu, etc.)
+            prompt: medicalPrompt,
+            temperature: 0,               // Most accurate, no guessing
+            response_format: "verbose_json", // Gives us detected_language + text
+        });
+
+        const transcribedText = (transcription.text || '').trim();
+        const detectedLang = transcription.language || 'unknown';
+
+        console.log(`[Whisper] Detected: ${detectedLang} | Text: ${transcribedText.substring(0, 60)}...`);
+
+        if (!transcribedText) {
+            return res.status(422).json({ success: false, message: "Could not understand audio. Please speak clearly." });
+        }
+
+        return res.json({ success: true, text: transcribedText, detectedLanguage: detectedLang });
+
     } catch (error) {
-        res.status(500).json({ success: false, message: "Transcription failed." });
+        console.error("Transcription failed:", error.message || error);
+        res.status(500).json({ success: false, message: "Could not transcribe. Please speak clearly and try again." });
+    } finally {
+        if (filePath) {
+            try { fs.unlinkSync(filePath); } catch (_) {}
+        }
     }
 };
+
 
 export const getAIHelp = async (req, res) => {
     try {
@@ -429,7 +521,7 @@ export const getAIHelp = async (req, res) => {
         const userLanguage = preferredLanguage || 'en';
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
         const retrievedHelp = searchKnowledge(message, platformKnowledge);
-        
+
         const platformGuideInfo = {
             sections: platformKnowledge.sections,
             faqs: platformKnowledge.faqs
@@ -466,13 +558,131 @@ Language and Script Rules (CRITICAL FOR USER SATISFACTION):
 
 export const getSpeech = async (req, res) => {
     try {
-        const { text } = req.body;
+        let text = req.body.text || req.query.text;
+        if (!text || !text.trim()) {
+            return res.status(400).json({ success: false, message: "No text provided." });
+        }
+
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
-        const mp3 = await openai.audio.speech.create({ model: "tts-1", voice: "alloy", input: text });
-        const buffer = Buffer.from(await mp3.arrayBuffer());
-        res.set({ 'Content-Type': 'audio/mpeg', 'Content-Length': buffer.length });
-        res.send(buffer);
+
+        // ─────────────────────────────────────────────────────────────────
+        // STEP 1: Deep text cleaning — remove everything that sounds bad
+        // when spoken aloud (emojis, markdown symbols, bullets, separators)
+        // ─────────────────────────────────────────────────────────────────
+        let cleaned = text
+            // Remove emojis and pictographs
+            .replace(/[\u{1F300}-\u{1FFFF}]/gu, '')
+            .replace(/[\u{2600}-\u{27BF}]/gu, '')
+            // Remove Unicode block separators (═══, ────, ━━━, etc.)
+            .replace(/[═─━=]{3,}/g, '. ')
+            // Remove markdown headers, bold, italic, code markers
+            .replace(/#{1,6}\s*/g, '')
+            .replace(/\*{1,3}([^*]*)\*{1,3}/g, '$1')
+            .replace(/_{1,2}([^_]*)_{1,2}/g, '$1')
+            .replace(/`[^`]*`/g, '')
+            // Remove bullet points — replace with natural pause
+            .replace(/^[\s]*[•\-\*\u2022\u2023\u25E6\u2043]\s*/gm, '. ')
+            // Remove numbered list markers that sound odd
+            .replace(/^\s*\d+[.)]\s+/gm, '. ')
+            // Remove URLs
+            .replace(/https?:\/\/[^\s]+/g, '')
+            // Remove leftover special characters that don't speak well
+            .replace(/[#|~^<>{}[\]\\]/g, '')
+            // Collapse multiple spaces / newlines into natural pauses
+            .replace(/\n{2,}/g, '. ')
+            .replace(/\n/g, ', ')
+            .replace(/\s{2,}/g, ' ')
+            // Fix double punctuation
+            .replace(/[,.]{2,}/g, '.')
+            .replace(/\.\s*\./g, '.')
+            .trim();
+
+        // Respect OpenAI's 4096 character limit
+        if (cleaned.length > 4000) {
+            cleaned = cleaned.substring(0, 4000) + '...';
+        }
+
+        if (!cleaned) {
+            return res.status(400).json({ success: false, message: "No speakable text after cleaning." });
+        }
+
+        // ─────────────────────────────────────────────────────────────────
+        // STEP 2: Detect language to pick the correct voice & speed
+        // ─────────────────────────────────────────────────────────────────
+        const hasArabicScript = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(cleaned);
+        const hasLatinLetters = /[a-zA-Z]/.test(cleaned);
+
+        // Detect Roman Urdu (Latin letters but distinctly Urdu vocabulary)
+        const isRomanUrdu = !hasArabicScript && hasLatinLetters &&
+            /\b(?:mujhe|kuch|bhi|woh|yahan|wahan|theek|achha|bohat|zyada|takleef|bemari|ilaj|dawa|bukhar|hona|hota|kaisa|raha|hain|nahin|nahi|chahiye|karna|karo|karein|kaise|kyun|kyunke|lekin|phir|abhi|baad|pehle|agar|samajh|batao|batain|shukria|shukriya|dard|kaan|pait|sar|tarah|kab)\b/i.test(cleaned);
+
+        // ─────────────────────────────────────────────────────────────────
+        // STEP 3: Convert Roman Urdu → proper Urdu script for natural TTS
+        // ─────────────────────────────────────────────────────────────────
+        if (isRomanUrdu) {
+            try {
+                const translationResponse = await openai.chat.completions.create({
+                    model: "gpt-4o-mini",
+                    messages: [
+                        {
+                            role: "system",
+                            content: "Convert Roman Urdu (Urdu written in Latin letters) into standard Urdu script (Arabic letters). Keep the meaning exactly the same. Return ONLY the Urdu script — no explanations, no extra characters."
+                        },
+                        { role: "user", content: cleaned }
+                    ],
+                    max_tokens: 600,
+                    temperature: 0.1
+                });
+                const converted = translationResponse.choices[0].message.content.trim();
+                if (converted) cleaned = converted;
+            } catch (err) {
+                console.error("Roman Urdu → Urdu script conversion failed:", err.message);
+                // Continue with cleaned text if conversion fails
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────────
+        // STEP 4: Pick the BEST voice & speed for each language
+        //
+        //  Voice guide (OpenAI TTS):
+        //   • nova    — Clear female English voice (best for English)
+        //   • alloy   — Neutral, most accurate for Arabic/Urdu script
+        //   • shimmer — Warm female, good for mixed/Roman Urdu
+        //   • echo    — Clear male, good fallback
+        // ─────────────────────────────────────────────────────────────────
+        const isUrduScript = /[\u0600-\u06FF]/.test(cleaned); // After possible conversion
+        let voice = "nova";   // Default: best for English
+        let speed = 1.0;
+
+        if (isUrduScript) {
+            voice = "alloy";  // Most accurate multilingual voice for Arabic/Urdu script
+            speed = 0.92;     // Slightly slower for Urdu — clearer pronunciation
+        } else if (isRomanUrdu) {
+            voice = "shimmer"; // Warm voice for Roman Urdu that wasn't converted
+            speed = 0.95;
+        }
+        // English stays: nova @ 1.0 speed
+
+        // ─────────────────────────────────────────────────────────────────
+        // STEP 5: Generate speech with tts-1-hd (highest quality model)
+        // ─────────────────────────────────────────────────────────────────
+        const mp3 = await openai.audio.speech.create({
+            model: "tts-1-hd",   // HD model for maximum clarity
+            voice: voice,
+            input: cleaned,
+            speed: speed
+        });
+
+        // Stream audio directly to client for fastest playback start
+        res.setHeader("Content-Type", "audio/mpeg");
+        res.setHeader("Cache-Control", "no-cache");
+        Readable.fromWeb(mp3.body).pipe(res);
+
     } catch (error) {
-        res.status(500).json({ success: false, message: "Speech failed." });
+        console.error("Speech Generation failed:", error.message || error);
+        if (!res.headersSent) {
+            res.status(500).json({ success: false, message: "Speech generation failed. Please try again." });
+        }
     }
 };
+
