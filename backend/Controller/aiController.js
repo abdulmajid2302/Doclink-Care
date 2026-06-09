@@ -466,43 +466,30 @@ export const transcribeAudio = async (req, res) => {
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
 
         // ─────────────────────────────────────────────────────────────────
-        // KEY FIX: Do NOT force a language. Let Whisper auto-detect.
-        // Forcing language: 'en' was causing Urdu speech to be transcribed
-        // as English. Now Whisper detects automatically — Urdu stays Urdu,
-        // English stays English, Roman Urdu stays Roman Urdu.
+        // TRANSLATE TO ENGLISH: Use translations.create to translate Urdu or any
+        // spoken language into English text, as requested by the user.
         // ─────────────────────────────────────────────────────────────────
-
-        // IMPORTANT: Use ONLY Latin/English characters in this prompt.
-        // Whisper biases its output script based on the prompt's script.
-        // If the prompt contains Urdu Arabic script → ALL output comes out in Urdu.
-        // With only Latin chars → Whisper respects the actual spoken language:
-        //   English speech  → English text output
-        //   Urdu speech     → Urdu text output  (auto-detected correctly)
-        //   Roman Urdu      → Roman Urdu output
         const medicalPrompt =
-            "Patient describing medical symptoms. English: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling. " +
-            "Roman Urdu: bukhaar, khaansi, sar dard, kaan dard, pait dard, seena dard, chakkar, ulti, dast, sugar, BP, gala kharaab, khujli, kamar dard, saans takleef, mujhe dard, bemari, dawa.";
+            "Patient describing medical symptoms in English: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling.";
 
-        // Use verbose_json so we know what language Whisper detected
-        const transcription = await openai.audio.transcriptions.create({
+        const translationResponse = await openai.audio.translations.create({
             file: fs.createReadStream(filePath),
             model: "whisper-1",
-            // NO language field → Whisper auto-detects (Urdu, English, Roman Urdu, etc.)
             prompt: medicalPrompt,
-            temperature: 0,               // Most accurate, no guessing
-            response_format: "verbose_json", // Gives us detected_language + text
+            temperature: 0,
+            response_format: "verbose_json"
         });
 
-        const transcribedText = (transcription.text || '').trim();
-        const detectedLang = transcription.language || 'unknown';
+        const translatedText = (translationResponse.text || '').trim();
+        const detectedLang = translationResponse.language || 'en';
 
-        console.log(`[Whisper] Detected: ${detectedLang} | Text: ${transcribedText.substring(0, 60)}...`);
+        console.log(`[Whisper Translation] Text: ${translatedText.substring(0, 60)}...`);
 
-        if (!transcribedText) {
+        if (!translatedText) {
             return res.status(422).json({ success: false, message: "Could not understand audio. Please speak clearly." });
         }
 
-        return res.json({ success: true, text: transcribedText, detectedLanguage: detectedLang });
+        return res.json({ success: true, text: translatedText, detectedLanguage: detectedLang });
 
     } catch (error) {
         console.error("Transcription failed:", error.message || error);

@@ -107,6 +107,7 @@ const staticTranslations = {
 
 const LabAnalyzerModal = ({ isOpen, onClose }) => {
     const { language = 'en' } = useTranslation() || {};
+    const lang = language;
     const t = staticTranslations[language] || staticTranslations.en;
     const isRTL = language === 'ur' || language === 'sd';
     const [file, setFile] = useState(null);
