@@ -157,8 +157,22 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [chatHistory, setChatHistory] = useState([
-        { role: 'assistant', content: t?.aiInitial || 'Assalam-o-Alaikum! How can I help you today?' }
+        { role: 'assistant', content: translations[activeLang]?.aiInitial || 'Assalam-o-Alaikum! How can I help you today?' }
     ]);
+
+    // Update greeting message whenever the language changes
+    useEffect(() => {
+        const greeting = translations[activeLang]?.aiInitial || 'Assalam-o-Alaikum! How can I help you today?';
+        setChatHistory(prev => {
+            // Only update the very first assistant message (the greeting)
+            if (prev.length > 0 && prev[0].role === 'assistant') {
+                const updated = [...prev];
+                updated[0] = { ...updated[0], content: greeting };
+                return updated;
+            }
+            return prev;
+        });
+    }, [activeLang]);
     const [uploadedImage, setUploadedImage] = useState(null);
     const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
     const [showLocationModal, setShowLocationModal] = useState(false);
@@ -578,7 +592,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden p-4">
-            <style dangerouslySetInnerHTML={{ __html: `.urdu-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', Tahoma, sans-serif; }` }} />
+            <style dangerouslySetInnerHTML={{ __html: `.urdu-font { font-family: 'Scheherazade New', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, Arial, sans-serif; }` }} />
 
             {/* Backdrop */}
             <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={onClose} />

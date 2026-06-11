@@ -1,32 +1,34 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&family=Noto+Sans+Sindhi:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Sindhi:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 /* Local Font Optimization for Urdu/Sindhi */
 .local-font,
 .urdu-text,
 .sindhi-text {
-  font-family: 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', 'Jameel Noori Nastaleeq', serif !important;
+  font-family: 'Scheherazade New', 'Noto Naskh Arabic', 'Noto Sans Sindhi', 'Segoe UI', Tahoma, Arial, sans-serif !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
 .urdu-text {
-  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif !important;
-  line-height: 2.5 !important;
-  font-size: 1.3em !important;
+  font-family: 'Scheherazade New', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, Arial, sans-serif !important;
+  line-height: 2.2 !important;
+  font-size: 1.2em !important;
   font-weight: 500 !important;
   text-transform: none !important;
   letter-spacing: normal !important;
+  word-spacing: 0.05em !important;
 }
 
 .sindhi-text {
-  font-family: 'Noto Sans Sindhi', serif !important;
-  line-height: 2.2 !important;
-  font-size: 1.25em !important;
+  font-family: 'Noto Sans Sindhi', 'Scheherazade New', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, Arial, sans-serif !important;
+  line-height: 2.1 !important;
+  font-size: 1.15em !important;
   font-weight: 500 !important;
   text-transform: none !important;
   letter-spacing: normal !important;
+  word-spacing: 0.05em !important;
 }
 
 

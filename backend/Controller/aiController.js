@@ -237,15 +237,31 @@ SAFETY RULES:
 ════════════════════════════════════════════════════
 - NEVER recommend prescription medicines
 - For life-threatening symptoms → urge EMERGENCY HOSPITAL FIRST before anything
-- Language and Script Rules (CRITICAL FOR USER SATISFACTION):
-  • If the user's input is in Roman Urdu (Urdu words written in English/Latin letters, e.g., "mujhe sar me dard hai", "kya karu", "unwell", "taqlif"):
-    - You MUST respond ONLY in Roman Urdu (Urdu words written in Latin letters, e.g., "Aap ko yeh dard kab se hai?", "Aap ko kis hissay mein pain ho raha hai?").
-    - DO NOT respond in Arabic/Urdu script (e.g., "آپ کو یہ سردرد..."). The patient cannot read Urdu script and needs the response in the exact same Roman Urdu script they used.
-  • If the user's input is in English, respond in English.
-  • If the user's input is in Arabic/Urdu script (e.g., "مجھے سر درد ہے"), respond in Arabic/Urdu script.
-  • If the user's input is in Sindhi script, respond in Sindhi script.
-  • NEVER mix scripts. Match the input script (Latin alphabet vs. Arabic script) exactly.
-  • Tone: Warm, compassionate, professional.
+
+════════════════════════════════════════════════════
+⚡ SCRIPT DETECTION — YOUR SINGLE MOST IMPORTANT RULE:
+════════════════════════════════════════════════════
+Before writing anything, examine the user's LATEST message for the CHARACTER TYPE used:
+
+  ► If it contains Arabic/Urdu letters (ا ب پ ت ج چ ح خ د ر ز س ش ع ف ق ک گ ل م ن و ہ ی and similar):
+      → The user is writing in URDU SCRIPT.
+      → You MUST respond 100% in Urdu script (Arabic letters). 
+      → FORBIDDEN: Writing "Aap ko", "hai", "kya", or ANY Latin letters in your response.
+      → CORRECT example: "آپ کو پیٹ میں درد کب سے ہے؟"
+      → WRONG example: "Aap ko pet mein dard kab se hai?" ← ABSOLUTELY NEVER DO THIS
+
+  ► If it contains only Latin letters (a-z A-Z) with Urdu vocabulary (mujhe, dard, bukhar, pet, etc.):
+      → The user is writing in ROMAN URDU.
+      → Respond in Roman Urdu (Latin letters only, NO Arabic script).
+
+  ► If it contains only Latin letters with standard English vocabulary:
+      → Respond in English.
+
+  ► If it contains Sindhi script letters:
+      → Respond in Sindhi script.
+
+  ► NEVER MIX: If user wrote Urdu script → respond entirely in Urdu script, zero Latin mixing.
+  ► Tone: Warm, compassionate, professional.
 
 ════════════════════════════════════════════════════
 MEDICAL KNOWLEDGE BASE:
@@ -259,16 +275,16 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
 ════════════════════════════════════════════════════
 {
   "isClarificationNeeded": false,
-  "followUpQuestion": "If clarification needed: ONE warm question in the language and script determined by the Language and Script Rules. Otherwise empty string.",
-  "message": "Short warm empathetic opening line in the language and script determined by the Language and Script Rules. Empty string is fine.",
-  "explanation": "Simple, friendly medical explanation in the language and script determined by the Language and Script Rules. For off-topic: polite refusal. For clarification mode: empty string.",
+  "followUpQuestion": "If clarification needed: ONE warm question in the EXACT same script/language the user wrote in. Empty string otherwise.",
+  "message": "Short warm empathetic opening line in the EXACT same script/language the user wrote in. Empty string is fine.",
+  "explanation": "Medical explanation in the EXACT same script/language the user wrote in. For off-topic: polite refusal. For clarification mode: empty string.",
   "riskLevel": "low | medium | high",
-  "recommendedAction": "Safe immediate self-care steps (Health Tip) in the language and script determined by the Language and Script Rules. You MUST always provide a detailed, accurate, and 100% correct health tip here when isClarificationNeeded is false (never leave it empty).",
+  "recommendedAction": "Immediate self-care health tip in the EXACT same script/language the user wrote in. Never leave empty when isClarificationNeeded is false.",
   "doctorType": "Specialist type in English. Empty string if clarification needed or off-topic.",
   "recommendations": [
-    { "id": "exact_doctor_id_from_available_list", "reason": "Why this doctor is the best match (in the language and script determined by the Language and Script Rules, warm and specific)" }
+    { "id": "exact_doctor_id_from_available_list", "reason": "Reason for recommending this doctor — in the EXACT same script/language the user wrote in." }
   ],
-  "disclaimer": "This AI provides guidance only. Please consult a real doctor for diagnosis and treatment. (In the language and script determined by the Language and Script Rules.)"
+  "disclaimer": "AI guidance only. Consult a real doctor for diagnosis. — in the EXACT same script/language the user wrote in."
 }
         `.trim();
 
@@ -466,13 +482,15 @@ export const transcribeAudio = async (req, res) => {
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
 
         // ─────────────────────────────────────────────────────────────────
-        // TRANSLATE TO ENGLISH: Use translations.create to translate Urdu or any
-        // spoken language into English text, as requested by the user.
+        // TRANSCRIBE (preserve original language): Use transcriptions.create
+        // so Urdu, Sindhi, or any other spoken language is returned as-is.
+        // Using translations.create would force English output, which breaks
+        // multilingual support.
         // ─────────────────────────────────────────────────────────────────
         const medicalPrompt =
-            "Patient describing medical symptoms in English: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling.";
+            "Patient describing medical symptoms. Common terms: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling. بخار، کھانسی، سردرد، کان درد، پیٹ درد، سینے کا درد.";
 
-        const translationResponse = await openai.audio.translations.create({
+        const transcriptionResponse = await openai.audio.transcriptions.create({
             file: fs.createReadStream(filePath),
             model: "whisper-1",
             prompt: medicalPrompt,
@@ -480,16 +498,16 @@ export const transcribeAudio = async (req, res) => {
             response_format: "verbose_json"
         });
 
-        const translatedText = (translationResponse.text || '').trim();
-        const detectedLang = translationResponse.language || 'en';
+        const transcribedText = (transcriptionResponse.text || '').trim();
+        const detectedLang = transcriptionResponse.language || 'und';
 
-        console.log(`[Whisper Translation] Text: ${translatedText.substring(0, 60)}...`);
+        console.log(`[Whisper Transcription] Language: ${detectedLang} | Text: ${transcribedText.substring(0, 80)}...`);
 
-        if (!translatedText) {
+        if (!transcribedText) {
             return res.status(422).json({ success: false, message: "Could not understand audio. Please speak clearly." });
         }
 
-        return res.json({ success: true, text: translatedText, detectedLanguage: detectedLang });
+        return res.json({ success: true, text: transcribedText, detectedLanguage: detectedLang });
 
     } catch (error) {
         console.error("Transcription failed:", error.message || error);
