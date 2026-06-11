@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from "react"; // Refreshed imports for DocLink dashboard
+import React, { useState, useEffect, useRef } from "react"; // Refreshed imports for DocLink dashboard
 import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
 import {
@@ -1248,7 +1248,7 @@ const PatientDashboard = () => {
                   window.location.hash = `disease/${disease.searchTerm.toLowerCase()}`;
                 }}
                 showCareJourneyCard={true}
-                showLabAnalyzerCard={true}
+                showLabAnalyzerCard={false}
                 onShowLabModal={() => setShowLabModal(true)}
                 limitCount={3}
                 onShowMoreDoctors={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
@@ -1489,11 +1489,12 @@ const PatientDashboard = () => {
           }}
         />
 
-        {/* HEALTH VAULT: Lab Report Analyzer */}
+        {/* HEALTH VAULT: Lab Report Analyzer
         <LabAnalyzerModal
           isOpen={showLabModal}
           onClose={() => setShowLabModal(false)}
         />
+        */}
 
         <AppointmentReceipt
           isOpen={!!autoReceiptAppointment}

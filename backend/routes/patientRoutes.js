@@ -68,7 +68,7 @@ router.get('/announcements', (req, res) => {
   getPublicAnnouncements(req, res);
 });
 router.post('/ai/transcribe', uploadAudio.single('audio'), transcribeAudio);
-router.post('/ai/analyze-report', analyzeLabReport);
+// router.post('/ai/analyze-report', analyzeLabReport);
 router.post('/ai/help', getAIHelp);
 router.post('/ai/speech', getSpeech);
 router.get('/ai/speech', getSpeech);

@@ -233,6 +233,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                         <span>{t.myProfile}</span>
                       </button>
 
+                      {/*
                       <button
                         onClick={() => { window.dispatchEvent(new Event('openLabVault')); setIsProfileOpen(false); }}
                         className={`w-full flex items-center space-x-3 px-4 py-2.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
@@ -240,6 +241,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                         <Sparkles className="w-4 h-4 shrink-0" />
                         <span>{t.healthVault}</span>
                       </button>
+                      */}
 
                       <div className="h-px bg-gray-50 mx-4 my-1"></div>
 
@@ -414,6 +416,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                   <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
 
+                  {/*
                   <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.healthVault}</p>
                   <button
                     onClick={() => { window.dispatchEvent(new Event('openLabVault')); setIsMobileMenuOpen(false); }}
@@ -424,6 +427,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   </button>
 
                   <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
+                  */}
 
                   <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.smartAssistant}</p>
                   <button
