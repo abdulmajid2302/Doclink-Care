@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocLink Web Application - UAT Guide</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        h1 {
+            color: #1a365d;
+            border-bottom: 2px solid #2b6cb0;
+            padding-bottom: 8px;
+            font-size: 24px;
+            margin-top: 30px;
+        }
+
+        h2 {
+            color: #2c5282;
+            font-size: 18px;
+            margin-top: 30px;
+            background-color: #ebf8ff;
+            padding: 6px 12px;
+            border-radius: 4px;
+        }
+
+        h3 {
+            color: #2b6cb0;
+            font-size: 15px;
+            margin-top: 20px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+        }
+
+        .intro-box {
+            background-color: #f7fafc;
+            border-left: 4px solid #4a5568;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }
+
+        .intro-box p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        ul,
+        ol {
+            padding-left: 20px;
+            margin: 8px 0;
+        }
+
+        li {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .field-label {
+            font-weight: bold;
+            color: #4a5568;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .rating-box {
+            border: 1px solid #cbd5e0;
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            background-color: #f7fafc;
+            margin-top: 5px;
+        }
+
+        .comment-lines {
+            margin-top: 8px;
+            margin-bottom: 25px;
+            border-bottom: 1px dashed #cbd5e0;
+            height: 40px;
+        }
+
+        .divider {
+            border-top: 3px double #cbd5e0;
+            margin: 40px 0;
+        }
+
+        .rating-section-row {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>DocLink Web Application — User Acceptance Testing (UAT) Guide</h1>
+
+    <div class="intro-box">
+        <p>This testing guide is designed for classmates and testers to evaluate the features, usability, and
+            performance of both the <strong>Patient Portal</strong> and <strong>Doctor Portal</strong> in the
+            <strong>DocLink</strong> healthcare application.</p>
+        <p style="margin-top: 10px;"><em>As a tester, please go through the following scenarios step-by-step, answer the
+                questions, rate each section from <strong>1 (Poor)</strong> to <strong>5 (Excellent)</strong>, and write
+                down any feedback or issues encountered.</em></p>
+    </div>
+
+    <div class="divider"></div>
+
+    <h1>PART 1: PATIENT PORTAL TESTING</h1>
+
+    <h2>Section 1: Authentication & Basic Controls</h2>
+
+    <h3>1.1 Patient Registration (Signup)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Go to the signup page.</li>
+        <li>Fill in name, email, password, and city.</li>
+        <li>Submit the signup form.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did you receive clear validation feedback if fields were missing?</li>
+        <li>Were you redirected successfully to the login/dashboard?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>1.2 Patient Login & Logout</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Log in with the registered credentials.</li>
+        <li>Log out using the logout button in the navbar/menu.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the login work smoothly?</li>
+        <li>Did logout redirect you correctly and clear your session?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>1.3 Language Selection (Urdu/Sindhi/English)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click the language dropdown in the navbar.</li>
+        <li>Switch from English to Urdu, and then to Sindhi.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the website layout adjust instantly (e.g., RTL for Urdu/Sindhi)?</li>
+        <li>Did critical labels and headings translate correctly?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>1.4 Appearance Toggle (Dark Mode)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Find the theme toggle (sun/moon icon) in the dropdown or drawer.</li>
+        <li>Switch between light and dark modes.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did all page elements transition smoothly to dark/light colors?</li>
+        <li>Is the text contrast comfortable to read in dark mode?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+
+    <h2>Section 2: Doctor Discovery & Search</h2>
+
+    <h3>2.1 Search by Doctor Name / Specialty</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Type a doctor's name (e.g., "Majid") or a specialty (e.g., "Cardiologist") in the search bar.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the search show autocomplete suggestions?</li>
+        <li>Did the search results update dynamically as you typed?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>2.2 Filter by Category Dropdown</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click the specialty category filter.</li>
+        <li>Select a specific specialty (e.g., "Skin & Hair Doctor").</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the directory correctly display only doctors matching that specialty?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>2.3 "Near Me" (Location-Based Filter)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Enable the "Near Me" / Location chip.</li>
+        <li>Allow browser location access when prompted.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the system successfully retrieve your location?</li>
+        <li>Did it display nearby doctors or fall back gracefully to a nationwide list?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+
+    <h2>Section 3: Smart AI Health Assistant (MediGenius)</h2>
+
+    <h3>3.1 Symptom Input (English & Urdu)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click the AI Assistant button (floating Bot icon).</li>
+        <li>Type in English (e.g., "I have a headache for 2 days").</li>
+        <li>Close the modal, reopen, and type in Roman Urdu (e.g., "mere sar me dard hai").</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the AI match the response script to your input language?</li>
+        <li>Did the AI ask a warm follow-up question if symptoms were vague?</li>
+        <li>Were doctor recommendations appropriate?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>3.2 Audio Symptom Input (Voice Message)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click the microphone icon in the AI chat.</li>
+        <li>Record a brief description of your symptoms.</li>
+        <li>Send the recording.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the AI successfully transcribe your voice into English text?</li>
+        <li>Was the transcription accurate?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>3.3 AI Voice Output (Text-to-Speech)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Once the AI answers, click the speaker icon next to the AI response.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the AI read the response aloud clearly?</li>
+        <li>Did the speech sound natural and speed-appropriate (especially Urdu/Sindhi)?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>3.4 AI Help Bot</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Open the mobile menu drawer or navigate to the AI help assistant.</li>
+        <li>Ask platform questions (e.g., "booking kaise karein?").</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the AI answer accurately about DocLink platform features?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+
+    <h2>Section 4: Appointment Booking & Management</h2>
+
+    <h3>4.1 Viewing Doctor Profile & Reviews</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click on a doctor's card to view their full profile.</li>
+        <li>Read their biography, consultation fees, and reviews.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Is the profile layout clean and premium?</li>
+        <li>Could you read previous patient reviews?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>4.2 Booking an Appointment</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click "Book Now" on a doctor's card or profile.</li>
+        <li>Select a date and preferred time slot.</li>
+        <li>Confirm the booking request.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the booking modal show the correct pricing and doctor info?</li>
+        <li>Was the appointment request submitted successfully?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>4.3 Appointments Dashboard & Status</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Navigate to the "Appointments" tab in the navbar.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Can you see your upcoming appointments?</li>
+        <li>Is the status of the appointment clear (e.g., Pending, Confirmed)?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>4.4 Downloading Receipt</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Open a confirmed appointment details card.</li>
+        <li>Click on "Download Receipt".</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the PDF receipt download properly?</li>
+        <li>Is the receipt formatting clear and professional?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>4.5 Appointment Cancellation</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Select a pending or confirmed appointment.</li>
+        <li>Click "Cancel Appointment".</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the system show a confirmation prompt?</li>
+        <li>Did the status update immediately to "Cancelled"?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+
+    <h2>Section 5: Doctor Reviews & Feedback</h2>
+
+    <h3>5.1 Writing a Doctor Review</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Go to your completed/past appointments list.</li>
+        <li>Select an appointment and click "Submit Review".</li>
+        <li>Give a star rating and type a comment.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the review modal display correctly?</li>
+        <li>After submitting, did the review show up on that doctor's profile page?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <div class="divider"></div>
+
+    <h1>PART 2: DOCTOR PORTAL TESTING</h1>
+
+    <h2>Section 6: Doctor Authentication & Profile Onboarding</h2>
+
+    <h3>6.1 Doctor Registration (Signup)</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Go to the Doctor Login page and click "Join as Doctor" or signup.</li>
+        <li>Fill in credentials, PMDC number, select your specialty, and upload a PMDC License document (image/PDF).
+        </li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the license upload field accept files correctly?</li>
+        <li>Were validation warnings shown for empty fields?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>6.2 Doctor Account Status Check</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Try to log in immediately after signup.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Does the app show that your registration is "Pending Admin Approval" or similar status warning?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>6.3 Doctor Profile Setup & Details</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Log in with an approved doctor account.</li>
+        <li>Navigate to your Profile tab.</li>
+        <li>Update biography, experience, consultation fee, and profile image.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Were you able to save changes successfully?</li>
+        <li>Did the profile image upload and display correctly?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>6.4 Clinics & Slot Setup</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Under profile, add a clinic (set clinic name, city, address, consultation fee).</li>
+        <li>Add time slots (e.g., Mon-Fri, 9:00 AM - 5:00 PM).</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did adding slots and clinics work without issues?</li>
+        <li>Are you able to edit or delete a clinic?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+
+    <h2>Section 7: Dashboard Stats & Patient Management</h2>
+
+    <h3>7.1 Dashboard Statistics Overview</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Go to the main Doctor Dashboard screen.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Do the stat cards accurately show total appointments, total earnings, active patients, and reviews?</li>
+        <li>Are the visualizations or counters displaying clearly?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>7.2 Managing Patient Requests</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Look at the "Appointment Requests" list.</li>
+        <li>Pick an incoming pending appointment and select "Accept" or "Approve".</li>
+        <li>Pick another request and select "Reject" or "Cancel".</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the appointment status update instantly?</li>
+        <li>Did the counter stats change accordingly?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>7.3 Patient Directory</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click on the "My Patients" or "Patients" tab in the doctor dashboard.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Does it show a clean list of all patients who have booked with you?</li>
+        <li>Can you see basic patient details?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>7.4 Reviewing Patient Feedback</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Click on the "Reviews" tab on the Doctor Portal dashboard.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Can you see the list of ratings, stars, and comments left by patients?</li>
+        <li>Is there an option to report/delete inappropriate reviews (if supported)?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+
+    <h2>Section 8: Doctor Settings & Notifications</h2>
+
+    <h3>8.1 Real-Time Notifications</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Have a patient book an appointment with this doctor.</li>
+        <li>Look at the doctor notification bell/icon.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did you receive an instant alert for the new appointment?</li>
+        <li>Did marking notifications as read clear the unread badge?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <h3>8.2 Settings & Password Update</h3>
+    <div class="field-label">Steps to Execute:</div>
+    <ol>
+        <li>Go to Settings / Account tab.</li>
+        <li>Change the password by typing old and new password.</li>
+    </ol>
+    <div class="field-label">Review Questions:</div>
+    <ul>
+        <li>Did the password change successfully?</li>
+        <li>Does it prompt a login failure if you try logging in with the old password?</li>
+    </ul>
+    <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div>
+    <div class="field-label">Tester Comments & Observations:</div>
+    <div class="comment-lines"></div>
+
+    <div class="divider"></div>
+
+    <h1>PART 3: OVERALL SYSTEM RATING</h1>
+    <p>Please rate the following dimensions of the <strong>DocLink</strong> application on a scale of 1 to 5, and add
+        any comments or areas of improvement:</p>
+
+    <div class="rating-section-row">
+        <strong>1. Visual Aesthetics & Styling</strong><br>
+        <small>(harmonious colors, premium modern feel, animations, theme responsiveness)</small><br>
+        <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div><br>
+        <div class="field-label">Comments:</div>
+        <div class="comment-lines"></div>
+    </div>
+
+    <div class="rating-section-row">
+        <strong>2. Cross-Portal Consistency</strong><br>
+        <small>(how well patient booking actions connect to doctor dashboard events)</small><br>
+        <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div><br>
+        <div class="field-label">Comments:</div>
+        <div class="comment-lines"></div>
+    </div>
+
+    <div class="rating-section-row">
+        <strong>3. Performance & Speed</strong><br>
+        <small>(speed of AI recommendations, loading schedules, updating statuses)</small><br>
+        <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div><br>
+        <div class="field-label">Comments:</div>
+        <div class="comment-lines"></div>
+    </div>
+
+    <div class="rating-section-row">
+        <strong>4. Mobile Responsiveness</strong><br>
+        <small>(usability of both portals on phone screens)</small><br>
+        <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div><br>
+        <div class="field-label">Comments:</div>
+        <div class="comment-lines"></div>
+    </div>
+
+    <div class="rating-section-row">
+        <strong>5. Error Handling</strong><br>
+        <small>(clear error messages, validation alerts, and boundary conditions)</small><br>
+        <div class="rating-box">Rating (1-5): [ &nbsp; &nbsp; ]</div><br>
+        <div class="field-label">Comments:</div>
+        <div class="comment-lines"></div>
+    </div>
+
+    <h2>General Tester Feedback & Suggestions:</h2>
+    <ul>
+        <li><strong>What did you like most about the software?</strong>
+            <br><br><br>
+        </li>
+        <li><strong>What is the most critical bug or issue you discovered?</strong>
+            <br><br><br>
+        </li>
+        <li><strong>Any other suggestions for future versions?</strong>
+            <br><br><br>
+        </li>
+    </ul>
+
+    <div class="divider"></div>
+    <p style="text-align: center; font-style: italic; color: #718096; margin-top: 30px;">
+        Thank you for testing DocLink! Your feedback is invaluable to improving patient care.
+    </p>
+
+</body>
+
+</html>

@@ -6,7 +6,27 @@ dotenv.config();
 // Create transporter
 let transporter = null;
 
-if (process.env.EMAIL_PASSWORD && process.env.EMAIL_USER) {
+if (process.env.RESEND_API_KEY) {
+  transporter = nodemailer.createTransport({
+    host: 'smtp.resend.com',
+    port: 465,
+    secure: true,
+    auth: {
+      user: 'resend',
+      pass: process.env.RESEND_API_KEY.trim()
+    }
+  });
+
+  if (process.env.NODE_ENV !== 'test') {
+    transporter.verify((error, success) => {
+      if (error) {
+        console.error('❌ Resend Email transporter error:', error);
+      } else {
+        console.log('✅ Resend Email service ready to send messages');
+      }
+    });
+  }
+} else if (process.env.EMAIL_PASSWORD && process.env.EMAIL_USER) {
   transporter = nodemailer.createTransport({
     service: 'gmail',
     pool: true, // Use pooling for better connection management
@@ -21,19 +41,25 @@ if (process.env.EMAIL_PASSWORD && process.env.EMAIL_USER) {
     }
   });
 
-  // Verify connection at startup
   if (process.env.NODE_ENV !== 'test') {
     transporter.verify((error, success) => {
       if (error) {
-        console.error('❌ Email transporter error:', error);
+        console.error('❌ Gmail Email transporter error:', error);
       } else {
-        console.log('✅ Email service ready to send messages');
+        console.log('✅ Gmail Email service ready to send messages');
       }
     });
   }
 } else {
-  console.warn('⚠️ EMAIL_USER or EMAIL_PASSWORD not set in .env file. Email notifications will be disabled.');
+  console.warn('⚠️ Neither RESEND_API_KEY nor EMAIL_USER/EMAIL_PASSWORD set. Email notifications will be disabled.');
 }
+
+const getFromAddress = () => {
+  if (process.env.RESEND_API_KEY) {
+    return process.env.EMAIL_FROM || 'onboarding@resend.dev';
+  }
+  return process.env.EMAIL_USER;
+};
 // Send approval email to doctor
 export const sendApprovalEmail = async (doctorEmail, doctorName) => {
   if (!transporter) {
@@ -42,7 +68,7 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
   }
   try {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: doctorEmail,
       replyTo: 'contact@doclink.life',
       subject: 'Doctor Registration Approved - DocLink',
@@ -80,7 +106,7 @@ export const sendRejectionEmail = async (doctorEmail, doctorName, rejectionReaso
   }
   try {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: doctorEmail,
       replyTo: 'contact@doclink.life',
       subject: 'Doctor Registration Status - DocLink',
@@ -125,7 +151,7 @@ export const sendAppointmentConfirmationEmail = async (patientEmail, patientName
     }) : 'Pending Verification';
 
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: patientEmail,
       replyTo: 'contact@doclink.life',
       subject: 'Appointment Confirmed - DocLink',
@@ -191,7 +217,7 @@ export const sendCancellationEmail = async (toEmail, toName, otherPartyName, app
     });
 
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: toEmail,
       replyTo: 'contact@doclink.life',
       subject: 'Appointment Cancelled - DocLink',
@@ -251,7 +277,7 @@ export const sendAppointmentRequestEmail = async (patientEmail, patientName, doc
     }) : 'Pending Verification';
 
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: patientEmail,
       replyTo: 'contact@doclink.life',
       subject: 'Appointment Request Submitted - DocLink',
@@ -311,7 +337,7 @@ export const sendAppointmentReminderEmail = async (patientEmail, patientName, do
     });
 
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: patientEmail,
       replyTo: 'contact@doclink.life',
       subject: 'Reminder: Upcoming Appointment Tomorrow - DocLink',
@@ -362,7 +388,7 @@ export const sendOTPEmail = async (email, name, otp) => {
   }
   try {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: email,
       replyTo: 'contact@doclink.life',
       subject: 'Security Verification Code - DocLink',
@@ -408,7 +434,7 @@ export const sendPatientWelcomeEmail = async (patientEmail, patientName) => {
   if (!transporter) return { success: false, error: 'Email service not configured' };
   try {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: patientEmail,
       subject: 'Welcome to DocLink! - Account Created',
       html: `
@@ -445,7 +471,7 @@ export const sendEmailUpdateNotification = async (oldEmail, newEmail, name, role
 
   try {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: [oldEmail, newEmail], // Send to both old and new email
       replyTo: 'contact@doclink.life',
       subject: 'Account Email Updated - DocLink',
@@ -514,8 +540,8 @@ export const sendBroadcastEmail = async (recipients, title, message, type = 'inf
 
   try {
     const mailOptions = {
-      from: `DocLink Portal <${process.env.EMAIL_USER}>`,
-      to: process.env.EMAIL_USER, // Send to self
+      from: `DocLink Portal <${getFromAddress()}>`,
+      to: getFromAddress(), // Send to self
       bcc: recipients, // Hide all recipients from each other (Privacy)
       replyTo: 'contact@doclink.life',
       subject: `[DocLink Broadcast] ${title}`,
@@ -562,7 +588,7 @@ export const sendDoctorWelcomeEmail = async (doctorEmail, doctorName) => {
   if (!transporter) return { success: false, error: 'Email service not configured' };
   try {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: getFromAddress(),
       to: doctorEmail,
       subject: 'DocLink Registration Received - Pending Approval',
       html: `
