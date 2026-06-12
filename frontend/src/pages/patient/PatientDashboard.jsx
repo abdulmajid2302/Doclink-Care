@@ -797,10 +797,94 @@ const PatientDashboard = () => {
 
   const nameDict = {
     ur: {
-      'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشہ', 'khan': 'خان', 'ali': 'علی', 'ahmed': 'احمد',
+      // Common first names
+      'abdul': 'عبدل', 'abdullah': 'عبداللہ', 'abid': 'عابد', 'adil': 'عادل', 'adnan': 'عدنان',
+      'afzal': 'افضل', 'ahsan': 'احسان', 'ahmed': 'احمد', 'ahmad': 'احمد', 'akbar': 'اکبر',
+      'akram': 'اکرم', 'ali': 'علی', 'ameen': 'امین', 'amin': 'امین', 'amjad': 'امجد',
+      'amir': 'امیر', 'anas': 'انس', 'anwar': 'انور', 'arif': 'عارف', 'arslan': 'ارسلان',
+      'asad': 'اسد', 'asif': 'آصف', 'asim': 'عاصم', 'atif': 'عاطف', 'awais': 'اویس',
+      'ayaz': 'ایاز', 'ayyub': 'ایوب', 'azhar': 'اظہر', 'aziz': 'عزیز', 'babar': 'بابر',
+      'bilal': 'بلال', 'danish': 'دانش', 'daud': 'داؤد', 'faisal': 'فیصل', 'farhan': 'فرحان',
+      'farooq': 'فاروق', 'farrukh': 'فرخ', 'fawad': 'فواد', 'fazal': 'فضل', 'ghulam': 'غلام',
+      'hamid': 'حامد', 'hamza': 'حمزہ', 'haris': 'حارث', 'haroon': 'ہارون', 'hassan': 'حسن',
+      'humayun': 'ہمایوں', 'husain': 'حسین', 'hussain': 'حسین', 'ibrahim': 'ابراہیم',
+      'idrees': 'ادریس', 'imran': 'عمران', 'irfan': 'عرفان', 'ishaq': 'اسحاق', 'islam': 'اسلام',
+      'ismail': 'اسماعیل', 'jabir': 'جابر', 'jahangir': 'جہانگیر', 'jameel': 'جمیل',
+      'javaid': 'جاوید', 'javed': 'جاوید', 'junaid': 'جنید', 'kamran': 'کامران',
+      'kareem': 'کریم', 'kashif': 'کاشف', 'khalid': 'خالد', 'khurram': 'خرم', 'luqman': 'لقمان',
+      'majid': 'ماجد', 'mansoor': 'منصور', 'maqsood': 'مقصود', 'masood': 'مسعود',
+      'mohsin': 'محسن', 'moiz': 'معز', 'mubashar': 'مبشر', 'mubeen': 'مبین', 'mufti': 'مفتی',
+      'muhammad': 'محمد', 'mujtaba': 'مجتبیٰ', 'muneer': 'منیر', 'munir': 'منیر',
+      'musaddiq': 'مصدق', 'musab': 'مصعب', 'mustafa': 'مصطفیٰ', 'muzammil': 'مزمل',
+      'naeem': 'نعیم', 'naveed': 'نوید', 'noman': 'نعمان', 'nouman': 'نعمان', 'omer': 'عمر',
+      'omar': 'عمر', 'osama': 'اسامہ', 'qasim': 'قاسم', 'raheel': 'راحیل', 'rahim': 'رحیم',
+      'rashid': 'رشید', 'raza': 'رضا', 'rizwan': 'رضوان', 'saad': 'سعد', 'sabir': 'صابر',
+      'sadiq': 'صادق', 'saleem': 'سلیم', 'salman': 'سلمان', 'samiullah': 'سمیع اللہ',
+      'shahid': 'شاہد', 'shahzad': 'شہزاد', 'shakeel': 'شکیل', 'shaukat': 'شوکت',
+      'shoaib': 'شعیب', 'sohail': 'سہیل', 'suleman': 'سلیمان', 'talha': 'طلحہ',
+      'tanveer': 'تنویر', 'tariq': 'طارق', 'umar': 'عمر', 'usman': 'عثمان', 'uzair': 'عزیر',
+      'waqar': 'وقار', 'waseem': 'وسیم', 'wasim': 'وسیم', 'yahya': 'یحییٰ', 'yasir': 'یاسر',
+      'yousaf': 'یوسف', 'yousuf': 'یوسف', 'zafar': 'ظفر', 'zaid': 'زید', 'zaidi': 'زیدی',
+      'zain': 'زین', 'zeeshan': 'ذیشان', 'zia': 'ضیاء', 'zubair': 'زبیر', 'zulqarnain': 'ذوالقرنین',
+      // Female names
+      'aisha': 'عائشہ', 'ayesha': 'عائشہ', 'aleena': 'علینہ', 'aliya': 'عالیہ',
+      'amna': 'آمنہ', 'anum': 'انم', 'aqsa': 'اقصیٰ', 'asma': 'اسماء', 'bushra': 'بشریٰ',
+      'fatima': 'فاطمہ', 'farah': 'فرح', 'hina': 'حنا', 'hira': 'حرا', 'ifrah': 'افراح',
+      'iqra': 'اقرا', 'khadija': 'خدیجہ', 'laiba': 'لیبا', 'maham': 'مہام', 'maria': 'ماریہ',
+      'maryam': 'مریم', 'mehwish': 'مہوش', 'nadia': 'نادیہ', 'naila': 'نائلہ', 'noor': 'نور',
+      'rabia': 'رابعہ', 'rimsha': 'ریمشا', 'rida': 'رضا', 'saba': 'صبا', 'sadaf': 'صدف',
+      'saima': 'صائمہ', 'sana': 'ثناء', 'sara': 'سارہ', 'sarah': 'سارہ', 'sidra': 'صدرہ',
+      'sobia': 'صوبیہ', 'sumera': 'ثمیرہ', 'tayyba': 'طیبہ', 'tooba': 'طوبیٰ', 'urooj': 'عروج',
+      'urwa': 'عروہ', 'uzma': 'عظمیٰ', 'warda': 'وردہ', 'zainab': 'زینب', 'zara': 'زارا',
+      // Common surnames
+      'khan': 'خان', 'malik': 'ملک', 'chaudhry': 'چودھری', 'sheikh': 'شیخ', 'siddiqui': 'صدیقی',
+      'ansari': 'انصاری', 'qureshi': 'قریشی', 'hashmi': 'ہاشمی', 'abbasi': 'عباسی',
+      'mirza': 'مرزا', 'butt': 'بٹ', 'cheema': 'چیمہ', 'rana': 'رانا', 'rajput': 'راجپوت',
+      'iqbal': 'اقبال', 'niazi': 'نیازی', 'baig': 'بیگ',
     },
     sd: {
-      'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشه', 'khan': 'خان', 'ali': 'علي', 'ahmed': 'احمد',
+      // Common first names (Sindhi)
+      'abdul': 'عبدل', 'abdullah': 'عبدالله', 'abid': 'عابد', 'adil': 'عادل', 'adnan': 'عدنان',
+      'afzal': 'افضل', 'ahsan': 'احسان', 'ahmed': 'احمد', 'ahmad': 'احمد', 'akbar': 'اڪبر',
+      'akram': 'اڪرم', 'ali': 'علي', 'ameen': 'امين', 'amin': 'امين', 'amjad': 'امجد',
+      'amir': 'امير', 'anas': 'انس', 'anwar': 'انور', 'arif': 'عارف', 'arslan': 'ارسلان',
+      'asad': 'اسد', 'asif': 'آصف', 'asim': 'عاصم', 'atif': 'عاطف', 'awais': 'اويس',
+      'ayaz': 'اياز', 'ayyub': 'ايوب', 'azhar': 'اظهر', 'aziz': 'عزيز', 'babar': 'بابر',
+      'bilal': 'بلال', 'danish': 'دانش', 'daud': 'داؤد', 'faisal': 'فيصل', 'farhan': 'فرحان',
+      'farooq': 'فاروق', 'farrukh': 'فرخ', 'fawad': 'فواد', 'fazal': 'فضل', 'ghulam': 'غلام',
+      'hamid': 'حامد', 'hamza': 'حمزه', 'haris': 'حارث', 'haroon': 'هارون', 'hassan': 'حسن',
+      'humayun': 'همايون', 'husain': 'حسين', 'hussain': 'حسين', 'ibrahim': 'ابراهيم',
+      'idrees': 'ادريس', 'imran': 'عمران', 'irfan': 'عرفان', 'ishaq': 'اسحاق', 'islam': 'اسلام',
+      'ismail': 'اسماعيل', 'jabir': 'جابر', 'jahangir': 'جهانگير', 'jameel': 'جميل',
+      'javaid': 'جاويد', 'javed': 'جاويد', 'junaid': 'جنيد', 'kamran': 'ڪامران',
+      'kareem': 'ڪريم', 'kashif': 'ڪاشف', 'khalid': 'خالد', 'khurram': 'خرم', 'luqman': 'لقمان',
+      'majid': 'ماجد', 'mansoor': 'منصور', 'maqsood': 'مقصود', 'masood': 'مسعود',
+      'mohsin': 'محسن', 'moiz': 'معز', 'mubashar': 'مبشر', 'mubeen': 'مبين', 'mufti': 'مفتي',
+      'muhammad': 'محمد', 'mujtaba': 'مجتبيٰ', 'muneer': 'منير', 'munir': 'منير',
+      'mustafa': 'مصطفيٰ', 'muzammil': 'مزمل', 'naeem': 'نعيم', 'naveed': 'نويد',
+      'noman': 'نعمان', 'nouman': 'نعمان', 'omer': 'عمر', 'omar': 'عمر', 'osama': 'اسامه',
+      'qasim': 'قاسم', 'raheel': 'راحيل', 'rahim': 'رحيم', 'rashid': 'رشيد', 'raza': 'رضا',
+      'rizwan': 'رضوان', 'saad': 'سعد', 'sabir': 'صابر', 'sadiq': 'صادق', 'saleem': 'سليم',
+      'salman': 'سلمان', 'shahid': 'شاهد', 'shahzad': 'شهزاد', 'shakeel': 'شڪيل',
+      'shaukat': 'شوڪت', 'shoaib': 'شعيب', 'sohail': 'سهيل', 'suleman': 'سليمان',
+      'talha': 'طلحه', 'tanveer': 'تنوير', 'tariq': 'طارق', 'umar': 'عمر', 'usman': 'عثمان',
+      'uzair': 'عزير', 'waqar': 'وقار', 'waseem': 'وسيم', 'wasim': 'وسيم', 'yahya': 'يحييٰ',
+      'yasir': 'ياسر', 'yousaf': 'يوسف', 'yousuf': 'يوسف', 'zafar': 'ظفر', 'zaid': 'زيد',
+      'zain': 'زين', 'zeeshan': 'ذيشان', 'zia': 'ضياء', 'zubair': 'زبير',
+      // Female names (Sindhi)
+      'aisha': 'عائشه', 'ayesha': 'عائشه', 'aleena': 'علينه', 'aliya': 'عاليه',
+      'amna': 'آمنه', 'anum': 'انم', 'aqsa': 'اقصيٰ', 'asma': 'اسماء', 'bushra': 'بشريٰ',
+      'fatima': 'فاطمه', 'farah': 'فرح', 'hina': 'حنا', 'hira': 'حرا', 'iqra': 'اقرا',
+      'khadija': 'خديجه', 'laiba': 'ليبا', 'maham': 'مهام', 'maria': 'ماريه',
+      'maryam': 'مريم', 'mehwish': 'مهوش', 'nadia': 'ناديه', 'naila': 'نائله', 'noor': 'نور',
+      'rabia': 'رابعه', 'rimsha': 'ريمشا', 'saba': 'صبا', 'sadaf': 'صدف', 'saima': 'صائمه',
+      'sana': 'ثناء', 'sara': 'ساره', 'sarah': 'ساره', 'sidra': 'صدره', 'sobia': 'صوبيه',
+      'sumera': 'ثميره', 'tayyba': 'طيبه', 'tooba': 'طوبيٰ', 'urwa': 'عروه',
+      'uzma': 'عظميٰ', 'warda': 'ورده', 'zainab': 'زينب', 'zara': 'زارا',
+      // Common surnames (Sindhi)
+      'khan': 'خان', 'malik': 'ملڪ', 'sheikh': 'شيخ', 'siddiqui': 'صديقي',
+      'ansari': 'انصاري', 'qureshi': 'قريشي', 'hashmi': 'هاشمي', 'abbasi': 'عباسي',
+      'mirza': 'مرزا', 'rana': 'رانا', 'iqbal': 'اقبال', 'niazi': 'نيازي', 'baig': 'بيگ',
     }
   };
 
@@ -808,6 +892,7 @@ const PatientDashboard = () => {
     if (lang === 'en' || !name) return name;
     const dict = nameDict[lang] || {};
     const parts = name.toLowerCase().split(/\s+/);
+    // If found in dict use script version, otherwise keep original (can't transliterate unknown names)
     const translatedParts = parts.map(p => dict[p] || p.charAt(0).toUpperCase() + p.slice(1));
     return translatedParts.join(' ');
   };
@@ -899,7 +984,21 @@ const PatientDashboard = () => {
                 </div>
                 <div className={`${isRTL ? 'text-right' : 'text-left'}`}>
                   <h1 className="text-lg md:text-xl lg:text-2xl font-black text-slate-900 dark:text-slate-50 tracking-tight leading-none">
-                    {t.hi}, <span className="text-[#38b6ff]">{patient.name ? translateName(patient.name.split(' ')[0], activeLang) : t.friend}</span>
+                    {isRTL ? (
+                      <>
+                        {t.hi}،{' '}
+                        <span className="text-[#38b6ff]">
+                          {patient.name ? translateName(patient.name.split(' ')[0], activeLang) : t.friend}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {t.hi},{' '}
+                        <span className="text-[#38b6ff]">
+                          {patient.name ? patient.name.split(' ')[0] : t.friend}
+                        </span>
+                      </>
+                    )}
                   </h1>
                   <div className={`flex items-center gap-1.5 mt-0.5 ${isRTL ? 'justify-end flex-row-reverse' : ''}`}>
                     <div className="relative flex h-1 w-1">
