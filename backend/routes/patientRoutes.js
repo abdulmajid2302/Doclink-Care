@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { requireAuth, requirePatient } from '../middleware/authMiddleware.js';
 import {
   patientSignup,
   patientLogin,
@@ -47,20 +47,20 @@ router.post('/verify-otp', verifyOTP);
 router.get('/doctors/:doctorId/reviews', getDoctorReviews); // Made public so guests can see reviews
 
 // Protected routes
-router.post('/logout', requireAuth, patientLogout);
-router.get('/profile', requireAuth, getPatientProfile);
-router.put('/profile', requireAuth, updatePatientProfile);
+router.post('/logout', requireAuth, requirePatient, patientLogout);
+router.get('/profile', requireAuth, requirePatient, getPatientProfile);
+router.put('/profile', requireAuth, requirePatient, updatePatientProfile);
 // Profile Image Routes
-router.post('/profile/upload-image', requireAuth, uploadProfile.single('profileImage'), uploadProfileImage);
-router.delete('/profile/delete-image', requireAuth, deleteProfileImage);
+router.post('/profile/upload-image', requireAuth, requirePatient, uploadProfile.single('profileImage'), uploadProfileImage);
+router.delete('/profile/delete-image', requireAuth, requirePatient, deleteProfileImage);
 
 // Appointment routes
-router.get('/appointments/check', requireAuth, checkAppointments);
-router.post('/appointments/book', requireAuth, bookAppointment);
-router.get('/appointments', requireAuth, getPatientAppointments);
-router.put('/appointments/:id/cancel', requireAuth, cancelAppointment);
-router.delete('/appointments/:id', requireAuth, deleteAppointment);
-router.post('/appointments/review', requireAuth, submitReview);
+router.get('/appointments/check', requireAuth, requirePatient, checkAppointments);
+router.post('/appointments/book', requireAuth, requirePatient, bookAppointment);
+router.get('/appointments', requireAuth, requirePatient, getPatientAppointments);
+router.put('/appointments/:id/cancel', requireAuth, requirePatient, cancelAppointment);
+router.delete('/appointments/:id', requireAuth, requirePatient, deleteAppointment);
+router.post('/appointments/review', requireAuth, requirePatient, submitReview);
 router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
 router.post('/ai-recommend', getAIRecommendation);
 router.get('/announcements', (req, res) => {

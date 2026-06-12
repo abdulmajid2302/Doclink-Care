@@ -67,3 +67,19 @@ export const requireAdmin = async (req, res, next) => {
         res.status(403).json({ success: false, message: 'Not authorized as an admin' });
     }
 };
+
+export const requireDoctor = async (req, res, next) => {
+    if (req.user && (req.userRole === 'doctor' || req.user.role === 'doctor')) {
+        next();
+    } else {
+        res.status(403).json({ success: false, message: 'Access denied. Doctor privileges required.' });
+    }
+};
+
+export const requirePatient = async (req, res, next) => {
+    if (req.user && (req.userRole === 'patient' || req.user.role === 'patient')) {
+        next();
+    } else {
+        res.status(403).json({ success: false, message: 'Access denied. Patient privileges required.' });
+    }
+};

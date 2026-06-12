@@ -1,5 +1,5 @@
 import express from 'express';
-import { requireAuth, requireAdmin } from '../middleware/authMiddleware.js';
+import { requireAuth, requireAdmin, requireDoctor } from '../middleware/authMiddleware.js';
 import {
   signup,
   login,
@@ -72,32 +72,32 @@ router.get('/approved', getAllApprovedDoctors);
 router.get('/top-rated', getTopRatedDoctors);
 
 // Protected doctor routes
-router.get('/profile', requireAuth, getProfile);
-router.put('/profile', requireAuth, updateProfile);
-router.post('/profile/upload-image', requireAuth, uploadProfile.single('profileImage'), uploadProfileImage);
-router.delete('/profile/delete-image', requireAuth, deleteProfileImage);
-router.get('/dashboard-stats', requireAuth, getDashboardStats);
-router.get('/appointments', requireAuth, getDoctorAppointments);
-router.put('/appointments/:id/status', requireAuth, handleAppointment);
-router.delete('/appointments/:id', requireAuth, deleteAppointment);
-router.get('/reviews', requireAuth, getReviews);
-router.delete('/reviews/:id', requireAuth, deleteReview);
-router.get('/notifications', requireAuth, getNotifications);
-router.put('/notifications/read', requireAuth, markNotificationsRead);
-router.get('/patients', requireAuth, getMyPatients);
-router.post('/send-verification-otp', requireAuth, sendVerificationOTP);
-router.post('/verify-profile-otp', requireAuth, verifyOTP);
-router.put('/change-password', requireAuth, changePassword);
-router.put('/settings', requireAuth, updateSettings);
-router.post('/logout', requireAuth, logout);
+router.get('/profile', requireAuth, requireDoctor, getProfile);
+router.put('/profile', requireAuth, requireDoctor, updateProfile);
+router.post('/profile/upload-image', requireAuth, requireDoctor, uploadProfile.single('profileImage'), uploadProfileImage);
+router.delete('/profile/delete-image', requireAuth, requireDoctor, deleteProfileImage);
+router.get('/dashboard-stats', requireAuth, requireDoctor, getDashboardStats);
+router.get('/appointments', requireAuth, requireDoctor, getDoctorAppointments);
+router.put('/appointments/:id/status', requireAuth, requireDoctor, handleAppointment);
+router.delete('/appointments/:id', requireAuth, requireDoctor, deleteAppointment);
+router.get('/reviews', requireAuth, requireDoctor, getReviews);
+router.delete('/reviews/:id', requireAuth, requireDoctor, deleteReview);
+router.get('/notifications', requireAuth, requireDoctor, getNotifications);
+router.put('/notifications/read', requireAuth, requireDoctor, markNotificationsRead);
+router.get('/patients', requireAuth, requireDoctor, getMyPatients);
+router.post('/send-verification-otp', requireAuth, requireDoctor, sendVerificationOTP);
+router.post('/verify-profile-otp', requireAuth, requireDoctor, verifyOTP);
+router.put('/change-password', requireAuth, requireDoctor, changePassword);
+router.put('/settings', requireAuth, requireDoctor, updateSettings);
+router.post('/logout', requireAuth, requireDoctor, logout);
 router.get('/announcements', (req, res) => {
   req.query.role = 'doctors';
   getPublicAnnouncements(req, res);
 });
 
 // Clinic management
-router.post('/clinics/request-deletion', requireAuth, requestClinicDeletionOTP);
-router.post('/clinics/verify-deletion', requireAuth, verifyClinicDeletionOTP);
+router.post('/clinics/request-deletion', requireAuth, requireDoctor, requestClinicDeletionOTP);
+router.post('/clinics/verify-deletion', requireAuth, requireDoctor, verifyClinicDeletionOTP);
 
 // Admin routes (commented but ready)
 // router.get('/all', requireAdmin, getAllDoctors);

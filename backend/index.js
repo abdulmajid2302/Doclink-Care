@@ -11,6 +11,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { mongoSanitize, xssClean, preventHPP } from "./middleware/securityMiddleware.js";
 
 import http from "http";
 import { initSocket } from "./config/socket.js";
@@ -132,6 +133,15 @@ app.use(cors({
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Sanitize data to protect against NoSQL injection
+app.use(mongoSanitize);
+
+// Protect against XSS attacks
+app.use(xssClean);
+
+// Prevent HTTP Parameter Pollution
+app.use(preventHPP);
 
 // Trust proxy for hosted environments
 app.set("trust proxy", 1);
