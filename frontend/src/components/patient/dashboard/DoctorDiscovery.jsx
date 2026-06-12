@@ -264,16 +264,8 @@ const DoctorDiscovery = ({
         return `${formattedApiUrl}/${profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
     };
 
-    const currentSpecialties = [t.allSpecialties, ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
-
-    const filtered = doctors.map(d => {
-        // 1. Specialty Filter
-        const docSpec = (d.specialty || d.specialization || '').toLowerCase();
-        const selectedSpec = (selectedSpecialty || 'all').toLowerCase();
-        if (selectedSpec !== 'all' && selectedSpec !== t.allSpecialties.toLowerCase() && docSpec !== selectedSpec) return null;
-
-        // 2. Location Filter
-        let locationMatch = true;
+    // Calculate distance for all doctors if nearby only is active
+    const doctorsWithDistance = doctors.map(d => {
         if (showNearbyOnly && userCoords) {
             const docLat = d.coordinates?.coordinates?.[1] || d.coordinates?.[1] || d.lat;
             const docLng = d.coordinates?.coordinates?.[0] || d.coordinates?.[0] || d.lng;
@@ -283,7 +275,26 @@ const DoctorDiscovery = ({
                 const dLon = (docLng - userCoords.lng) * Math.PI / 180;
                 const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(userCoords.lat * Math.PI / 180) * Math.cos(docLat * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
                 const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-                locationMatch = (R * c) <= 10;
+                const distance = R * c;
+                return { ...d, distance };
+            }
+        }
+        return d;
+    });
+
+    const currentSpecialties = [t.allSpecialties, ...new Set(doctorsWithDistance.map(d => d.specialty).filter(Boolean))];
+
+    const filtered = doctorsWithDistance.map(d => {
+        // 1. Specialty Filter
+        const docSpec = (d.specialty || d.specialization || '').toLowerCase();
+        const selectedSpec = (selectedSpecialty || 'all').toLowerCase();
+        if (selectedSpec !== 'all' && selectedSpec !== t.allSpecialties.toLowerCase() && docSpec !== selectedSpec) return null;
+
+        // 2. Location Filter
+        let locationMatch = true;
+        if (showNearbyOnly && userCoords) {
+            if (d.distance !== undefined) {
+                locationMatch = d.distance <= 3; // Enforce only doctors within 3 km range
             } else {
                 locationMatch = false;
             }
@@ -356,15 +367,29 @@ const DoctorDiscovery = ({
         .sort((a, b) => b._score - a._score);
 
     const eliteList = (eliteDoctors && eliteDoctors.length > 0)
-        ? [...eliteDoctors].sort((a, b) => {
+        ? [...eliteDoctors].map(d => {
+            if (showNearbyOnly && userCoords && d.distance === undefined) {
+                const docLat = d.coordinates?.coordinates?.[1] || d.coordinates?.[1] || d.lat;
+                const docLng = d.coordinates?.coordinates?.[0] || d.coordinates?.[0] || d.lng;
+                if (docLat && docLng) {
+                    const R = 6371;
+                    const dLat = (docLat - userCoords.lat) * Math.PI / 180;
+                    const dLon = (docLng - userCoords.lng) * Math.PI / 180;
+                    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(userCoords.lat * Math.PI / 180) * Math.cos(docLat * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                    return { ...d, distance: R * c };
+                }
+            }
+            return d;
+        }).sort((a, b) => {
             const ratingA = Number(a.rating || 0);
             const ratingB = Number(b.rating || 0);
             if (ratingB !== ratingA) return ratingB - ratingA;
             return (b.numReviews || 0) - (a.numReviews || 0);
         })
-        : (doctors.filter(d => (d.rating || 0) >= 4.0).length > 0)
-            ? doctors.filter(d => (d.rating || 0) >= 4.0).sort((a, b) => (b.rating || 0) - (a.rating || 0))
-            : doctors.slice(0, 5);
+        : (doctorsWithDistance.filter(d => (d.rating || 0) >= 4.0).length > 0)
+            ? doctorsWithDistance.filter(d => (d.rating || 0) >= 4.0).sort((a, b) => (b.rating || 0) - (a.rating || 0))
+            : doctorsWithDistance.slice(0, 5);
 
     const isUrdu = activeLang === 'ur';
 
@@ -578,9 +603,17 @@ const DoctorDiscovery = ({
                                     </div>
 
                                     <div className="space-y-1">
-                                        <div className={`flex items-center justify-center gap-1.5 mb-1 px-3 py-1 bg-amber-50 rounded-full w-fit mx-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                            <Star size={12} className="text-amber-500 fill-amber-500" />
-                                            <span className="text-xs font-bold text-amber-700" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
+                                        <div className={`flex items-center justify-center gap-2 mb-1 flex-wrap ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                            <div className={`flex items-center gap-1.5 px-3 py-1 bg-amber-50 rounded-full w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                                <Star size={12} className="text-amber-500 fill-amber-500" />
+                                                <span className="text-xs font-bold text-amber-700" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
+                                            </div>
+                                            {doc.distance !== undefined && doc.distance !== null && (
+                                                <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full w-fit border border-blue-100 dark:border-blue-500/20" dir="ltr">
+                                                    <MapPin size={10} className="text-[#38b6ff]" />
+                                                    <span className="text-xs font-bold">{doc.distance.toFixed(1)} km</span>
+                                                </div>
+                                            )}
                                         </div>
                                         <h4 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight leading-tight group-hover:text-[#38b6ff] transition-colors line-clamp-1">
                                             {t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}
@@ -668,6 +701,12 @@ const DoctorDiscovery = ({
                                                 <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
                                                 {t.available}
                                             </div>
+                                            {doc.distance !== undefined && doc.distance !== null && (
+                                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg text-[9px] font-black uppercase tracking-wider border border-blue-100 dark:border-blue-500/20" dir="ltr">
+                                                    <MapPin size={10} className="text-[#38b6ff]" />
+                                                    <span>{doc.distance.toFixed(1)} km</span>
+                                                </div>
+                                            )}
                                             {Number(doc.rating) > 0 && (
                                                 <div className="flex items-center gap-1 text-amber-500 font-bold text-xs" dir="ltr">
                                                     <Star size={12} className="fill-amber-500" />
