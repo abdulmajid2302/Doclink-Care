@@ -157,8 +157,7 @@ app.use((err, req, res, next) => {
     message: err.message || 'Internal Server Error'
   });
 });
-
-if (process.env.NODE_ENV === "production" || true) {
+if (process.env.NODE_ENV !== "test") {
   connectDB().then(() => {
     createAdmin();
     const PORT = process.env.PORT || 5000;
