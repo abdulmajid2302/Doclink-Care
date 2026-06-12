@@ -1,4 +1,4 @@
-﻿import { XCircle, X, FileText, Activity, Eye, Trash2, CalendarClock, MoreVertical, Download } from 'lucide-react';
+import { XCircle, X, FileText, Activity, Eye, Trash2, CalendarClock, MoreVertical, Download } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -277,7 +277,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
     return (
         <div className={`w-full ${isLocal ? 'local-font' : ''}`}>
             <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
-            <div className="overflow-x-auto no-scrollbar">
+            <div className="overflow-x-auto no-scrollbar min-h-[350px] pb-28">
                 <table className="w-full">
                     <thead>
                         <tr className="border-b border-gray-100 dark:border-slate-800">
@@ -289,8 +289,9 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 dark:divide-slate-800/50">
-                        {appointments.map((apt) => {
+                        {appointments.map((apt, index) => {
                             const isLoading = loading[apt._id];
+                            const openUpward = index >= appointments.length - 2 && appointments.length > 2;
 
                             return (
                                 <tr key={apt._id} className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30 transition-all group">
@@ -392,7 +393,9 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                         </div>
 
                                         {openMenuId === apt._id && (
-                                            <div className={`absolute right-6 top-14 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[100] animate-in fade-in zoom-in duration-200 ${isLocal ? 'text-right' : ''}`}>
+                                            <div className={`absolute right-6 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[100] animate-in fade-in zoom-in duration-200 ${
+                                                openUpward ? 'bottom-12 origin-bottom-right' : 'top-14 origin-top-right'
+                                            } ${isLocal ? 'text-right' : ''}`}>
                                                 <p className="px-4 py-2 text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest border-b border-gray-50 dark:border-slate-800 mb-1">{t.rowActions}</p>
 
                                                 {/* 1. VIEW ACTION */}
@@ -468,20 +471,9 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                         <span>{t.archived}</span>
                                                     </div>
                                                 )}
-
-                                                <div className="h-px bg-gray-50 dark:bg-slate-800 my-1 mx-2"></div>
-
-                                                {/* 3. DELETE ACTION */}
-                                                <button
-                                                    onClick={() => handleDelete(apt._id)}
-                                                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-black text-red-500 hover:bg-red-50 transition-all uppercase tracking-widest ${isLocal ? 'flex-row-reverse' : ''}`}
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                    <span>{t.deleteActivity}</span>
-                                                </button>
-                                            </div>
-                                        )}
-                                    </td>
+                                                </div>
+                                            )}
+                                        </td>
                                 </tr>
                             );
                         })}

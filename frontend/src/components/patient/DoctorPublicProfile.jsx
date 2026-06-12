@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
     X, Star, MapPin, Award, Clock,
     Shield, CheckCircle, Quote,
@@ -749,29 +749,56 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                 </div>
 
                 {/* Professional Footer action */}
-                <div className={`px-4 md:px-6 py-3 md:py-5 border-t border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 backdrop-blur-xl flex flex-row items-center justify-between gap-3 md:gap-4 z-20 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                    <div className={`${isRTL ? 'text-right' : 'text-left'} shrink-0 min-w-min`}>
-                        <p className="text-[9px] md:text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-0 md:mb-0.5 whitespace-nowrap">{t.consultFee}</p>
-                        <div className={`flex items-baseline gap-1 md:gap-1.5 ${isRTL ? 'flex-row-reverse' : 'justify-start'}`}>
-                            <span className="text-lg md:text-2xl font-black text-slate-800 dark:text-white">
+                <div className={`px-4 md:px-6 py-4 md:py-5 border-t border-slate-100 dark:border-slate-800 bg-white/50 dark:bg-slate-950/50 backdrop-blur-xl flex flex-row items-center justify-between gap-3 md:gap-4 z-20 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                    {/* Doctor details: Fee, Experience, Location */}
+                    <div className={`${isRTL ? 'text-right' : 'text-left'} shrink-0 min-w-min flex flex-col gap-1`}>
+                        <div className={`flex items-baseline gap-1 ${isRTL ? 'flex-row-reverse' : 'justify-start'}`}>
+                            <span className="text-base md:text-xl font-black text-slate-800 dark:text-white">
                                 {String(doctor.fees || doctor.consultationFee || 0).replace(/\D/g, '')}
                             </span>
                             <span className="text-[10px] md:text-xs font-bold text-slate-400">{t.pkr}</span>
+                            <span className="text-[9px] md:text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase ml-1">({t.consultFee})</span>
+                        </div>
+                        <div className={`flex flex-wrap items-center gap-1.5 text-[9px] md:text-[10px] font-bold text-slate-400 dark:text-slate-500 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <span className="flex items-center gap-0.5"><Briefcase className="w-2.5 h-2.5" />{doctor.experience ? `${doctor.experience} ${t.years}` : "N/A"}</span>
+                            <span>•</span>
+                            <span className="flex items-center gap-0.5 truncate max-w-[80px] md:max-w-[120px]"><MapPin className="w-2.5 h-2.5" />{doctor.location || doctor.city || "N/A"}</span>
                         </div>
                     </div>
 
-                    <button
-                        onClick={() => {
-                            if (onBook) onBook();
-                            else {
-                                onClose(); // If no onBook, just close
-                            }
-                        }}
-                        className={`flex-1 sm:flex-none sm:w-auto px-4 md:px-10 py-3 md:py-3.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-xl font-bold text-xs md:text-sm shadow-lg shadow-blue-500/30 transition-all flex items-center justify-center gap-2 max-w-[220px] sm:max-w-none whitespace-nowrap active:scale-[0.98] ${isRTL ? 'flex-row-reverse' : ''}`}
-                    >
-                        <Calendar className="w-4 h-4" />
-                        {t.bookAppointment}
-                    </button>
+                    {/* Actions: Get Directions & Book Appointment */}
+                    <div className={`flex items-center gap-2 md:gap-3 flex-1 justify-end ${isRTL ? 'flex-row-reverse' : ''}`}>
+                        <button
+                            onClick={() => {
+                                const lat = doctor.coordinates?.coordinates?.[1] || doctor.coordinates?.[1];
+                                const lng = doctor.coordinates?.coordinates?.[0] || doctor.coordinates?.[0];
+                                if (lat && lng && lat !== 0 && lng !== 0) {
+                                    window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+                                } else {
+                                    const query = encodeURIComponent(`${doctor.clinicName || ''}, ${doctor.address || doctor.location || ''}, ${doctor.city || ''}`);
+                                    window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank');
+                                }
+                            }}
+                            className={`px-3 md:px-5 py-3 md:py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-xs md:text-sm shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] ${isRTL ? 'flex-row-reverse' : ''}`}
+                            title={t.getDirections}
+                        >
+                            <Navigation className="w-4 h-4" />
+                            <span className="hidden sm:inline">{t.getDirections}</span>
+                        </button>
+
+                        <button
+                            onClick={() => {
+                                if (onBook) onBook();
+                                else {
+                                    onClose();
+                                }
+                            }}
+                            className={`px-4 md:px-8 py-3 md:py-3.5 bg-[#38b6ff] hover:bg-blue-500 text-white rounded-xl font-bold text-xs md:text-sm shadow-lg shadow-blue-500/30 transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] ${isRTL ? 'flex-row-reverse' : ''}`}
+                        >
+                            <Calendar className="w-4 h-4" />
+                            <span>{t.bookAppointment}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div >
