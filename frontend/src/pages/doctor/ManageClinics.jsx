@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import TimingsSection from '../../components/doctor/TimingsSection';
@@ -6,6 +6,7 @@ import { MapPin, Plus, Edit2, Trash2, Save, X, Building2, Clock, Loader2 } from 
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import CurrencyIcon from '../../components/common/CurrencyIcon';
+import AddressPicker from '../../components/patient/AddressPicker';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const translations = {
@@ -541,14 +542,24 @@ const ManageClinics = () => {
                                         </div>
                                         <div className="space-y-2 md:col-span-2">
                                             <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">{t.addressLabel}</label>
-                                            <textarea
-                                                name="address"
-                                                value={formData.address}
-                                                onChange={handleInputChange}
-                                                rows="3"
-                                                placeholder="Enter complete clinic address"
-                                                className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium resize-none text-gray-900 dark:text-slate-100"
-                                            />
+                                            <div className="relative">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
+                                                    <MapPin className="h-5 w-5 text-gray-400" />
+                                                </div>
+                                                <div className="pl-10">
+                                                    <AddressPicker
+                                                        initialValue={formData.address || ''}
+                                                        onAddressSelect={(data) => {
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                address: data.address,
+                                                                city: data.city || prev.city,
+                                                                coordinates: data.coordinates ? { lng: data.coordinates[0], lat: data.coordinates[1] } : { lat: null, lng: null }
+                                                            }));
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">{t.consultationFeeLabel}</label>
