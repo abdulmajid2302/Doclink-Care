@@ -66,7 +66,7 @@ const NarratorController = () => {
     };
 
     return (
-        <div className="fixed bottom-6 left-6 z-[1000] flex flex-col items-start gap-3 pointer-events-none narrator-controller">
+        <div className="fixed bottom-6 left-6 lg:left-[19rem] z-[1000] flex flex-col items-start gap-3 pointer-events-none narrator-controller transition-all duration-500">
             <button
                 onClick={toggleNarrator}
                 className={`pointer-events-auto p-2.5 sm:p-3 rounded-[1.5rem] shadow-xl shadow-blue-500/5 transition-all active:scale-95 group flex flex-col items-center gap-1 border border-slate-100 dark:border-slate-800 ${isActive

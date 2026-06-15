@@ -201,9 +201,10 @@ const DoctorSettings = () => {
         if (page === 'dashboard') navigate('/doctor/home', { replace: false });
         if (page === 'appointments') navigate('/doctor/appointments', { replace: false });
         if (page === 'patients') navigate('/doctor/patients', { replace: false });
+        if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
+        if (page === 'reviews') navigate('/doctor/reviews', { replace: false });
         if (page === 'settings') navigate('/doctor/settings', { replace: false });
         if (page === 'profile') navigate('/doctor/profile', { replace: false });
-        if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
         if (page === 'profile-settings') navigate('/doctor/profile-settings', { replace: false });
     };
 

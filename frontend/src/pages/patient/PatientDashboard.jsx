@@ -608,11 +608,7 @@ const PatientDashboard = () => {
     }
   };
   const handleLogout = () => {
-    localStorage.removeItem('patientData');
     setIsLoggedIn(false);
-    api('/api/patient/logout', { method: 'POST' }).catch(() => { });
-    toast.success(t.sessionTerminated);
-    navigate('/role-selection');
   };
 
   const handleViewProfile = async (doc, initialTab = 'overview') => {

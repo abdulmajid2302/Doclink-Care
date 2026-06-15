@@ -42,6 +42,7 @@ const DoctorSettings = lazy(() => import('./pages/doctor/DoctorSettings'));
 const ProfileSettings = lazy(() => import('./pages/doctor/ProfileSettings'));
 const ManageClinics = lazy(() => import('./pages/doctor/ManageClinics'));
 const DoctorForgotPassword = lazy(() => import('./pages/doctor/DoctorForgotPassword'));
+const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -125,6 +126,7 @@ function AppContent() {
           <Route path="/doctor/settings" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorSettings /></ProtectedRoute>} />
           <Route path="/doctor/profile-settings" element={<ProtectedRoute allowedRoles={['doctor']}><ProfileSettings /></ProtectedRoute>} />
           <Route path="/doctor/clinics" element={<ProtectedRoute allowedRoles={['doctor']}><ManageClinics /></ProtectedRoute>} />
+          <Route path="/doctor/reviews" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorReviews /></ProtectedRoute>} />
           <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
 
           {/* Admin Routes */}

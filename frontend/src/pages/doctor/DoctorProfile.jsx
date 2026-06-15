@@ -201,6 +201,7 @@ const DoctorProfile = () => {
         if (page === 'appointments') navigate('/doctor/appointments', { replace: false });
         if (page === 'patients') navigate('/doctor/patients', { replace: false });
         if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
+        if (page === 'reviews') navigate('/doctor/reviews', { replace: false });
         if (page === 'settings') navigate('/doctor/settings', { replace: false });
         if (page === 'profile') navigate('/doctor/profile', { replace: false });
     };
@@ -380,7 +381,7 @@ const DoctorProfile = () => {
                                     <User className="w-5 h-5 text-blue-500" />
                                     {t.about}
                                 </h3>
-                                <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-left">{doctor.bio}</p>
+                                <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-left break-words break-all whitespace-pre-wrap w-full overflow-hidden">{doctor.bio}</p>
                             </div>
                         )}
 

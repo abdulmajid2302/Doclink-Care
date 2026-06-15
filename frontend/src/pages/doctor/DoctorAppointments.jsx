@@ -318,8 +318,9 @@ const DoctorAppointments = () => {
             onNavigate={(page) => {
                 if (page === 'dashboard') navigate('/doctor/home');
                 else if (page === 'patients') navigate('/doctor/patients');
-                else if (page === 'profile') navigate('/doctor/profile');
-                else if (page === 'settings') navigate('/doctor/settings');
+                if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
+                if (page === 'reviews') navigate('/doctor/reviews', { replace: false });
+                if (page === 'settings') navigate('/doctor/settings', { replace: false });
             }}
             doctor={doctor}
             onLogout={() => {

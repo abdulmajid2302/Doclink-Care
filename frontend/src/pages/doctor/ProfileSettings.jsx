@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import DoctorAvatar from '../../components/doctor/DoctorAvatar';
-import { User, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, AlertCircle } from 'lucide-react';
+import { User, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, AlertCircle, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import { compressImage } from '../../utils/imageCompression';
@@ -49,6 +49,7 @@ const ProfileSettings = () => {
     const [verifying, setVerifying] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
+        email: '',
         phone: '',
         dob: '',
         gender: '',
@@ -72,6 +73,7 @@ const ProfileSettings = () => {
                 setDoctor(result.data);
                 setFormData({
                     name: result.data.name || '',
+                    email: result.data.email || '',
                     phone: result.data.phone || '',
                     dob: result.data.dob ? new Date(result.data.dob).toISOString().split('T')[0] : '',
                     gender: result.data.gender || '',
@@ -256,6 +258,7 @@ const ProfileSettings = () => {
         if (page === 'appointments') navigate('/doctor/appointments', { replace: false });
         if (page === 'patients') navigate('/doctor/patients', { replace: false });
         if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
+        if (page === 'reviews') navigate('/doctor/reviews', { replace: false });
         if (page === 'profile') navigate('/doctor/profile', { replace: false });
         if (page === 'settings') navigate('/doctor/settings', { replace: false });
     };
@@ -560,14 +563,14 @@ const ProfileSettings = () => {
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
                                             Email Address
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">Admin Only</span>
                                         </label>
                                         <input
                                             type="email"
                                             name="email"
                                             value={formData.email || ''}
-                                            onChange={handleInputChange}
-                                            className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
+                                            disabled
+                                            className="w-full px-4 py-3.5 bg-gray-100 dark:bg-slate-800/50 border-2 border-transparent rounded-xl cursor-not-allowed opacity-75 transition-all font-medium text-gray-400 dark:text-slate-500"
                                             placeholder="doctor@example.com"
                                         />
                                     </div>

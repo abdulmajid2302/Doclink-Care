@@ -515,7 +515,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                                             <FileText className="w-5 h-5 text-[#38b6ff]" />
                                             {t.professionalNarrative}
                                         </h3>
-                                        <p className={`text-sm md:text-base text-slate-600 dark:text-slate-400 leading-relaxed font-medium bg-white dark:bg-slate-900 p-5 md:p-6 rounded-2xl border border-slate-200/60 dark:border-slate-800 break-words ${isRTL ? 'text-right' : ''}`}>
+                                        <p className={`text-sm md:text-base text-slate-600 dark:text-slate-400 leading-relaxed font-medium bg-white dark:bg-slate-900 p-5 md:p-6 rounded-2xl border border-slate-200/60 dark:border-slate-800 break-words break-all whitespace-pre-wrap w-full overflow-hidden ${isRTL ? 'text-right' : ''}`}>
                                             {doctor.bio || (isRTL
                                                 ? `${doctorDisplayName} Ø§ÛŒÚ© ØªØ¬Ø±Ø¨Û Ú©Ø§Ø± ${doctor.specialty} ÛÛŒÚº Ø¬Ù† Ú©Û’ Ù¾Ø§Ø³ ${doctor.experience} Ø³Ø§Ù„ Ú©Ø§ ØªØ¬Ø±Ø¨Û ÛÛ’Û” ÙˆÛ Ø§Ù¾Ù†Û’ Ù…Ø±ÛŒØ¶ÙˆÚº Ú©Ùˆ Ø¬Ø¯ÛŒØ¯ Ø·Ø¨ÛŒ Ù…ÛØ§Ø±ØªÙˆÚº Ú©Û’ Ø³Ø§ØªÚ¾ Ø¨ÛØªØ±ÛŒÙ† Ø¹Ù„Ø§Ø¬ ÙØ±Ø§ÛÙ… Ú©Ø±Ù†Û’ Ú©Û’ Ù„ÛŒÛ’ Ù¾Ø±Ø¹Ø²Ù… ÛÛŒÚºÛ”`
                                                 : `${t.dr} ${doctorDisplayName} is a board-certified ${doctor.specialty} with over ${doctor.experience} of experience.`)}

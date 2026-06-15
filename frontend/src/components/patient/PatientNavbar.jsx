@@ -4,6 +4,8 @@ import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark
 import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
 import { useTranslation } from '../../contexts/TranslationContext';
+import api from '../../utils/api';
+import toast from 'react-hot-toast';
 
 import logo from '../../assets/logo.png';
 
@@ -29,7 +31,10 @@ const translations = {
     smartAssistant: "Smart Assistant",
     aiHelp: "AI Help Assistant",
     appearance: "Appearance",
-    healthVault: "Health Vault"
+    healthVault: "Health Vault",
+    logoutConfirm: "Do you really want to logout,",
+    cancel: "Cancel",
+    sessionTerminated: "Session Terminated"
   },
   ur: {
     joinDoctor: "ڈاکٹر کے طور پر شامل ہوں",
@@ -51,7 +56,10 @@ const translations = {
     smartAssistant: "ذہین معاون",
     aiHelp: "اے آئی مددگار",
     appearance: "ظاہری شکل",
-    healthVault: "صحت والٹ"
+    healthVault: "صحت والٹ",
+    logoutConfirm: "کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں،",
+    cancel: "منسوخ کریں",
+    sessionTerminated: "سیشن ختم ہو گیا"
   },
   sd: {
     joinDoctor: "ڊاڪٽر طور شامل ٿيو",
@@ -73,7 +81,10 @@ const translations = {
     smartAssistant: "سمارٽ مددگار",
     aiHelp: "اي آئي مددگار",
     appearance: "ظاهري شڪل",
-    healthVault: "صحت والٽ"
+    healthVault: "صحت والٽ",
+    logoutConfirm: "ڇا توهان واقعي لاگ آئوٽ ڪرڻ چاهيو ٿا،",
+    cancel: "رد ڪريو",
+    sessionTerminated: "سيشن ختم ٿي ويو"
   }
 };
 
@@ -113,6 +124,58 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
       window.removeEventListener('resize', handleResize);
     };
   }, []);
+
+  const handleLogoutWithConfirm = () => {
+    setIsProfileOpen(false);
+    setIsMobileMenuOpen(false);
+
+    toast((toastInstance) => (
+      <div className="flex flex-col gap-3 p-1 text-left" dir="ltr">
+        <p className="font-semibold text-gray-800 text-sm">
+          {t.logoutConfirm} <span className="text-blue-600 font-black">{patientName || 'Patient'}</span>?
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => toast.dismiss(toastInstance.id)}
+            className="px-3 py-1.5 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors"
+          >
+            {t.cancel}
+          </button>
+          <button
+            onClick={async () => {
+              toast.dismiss(toastInstance.id);
+              try {
+                await api('/api/patient/logout', { method: 'POST' });
+              } catch (err) {
+                // ignore
+              }
+              localStorage.removeItem('patientData');
+              localStorage.removeItem('token');
+              if (onLogout) {
+                onLogout();
+              }
+              toast.success(t.sessionTerminated);
+              navigate('/role-selection');
+            }}
+            className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
+          >
+            {t.logout}
+          </button>
+        </div>
+      </div>
+    ), {
+      duration: 5000,
+      position: 'top-center',
+      style: {
+        borderRadius: '1.5rem',
+        background: '#fff',
+        color: '#333',
+        boxShadow: '0 20px 50px rgba(0,0,0,0.1)',
+        border: '1px solid #f1f5f9',
+        padding: '16px'
+      }
+    });
+  };
 
   return (
     <nav className="bg-white dark:bg-slate-950 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300">
@@ -246,7 +309,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       <div className="h-px bg-gray-50 mx-4 my-1"></div>
 
                       <button
-                        onClick={() => { onLogout(); setIsProfileOpen(false); }}
+                        onClick={handleLogoutWithConfirm}
                         className={`w-full flex items-center space-x-3 px-4 py-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all text-sm font-bold ${isRTL ? 'space-x-reverse justify-start text-right' : ''}`}
                       >
                         <LogOut className="w-4 h-4 shrink-0" />
@@ -463,7 +526,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 <div className="p-4 border-t border-gray-50 dark:border-slate-800">
                   <button
-                    onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
+                    onClick={handleLogoutWithConfirm}
                     className={`w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95 ${isRTL ? 'space-x-reverse' : ''}`}
                   >
                     <LogOut className="w-5 h-5" />

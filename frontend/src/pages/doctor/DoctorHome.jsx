@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Calendar, Activity, Languages, ChevronDown } from 'lucide-react';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
@@ -194,6 +194,8 @@ const DoctorHome = () => {
       navigate('/doctor/patients', { replace: false });
     } else if (page === 'clinics') {
       navigate('/doctor/clinics', { replace: false });
+    } else if (page === 'reviews') {
+      navigate('/doctor/reviews', { replace: false });
     } else if (page === 'settings') {
       navigate('/doctor/settings', { replace: false });
     } else if (page === 'profile') {

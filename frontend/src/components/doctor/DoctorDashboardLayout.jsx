@@ -9,7 +9,8 @@ import {
     LogOut,
     Settings,
     User,
-    Building2
+    Building2,
+    Star
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -19,6 +20,7 @@ import Breadcrumbs from '../Breadcrumbs';
 import Footer from '../common/Footer';
 import AnnouncementBanner from '../common/AnnouncementBanner';
 import api from '../../utils/api';
+import toast from 'react-hot-toast';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const translations = {
@@ -27,6 +29,7 @@ const translations = {
         appointments: "Appointments",
         patients: "Patients",
         clinics: "Clinics",
+        reviews: "Reviews",
         profile: "Profile",
         settings: "Settings",
         mainMenu: "Main Menu",
@@ -42,13 +45,16 @@ const translations = {
         myProfile: "My Profile",
         dr: "Dr.",
         newRequest: "New Appointment Request",
-        requestedAppt: "requested an appointment"
+        requestedAppt: "requested an appointment",
+        logoutConfirm: "Do you really want to logout,",
+        cancel: "Cancel"
     },
     ur: {
         dashboard: "ڈیش بورڈ",
         appointments: "ملاقاتیں",
         patients: "مریض",
         clinics: "کلینکس",
+        reviews: "جائزے",
         profile: "پروفائل",
         settings: "ترتیبات",
         mainMenu: "مین مینو",
@@ -64,13 +70,16 @@ const translations = {
         myProfile: "میرا پروفائل",
         dr: "ڈاکٹر",
         newRequest: "ملاقات کی نئی درخواست",
-        requestedAppt: "نے ملاقات کی درخواست کی ہے"
+        requestedAppt: "نے ملاقات کی درخواست کی ہے",
+        logoutConfirm: "کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں،",
+        cancel: "منسوخ کریں"
     },
     sd: {
         dashboard: "ڊيش بورڊ",
         appointments: "ملاقاتون",
         patients: "مريض",
         clinics: "ڪلينڪس",
+        reviews: "جائزا",
         profile: "پروفائل",
         settings: "سيٽنگون",
         mainMenu: "مين مينيو",
@@ -86,7 +95,9 @@ const translations = {
         myProfile: "منهنجو پروفائل",
         dr: "ڊاڪٽر",
         newRequest: "ملاقات جي نئين درخواست",
-        requestedAppt: "ملاقات جي درخواست ڪئي آهي"
+        requestedAppt: "ملاقات جي درخواست ڪئي آهي",
+        logoutConfirm: "ڇا توهان واقعي لاگ آئوٽ ڪرڻ چاهيو ٿا،",
+        cancel: "رد ڪريو"
     },
 };
 
@@ -133,9 +144,57 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
         onNavigate(page);
     };
 
+    const handleLogoutWithConfirm = () => {
+        setIsSidebarOpen(false);
+        setIsProfileOpen(false);
+        toast((toastInstance) => (
+            <div className="flex flex-col gap-3 p-1 text-left" dir="ltr">
+                <p className="font-semibold text-gray-800 text-sm">
+                    {t.logoutConfirm} <span className="text-blue-600 font-black">{t.dr} {doctor?.name || 'Doctor'}</span>?
+                </p>
+                <div className="flex gap-2 justify-end">
+                    <button
+                        onClick={() => toast.dismiss(toastInstance.id)}
+                        className="px-3 py-1.5 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors"
+                    >
+                        {t.cancel}
+                    </button>
+                    <button
+                        onClick={async () => {
+                            toast.dismiss(toastInstance.id);
+                            try {
+                                await api('/api/doctor/logout', { method: 'POST' });
+                            } catch (err) {
+                                console.log('Logout API call failed, continuing with local logout');
+                            }
+                            localStorage.removeItem('doctorData');
+                            localStorage.removeItem('token');
+                            toast.success('Logged out successfully');
+                            navigate('/role-selection');
+                        }}
+                        className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
+                    >
+                        {t.logout}
+                    </button>
+                </div>
+            </div>
+        ), {
+            duration: 5000,
+            position: 'top-center',
+            style: {
+                borderRadius: '1.5rem',
+                background: '#fff',
+                color: '#333',
+                boxShadow: '0 20px 50px rgba(0,0,0,0.1)',
+                border: '1px solid #f1f5f9',
+                padding: '16px'
+            }
+        });
+    };
+
     const handleLogoutWithClose = () => {
         setIsSidebarOpen(false);
-        onLogout();
+        handleLogoutWithConfirm();
     };
 
     // Fetch patients for search
@@ -228,6 +287,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         <SidebarItem icon={Calendar} label={t.appointments} active={activePage === 'appointments'} onClick={() => handleNavigate('appointments')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Users} label={t.patients} active={activePage === 'patients'} onClick={() => handleNavigate('patients')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Building2} label={t.clinics} active={activePage === 'clinics'} onClick={() => handleNavigate('clinics')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={Star} label={t.reviews} active={activePage === 'reviews'} onClick={() => handleNavigate('reviews')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={User} label={t.profile} active={activePage === 'profile'} onClick={() => handleNavigate('profile')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Settings} label={t.settings} active={activePage === 'settings'} onClick={() => handleNavigate('settings')} language={language} isLocal={isLocal} />
 
@@ -263,7 +323,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                 </div>
             </aside>
 
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <div className="flex-1 flex flex-col min-w-0">
                 <header className="h-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-gray-100 dark:border-slate-800 sticky top-0 z-40">
                     <div className="h-full px-4 sm:px-8 flex items-center justify-between">
                         <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl lg:hidden text-gray-600 dark:text-slate-400">
@@ -359,7 +419,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                     </div>
                 </header>
 
-                <main className="flex-1 overflow-y-auto bg-[#f8fafc] dark:bg-slate-950 flex flex-col">
+                <main className="flex-grow bg-[#f8fafc] dark:bg-slate-950 flex flex-col">
                     <AnnouncementBanner role="doctors" />
                     <div className="p-4 lg:p-10 flex-grow">
                         {activePage && activePage !== 'dashboard' && (

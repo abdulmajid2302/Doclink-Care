@@ -1,4 +1,4 @@
-﻿
+
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
@@ -227,6 +227,7 @@ const DoctorPatients = () => {
                 else if (page === 'appointments') navigate('/doctor/appointments');
                 else if (page === 'patients') navigate('/doctor/patients'); // Self
                 else if (page === 'clinics') navigate('/doctor/clinics');
+                else if (page === 'reviews') navigate('/doctor/reviews');
                 else if (page === 'profile') navigate('/doctor/profile');
                 else if (page === 'settings') navigate('/doctor/settings');
             }}
