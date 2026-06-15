@@ -1903,6 +1903,20 @@ export const sendDoctorOTP = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Doctor account not found' });
     }
 
+    // Check if an OTP was recently sent (2-minute cooldown)
+    if (doctor.otpExpiry && doctor.otp) {
+      const timeSinceSent = 10 * 60 * 1000 - (new Date(doctor.otpExpiry).getTime() - Date.now());
+      const cooldownPeriod = 2 * 60 * 1000;
+      if (timeSinceSent < cooldownPeriod) {
+        const remainingMs = cooldownPeriod - timeSinceSent;
+        const remainingSeconds = Math.ceil(remainingMs / 1000);
+        return res.status(429).json({
+          success: false,
+          message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+        });
+      }
+    }
+
     // Generate 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
@@ -1910,7 +1924,7 @@ export const sendDoctorOTP = async (req, res) => {
     // Use updateOne to bypass full document validation (old records may have consultationFee: 0)
     await Doctor.updateOne(
       { _id: doctor._id },
-      { $set: { otp, otpExpiry } }
+      { $set: { otp, otpExpiry, otpAttempts: 0 } }
     );
 
     // EMAIL ONLY (SMS disabled per user request)
@@ -1943,17 +1957,54 @@ export const verifyDoctorOTP = async (req, res) => {
 
     const doctor = await Doctor.findOne({
       email: email.toLowerCase().trim(),
-      pmdcNumber: pmdcNumber.trim().toUpperCase(),
-      otp,
-      otpExpiry: { $gt: Date.now() }
+      pmdcNumber: pmdcNumber.trim().toUpperCase()
     });
 
-    if (!doctor) {
+    if (!doctor || !doctor.otp || !doctor.otpExpiry || new Date(doctor.otpExpiry).getTime() < Date.now()) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired verification code'
+        message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
+
+    if (doctor.otpAttempts >= 3) {
+      await Doctor.updateOne(
+        { _id: doctor._id },
+        { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+      );
+      return res.status(400).json({
+        success: false,
+        message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
+      });
+    }
+
+    if (doctor.otp !== otp) {
+      const updatedAttempts = (doctor.otpAttempts || 0) + 1;
+      if (updatedAttempts >= 3) {
+        await Doctor.updateOne(
+          { _id: doctor._id },
+          { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+        );
+        return res.status(400).json({
+          success: false,
+          message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
+        });
+      } else {
+        await Doctor.updateOne(
+          { _id: doctor._id },
+          { $set: { otpAttempts: updatedAttempts } }
+        );
+        return res.status(400).json({
+          success: false,
+          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
+        });
+      }
+    }
+
+    await Doctor.updateOne(
+      { _id: doctor._id },
+      { $set: { otpAttempts: 0 } }
+    );
 
     res.status(200).json({
       success: true,
@@ -1991,16 +2042,48 @@ export const resetDoctorPassword = async (req, res) => {
 
     const doctor = await Doctor.findOne({
       email: email.toLowerCase().trim(),
-      pmdcNumber: pmdcNumber.trim().toUpperCase(),
-      otp,
-      otpExpiry: { $gt: Date.now() }
+      pmdcNumber: pmdcNumber.trim().toUpperCase()
     });
 
-    if (!doctor) {
+    if (!doctor || !doctor.otp || !doctor.otpExpiry || new Date(doctor.otpExpiry).getTime() < Date.now()) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired verification code'
+        message: 'Invalid or expired verification code. Please request a new one.'
       });
+    }
+
+    if (doctor.otpAttempts >= 3) {
+      await Doctor.updateOne(
+        { _id: doctor._id },
+        { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+      );
+      return res.status(400).json({
+        success: false,
+        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+      });
+    }
+
+    if (doctor.otp !== otp) {
+      const updatedAttempts = (doctor.otpAttempts || 0) + 1;
+      if (updatedAttempts >= 3) {
+        await Doctor.updateOne(
+          { _id: doctor._id },
+          { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+        );
+        return res.status(400).json({
+          success: false,
+          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+        });
+      } else {
+        await Doctor.updateOne(
+          { _id: doctor._id },
+          { $set: { otpAttempts: updatedAttempts } }
+        );
+        return res.status(400).json({
+          success: false,
+          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
+        });
+      }
     }
 
     // Update password
@@ -2011,7 +2094,7 @@ export const resetDoctorPassword = async (req, res) => {
     await Doctor.updateOne(
       { _id: doctor._id },
       {
-        $set: { password: hashedPassword },
+        $set: { password: hashedPassword, otpAttempts: 0 },
         $unset: { otp: "", otpExpiry: "" }
       }
     );
@@ -2410,6 +2493,20 @@ export const sendVerificationOTP = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Doctor not found' });
     }
 
+    // Check if an OTP was recently sent (2-minute cooldown)
+    if (doctor.otpExpiry && doctor.otp) {
+      const timeSinceSent = 10 * 60 * 1000 - (new Date(doctor.otpExpiry).getTime() - Date.now());
+      const cooldownPeriod = 2 * 60 * 1000;
+      if (timeSinceSent < cooldownPeriod) {
+        const remainingMs = cooldownPeriod - timeSinceSent;
+        const remainingSeconds = Math.ceil(remainingMs / 1000);
+        return res.status(429).json({
+          success: false,
+          message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+        });
+      }
+    }
+
     // Generate cryptographically secure 6-digit OTP
     const otp = (Math.floor(100000 + Math.random() * 900000)).toString();
     const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
@@ -2417,7 +2514,7 @@ export const sendVerificationOTP = async (req, res) => {
     // Persist OTP to DB using updateOne to bypass full document validation
     await Doctor.updateOne(
       { _id: doctorId },
-      { $set: { otp, otpExpiry } }
+      { $set: { otp, otpExpiry, otpAttempts: 0 } }
     );
 
     // Send via Email only
@@ -2447,18 +2544,49 @@ export const verifyOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'OTP is required' });
     }
 
-    // Verify against the DB record
-    const doctor = await Doctor.findOne({
-      _id: doctorId,
-      otp,
-      otpExpiry: { $gt: Date.now() }
-    });
+    // Fetch doctor to validate OTP and check attempts
+    const doctor = await Doctor.findOne({ _id: doctorId });
 
-    if (!doctor) {
+    if (!doctor || !doctor.otp || !doctor.otpExpiry || new Date(doctor.otpExpiry).getTime() < Date.now()) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired OTP. Please request a new one.'
       });
+    }
+
+    // Block if max attempts reached
+    if (doctor.otpAttempts >= 3) {
+      await Doctor.updateOne(
+        { _id: doctor._id },
+        { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+      );
+      return res.status(400).json({
+        success: false,
+        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+      });
+    }
+
+    if (doctor.otp !== otp) {
+      const updatedAttempts = (doctor.otpAttempts || 0) + 1;
+      if (updatedAttempts >= 3) {
+        await Doctor.updateOne(
+          { _id: doctor._id },
+          { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+        );
+        return res.status(400).json({
+          success: false,
+          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+        });
+      } else {
+        await Doctor.updateOne(
+          { _id: doctor._id },
+          { $set: { otpAttempts: updatedAttempts } }
+        );
+        return res.status(400).json({
+          success: false,
+          message: `Invalid OTP. You have ${3 - updatedAttempts} attempt(s) remaining.`
+        });
+      }
     }
 
     // OTP is valid — clear OTP and set verification timestamp (5-min window to update profile)
@@ -2466,7 +2594,7 @@ export const verifyOTP = async (req, res) => {
       { _id: doctor._id },
       {
         $unset: { otp: '', otpExpiry: '' },
-        $set: { profileUpdateVerifiedAt: new Date() }
+        $set: { profileUpdateVerifiedAt: new Date(), otpAttempts: 0 }
       }
     );
     res.status(200).json({

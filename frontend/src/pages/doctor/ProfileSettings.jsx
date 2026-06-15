@@ -47,6 +47,7 @@ const ProfileSettings = () => {
     const [otp, setOtp] = useState('');
     const [otpSent, setOtpSent] = useState(false);
     const [verifying, setVerifying] = useState(false);
+    const [timer, setTimer] = useState(0);
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -65,6 +66,24 @@ const ProfileSettings = () => {
     useEffect(() => {
         fetchProfile();
     }, []);
+
+    useEffect(() => {
+        let interval = null;
+        if (timer > 0) {
+            interval = setInterval(() => {
+                setTimer(prev => prev - 1);
+            }, 1000);
+        } else {
+            clearInterval(interval);
+        }
+        return () => clearInterval(interval);
+    }, [timer]);
+
+    const formatTime = (seconds) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    };
 
     const fetchProfile = async () => {
         try {
@@ -117,12 +136,25 @@ const ProfileSettings = () => {
 
             if (result.success) {
                 setOtpSent(true);
+                setTimer(120);
                 toast.success(`OTP sent to your ${verificationMethod}`);
             } else {
                 toast.error(result.message || 'Failed to send OTP');
             }
         } catch (error) {
-            toast.error('Failed to send OTP');
+            const errorMsg = error.data?.message || error.message || 'Failed to send OTP';
+            toast.error(errorMsg);
+
+            if (error.status === 429 && error.data?.message) {
+                const match = error.data.message.match(/wait (\d+) seconds/i);
+                if (match) {
+                    const secs = parseInt(match[1], 10);
+                    if (!isNaN(secs)) {
+                        setTimer(secs);
+                        setOtpSent(true);
+                    }
+                }
+            }
         } finally {
             setVerifying(false);
         }
@@ -867,24 +899,46 @@ const ProfileSettings = () => {
 
                                 {/* OTP Input */}
                                 {otpSent && (
-                                    <div className="space-y-3">
-                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Enter 6-Digit OTP</label>
-                                        <input
-                                            type="text"
-                                            value={otp}
-                                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                            placeholder="000000"
-                                            maxLength="6"
-                                            className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 focus:border-blue-500 transition-all font-bold text-center text-2xl tracking-widest text-gray-900 dark:text-slate-100"
-                                        />
-                                        <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
-                                            OTP sent to your {verificationMethod}
-                                        </p>
+                                    <div className="space-y-4">
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Enter 6-Digit OTP</label>
+                                            <input
+                                                type="text"
+                                                value={otp}
+                                                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                                placeholder="000000"
+                                                maxLength="6"
+                                                className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/50 focus:border-blue-500 transition-all font-bold text-center text-2xl tracking-widest text-gray-900 dark:text-slate-100"
+                                            />
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
+                                                OTP sent to your {verificationMethod}
+                                            </p>
+                                        </div>
+
+                                        {/* Cooldown Timer / Resend Link */}
+                                        <div className="text-center py-2">
+                                            {timer > 0 ? (
+                                                <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
+                                                    Didn't receive the code? Resend in <span className="font-bold text-blue-500 dark:text-blue-400">{formatTime(timer)}</span>
+                                                </p>
+                                            ) : (
+                                                <button
+                                                    onClick={() => {
+                                                        setOtp('');
+                                                        handleSendOTP();
+                                                    }}
+                                                    disabled={verifying}
+                                                    className="text-sm text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 font-bold hover:underline transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                                >
+                                                    Resend OTP
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 )}
 
                                 {/* Action Buttons */}
-                                <div className="flex gap-3">
+                                <div className="w-full">
                                     {!otpSent ? (
                                         <button
                                             onClick={handleSendOTP}
@@ -895,25 +949,26 @@ const ProfileSettings = () => {
                                             {verifying ? 'Sending...' : 'Send OTP'}
                                         </button>
                                     ) : (
-                                        <>
+                                        <div className="flex flex-col gap-2 w-full">
+                                            <button
+                                                onClick={handleVerifyOTP}
+                                                disabled={verifying || otp.length !== 6}
+                                                className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-green-600 hover:to-green-700 transition-all shadow-lg disabled:opacity-50"
+                                            >
+                                                {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                                                {verifying ? 'Verifying...' : 'Verify'}
+                                            </button>
                                             <button
                                                 onClick={() => {
                                                     setOtpSent(false);
                                                     setOtp('');
                                                 }}
-                                                className="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
+                                                disabled={verifying}
+                                                className="w-full py-2.5 text-sm font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
                                             >
-                                                Resend
+                                                Go Back
                                             </button>
-                                            <button
-                                                onClick={handleVerifyOTP}
-                                                disabled={verifying || otp.length !== 6}
-                                                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl font-black uppercase tracking-wider hover:from-green-600 hover:to-green-700 transition-all shadow-lg disabled:opacity-50"
-                                            >
-                                                {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                                                {verifying ? 'Verifying...' : 'Verify'}
-                                            </button>
-                                        </>
+                                        </div>
                                     )}
                                 </div>
                             </div>

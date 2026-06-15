@@ -52,6 +52,7 @@ const patientSchema = new mongoose.Schema({
     lastLogin: Date,
     otp: String,
     otpExpiry: Date,
+    otpAttempts: { type: Number, default: 0 },
     googleId: String,
     isSuspended: {
         type: Boolean,

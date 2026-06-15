@@ -1,4 +1,4 @@
-﻿import Patient from '../Models/Patient.js';
+import Patient from '../Models/Patient.js';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
 import bcrypt from 'bcryptjs';
@@ -397,12 +397,27 @@ export const sendOTP = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Account not found' });
     }
 
+    // Check if an OTP was recently sent (2-minute cooldown)
+    if (patient.otpExpiry && patient.otp) {
+      const timeSinceSent = 10 * 60 * 1000 - (new Date(patient.otpExpiry).getTime() - Date.now());
+      const cooldownPeriod = 2 * 60 * 1000;
+      if (timeSinceSent < cooldownPeriod) {
+        const remainingMs = cooldownPeriod - timeSinceSent;
+        const remainingSeconds = Math.ceil(remainingMs / 1000);
+        return res.status(429).json({
+          success: false,
+          message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+        });
+      }
+    }
+
     // Generate 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
 
     patient.otp = otp;
     patient.otpExpiry = otpExpiry;
+    patient.otpAttempts = 0;
     await patient.save();
 
     // EMAIL ONLY (SMS disabled per user request)
@@ -435,17 +450,51 @@ export const verifyOTP = async (req, res) => {
 
     const patient = await Patient.findOne({
       email: email.toLowerCase().trim(),
-      otp,
-      otpExpiry: { $gt: Date.now() },
       role: 'patient'
     });
 
-    if (!patient) {
+    if (!patient || !patient.otp || !patient.otpExpiry || new Date(patient.otpExpiry).getTime() < Date.now()) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired verification code'
+        message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
+
+    if (patient.otpAttempts >= 3) {
+      patient.otp = undefined;
+      patient.otpExpiry = undefined;
+      patient.otpAttempts = 0;
+      await patient.save();
+      return res.status(400).json({
+        success: false,
+        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+      });
+    }
+
+    if (patient.otp !== otp) {
+      const updatedAttempts = (patient.otpAttempts || 0) + 1;
+      if (updatedAttempts >= 3) {
+        patient.otp = undefined;
+        patient.otpExpiry = undefined;
+        patient.otpAttempts = 0;
+        await patient.save();
+        return res.status(400).json({
+          success: false,
+          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+        });
+      } else {
+        patient.otpAttempts = updatedAttempts;
+        await patient.save();
+        return res.status(400).json({
+          success: false,
+          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
+        });
+      }
+    }
+
+    // OTP correct - reset attempts
+    patient.otpAttempts = 0;
+    await patient.save();
 
     res.status(200).json({
       success: true,
@@ -485,23 +534,54 @@ export const resetPassword = async (req, res) => {
 
     const patient = await Patient.findOne({
       email: email.toLowerCase().trim(),
-      otp,
-      otpExpiry: { $gt: Date.now() },
       role: 'patient'
     });
 
-    if (!patient) {
+    if (!patient || !patient.otp || !patient.otpExpiry || new Date(patient.otpExpiry).getTime() < Date.now()) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid or expired verification code'
+        message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
 
-    // Update password
+    // Enforce brute-force limit (max 3 attempts)
+    if (patient.otpAttempts >= 3) {
+      patient.otp = undefined;
+      patient.otpExpiry = undefined;
+      patient.otpAttempts = 0;
+      await patient.save();
+      return res.status(400).json({
+        success: false,
+        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+      });
+    }
+
+    if (patient.otp !== otp) {
+      const updatedAttempts = (patient.otpAttempts || 0) + 1;
+      if (updatedAttempts >= 3) {
+        patient.otp = undefined;
+        patient.otpExpiry = undefined;
+        patient.otpAttempts = 0;
+        await patient.save();
+        return res.status(400).json({
+          success: false,
+          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+        });
+      } else {
+        patient.otpAttempts = updatedAttempts;
+        await patient.save();
+        return res.status(400).json({
+          success: false,
+          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
+        });
+      }
+    }
+
+    // OTP correct — update password and clear OTP fields
     patient.password = newPassword;
-    // Clear OTP fields for security
     patient.otp = undefined;
     patient.otpExpiry = undefined;
+    patient.otpAttempts = 0;
 
     await patient.save();
 

@@ -444,6 +444,7 @@ const doctorSchema = new mongoose.Schema({
   // OTP for Password Recovery
   otp: String,
   otpExpiry: Date,
+  otpAttempts: { type: Number, default: 0 },
   // OTP for Clinic Deletion
   clinicDeletionOTP: String,
   clinicDeletionOTPExpiry: Date,
