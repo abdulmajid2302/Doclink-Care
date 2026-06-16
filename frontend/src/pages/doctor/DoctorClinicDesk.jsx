@@ -124,6 +124,7 @@ const DoctorClinicDesk = () => {
                         <p className="font-black text-[#0f172a] dark:text-white text-sm">Assistant Login Portal</p>
                         <p className="text-xs text-gray-500 mt-1">Share this link with your clinic reception staff</p>
                         <code className="text-xs text-[#38b6ff] font-bold mt-2 block">{window.location.origin}/assistant/login</code>
+                        <p className="text-[10px] text-gray-400 mt-2">After login: /assistant/home · /assistant/appointments · /assistant/patients</p>
                     </div>
                     <div className="flex gap-2">
                         <button onClick={copyAssistantLink} className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:border-[#38b6ff] transition-all">

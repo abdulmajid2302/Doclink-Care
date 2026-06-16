@@ -9,7 +9,15 @@ import {
     deleteAssistant,
     getClinicPatients,
     checkPatientPhone,
-    registerClinicPatient
+    registerClinicPatient,
+    getAssistantDashboardStats,
+    getAssistantAppointments,
+    updateAssistantAppointment,
+    getAssistantPatientHistory,
+    exportAssistantPatients,
+    getAssistantWeeklySchedule,
+    getAssistantSlots,
+    bookAssistantSlotAppointment
 } from '../Controller/clinicController.js';
 
 const router = express.Router();
@@ -19,6 +27,14 @@ router.post('/assistant/login', assistantLogin);
 
 // Assistant routes
 router.get('/assistant/profile', requireAuth, requireAssistant, getAssistantProfile);
+router.get('/assistant/dashboard-stats', requireAuth, requireAssistant, getAssistantDashboardStats);
+router.get('/assistant/appointments', requireAuth, requireAssistant, getAssistantAppointments);
+router.put('/assistant/appointments/:id/status', requireAuth, requireAssistant, updateAssistantAppointment);
+router.get('/assistant/patient-history', requireAuth, requireAssistant, getAssistantPatientHistory);
+router.get('/assistant/schedule', requireAuth, requireAssistant, getAssistantWeeklySchedule);
+router.get('/assistant/slots', requireAuth, requireAssistant, getAssistantSlots);
+router.post('/assistant/appointments/book-slot', requireAuth, requireAssistant, bookAssistantSlotAppointment);
+router.get('/assistant/patients/export', requireAuth, requireAssistant, exportAssistantPatients);
 router.get('/assistant/patients', requireAuth, requireAssistant, getClinicPatients);
 router.get('/assistant/patients/check-phone/:phone', requireAuth, requireAssistant, checkPatientPhone);
 router.post('/assistant/patients/register', requireAuth, requireAssistant, registerClinicPatient);

@@ -2,12 +2,20 @@ import { clearAuthStorage } from './authStorage';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
+const PUBLIC_AUTH_PATHS = [
+    '/api/patient/login',
+    '/api/patient/signup',
+    '/api/patient/google-login',
+    '/api/doctor/login',
+    '/api/clinic/assistant/login',
+];
+
 const api = async (endpoint, options = {}) => {
     const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
     const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${baseUrl}${path}`;
 
-    const token = localStorage.getItem('token');
+    const token = options.skipAuth ? null : localStorage.getItem('token');
     const defaultHeaders = {
         ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -49,7 +57,9 @@ const api = async (endpoint, options = {}) => {
             throw new Error('Server returned an unexpected response format');
         }
 
-        if (response.status === 401 || response.status === 403) {
+        const isPublicAuth = PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p));
+
+        if ((response.status === 401 || response.status === 403) && !isPublicAuth) {
             console.warn('Session expired or unauthorized. Logging out...');
 
             if (data.deleted) {
@@ -67,6 +77,15 @@ const api = async (endpoint, options = {}) => {
             const error = new Error(data.message || 'Unauthorized');
             error.field = data.field;
             error.data = data;
+            error.status = response.status;
+            throw error;
+        }
+
+        if ((response.status === 401 || response.status === 403) && isPublicAuth) {
+            const error = new Error(data.message || 'Invalid credentials');
+            error.field = data.field;
+            error.data = data;
+            error.status = response.status;
             throw error;
         }
 

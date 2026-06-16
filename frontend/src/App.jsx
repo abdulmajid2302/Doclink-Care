@@ -45,7 +45,11 @@ const DoctorForgotPassword = lazy(() => import('./pages/doctor/DoctorForgotPassw
 const DoctorClinicDesk = lazy(() => import('./pages/doctor/DoctorClinicDesk'));
 const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
 const AssistantLogin = lazy(() => import('./pages/assistant/AssistantLogin'));
-const AssistantDashboard = lazy(() => import('./pages/assistant/AssistantDashboard'));
+const AssistantHome = lazy(() => import('./pages/assistant/AssistantHome'));
+const AssistantAppointments = lazy(() => import('./pages/assistant/AssistantAppointments'));
+const AssistantPatients = lazy(() => import('./pages/assistant/AssistantPatients'));
+const AssistantRegister = lazy(() => import('./pages/assistant/AssistantRegister'));
+const AssistantSlotDesk = lazy(() => import('./pages/assistant/AssistantSlotDesk'));
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -135,7 +139,13 @@ function AppContent() {
 
           {/* Assistant / Clinic Desk Routes */}
           <Route path="/assistant/login" element={<AssistantLogin />} />
-          <Route path="/assistant/dashboard" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantDashboard /></ProtectedRoute>} />
+          <Route path="/assistant/home" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantHome /></ProtectedRoute>} />
+          <Route path="/assistant/slots" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantSlotDesk /></ProtectedRoute>} />
+          <Route path="/assistant/dashboard" element={<Navigate to="/assistant/home" replace />} />
+          <Route path="/assistant/appointments" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantAppointments /></ProtectedRoute>} />
+          <Route path="/assistant/patients" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantPatients /></ProtectedRoute>} />
+          <Route path="/assistant/register" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantRegister /></ProtectedRoute>} />
+          <Route path="/assistant" element={<Navigate to="/assistant/home" replace />} />
 
           {/* Admin Routes */}
           <Route path={`${ADMIN_PATH}/signup`} element={<AdminSignup />} />

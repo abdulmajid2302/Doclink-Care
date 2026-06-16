@@ -133,6 +133,11 @@ const appointmentSchema = new mongoose.Schema({
   isReviewed: {
     type: Boolean,
     default: false
+  },
+  bookedVia: {
+    type: String,
+    enum: ['patient', 'clinic_assistant', 'doctor'],
+    default: 'patient'
   }
 }, {
   timestamps: true

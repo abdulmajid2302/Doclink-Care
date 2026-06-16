@@ -17,7 +17,7 @@ const AssistantLogin = () => {
     useEffect(() => {
         const token = localStorage.getItem('token');
         if (token && getTokenRole(token) === 'assistant') {
-            navigate('/assistant/dashboard');
+            navigate('/assistant/home');
         }
     }, [navigate]);
 
@@ -29,6 +29,7 @@ const AssistantLogin = () => {
         try {
             const data = await api('/api/clinic/assistant/login', {
                 method: 'POST',
+                skipAuth: true,
                 body: JSON.stringify({
                     email: formData.email.toLowerCase().trim(),
                     password: formData.password
@@ -38,7 +39,7 @@ const AssistantLogin = () => {
             login(data, 'assistant');
 
             toast.success(`Welcome, ${data.data?.name}!`, { id: loadingToast });
-            navigate('/assistant/dashboard');
+            navigate('/assistant/home');
         } catch (error) {
             toast.error(error.message || 'Login failed', { id: loadingToast });
         } finally {
