@@ -54,6 +54,24 @@ const patientSchema = new mongoose.Schema({
     otpExpiry: Date,
     otpAttempts: { type: Number, default: 0 },
     googleId: String,
+    registeredByDoctor: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Doctor',
+        index: true
+    },
+    registeredByAssistant: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'ClinicAssistant'
+    },
+    createdVia: {
+        type: String,
+        enum: ['self', 'clinic_assistant', 'google'],
+        default: 'self'
+    },
+    mustChangePassword: {
+        type: Boolean,
+        default: false
+    },
     isSuspended: {
         type: Boolean,
         default: false

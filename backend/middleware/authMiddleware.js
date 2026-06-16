@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import Admin from '../Models/Admin.js';
+import ClinicAssistant from '../Models/ClinicAssistant.js';
 
 export const requireAuth = async (req, res, next) => {
     let token;
@@ -26,6 +27,11 @@ export const requireAuth = async (req, res, next) => {
             req.user = await Doctor.findById(decoded.userId).select('-password');
         } else if (decoded.role === 'admin') {
             req.user = await Admin.findById(decoded.userId).select('-password');
+        } else if (decoded.role === 'assistant') {
+            req.user = await ClinicAssistant.findById(decoded.userId).select('-password');
+            if (req.user && !req.user.isActive) {
+                return res.status(403).json({ success: false, message: 'Assistant account is inactive' });
+            }
         } else {
             req.user = await Patient.findById(decoded.userId).select('-password');
         }
@@ -81,5 +87,13 @@ export const requirePatient = async (req, res, next) => {
         next();
     } else {
         res.status(403).json({ success: false, message: 'Access denied. Patient privileges required.' });
+    }
+};
+
+export const requireAssistant = async (req, res, next) => {
+    if (req.user && (req.userRole === 'assistant' || req.user.role === 'assistant')) {
+        next();
+    } else {
+        res.status(403).json({ success: false, message: 'Access denied. Clinic assistant privileges required.' });
     }
 };

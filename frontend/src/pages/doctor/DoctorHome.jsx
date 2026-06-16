@@ -194,6 +194,8 @@ const DoctorHome = () => {
       navigate('/doctor/patients', { replace: false });
     } else if (page === 'clinics') {
       navigate('/doctor/clinics', { replace: false });
+    } else if (page === 'clinicDesk') {
+      navigate('/doctor/clinic-desk', { replace: false });
     } else if (page === 'reviews') {
       navigate('/doctor/reviews', { replace: false });
     } else if (page === 'settings') {

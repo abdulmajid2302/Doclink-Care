@@ -1,10 +1,14 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../utils/api';
 import { ADMIN_PATH } from '../utils/config';
+import {
+    clearAuthStorage,
+    getStorageKeyForRole,
+    getStoredAuth,
+    getTokenRole,
+    setAuthSession
+} from '../utils/authStorage';
 
-// -----------------------------------------------------------------------------
-// Auth Context & Hook
-// -----------------------------------------------------------------------------
 const AuthContext = createContext();
 
 export const useAuth = () => {
@@ -15,104 +19,94 @@ export const useAuth = () => {
     return ctx;
 };
 
-// -----------------------------------------------------------------------------
-// Provider
-// -----------------------------------------------------------------------------
+const getProfileEndpoint = (role) => {
+    if (role === 'patient') return '/api/patient/profile';
+    if (role === 'doctor') return '/api/doctor/profile';
+    if (role === 'admin') return `/api${ADMIN_PATH}/me`;
+    if (role === 'assistant') return '/api/clinic/assistant/profile';
+    return null;
+};
+
 export const AuthProvider = ({ children }) => {
-    // user state
     const [user, setUser] = useState(null);
     const [role, setRole] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // Initial check from localStorage to prevent flash
     useEffect(() => {
         const initAuth = async () => {
-            const token = localStorage.getItem('token');
-            const patientData = localStorage.getItem('patientData');
-            const doctorData = localStorage.getItem('doctorData');
-            const adminData = localStorage.getItem('adminData');
+            const { token, role: tokenRole, user: cachedUser } = getStoredAuth();
 
-            if (!token) {
+            if (!token || !tokenRole) {
+                if (token && !tokenRole) {
+                    clearAuthStorage();
+                }
                 setLoading(false);
                 return;
             }
 
-            // Set initial state from cache for faster UI response
+            if (cachedUser) {
+                setUser(cachedUser);
+                setRole(tokenRole);
+            }
+
+            const endpoint = getProfileEndpoint(tokenRole);
+            if (!endpoint) {
+                setLoading(false);
+                return;
+            }
+
             try {
-                if (patientData) {
-                    const parsed = JSON.parse(patientData);
-                    setUser(parsed);
-                    setRole('patient');
-                } else if (doctorData) {
-                    const parsed = JSON.parse(doctorData);
-                    setUser(parsed);
-                    setRole('doctor');
-                } else if (adminData) {
-                    const parsed = JSON.parse(adminData);
-                    setUser(parsed);
-                    setRole('admin');
+                const res = await api(endpoint);
+                if (res.success && res.data) {
+                    setUser(res.data);
+                    setRole(tokenRole);
+                    const storageKey = getStorageKeyForRole(tokenRole);
+                    localStorage.setItem(
+                        storageKey,
+                        JSON.stringify({ ...res.data, role: tokenRole, isAuthenticated: true })
+                    );
+                } else {
+                    throw new Error('Verification failed');
                 }
-            } catch (e) {
-                console.error('Error parsing cached auth data', e);
+            } catch (err) {
+                console.warn('Auth validation failed:', err.message);
+                clearAuthStorage();
+                setUser(null);
+                setRole(null);
+            } finally {
+                setLoading(false);
             }
-
-            // Verify with server
-            let endpoint = '';
-            if (patientData) endpoint = '/api/patient/profile';
-            else if (doctorData) endpoint = '/api/doctor/profile';
-            else if (adminData) endpoint = `/api${ADMIN_PATH}/me`;
-
-            if (endpoint) {
-                try {
-                    const res = await api(endpoint);
-                    if (res.success) {
-                        setUser(res.data);
-                        // Refresh cache
-                        if (patientData) {
-                            localStorage.setItem('patientData', JSON.stringify({ ...JSON.parse(patientData), ...res.data, isAuthenticated: true }));
-                        } else if (doctorData) {
-                            localStorage.setItem('doctorData', JSON.stringify({ ...JSON.parse(doctorData), ...res.data, isAuthenticated: true }));
-                        }
-                    } else {
-                        throw new Error('Verification failed');
-                    }
-                } catch (err) {
-                    console.warn('Auth validation failed:', err);
-                    logout();
-                }
-            }
-            setLoading(false);
         };
+
         initAuth();
     }, []);
 
-    // Global Login helper
     const login = (data, userRole) => {
-        if (data.token) localStorage.setItem('token', data.token);
+        const resolvedRole = userRole || getTokenRole(data.token);
+        if (!resolvedRole || !data.token) return;
 
-        const storageKey = userRole === 'doctor' ? 'doctorData' : userRole === 'admin' ? 'adminData' : 'patientData';
-        localStorage.setItem(storageKey, JSON.stringify({ ...data.data, isAuthenticated: true }));
-
-        setUser(data.data);
-        setRole(userRole);
+        setAuthSession(resolvedRole, data.token, data.data || {});
+        setUser(data.data || {});
+        setRole(resolvedRole);
     };
 
-    // Global Logout helper
-    const logout = (targetRole) => {
-        const currentRole = targetRole || role;
+    const logout = async (targetRole) => {
+        const token = localStorage.getItem('token');
+        const currentRole = targetRole || role || getTokenRole(token);
 
-        // Clear all possible session data
-        localStorage.removeItem('token');
-        localStorage.removeItem('patientData');
-        localStorage.removeItem('doctorData');
-        localStorage.removeItem('adminData');
+        try {
+            if (token && currentRole === 'doctor') {
+                await api('/api/doctor/logout', { method: 'POST' });
+            } else if (token && currentRole === 'patient') {
+                await api('/api/patient/logout', { method: 'POST' });
+            }
+        } catch {
+            // Local logout should still proceed
+        }
 
+        clearAuthStorage();
         setUser(null);
         setRole(null);
-
-        // Optional: call backend logout
-        if (currentRole === 'doctor') api('/api/doctor/logout', { method: 'POST' }).catch(() => { });
-        if (currentRole === 'patient') api('/api/patient/logout', { method: 'POST' }).catch(() => { });
     };
 
     const value = {
@@ -123,7 +117,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
-        isAuthenticated: !!user
+        isAuthenticated: !!user && !!role
     };
 
     return (

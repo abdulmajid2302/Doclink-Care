@@ -42,7 +42,10 @@ const DoctorSettings = lazy(() => import('./pages/doctor/DoctorSettings'));
 const ProfileSettings = lazy(() => import('./pages/doctor/ProfileSettings'));
 const ManageClinics = lazy(() => import('./pages/doctor/ManageClinics'));
 const DoctorForgotPassword = lazy(() => import('./pages/doctor/DoctorForgotPassword'));
+const DoctorClinicDesk = lazy(() => import('./pages/doctor/DoctorClinicDesk'));
 const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
+const AssistantLogin = lazy(() => import('./pages/assistant/AssistantLogin'));
+const AssistantDashboard = lazy(() => import('./pages/assistant/AssistantDashboard'));
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -126,8 +129,13 @@ function AppContent() {
           <Route path="/doctor/settings" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorSettings /></ProtectedRoute>} />
           <Route path="/doctor/profile-settings" element={<ProtectedRoute allowedRoles={['doctor']}><ProfileSettings /></ProtectedRoute>} />
           <Route path="/doctor/clinics" element={<ProtectedRoute allowedRoles={['doctor']}><ManageClinics /></ProtectedRoute>} />
+          <Route path="/doctor/clinic-desk" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorClinicDesk /></ProtectedRoute>} />
           <Route path="/doctor/reviews" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorReviews /></ProtectedRoute>} />
           <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
+
+          {/* Assistant / Clinic Desk Routes */}
+          <Route path="/assistant/login" element={<AssistantLogin />} />
+          <Route path="/assistant/dashboard" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantDashboard /></ProtectedRoute>} />
 
           {/* Admin Routes */}
           <Route path={`${ADMIN_PATH}/signup`} element={<AdminSignup />} />

@@ -4,10 +4,13 @@ import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, Shie
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
+import { useAuth } from '../../contexts/AuthContext';
 
 const PatientSignup = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { login } = useAuth();
 
   const calculateStrength = (pass) => {
     let score = 0;
@@ -103,14 +106,7 @@ const PatientSignup = () => {
         }),
       });
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('patientData', JSON.stringify({
-        id: data.data?._id || data.data?.id,
-        name: data.data?.name || formData.name,
-        email: data.data?.email || formData.email,
-        role: 'patient',
-        isAuthenticated: true
-      }));
+      login(data, 'patient');
 
       toast.success('Account created successfully!', { id: loadingToast });
       setTimeout(() => {
@@ -304,6 +300,20 @@ const PatientSignup = () => {
               )}
             </button>
           </form>
+
+          <div className="relative my-8">
+            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100 dark:border-slate-800"></div></div>
+            <div className="relative flex justify-center text-[10px] uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-gray-400 font-black">Or</span></div>
+          </div>
+
+          <GoogleSignInButton
+            onSuccess={(data) => {
+              login(data, 'patient');
+              setTimeout(() => {
+                navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
+              }, 600);
+            }}
+          />
 
           <div className="mt-8 text-center text-sm">
             <p className="text-gray-500 dark:text-slate-400 font-medium">

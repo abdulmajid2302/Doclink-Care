@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react"; // Refreshed imports for DocLink dashboard
 import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
+import { getStoredAuth } from "../../utils/authStorage";
 import {
   User,
   Search,
@@ -409,19 +410,18 @@ const PatientDashboard = () => {
 
   // --- RECOVERY & SYNC LOGIC ---
   const syncProfileData = async () => {
-    const storedData = localStorage.getItem('patientData');
-    if (!storedData) return;
+    const { token, role, user: storedUser } = getStoredAuth();
+    if (!token || role !== 'patient' || !storedUser?.isAuthenticated) return;
 
     try {
-      const parsed = JSON.parse(storedData);
-      if (parsed.isAuthenticated) {
-        setIsLoggedIn(true);
-        setPatientData(parsed);
+      setIsLoggedIn(true);
+      setPatientData(storedUser);
 
         // Fetch fresh data from API to ensure we are in Sync with Backend (and potentially other roles)
         const res = await api('/api/patient/profile');
         if (res.success && res.data) {
           const p = res.data;
+          const parsed = storedUser;
           const formattedPic = p.profileImage
             ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL.replace(/\/$/, "")}/${p.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
             : null;
@@ -448,10 +448,8 @@ const PatientDashboard = () => {
             }));
           }
         }
-      }
     } catch (err) {
       console.error('Profile Load Fail:', err);
-      // Skip error handling if it's just a 401 as we might be logged out or in another role
     }
   };
 

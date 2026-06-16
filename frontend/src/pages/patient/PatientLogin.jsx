@@ -4,11 +4,14 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity } from 'lucide-react';
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
+import { useAuth } from '../../contexts/AuthContext';
 
 
 const PatientLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -87,14 +90,7 @@ const PatientLogin = () => {
         }),
       });
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('patientData', JSON.stringify({
-        id: data.data?._id || data.data?.id,
-        name: data.data?.name,
-        email: data.data?.email || formData.email,
-        role: 'patient',
-        isAuthenticated: true
-      }));
+      login(data, 'patient');
 
       toast.success(`Welcome back, ${data.data?.name || 'Patient'}!`, { id: loadingToast });
       setTimeout(() => {
@@ -200,6 +196,20 @@ const PatientLogin = () => {
               )}
             </button>
           </form>
+
+          <div className="relative my-8">
+            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100 dark:border-slate-800"></div></div>
+            <div className="relative flex justify-center text-[10px] uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-gray-400 font-black">Or</span></div>
+          </div>
+
+          <GoogleSignInButton
+            onSuccess={(data) => {
+              login(data, 'patient');
+              setTimeout(() => {
+                navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
+              }, 600);
+            }}
+          />
 
           <div className="mt-10 text-center">
             <p className="text-gray-500 dark:text-slate-400 font-medium">

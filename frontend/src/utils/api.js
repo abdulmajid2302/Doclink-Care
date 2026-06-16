@@ -1,3 +1,5 @@
+import { clearAuthStorage } from './authStorage';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const api = async (endpoint, options = {}) => {
@@ -5,15 +7,12 @@ const api = async (endpoint, options = {}) => {
     const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${baseUrl}${path}`;
 
-
-    // Default headers
     const token = localStorage.getItem('token');
     const defaultHeaders = {
         ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { 'Authorization': `Bearer ${token}` } : {})
     };
 
-    // Handle body serialization
     let body = options.body;
     if (body && !(body instanceof FormData) && typeof body === 'object') {
         body = JSON.stringify(body);
@@ -26,13 +25,12 @@ const api = async (endpoint, options = {}) => {
             ...defaultHeaders,
             ...options.headers,
         },
-        credentials: 'include', // Important for sessions
+        credentials: 'include',
     };
 
     try {
         const response = await fetch(url, config);
 
-        // Check if response is JSON
         const contentType = response.headers.get('content-type');
         let data;
         if (contentType && contentType.includes('application/json')) {
@@ -41,8 +39,6 @@ const api = async (endpoint, options = {}) => {
                 data = JSON.parse(text);
             } catch (e) {
                 console.error('Failed to parse JSON response. Content:', text);
-                // If it's literally "[object Object]", it usually means a server-side res.send(obj) 
-                // where Express stringified an object incorrectly or a middleware caught an error.
                 throw new Error(text === '[object Object]'
                     ? 'Server returned an invalid object string. Check backend logs.'
                     : `Invalid JSON response: ${text.substring(0, 100)}`);
@@ -54,14 +50,10 @@ const api = async (endpoint, options = {}) => {
         }
 
         if (response.status === 401 || response.status === 403) {
-            // Session expired, user removed, or blocked
             console.warn('Session expired or unauthorized. Logging out...');
 
-            // If account was permanently deleted by admin, force-redirect immediately
             if (data.deleted) {
-                localStorage.removeItem('patientData');
-                localStorage.removeItem('doctorData');
-                localStorage.removeItem('token');
+                clearAuthStorage();
                 sessionStorage.setItem('authError', data.message || 'Your account has been permanently removed by an administrator.');
                 window.location.href = '/patient/login';
                 const error = new Error(data.message || 'Account deleted');
@@ -70,10 +62,7 @@ const api = async (endpoint, options = {}) => {
                 throw error;
             }
 
-            localStorage.removeItem('patientData');
-            localStorage.removeItem('doctorData');
-            localStorage.removeItem('adminData');
-            localStorage.removeItem('token');
+            clearAuthStorage();
 
             const error = new Error(data.message || 'Unauthorized');
             error.field = data.field;

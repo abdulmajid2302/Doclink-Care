@@ -208,17 +208,22 @@ export const googleLogin = async (req, res) => {
       user = await Patient.create({
         name,
         email: email.toLowerCase(),
-        password: Math.random().toString(36).slice(-10), // Random password for social login
+        password: Math.random().toString(36).slice(-10),
         role: 'patient',
         isVerified: true,
         profileImage: picture,
-        googleId
+        googleId,
+        createdVia: 'google'
       });
     } else if (user.role !== 'patient') {
       return res.status(403).json({
         success: false,
         message: `This account is registered as a ${user.role}. Please login via the correct portal.`
       });
+    } else if (!user.googleId) {
+      user.googleId = googleId;
+      if (picture && !user.profileImage) user.profileImage = picture;
+      await user.save();
     }
 
     // Generate token

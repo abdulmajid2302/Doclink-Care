@@ -7,6 +7,7 @@ import cors from "cors";
 import adminRoutes from "./routes/adminRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
+import clinicRoutes from "./routes/clinicRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
@@ -48,9 +49,9 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://translate.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:", "http:", "https://translate.google.com", "https://www.gstatic.com", "https://www.google.com"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "https://translate.google.com", "https://translate.googleapis.com"],
-      connectSrc: ["'self'", "https://translate.googleapis.com", "http://localhost:5000", "https://doclink-api.vercel.app"],
-      frameSrc: ["'self'", "https://translate.google.com"]
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://translate.google.com", "https://translate.googleapis.com", "https://accounts.google.com"],
+      connectSrc: ["'self'", "https://translate.googleapis.com", "https://accounts.google.com", "http://localhost:5000", "https://doclink-api.vercel.app"],
+      frameSrc: ["'self'", "https://translate.google.com", "https://accounts.google.com"]
     }
   },
   crossOriginResourcePolicy: { policy: "cross-origin" }
@@ -98,6 +99,7 @@ app.use("/api/patient/login", loginLimiter);
 app.use("/api/doctor/signup", signupLimiter);
 app.use("/api/doctor/login", loginLimiter);
 const adminPath = process.env.ADMIN_PATH || "/admin";
+app.use("/api/clinic/assistant/login", loginLimiter);
 app.use(`/api${adminPath}/login`, loginLimiter);
 
 // CORS Configuration - Hardened for Security
@@ -150,6 +152,7 @@ app.set("trust proxy", 1);
 app.use(`/api${adminPath}`, adminRoutes);
 app.use("/api/doctor", doctorRoutes);
 app.use("/api/patient", patientRoutes);
+app.use("/api/clinic", clinicRoutes);
 
 app.get("/api/health", (req, res) => res.json({ success: true, status: "healthy" }));
 
