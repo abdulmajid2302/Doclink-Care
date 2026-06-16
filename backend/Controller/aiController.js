@@ -367,13 +367,14 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
             data: {
                 recommendedDoctors,
                 isClarificationNeeded: recommendation.isClarificationNeeded || false,
-                followUpQuestion: recommendation.followUpQuestion || recommendation.message,
+                // Ensure followUpQuestion is always a non-empty string when clarification is needed
+                followUpQuestion: recommendation.followUpQuestion || recommendation.message || recommendation.explanation || '',
                 explanation: recommendation.explanation,
                 recommendedAction: recommendation.recommendedAction,
                 doctorType: recommendation.doctorType,
                 riskLevel: recommendation.riskLevel || 'low',
                 disclaimer: recommendation.disclaimer,
-                message: recommendation.message || recommendation.followUpQuestion,
+                message: recommendation.message || recommendation.followUpQuestion || recommendation.explanation || '',
                 filterType: filterType || 'all',
                 userCity: userCity || null
             }

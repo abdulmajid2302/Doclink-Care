@@ -137,6 +137,7 @@ const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
 const TypingMessage = ({ message }) => {
     const [displayedText, setDisplayedText] = useState('');
     useEffect(() => {
+        if (!message) return;
         let i = 0;
         const timer = setInterval(() => {
             setDisplayedText(message.slice(0, i));
@@ -303,16 +304,30 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
 
             if (res.success) {
                 if (res.data.isClarificationNeeded) {
-                    setChatHistory(prev => [...prev, { role: 'assistant', content: res.data.followUpQuestion }]);
+                    // Try every possible field the AI might have put the question in
+                    const clarificationText =
+                        res.data.followUpQuestion ||
+                        res.data.message ||
+                        res.data.explanation ||
+                        'Please provide more details so I can help you better.';
+                    setChatHistory(prev => [...prev, { role: 'assistant', content: clarificationText }]);
                     setRecommendations(null);
                 } else {
+                    const aiContent = res.data.message || res.data.explanation || '';
                     const aiResponse = {
                         role: 'assistant',
-                        content: res.data.message || res.data.explanation,
+                        content: aiContent,
                         analysis: res.data
                     };
-                    setChatHistory(prev => [...prev, aiResponse]);
-                    setRecommendations(res.data);
+                    // Only add to chat if there is actual content or doctor recommendations
+                    if (aiContent || (res.data.recommendedDoctors && res.data.recommendedDoctors.length > 0)) {
+                        setChatHistory(prev => [...prev, aiResponse]);
+                        setRecommendations(res.data);
+                    } else {
+                        // Fallback: AI returned success but empty content — treat as clarification
+                        const fallback = res.data.recommendedAction || res.data.disclaimer || 'I need a bit more detail to help you — could you describe your symptoms further?';
+                        setChatHistory(prev => [...prev, { role: 'assistant', content: fallback }]);
+                    }
                 }
                 setUploadedImage(null);
             } else {
