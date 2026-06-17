@@ -17,7 +17,8 @@ import {
     exportAssistantPatients,
     getAssistantWeeklySchedule,
     getAssistantSlots,
-    bookAssistantSlotAppointment
+    bookAssistantSlotAppointment,
+    registerWalkInAndBook
 } from '../Controller/clinicController.js';
 
 const router = express.Router();
@@ -34,6 +35,7 @@ router.get('/assistant/patient-history', requireAuth, requireAssistant, getAssis
 router.get('/assistant/schedule', requireAuth, requireAssistant, getAssistantWeeklySchedule);
 router.get('/assistant/slots', requireAuth, requireAssistant, getAssistantSlots);
 router.post('/assistant/appointments/book-slot', requireAuth, requireAssistant, bookAssistantSlotAppointment);
+router.post('/assistant/walk-in', requireAuth, requireAssistant, registerWalkInAndBook);
 router.get('/assistant/patients/export', requireAuth, requireAssistant, exportAssistantPatients);
 router.get('/assistant/patients', requireAuth, requireAssistant, getClinicPatients);
 router.get('/assistant/patients/check-phone/:phone', requireAuth, requireAssistant, checkPatientPhone);

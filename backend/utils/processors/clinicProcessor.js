@@ -17,7 +17,7 @@ export const processSingleClinic = (data, addressData, parsedCoordinates, parsed
       coordinates: parsedCoordinates || [0, 0]
     },
     timings: parsedTimings || {},
-    visitDuration: parseInt(data.visitDuration) || 20 // Default 20 mins
+    visitDuration: parseInt(data.visitDuration, 10) || 10
   };
 };
 
@@ -56,7 +56,7 @@ export const processMultipleClinics = (clinicsData) => {
         coordinates: coordinates
       },
       timings: clinic.timings || {},
-      visitDuration: parseInt(clinic.visitDuration) || 20 // Default 20 mins
+      visitDuration: parseInt(clinic.visitDuration, 10) || 10
     };
   });
 };

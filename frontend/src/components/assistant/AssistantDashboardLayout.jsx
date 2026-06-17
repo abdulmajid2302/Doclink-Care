@@ -1,5 +1,5 @@
 import {
-    Activity, Calendar, Users, UserPlus, LogOut, Menu, Building2, ClipboardList, LayoutGrid
+    Activity, Calendar, Users, UserPlus, LogOut, Menu, Building2, ClipboardList, LayoutGrid, Sparkles
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -28,6 +28,7 @@ const AssistantDashboardLayout = ({ children, activePage, assistant, clinicName,
 
     const routes = {
         dashboard: '/assistant/home',
+        walkin: '/assistant/walk-in',
         slots: '/assistant/slots',
         appointments: '/assistant/appointments',
         patients: '/assistant/patients',
@@ -73,6 +74,7 @@ const AssistantDashboardLayout = ({ children, activePage, assistant, clinicName,
                     <nav className="flex-1 space-y-2 px-6">
                         <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2">Main Menu</p>
                         <SidebarItem icon={Activity} label="Dashboard" active={activePage === 'dashboard'} onClick={() => handleNavigate('dashboard')} />
+                        <SidebarItem icon={Sparkles} label="Walk-in Desk" active={activePage === 'walkin'} onClick={() => handleNavigate('walkin')} />
                         <SidebarItem icon={LayoutGrid} label="Fixed Slots" active={activePage === 'slots'} onClick={() => handleNavigate('slots')} />
                         <SidebarItem icon={Calendar} label="Appointments" active={activePage === 'appointments'} onClick={() => handleNavigate('appointments')} />
                         <SidebarItem icon={Users} label="Patient History" active={activePage === 'patients'} onClick={() => handleNavigate('patients')} />

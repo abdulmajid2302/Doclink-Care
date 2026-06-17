@@ -1,6 +1,7 @@
 import Patient from '../Models/Patient.js';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
+import { generateDoctorSlots } from '../utils/slotEngine.js';
 import bcrypt from 'bcryptjs';
 import fs from 'fs';
 import path from 'path';
@@ -1004,7 +1005,7 @@ export const bookAppointment = async (req, res) => {
       consultationFee: consultationFee || doctor.consultationFee,
       preferredDate: preferredDate ? new Date(preferredDate) : undefined,
       preferredTime: preferredTime || undefined,
-      duration: parseInt(req.body.duration) || parseInt(doctor.visitDuration) || 30,
+      duration: parseInt(req.body.duration, 10) || parseInt(doctor.visitDuration, 10) || 10,
       clinicName: req.body.clinicName || 'Main Clinic',
       city: req.body.city || '',
       status: 'pending'
@@ -1256,245 +1257,20 @@ export const submitReview = async (req, res) => {
 export const getDoctorSlots = async (req, res) => {
   try {
     const { doctorId } = req.params;
+    const { clinicId } = req.query;
 
-    // 🚀 High-Speed Memory Cache: Return in 1ms if available and fresh (under 5 mins)
-    const cacheKey = doctorId.toString();
+    const cacheKey = clinicId ? `${doctorId}:${clinicId}` : doctorId.toString();
     const cachedData = docSlotsCache.get(cacheKey);
     if (cachedData && (Date.now() - cachedData.timestamp < 5 * 60 * 1000)) {
-      console.log(`[SLOTS CACHE] HIT for Doctor ${doctorId}`);
       return res.status(200).json({ success: true, data: cachedData.data, source: 'cache' });
     }
 
-    const Doctor = (await import('../Models/Doctor.js')).default;
-    const Appointment = (await import('../Models/Appointment.js')).default;
-
-    const doctor = await Doctor.findById(doctorId).select('clinics visitDuration timings');
+    const doctor = await Doctor.findById(doctorId).select('_id');
     if (!doctor) {
       return res.status(404).json({ success: false, message: 'Doctor not found' });
     }
 
-    // Aggressively extract the timing object from various formats (String, Object, Array of Strings)
-    const normalizeTimings = (t) => {
-      if (!t) return {};
-      if (Array.isArray(t)) {
-        const latestValid = [...t].reverse().find(item =>
-          item && (typeof item === 'object' || (typeof item === 'string' && item.length > 5))
-        );
-        t = latestValid || {};
-      }
-
-      let parsed = {};
-      if (typeof t === 'string' && t.trim().startsWith('{')) {
-        try { parsed = JSON.parse(t); } catch (e) { parsed = {}; }
-      } else {
-        parsed = (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
-      }
-
-      const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      const defaults = {
-        monday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-        tuesday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-        wednesday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-        thursday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-        friday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-        saturday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-        sunday: { start: '', end: '', isAvailable: false, slotLimit: 1 }
-      };
-
-      days.forEach(day => {
-        const capitalizedDay = day.charAt(0).toUpperCase() + day.slice(1);
-        const dayKey = parsed[day] ? day : (parsed[capitalizedDay] ? capitalizedDay : null);
-
-        if (!dayKey || !parsed[dayKey] || typeof parsed[dayKey] !== 'object') {
-          parsed[day] = { ...defaults[day] };
-        } else {
-          const timing = parsed[dayKey];
-          // Harden: Preserve exactly what the doctor entered
-          if (timing.start === undefined || timing.start === null) timing.start = '';
-          if (timing.end === undefined || timing.end === null) timing.end = '';
-          if (timing.isAvailable === undefined || timing.isAvailable === null) timing.isAvailable = false;
-          if (timing.slotLimit === undefined || timing.slotLimit === null || timing.slotLimit === '') {
-            timing.slotLimit = 1;
-          }
-          parsed[day] = timing;
-          if (dayKey === capitalizedDay) delete parsed[capitalizedDay];
-        }
-      });
-      return parsed;
-    };
-
-    // Create a strict de-duplication fingerprint map to prevent "48 slots" or "missing slots" bugs
-    const uniqueTimingConfigs = new Map();
-    const clinicCandidates = (doctor.clinics || []).filter(c => !c.isDeleted);
-
-    clinicCandidates.forEach(clinic => {
-      const ct = normalizeTimings(clinic.timings);
-      // Ensure there's at least one available day in this clinic
-      const isAvailable = Object.values(ct).some(t => t && (t.isAvailable === true || t.isAvailable === 'true' || t.isAvailable === 1));
-
-      if (isAvailable) {
-        // Use a logic-based fingerprint (Time Window + Interval) to merge identical clinics
-        const fingerprint = JSON.stringify(ct) + (parseInt(clinic.visitDuration) || parseInt(doctor.visitDuration) || 30);
-
-        if (!uniqueTimingConfigs.has(fingerprint)) {
-          uniqueTimingConfigs.set(fingerprint, {
-            _id: clinic._id,
-            timings: ct,
-            clinicName: clinic.clinicName || 'Clinic',
-            city: clinic.city || doctor.city || 'Hyderabad',
-            visitDuration: parseInt(clinic.visitDuration) || parseInt(doctor.visitDuration) || 30
-          });
-        }
-      }
-    });
-
-    // Fallback to Profile Timings ONLY if no active clinics were found
-    if (uniqueTimingConfigs.size === 0) {
-      const rootTimings = normalizeTimings(doctor.timings);
-      const hasRoot = Object.values(rootTimings).some(t => t && (t.isAvailable === true || t.isAvailable === 'true' || t.isAvailable === 1));
-      if (hasRoot) {
-        uniqueTimingConfigs.set('profile-fallback', {
-          timings: rootTimings,
-          clinicName: doctor.clinicName || 'Main Clinic',
-          city: doctor.city || 'Available',
-          visitDuration: parseInt(doctor.visitDuration) || 30
-        });
-      }
-    }
-
-    const allTimings = Array.from(uniqueTimingConfigs.values());
-
-    const today = new Date();
-    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    const slotsData = [];
-
-    const startOfToday = new Date(today);
-    startOfToday.setHours(0, 0, 0, 0);
-
-    // ⚡ PERFORMANCE: Only fetch the 4 fields needed for conflict detection.
-    // .lean() returns plain JS objects (no Mongoose overhead), making this ~5x faster.
-    const appointments = await Appointment.find({
-      doctorId,
-      appointmentDate: { $gte: startOfToday },
-      status: { $in: ['pending', 'confirmed', 'completed', 'booked', 'accepted'] }
-    })
-      .select('appointmentDate appointmentTime preferredTime duration')
-      .lean();
-
-    const parseTime = (timeStr, baseDate) => {
-      const d = new Date(baseDate);
-      let [h, m] = timeStr.split(':');
-      if (timeStr.toLowerCase().includes('pm') || timeStr.toLowerCase().includes('am')) {
-        const match = timeStr.match(/(\d+):(\d+)\s*(am|pm)/i);
-        if (match) {
-          h = parseInt(match[1]);
-          m = parseInt(match[2]);
-          if (match[3].toLowerCase() === 'pm' && h < 12) h += 12;
-          if (match[3].toLowerCase() === 'am' && h === 12) h = 0;
-        }
-      }
-      d.setHours(parseInt(h), parseInt(m), 0, 0);
-      return d;
-    };
-
-    // PERFORMANCE OPTIMIZATION: Pre-process appointments into a high-speed lookup map
-    const appointmentMap = {};
-    appointments.forEach(app => {
-      const dateKey = new Date(app.appointmentDate).toISOString().split('T')[0];
-      if (!appointmentMap[dateKey]) appointmentMap[dateKey] = [];
-
-      const appStart = parseTime(app.appointmentTime || app.preferredTime, app.appointmentDate);
-      const appDuration = parseInt(app.duration) || 30;
-      const appEnd = new Date(appStart);
-      appEnd.setMinutes(appEnd.getMinutes() + appDuration);
-
-      appointmentMap[dateKey].push({
-        start: appStart.getTime(),
-        end: appEnd.getTime()
-      });
-    });
-
-    for (let i = 0; i < 14; i++) {
-      const currentDate = new Date(today);
-      currentDate.setDate(today.getDate() + i);
-      const dayName = days[currentDate.getDay()];
-      const dateStr = currentDate.toISOString().split('T')[0];
-
-      const daySlots = {
-        date: dateStr,
-        day: dayName,
-        isAvailable: false,
-        slots: []
-      };
-
-      const usedTimesForDay = new Set(); // Ensure absolute uniqueness across all clinics
-
-      allTimings.forEach(config => {
-        const dayTiming = config.timings[dayName] || config.timings[dayName.charAt(0).toUpperCase() + dayName.slice(1)];
-        if (dayTiming && (dayTiming.isAvailable === true || dayTiming.isAvailable === 'true')) {
-          const startParts = (dayTiming.start || "09:00").split(':');
-          const endParts = (dayTiming.end || "17:00").split(':');
-          const visitDuration = config.visitDuration || 30;
-          const totalSlotsToGenerate = parseInt(dayTiming.slotLimit) || 1;
-          const slotCapacity = 1; // Each session is for 1 patient
-
-          let cursor = new Date(currentDate);
-          cursor.setHours(parseInt(startParts[0]) || 0, parseInt(startParts[1]) || 0, 0, 0);
-
-          let slotsGeneratedCount = 0;
-          while (slotsGeneratedCount < totalSlotsToGenerate) {
-            const time24 = cursor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-            const displayTime = cursor.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
-            const slotStart = new Date(cursor);
-            const slotEnd = new Date(cursor);
-            slotEnd.setMinutes(slotEnd.getMinutes() + visitDuration);
-
-            const slotStartNum = slotStart.getTime();
-            const slotEndNum = slotEnd.getTime();
-
-            // PERFORMANCE OPTIMIZATION: Use the pre-indexed map for O(1) conflict lookups
-            const appointmentsForThisDate = appointmentMap[dateStr] || [];
-            const intersectingAppointments = appointmentsForThisDate.filter(app => {
-              return (slotStartNum < app.end && slotEndNum > app.start);
-            });
-
-            const isBooked = intersectingAppointments.length >= slotCapacity;
-
-            const now = new Date();
-            const isPast = currentDate.toDateString() === now.toDateString() && cursor < now;
-
-            if (!isPast && !usedTimesForDay.has(time24)) {
-              daySlots.isAvailable = true;
-              daySlots.slots.push({
-                time: time24,
-                displayTime: displayTime,
-                clinicName: config.clinicName,
-                city: config.city,
-                isBooked: isBooked,
-                bookedCount: intersectingAppointments.length,
-                maxLimit: slotCapacity,
-                duration: visitDuration
-              });
-              usedTimesForDay.add(time24);
-            }
-
-            cursor.setMinutes(cursor.getMinutes() + visitDuration);
-            slotsGeneratedCount++;
-            if (slotsGeneratedCount > 500) break;
-          }
-        }
-      });
-
-      // Sort and calculate final meta
-      daySlots.slots.sort((a, b) => a.time.localeCompare(b.time));
-      daySlots.availableSlotsCount = daySlots.slots.filter(s => !s.isBooked).length;
-      daySlots.totalSlotsCount = daySlots.slots.length;
-
-      slotsData.push(daySlots);
-    }
-
-    // 🚀 Store generated slots in high-speed map
+    const slotsData = await generateDoctorSlots(doctorId, 14, clinicId ? { clinicId } : {});
     docSlotsCache.set(cacheKey, { timestamp: Date.now(), data: slotsData });
 
     res.status(200).json({ success: true, data: slotsData, source: 'database' });

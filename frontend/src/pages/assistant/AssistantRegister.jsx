@@ -61,7 +61,7 @@ const AssistantRegister = () => {
             <div className="p-4 sm:p-8 max-w-2xl mx-auto">
                 <div className="mb-8">
                     <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase">Register Patient</h1>
-                    <p className="text-gray-400 text-sm mt-1">Create DocLink account — patient uses the same /patient login</p>
+                    <p className="text-gray-400 text-sm mt-1">Quick registration only — for walk-ins use <button type="button" onClick={() => navigate('/assistant/walk-in')} className="text-[#38b6ff] font-bold hover:underline">Walk-in Desk</button></p>
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-slate-800 shadow-sm">

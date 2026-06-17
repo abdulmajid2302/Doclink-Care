@@ -112,13 +112,13 @@ const AssistantHome = () => {
                         <p className="text-4xl font-black mt-2">PKR {(stats?.totalEarnings ?? 0).toLocaleString()}</p>
                         <p className="text-xs opacity-70 mt-2">From completed appointments</p>
                         <div className="mt-6 space-y-2">
+                            <button onClick={() => navigate('/assistant/walk-in')} className="w-full py-3 bg-white text-[#0f172a] hover:bg-white/90 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+                                Walk-in Desk
+                            </button>
                             <button onClick={() => navigate('/assistant/slots')} className="w-full py-3 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
                                 Book Fixed Slot
                             </button>
-                            <button onClick={() => navigate('/assistant/register')} className="w-full py-3 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
-                                Register Walk-in
-                            </button>
-                            <button onClick={() => navigate('/assistant/patients')} className="w-full py-3 bg-white text-[#0f172a] hover:bg-white/90 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+                            <button onClick={() => navigate('/assistant/patients')} className="w-full py-3 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-black uppercase tracking-widest transition-all">
                                 Patient History
                             </button>
                         </div>

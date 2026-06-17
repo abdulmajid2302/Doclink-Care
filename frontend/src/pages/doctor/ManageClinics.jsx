@@ -177,7 +177,7 @@ const ManageClinics = () => {
         address: '',
         coordinates: { lat: null, lng: null },
         timings: {},
-        visitDuration: 20 // Default duration
+        visitDuration: 10 // Default 10 min OPD session
     });
 
     // Deletion states
@@ -575,14 +575,19 @@ const ManageClinics = () => {
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide">{t.sessionDurationLabel}</label>
-                                            <input
-                                                type="number"
+                                            <select
                                                 name="visitDuration"
                                                 value={formData.visitDuration}
                                                 onChange={handleInputChange}
-                                                placeholder="e.g., 20"
                                                 className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
-                                            />
+                                            >
+                                                <option value={5}>5 minutes per patient</option>
+                                                <option value={10}>10 minutes per patient</option>
+                                                <option value={15}>15 minutes per patient</option>
+                                                <option value={20}>20 minutes per patient</option>
+                                                <option value={30}>30 minutes per patient</option>
+                                            </select>
+                                            <p className="text-[10px] text-gray-400 font-medium">Slots are auto-generated from clinic hours ÷ session duration</p>
                                         </div>
                                     </div>
                                 </div>
@@ -595,6 +600,7 @@ const ManageClinics = () => {
                                     <TimingsSection
                                         initialTimings={formData.timings}
                                         onTimingsChange={handleTimingsChange}
+                                        visitDuration={formData.visitDuration || 10}
                                         compact={false}
                                     />
                                 </div>

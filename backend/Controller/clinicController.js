@@ -5,7 +5,7 @@ import Patient from '../Models/Patient.js';
 import generateToken from '../utils/generateToken.js';
 import { sendSMS } from '../config/smsService.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
-import { generateDoctorSlots, getWeeklyScheduleTemplate, findSlotAvailability } from '../utils/slotEngine.js';
+import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, findSlotAvailability } from '../utils/slotEngine.js';
 import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
 
@@ -26,7 +26,7 @@ const validatePakPhone = (phone) => {
 };
 
 const getDoctorContext = async (doctorId) => {
-    const doctor = await Doctor.findById(doctorId).select('name specialization clinics clinicName isApproved verificationStatus');
+    const doctor = await Doctor.findById(doctorId).select('name specialization clinics clinicName visitDuration consultationFee isApproved verificationStatus');
     if (!doctor || !doctor.isApproved || doctor.verificationStatus !== 'approved') {
         return null;
     }
@@ -103,6 +103,16 @@ export const getAssistantProfile = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Linked doctor account is not active' });
         }
 
+        const activeClinics = (doctor.clinics || [])
+            .filter(c => !c.isDeleted)
+            .map(c => ({
+                clinicId: c._id?.toString(),
+                clinicName: c.clinicName,
+                city: c.city,
+                visitDuration: parseInt(c.visitDuration, 10) || parseInt(doctor.visitDuration, 10) || 10,
+                consultationFee: c.consultationFee || doctor.consultationFee || 0
+            }));
+
         res.json({
             success: true,
             data: {
@@ -113,7 +123,8 @@ export const getAssistantProfile = async (req, res) => {
                 doctorId: req.user.doctorId,
                 doctorName: doctor.name,
                 specialization: doctor.specialization,
-                clinicName: doctor.clinics?.[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`
+                clinicName: activeClinics[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`,
+                clinics: activeClinics
             }
         });
     } catch (error) {
@@ -698,10 +709,11 @@ export const getAssistantWeeklySchedule = async (req, res) => {
 export const getAssistantSlots = async (req, res) => {
     try {
         const doctorId = getLinkedDoctorId(req).toString();
-        const cacheKey = doctorId;
+        const { clinicId } = req.query;
+        const cacheKey = clinicId ? `${doctorId}:${clinicId}` : doctorId;
         const cached = docSlotsCache.get(cacheKey);
         if (cached && (Date.now() - cached.timestamp < 5 * 60 * 1000)) {
-            return res.json({ success: true, data: cached.data, schedule: cached.schedule, source: 'cache' });
+            return res.json({ success: true, data: cached.data, schedule: cached.schedule, clinics: cached.clinics, source: 'cache' });
         }
 
         const doctor = await Doctor.findById(doctorId).select('name clinics timings visitDuration clinicName city consultationFee specialization isApproved verificationStatus');
@@ -709,14 +721,15 @@ export const getAssistantSlots = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Doctor not found' });
         }
 
-        const [slotsData, schedule] = await Promise.all([
-            generateDoctorSlots(doctorId),
-            Promise.resolve(getWeeklyScheduleTemplate(doctor))
+        const [slotsData, schedule, clinics] = await Promise.all([
+            generateDoctorSlots(doctorId, 14, clinicId ? { clinicId } : {}),
+            Promise.resolve(getWeeklyScheduleTemplate(doctor)),
+            Promise.resolve(getAllWeeklySchedules(doctor))
         ]);
 
-        docSlotsCache.set(cacheKey, { timestamp: Date.now(), data: slotsData, schedule });
+        docSlotsCache.set(cacheKey, { timestamp: Date.now(), data: slotsData, schedule, clinics });
 
-        res.json({ success: true, data: slotsData, schedule, source: 'database' });
+        res.json({ success: true, data: slotsData, schedule, clinics, source: 'database' });
     } catch (error) {
         console.error('Assistant slots error:', error);
         res.status(500).json({ success: false, message: 'Failed to load fixed slots' });
@@ -726,7 +739,7 @@ export const getAssistantSlots = async (req, res) => {
 export const bookAssistantSlotAppointment = async (req, res) => {
     try {
         const doctorId = getLinkedDoctorId(req);
-        const { patientId, date, time, notes } = req.body;
+        const { patientId, date, time, notes, clinicId } = req.body;
 
         if (!patientId || !date || !time) {
             return res.status(400).json({ success: false, message: 'Patient, date and fixed slot time are required' });
@@ -742,7 +755,7 @@ export const bookAssistantSlotAppointment = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Patient not found' });
         }
 
-        const slotCheck = await findSlotAvailability(doctorId, date, time);
+        const slotCheck = await findSlotAvailability(doctorId, date, time, clinicId ? { clinicId } : {});
         if (!slotCheck.valid) {
             return res.status(400).json({ success: false, message: slotCheck.message });
         }
@@ -764,7 +777,7 @@ export const bookAssistantSlotAppointment = async (req, res) => {
             appointmentTime: time,
             preferredDate: appointmentDate,
             preferredTime: time,
-            duration: slot.duration || 30,
+            duration: slot.duration || 10,
             clinicName: slot.clinicName || 'Main Clinic',
             city: slot.city || '',
             status: 'confirmed',
@@ -773,9 +786,7 @@ export const bookAssistantSlotAppointment = async (req, res) => {
             bookedVia: 'clinic_assistant'
         });
 
-        if (docSlotsCache.has(doctorId.toString())) {
-            docSlotsCache.delete(doctorId.toString());
-        }
+        invalidateDoctorSlotCache(doctorId.toString());
 
         res.status(201).json({
             success: true,
@@ -785,5 +796,179 @@ export const bookAssistantSlotAppointment = async (req, res) => {
     } catch (error) {
         console.error('Book assistant slot error:', error);
         res.status(500).json({ success: false, message: 'Failed to book fixed slot' });
+    }
+};
+
+const invalidateDoctorSlotCache = (doctorId) => {
+    docSlotsCache.delete(doctorId);
+    for (const key of docSlotsCache.keys()) {
+        if (key.startsWith(`${doctorId}:`)) docSlotsCache.delete(key);
+    }
+};
+
+const ensureClinicPatient = async ({ name, phone, email, gender, dateOfBirth, bloodGroup, doctorId, assistantId, doctor }) => {
+    const normalizedPhone = normalizePhone(phone);
+    const clinicName = doctor.clinics?.[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`;
+
+    let existing = await Patient.findOne({
+        $or: [{ phone: normalizedPhone }, { phone: phone.trim() }],
+        isDeleted: { $ne: true }
+    });
+
+    if (existing) {
+        if (!existing.registeredByDoctor) {
+            existing.registeredByDoctor = doctorId;
+            if (assistantId) existing.registeredByAssistant = assistantId;
+            await existing.save();
+        }
+        return {
+            patient: existing,
+            isExisting: true,
+            tempPassword: null,
+            whatsappLink: formatWhatsAppLink(
+                existing.phone || phone,
+                `Assalam-o-Alaikum ${existing.name}!\n\nYour appointment with Dr. ${doctor.name} at ${clinicName} is confirmed.\n\nSign in: ${FRONTEND_URL}/patient/login`
+            )
+        };
+    }
+
+    const patientEmail = email?.toLowerCase().trim() || buildPatientEmail(normalizedPhone);
+    const emailTaken = await Patient.findOne({ email: patientEmail, isDeleted: { $ne: true } });
+    if (emailTaken) {
+        const err = new Error('Email is already in use');
+        err.status = 409;
+        throw err;
+    }
+
+    const tempPassword = generateTempPassword();
+    const patient = await Patient.create({
+        name: name.trim(),
+        email: patientEmail,
+        phone: normalizedPhone,
+        password: tempPassword,
+        gender: gender || undefined,
+        dateOfBirth: dateOfBirth || undefined,
+        bloodGroup: bloodGroup || undefined,
+        registeredByDoctor: doctorId,
+        registeredByAssistant: assistantId,
+        createdVia: 'clinic_assistant',
+        mustChangePassword: true,
+        role: 'patient'
+    });
+
+    const whatsappMessage = buildWhatsAppMessage({
+        patientName: patient.name,
+        clinicName,
+        doctorName: doctor.name,
+        email: patient.email,
+        tempPassword
+    });
+
+    sendSMS(normalizedPhone, whatsappMessage.replace(/\*/g, '')).catch(() => {});
+
+    return {
+        patient,
+        isExisting: false,
+        tempPassword,
+        whatsappLink: formatWhatsAppLink(normalizedPhone, whatsappMessage)
+    };
+};
+
+/** Walk-in: register patient profile + book fixed slot in one professional flow */
+export const registerWalkInAndBook = async (req, res) => {
+    try {
+        const { name, phone, email, gender, dateOfBirth, bloodGroup, date, time, clinicId, notes } = req.body;
+        const doctorId = req.user.doctorId;
+        const assistantId = req.user._id;
+
+        if (!name || !phone) {
+            return res.status(400).json({ success: false, message: 'Patient name and phone are required' });
+        }
+        if (!date || !time) {
+            return res.status(400).json({ success: false, message: 'Date and fixed slot time are required' });
+        }
+        if (!validatePakPhone(phone)) {
+            return res.status(400).json({ success: false, message: 'Please enter a valid Pakistani phone number (e.g. 03001234567)' });
+        }
+
+        const doctor = await Doctor.findById(doctorId);
+        if (!doctor || !doctor.isApproved) {
+            return res.status(403).json({ success: false, message: 'Doctor not available' });
+        }
+
+        const slotCheck = await findSlotAvailability(doctorId, date, time, clinicId ? { clinicId } : {});
+        if (!slotCheck.valid) {
+            return res.status(400).json({ success: false, message: slotCheck.message });
+        }
+
+        const { patient, isExisting, tempPassword, whatsappLink } = await ensureClinicPatient({
+            name, phone, email, gender, dateOfBirth, bloodGroup, doctorId, assistantId, doctor
+        });
+
+        const { slot } = slotCheck;
+        const appointmentDate = new Date(date);
+        appointmentDate.setHours(0, 0, 0, 0);
+
+        const appointment = await Appointment.create({
+            patientId: patient._id,
+            doctorId,
+            patientName: patient.name,
+            patientEmail: patient.email,
+            patientPhone: patient.phone || '',
+            doctorName: doctor.name,
+            specialization: doctor.specialization,
+            consultationFee: slot.consultationFee || doctor.consultationFee || 0,
+            appointmentDate,
+            appointmentTime: time,
+            preferredDate: appointmentDate,
+            preferredTime: time,
+            duration: slot.duration || 10,
+            clinicName: slot.clinicName || 'Main Clinic',
+            city: slot.city || '',
+            status: 'confirmed',
+            confirmedAt: new Date(),
+            notes: notes || 'Walk-in registered and booked at clinic desk',
+            bookedVia: 'clinic_assistant'
+        });
+
+        invalidateDoctorSlotCache(doctorId.toString());
+
+        const clinicName = slot.clinicName || doctor.clinicName || 'Clinic';
+        const confirmMessage = isExisting
+            ? `Assalam-o-Alaikum ${patient.name}!\n\nYour walk-in appointment with Dr. ${doctor.name} at ${clinicName} is confirmed for ${slot.displayTime} on ${date}.\n\nView in DocLink: ${FRONTEND_URL}/patient/login`
+            : whatsappLink ? null : '';
+
+        res.status(201).json({
+            success: true,
+            message: isExisting
+                ? `Existing patient booked at ${slot.displayTime}`
+                : `Patient registered and booked at ${slot.displayTime}`,
+            isExisting,
+            data: {
+                patient: {
+                    _id: patient._id,
+                    name: patient.name,
+                    email: patient.email,
+                    phone: patient.phone,
+                    tempPassword: isExisting ? undefined : tempPassword
+                },
+                appointment: {
+                    _id: appointment._id,
+                    date,
+                    time: slot.displayTime,
+                    clinicName: slot.clinicName,
+                    duration: slot.duration
+                }
+            },
+            whatsappLink: confirmMessage
+                ? formatWhatsAppLink(patient.phone, confirmMessage)
+                : whatsappLink
+        });
+    } catch (error) {
+        console.error('Walk-in register and book error:', error);
+        if (error.status === 409) {
+            return res.status(409).json({ success: false, message: 'Email is already in use. Please provide a different email.' });
+        }
+        res.status(500).json({ success: false, message: 'Failed to complete walk-in booking' });
     }
 };

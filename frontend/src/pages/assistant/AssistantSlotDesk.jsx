@@ -12,6 +12,8 @@ const AssistantSlotDesk = () => {
     const navigate = useNavigate();
     const [profile, setProfile] = useState(null);
     const [schedule, setSchedule] = useState(null);
+    const [clinics, setClinics] = useState([]);
+    const [selectedClinicId, setSelectedClinicId] = useState('');
     const [slotsData, setSlotsData] = useState([]);
     const [patients, setPatients] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -25,6 +27,24 @@ const AssistantSlotDesk = () => {
         loadAll();
     }, []);
 
+    useEffect(() => {
+        if (selectedClinicId) loadSlots(selectedClinicId);
+    }, [selectedClinicId]);
+
+    const loadSlots = async (clinicId) => {
+        try {
+            const query = clinicId ? `?clinicId=${clinicId}` : '';
+            const slotsRes = await api(`/api/clinic/assistant/slots${query}`);
+            setSlotsData(slotsRes.data || []);
+            setSchedule(slotsRes.schedule || null);
+            if (slotsRes.clinics?.length) setClinics(slotsRes.clinics);
+            setSelectedDayIndex(0);
+            setBookingSlot(null);
+        } catch {
+            toast.error('Failed to refresh slots');
+        }
+    };
+
     const loadAll = async () => {
         setLoading(true);
         try {
@@ -36,6 +56,9 @@ const AssistantSlotDesk = () => {
             setProfile(profileRes.data);
             setSlotsData(slotsRes.data || []);
             setSchedule(slotsRes.schedule || null);
+            setClinics(slotsRes.clinics || profileRes.data?.clinics || []);
+            const defaultClinic = (slotsRes.clinics?.[0] || profileRes.data?.clinics?.[0])?.clinicId || '';
+            setSelectedClinicId(defaultClinic);
             setPatients(patientsRes.data || []);
         } catch {
             navigate('/assistant/login');
@@ -63,7 +86,8 @@ const AssistantSlotDesk = () => {
                 body: JSON.stringify({
                     patientId: selectedPatientId,
                     date: selectedDay.date,
-                    time: bookingSlot.time
+                    time: bookingSlot.time,
+                    clinicId: bookingSlot.clinicId || selectedClinicId || undefined
                 })
             });
             toast.success(`Booked ${bookingSlot.displayTime} for selected patient`);
@@ -98,26 +122,45 @@ const AssistantSlotDesk = () => {
             <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
                 <div>
                     <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase">Fixed Slot Desk</h1>
-                    <p className="text-gray-400 text-sm">Book only on doctor&apos;s fixed timings · {schedule?.visitDuration || 30} min per slot</p>
+                    <p className="text-gray-400 text-sm">
+                        Book only on doctor&apos;s fixed timings · {schedule?.visitDuration || 10} min per patient
+                    </p>
                 </div>
 
+                {clinics.length > 1 && (
+                    <div className="flex flex-wrap gap-2">
+                        {clinics.map(c => (
+                            <button
+                                key={c.clinicId}
+                                onClick={() => setSelectedClinicId(c.clinicId)}
+                                className={`px-4 py-2 rounded-xl border text-xs font-black uppercase tracking-widest transition-all ${selectedClinicId === c.clinicId
+                                    ? 'bg-[#38b6ff] text-white border-[#38b6ff]'
+                                    : 'bg-white dark:bg-slate-900 border-gray-100 dark:border-slate-800 text-gray-500'
+                                    }`}
+                            >
+                                {c.clinicName}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
                 {/* Weekly schedule template */}
-                {schedule && (
+                {(schedule?.clinics || clinics).length > 0 && (
                     <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 border border-gray-100 dark:border-slate-800 overflow-x-auto">
                         <div className="flex items-center gap-2 mb-4">
                             <LayoutGrid className="w-4 h-4 text-[#38b6ff]" />
                             <p className="text-xs font-black uppercase tracking-widest text-gray-500">
-                                Weekly Fixed Schedule — {schedule.clinicName}
+                                Weekly Schedule — {(schedule?.clinics || clinics).find(c => c.clinicId === selectedClinicId)?.clinicName || schedule?.clinicName}
                             </p>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 min-w-[640px]">
-                            {schedule.days.map(d => (
+                            {((schedule?.clinics || clinics).find(c => c.clinicId === selectedClinicId) || schedule)?.days?.map(d => (
                                 <div key={d.day} className={`p-3 rounded-xl border text-center ${d.isAvailable ? 'bg-[#7ed957]/5 border-[#7ed957]/30' : 'bg-gray-50 dark:bg-slate-800/50 border-gray-100 dark:border-slate-800 opacity-50'}`}>
                                     <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{d.label.slice(0, 3)}</p>
                                     {d.isAvailable ? (
                                         <>
                                             <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">{d.start}–{d.end}</p>
-                                            <p className="text-[10px] font-black text-[#7ed957] mt-1">{d.slotLimit} slots</p>
+                                            <p className="text-[10px] font-black text-[#7ed957] mt-1">{d.slotsPerDay} slots · {d.visitDuration}m</p>
                                         </>
                                     ) : (
                                         <p className="text-[10px] text-gray-400 mt-2">Closed</p>
@@ -191,7 +234,7 @@ const AssistantSlotDesk = () => {
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                                 {selectedDay.slots.map(slot => (
                                     <button
-                                        key={`${selectedDay.date}-${slot.time}`}
+                                        key={`${selectedDay.date}-${slot.time}-${slot.clinicId || ''}`}
                                         disabled={slot.isBooked}
                                         onClick={() => { setBookingSlot(slot); setSelectedPatientId(''); setPatientSearch(''); }}
                                         className={`p-4 rounded-2xl border text-left transition-all ${slot.isBooked
