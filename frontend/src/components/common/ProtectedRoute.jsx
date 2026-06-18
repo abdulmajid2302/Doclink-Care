@@ -29,12 +29,10 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     }
 
     if (!isAuthenticated) {
-        // Determine login path based on intended destination
-        let loginPath = '/role-selection';
-        if (location.pathname.startsWith('/patient')) loginPath = '/patient/login';
+        let loginPath = '/patient/login';
         if (location.pathname.startsWith('/doctor')) loginPath = '/doctor/login';
-        if (location.pathname.startsWith('/assistant')) loginPath = '/assistant/login';
-        if (location.pathname.startsWith(ADMIN_PATH)) loginPath = `${ADMIN_PATH}/login`;
+        else if (location.pathname.startsWith('/assistant')) loginPath = '/assistant/login';
+        else if (location.pathname.startsWith(ADMIN_PATH)) loginPath = `${ADMIN_PATH}/login`;
 
         return <Navigate to={loginPath} state={{ from: location }} replace />;
     }

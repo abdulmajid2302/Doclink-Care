@@ -1,14 +1,17 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-    User, Phone, Mail, Calendar, Clock, Loader2, CheckCircle,
-    ChevronRight, ChevronLeft, Building2, MessageCircle, Sparkles, LayoutGrid
+    User, Phone, Mail, Clock, Loader2, CheckCircle,
+    ChevronRight, ChevronLeft, Building2, Sparkles, LayoutGrid,
+    Calendar, Droplet, AlertCircle, ArrowRight
 } from 'lucide-react';
 import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
-const STEPS = ['Patient Profile', 'Fixed Slot', 'Confirm'];
+const STEPS = ['Patient Details', 'Select Slot', 'Confirm'];
+
+const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const AssistantWalkIn = () => {
     const navigate = useNavigate();
@@ -27,9 +30,7 @@ const AssistantWalkIn = () => {
     const [selectedDayIndex, setSelectedDayIndex] = useState(0);
     const [selectedSlot, setSelectedSlot] = useState(null);
 
-    useEffect(() => {
-        loadData();
-    }, []);
+    useEffect(() => { loadData(); }, []);
 
     useEffect(() => {
         if (selectedClinicId) loadSlots(selectedClinicId);
@@ -66,9 +67,10 @@ const AssistantWalkIn = () => {
     };
 
     const selectedDay = slotsData[selectedDayIndex];
-    const sessionDuration = clinics.find(c => (c.clinicId || '') === (selectedClinicId || ''))?.visitDuration
-        || profile?.clinics?.find(c => c.clinicId === selectedClinicId)?.visitDuration
-        || 10;
+    const sessionDuration =
+        clinics.find(c => (c.clinicId || '') === (selectedClinicId || ''))?.visitDuration ||
+        profile?.clinics?.find(c => c.clinicId === selectedClinicId)?.visitDuration ||
+        10;
 
     const availableSlots = useMemo(() =>
         (selectedDay?.slots || []).filter(s => !s.isBooked),
@@ -88,11 +90,11 @@ const AssistantWalkIn = () => {
 
     const validateStep = () => {
         if (step === 0) {
-            if (form.name.trim().length < 2) { toast.error('Enter patient full name'); return false; }
-            if (form.phone.length !== 11) { toast.error('Enter valid 11-digit phone'); return false; }
+            if (form.name.trim().length < 2) { toast.error('Enter patient full name (min 2 chars)'); return false; }
+            if (form.phone.length !== 11) { toast.error('Enter valid 11-digit phone (e.g. 03XXXXXXXXX)'); return false; }
         }
         if (step === 1) {
-            if (!selectedSlot || !selectedDay) { toast.error('Select a fixed slot'); return false; }
+            if (!selectedSlot || !selectedDay) { toast.error('Please select an available slot'); return false; }
         }
         return true;
     };
@@ -109,12 +111,12 @@ const AssistantWalkIn = () => {
         try {
             const data = await api('/api/clinic/assistant/walk-in', {
                 method: 'POST',
-                body: JSON.stringify({
+                body: {
                     ...form,
                     date: selectedDay.date,
                     time: selectedSlot.time,
                     clinicId: selectedClinicId || undefined
-                })
+                }
             });
             setResult(data);
             toast.success(data.message, { id: loadingToast });
@@ -144,8 +146,11 @@ const AssistantWalkIn = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#7ed957]" />
+            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-slate-950">
+                <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="w-8 h-8 animate-spin text-[#7ed957]" />
+                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Clinic Data</p>
+                </div>
             </div>
         );
     }
@@ -153,205 +158,354 @@ const AssistantWalkIn = () => {
     return (
         <AssistantDashboardLayout activePage="walkin" assistant={profile} clinicName={profile?.clinicName} doctorName={profile?.doctorName}>
             <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6">
+
+                {/* Header */}
                 <div>
-                    <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase">Walk-in Desk</h1>
-                    <p className="text-gray-400 text-sm mt-1">
-                        Register patient profile → book fixed slot with Dr. {profile?.doctorName}
+                    <div className="flex items-center gap-2 mb-1">
+                        <Sparkles className="w-5 h-5 text-[#7ed957]" />
+                        <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">Walk-in Desk</h1>
+                    </div>
+                    <p className="text-gray-400 text-sm">
+                        Register patient → book fixed slot with Dr. {profile?.doctorName}
                     </p>
                 </div>
 
-                {/* Step indicator */}
-                <div className="flex items-center gap-2">
+                {/* Step Indicator */}
+                <div className="flex items-center gap-0">
                     {STEPS.map((label, i) => (
-                        <div key={label} className="flex items-center gap-2 flex-1">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${i <= step ? 'bg-[#7ed957] text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-400'}`}>
-                                {i < step ? <CheckCircle className="w-4 h-4" /> : i + 1}
+                        <div key={label} className="flex items-center flex-1">
+                            <div className="flex flex-col items-center">
+                                <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-black transition-all ${
+                                    i < step
+                                        ? 'bg-[#7ed957] text-white shadow-lg shadow-[#7ed957]/30'
+                                        : i === step
+                                        ? 'bg-[#38b6ff] text-white shadow-lg shadow-[#38b6ff]/30'
+                                        : 'bg-gray-100 dark:bg-slate-800 text-gray-400'
+                                }`}>
+                                    {i < step ? <CheckCircle className="w-4 h-4" /> : i + 1}
+                                </div>
+                                <span className={`text-[9px] font-black uppercase tracking-widest mt-1.5 hidden sm:block whitespace-nowrap ${
+                                    i <= step ? (i === step ? 'text-[#38b6ff]' : 'text-[#7ed957]') : 'text-gray-400'
+                                }`}>
+                                    {label}
+                                </span>
                             </div>
-                            <span className={`text-[10px] font-black uppercase tracking-widest hidden sm:block ${i <= step ? 'text-[#7ed957]' : 'text-gray-400'}`}>{label}</span>
-                            {i < STEPS.length - 1 && <div className={`flex-1 h-0.5 ${i < step ? 'bg-[#7ed957]' : 'bg-gray-100 dark:bg-slate-800'}`} />}
+                            {i < STEPS.length - 1 && (
+                                <div className={`flex-1 h-0.5 mx-2 transition-all ${i < step ? 'bg-[#7ed957]' : 'bg-gray-100 dark:bg-slate-800'}`} />
+                            )}
                         </div>
                     ))}
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-slate-800 shadow-sm">
-                    {/* Step 1: Patient Profile */}
+                {/* Step Content */}
+                <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-gray-100 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+
+                    {/* STEP 1: Patient Details */}
                     {step === 0 && (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-2 mb-4">
-                                <User className="w-5 h-5 text-[#38b6ff]" />
-                                <h2 className="text-lg font-black uppercase text-slate-900 dark:text-white">Patient Profile</h2>
-                            </div>
-                            <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Full Name *</label>
-                                <input name="name" value={form.name} onChange={handleChange} className="w-full mt-1.5 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder="Patient full name" />
-                            </div>
-                            <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Phone (11 digits) *</label>
-                                <input name="phone" value={form.phone} onChange={handleChange} inputMode="numeric" className="w-full mt-1.5 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder="03XXXXXXXXX" />
-                            </div>
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Email</label>
-                                    <input name="email" type="email" value={form.email} onChange={handleChange} className="w-full mt-1.5 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white" placeholder="Auto if empty" />
+                        <div className="space-y-5">
+                            <div className="flex items-center gap-3 mb-6">
+                                <div className="w-10 h-10 rounded-2xl bg-[#38b6ff]/10 flex items-center justify-center">
+                                    <User className="w-5 h-5 text-[#38b6ff]" />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Blood Group</label>
-                                    <select name="bloodGroup" value={form.bloodGroup} onChange={handleChange} className="w-full mt-1.5 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white">
-                                        <option value="">Select</option>
-                                        {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
-                                            <option key={bg} value={bg}>{bg}</option>
-                                        ))}
-                                    </select>
+                                    <h2 className="text-lg font-black text-slate-900 dark:text-white uppercase">Patient Details</h2>
+                                    <p className="text-xs text-gray-400">* Required fields</p>
                                 </div>
                             </div>
+
                             <div className="grid sm:grid-cols-2 gap-4">
+                                <div className="sm:col-span-2">
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Full Name *</label>
+                                    <div className="relative">
+                                        <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                        <input
+                                            name="name"
+                                            value={form.name}
+                                            onChange={handleChange}
+                                            className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
+                                            placeholder="Patient full name"
+                                        />
+                                    </div>
+                                </div>
+
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Gender</label>
-                                    <select name="gender" value={form.gender} onChange={handleChange} className="w-full mt-1.5 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white">
-                                        <option value="">Select</option>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Phone (11 digits) *</label>
+                                    <div className="relative">
+                                        <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                        <input
+                                            name="phone"
+                                            value={form.phone}
+                                            onChange={handleChange}
+                                            inputMode="numeric"
+                                            className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
+                                            placeholder="03XXXXXXXXX"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Email</label>
+                                    <div className="relative">
+                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                        <input
+                                            name="email"
+                                            type="email"
+                                            value={form.email}
+                                            onChange={handleChange}
+                                            className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white"
+                                            placeholder="Auto-generated if empty"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Gender</label>
+                                    <select
+                                        name="gender"
+                                        value={form.gender}
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white"
+                                    >
+                                        <option value="">Select gender</option>
                                         <option value="male">Male</option>
                                         <option value="female">Female</option>
                                         <option value="other">Other</option>
                                     </select>
                                 </div>
+
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Date of Birth</label>
-                                    <input name="dateOfBirth" type="date" value={form.dateOfBirth} onChange={handleChange} className="w-full mt-1.5 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white" />
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5 flex items-center gap-1">
+                                        <Droplet className="w-3 h-3" /> Blood Group
+                                    </label>
+                                    <select
+                                        name="bloodGroup"
+                                        value={form.bloodGroup}
+                                        onChange={handleChange}
+                                        className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white"
+                                    >
+                                        <option value="">Select blood group</option>
+                                        {BLOOD_GROUPS.map(bg => (
+                                            <option key={bg} value={bg}>{bg}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Date of Birth</label>
+                                    <div className="relative">
+                                        <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                                        <input
+                                            name="dateOfBirth"
+                                            type="date"
+                                            value={form.dateOfBirth}
+                                            onChange={handleChange}
+                                            className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     )}
 
-                    {/* Step 2: Fixed Slot */}
+                    {/* STEP 2: Slot Selection */}
                     {step === 1 && (
                         <div className="space-y-5">
-                            <div className="flex items-center gap-2">
-                                <LayoutGrid className="w-5 h-5 text-[#7ed957]" />
-                                <h2 className="text-lg font-black uppercase text-slate-900 dark:text-white">Select Fixed Slot</h2>
-                                <span className="ml-auto text-[10px] font-black text-[#38b6ff] uppercase">{sessionDuration} min/session</span>
+                            <div className="flex items-center gap-3 mb-2">
+                                <div className="w-10 h-10 rounded-2xl bg-[#7ed957]/10 flex items-center justify-center">
+                                    <LayoutGrid className="w-5 h-5 text-[#7ed957]" />
+                                </div>
+                                <div>
+                                    <h2 className="text-lg font-black text-slate-900 dark:text-white uppercase">Select Fixed Slot</h2>
+                                    <p className="text-xs text-[#38b6ff] font-black">{sessionDuration} min per session · Auto-computed from doctor's schedule</p>
+                                </div>
                             </div>
 
+                            {/* Clinic Picker */}
                             {clinics.length > 1 && (
                                 <div>
-                                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Clinic Location *</label>
-                                    <div className="grid sm:grid-cols-2 gap-2 mt-2">
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-2">Clinic Location *</label>
+                                    <div className="grid sm:grid-cols-2 gap-2">
                                         {clinics.map(c => (
                                             <button
                                                 key={c.clinicId}
                                                 type="button"
                                                 onClick={() => setSelectedClinicId(c.clinicId)}
-                                                className={`p-3 rounded-xl border text-left transition-all ${selectedClinicId === c.clinicId
-                                                    ? 'border-[#38b6ff] bg-[#38b6ff]/10'
-                                                    : 'border-gray-100 dark:border-slate-800 hover:border-[#38b6ff]/50'
-                                                    }`}
+                                                className={`p-3.5 rounded-xl border text-left transition-all ${
+                                                    selectedClinicId === c.clinicId
+                                                        ? 'border-[#38b6ff] bg-[#38b6ff]/8 shadow-sm'
+                                                        : 'border-gray-100 dark:border-slate-800 hover:border-[#38b6ff]/50'
+                                                }`}
                                             >
                                                 <div className="flex items-center gap-2">
                                                     <Building2 className="w-4 h-4 text-[#38b6ff]" />
-                                                    <span className="font-black text-sm">{c.clinicName}</span>
+                                                    <span className="font-black text-sm text-slate-800 dark:text-white">{c.clinicName}</span>
                                                 </div>
-                                                <p className="text-[10px] text-gray-400 mt-1">{c.city} · {c.visitDuration || 10} min</p>
+                                                <p className="text-[10px] text-gray-400 mt-1">{c.city} · {c.visitDuration || 10} min/session</p>
                                             </button>
                                         ))}
                                     </div>
                                 </div>
                             )}
 
-                            <div className="flex gap-2 overflow-x-auto pb-2">
-                                {slotsData.slice(0, 14).map((day, idx) => {
-                                    const label = formatDayLabel(day);
-                                    return (
-                                        <button
-                                            key={day.date}
-                                            type="button"
-                                            onClick={() => { setSelectedDayIndex(idx); setSelectedSlot(null); }}
-                                            className={`shrink-0 px-3 py-2 rounded-xl border text-center min-w-[72px] ${idx === selectedDayIndex
-                                                ? 'bg-[#38b6ff] text-white border-[#38b6ff]'
-                                                : 'bg-gray-50 dark:bg-slate-800 border-gray-100 dark:border-slate-700 text-gray-500'
+                            {/* Day Picker */}
+                            <div>
+                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-2">Select Date</label>
+                                <div className="flex gap-2 overflow-x-auto pb-2">
+                                    {slotsData.slice(0, 14).map((day, idx) => {
+                                        const label = formatDayLabel(day);
+                                        const isSelected = idx === selectedDayIndex;
+                                        const hasFree = day.availableSlotsCount > 0;
+                                        return (
+                                            <button
+                                                key={day.date}
+                                                type="button"
+                                                onClick={() => { setSelectedDayIndex(idx); setSelectedSlot(null); }}
+                                                className={`shrink-0 px-3 py-3 rounded-2xl border text-center min-w-[76px] transition-all ${
+                                                    isSelected
+                                                        ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-[#38b6ff]/20'
+                                                        : hasFree
+                                                        ? 'bg-white dark:bg-slate-900 border-gray-100 dark:border-slate-800 text-gray-600 dark:text-slate-300 hover:border-[#38b6ff]'
+                                                        : 'bg-gray-50 dark:bg-slate-800 border-gray-100 dark:border-slate-800 text-gray-400 opacity-60'
                                                 }`}
-                                        >
-                                            <p className="text-[9px] font-black uppercase">{label.weekday}</p>
-                                            <p className="text-xs font-black">{label.date}</p>
-                                            <p className={`text-[8px] font-bold ${idx === selectedDayIndex ? 'text-white/80' : 'text-[#7ed957]'}`}>
-                                                {day.availableSlotsCount} free
-                                            </p>
-                                        </button>
-                                    );
-                                })}
+                                            >
+                                                <p className="text-[9px] font-black uppercase tracking-wide">{label.weekday}</p>
+                                                <p className="text-sm font-black mt-0.5">{label.date}</p>
+                                                <p className={`text-[9px] font-black mt-1 ${isSelected ? 'text-white/80' : hasFree ? 'text-[#7ed957]' : 'text-gray-400'}`}>
+                                                    {day.availableSlotsCount} free
+                                                </p>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
 
+                            {/* Slot Grid — Auto-computed, numbered */}
                             {availableSlots.length === 0 ? (
-                                <p className="text-center text-gray-400 py-8 text-sm">No available fixed slots on this day</p>
+                                <div className="text-center py-12 bg-gray-50 dark:bg-slate-800/50 rounded-2xl">
+                                    <AlertCircle className="w-10 h-10 mx-auto text-gray-300 mb-3" />
+                                    <p className="font-black text-gray-400">No available slots on this day</p>
+                                    <p className="text-xs text-gray-400 mt-1">Try selecting a different date</p>
+                                </div>
                             ) : (
-                                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-64 overflow-y-auto">
-                                    {availableSlots.map(slot => (
-                                        <button
-                                            key={`${slot.time}-${slot.clinicId}`}
-                                            type="button"
-                                            onClick={() => setSelectedSlot(slot)}
-                                            className={`p-3 rounded-xl border text-center transition-all ${selectedSlot?.time === slot.time
-                                                ? 'bg-[#7ed957] text-white border-[#7ed957]'
-                                                : 'bg-[#7ed957]/5 border-[#7ed957]/30 hover:bg-[#7ed957]/20'
-                                                }`}
-                                        >
-                                            <Clock className={`w-3 h-3 mx-auto mb-1 ${selectedSlot?.time === slot.time ? 'text-white' : 'text-[#7ed957]'}`} />
-                                            <p className="font-black text-xs">{slot.displayTime}</p>
-                                        </button>
-                                    ))}
+                                <div>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-2">
+                                        Available Slots ({availableSlots.length} free)
+                                    </label>
+                                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 max-h-64 overflow-y-auto pr-1">
+                                        {availableSlots.map((slot, idx) => {
+                                            const isSelected = selectedSlot?.time === slot.time;
+                                            return (
+                                                <button
+                                                    key={`${slot.time}-${slot.clinicId}`}
+                                                    type="button"
+                                                    onClick={() => setSelectedSlot(slot)}
+                                                    className={`p-3 rounded-xl border text-center transition-all group ${
+                                                        isSelected
+                                                            ? 'bg-[#7ed957] text-white border-[#7ed957] shadow-lg shadow-[#7ed957]/25'
+                                                            : 'bg-white dark:bg-slate-900 border-[#7ed957]/20 hover:bg-[#7ed957]/8 hover:border-[#7ed957] hover:shadow-sm'
+                                                    }`}
+                                                >
+                                                    <p className={`text-[8px] font-black uppercase tracking-wider mb-1 ${isSelected ? 'text-white/70' : 'text-[#7ed957]'}`}>
+                                                        #{idx + 1}
+                                                    </p>
+                                                    <Clock className={`w-3 h-3 mx-auto mb-1 ${isSelected ? 'text-white' : 'text-[#7ed957]'}`} />
+                                                    <p className="font-black text-xs">{slot.displayTime}</p>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Selected slot summary */}
+                            {selectedSlot && (
+                                <div className="flex items-center gap-3 p-4 bg-[#7ed957]/5 border border-[#7ed957]/20 rounded-2xl">
+                                    <CheckCircle className="w-5 h-5 text-[#7ed957] shrink-0" />
+                                    <div>
+                                        <p className="font-black text-slate-800 dark:text-white text-sm">
+                                            Selected: <span className="text-[#7ed957]">{selectedSlot.displayTime}</span>
+                                        </p>
+                                        <p className="text-xs text-gray-400">{sessionDuration} min session · {selectedSlot.clinicName || profile?.clinicName}</p>
+                                    </div>
                                 </div>
                             )}
                         </div>
                     )}
 
-                    {/* Step 3: Confirm / Success */}
+                    {/* STEP 3: Success */}
                     {step === 2 && result && (
-                        <div className="text-center space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-[#7ed957]/20 flex items-center justify-center mx-auto">
-                                <Sparkles className="w-8 h-8 text-[#7ed957]" />
+                        <div className="text-center space-y-6">
+                            <div className="w-20 h-20 rounded-full bg-[#7ed957]/15 border-4 border-[#7ed957]/30 flex items-center justify-center mx-auto">
+                                <CheckCircle className="w-10 h-10 text-[#7ed957]" />
                             </div>
-                            <h2 className="text-xl font-black text-slate-900 dark:text-white uppercase">Walk-in Complete</h2>
-                            <p className="text-sm text-gray-500">{result.message}</p>
-                            <div className="bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-left text-sm space-y-2">
-                                <p><strong>Patient:</strong> {result.data?.patient?.name}</p>
-                                <p><strong>Phone:</strong> {result.data?.patient?.phone}</p>
-                                <p><strong>Slot:</strong> {result.data?.appointment?.time} · {result.data?.appointment?.clinicName}</p>
-                                <p><strong>Duration:</strong> {result.data?.appointment?.duration} min</p>
-                                {result.data?.patient?.tempPassword && (
-                                    <p><strong>Temp Password:</strong> {result.data.patient.tempPassword}</p>
-                                )}
+                            <div>
+                                <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase">Walk-in Complete!</h2>
+                                <p className="text-gray-400 text-sm mt-2">{result.message}</p>
                             </div>
-                            {result.whatsappLink && (
-                                <button onClick={() => window.open(result.whatsappLink, '_blank')} className="w-full flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1da851] text-white font-black py-3 rounded-xl text-xs uppercase tracking-widest">
-                                    <MessageCircle className="w-4 h-4" /> Send WhatsApp Confirmation
-                                </button>
-                            )}
+
+                            <div className="bg-gray-50 dark:bg-slate-800 rounded-2xl p-5 text-left space-y-3">
+                                {[
+                                    ['Patient', result.data?.patient?.name],
+                                    ['Phone', result.data?.patient?.phone],
+                                    ['Appointment Slot', `${result.data?.appointment?.time} · ${result.data?.appointment?.clinicName}`],
+                                    ['Session Duration', `${result.data?.appointment?.duration} min`],
+                                    ...(result.data?.patient?.tempPassword ? [['Temp Password', result.data.patient.tempPassword]] : []),
+                                ].map(([k, v]) => v ? (
+                                    <div key={k} className="flex items-center justify-between">
+                                        <span className="text-xs font-black text-gray-400 uppercase tracking-widest">{k}</span>
+                                        <span className="font-black text-slate-700 dark:text-slate-200 text-sm">{v}</span>
+                                    </div>
+                                ) : null)}
+                            </div>
+
+                            {/* NOTE: WhatsApp button intentionally removed as per requirements */}
                         </div>
                     )}
                 </div>
 
-                {/* Navigation */}
+                {/* Navigation Buttons */}
                 <div className="flex gap-3">
                     {step > 0 && step < 2 && (
-                        <button onClick={() => setStep(s => s - 1)} className="flex items-center gap-2 px-6 py-3 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-black uppercase tracking-widest text-gray-500">
+                        <button
+                            onClick={() => setStep(s => s - 1)}
+                            className="flex items-center gap-2 px-6 py-4 rounded-2xl border border-gray-200 dark:border-slate-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:border-gray-400 transition-all"
+                        >
                             <ChevronLeft className="w-4 h-4" /> Back
                         </button>
                     )}
                     {step === 0 && (
-                        <button onClick={nextStep} className="flex-1 flex items-center justify-center gap-2 py-4 bg-[#38b6ff] hover:bg-[#2aa3eb] text-white font-black rounded-2xl uppercase tracking-widest text-xs">
+                        <button
+                            onClick={nextStep}
+                            className="flex-1 flex items-center justify-center gap-2 py-4 bg-[#38b6ff] hover:bg-[#2aa3eb] text-white font-black rounded-2xl uppercase tracking-widest text-xs shadow-lg shadow-[#38b6ff]/20 transition-all"
+                        >
                             Next: Select Slot <ChevronRight className="w-4 h-4" />
                         </button>
                     )}
                     {step === 1 && (
-                        <button onClick={handleSubmit} disabled={submitting || !selectedSlot} className="flex-1 flex items-center justify-center gap-2 py-4 bg-[#7ed957] hover:bg-[#6bc84a] text-white font-black rounded-2xl uppercase tracking-widest text-xs disabled:opacity-50">
-                            {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Confirm Walk-in <CheckCircle className="w-4 h-4" /></>}
+                        <button
+                            onClick={handleSubmit}
+                            disabled={submitting || !selectedSlot}
+                            className="flex-1 flex items-center justify-center gap-2 py-4 bg-[#7ed957] hover:bg-[#6bc84a] text-white font-black rounded-2xl uppercase tracking-widest text-xs disabled:opacity-50 shadow-lg shadow-[#7ed957]/20 transition-all"
+                        >
+                            {submitting
+                                ? <><Loader2 className="w-4 h-4 animate-spin" /> Booking...</>
+                                : <><CheckCircle className="w-4 h-4" /> Confirm Walk-in</>
+                            }
                         </button>
                     )}
                     {step === 2 && (
                         <>
-                            <button onClick={resetFlow} className="flex-1 py-4 bg-[#7ed957] text-white font-black rounded-2xl uppercase tracking-widest text-xs">
+                            <button
+                                onClick={resetFlow}
+                                className="flex-1 py-4 bg-[#7ed957] hover:bg-[#6bc84a] text-white font-black rounded-2xl uppercase tracking-widest text-xs shadow-lg shadow-[#7ed957]/20 transition-all"
+                            >
                                 New Walk-in
                             </button>
-                            <button onClick={() => navigate('/assistant/appointments')} className="flex-1 py-4 border border-gray-200 dark:border-slate-700 font-black rounded-2xl uppercase tracking-widest text-xs text-gray-500">
-                                View Appointments
+                            <button
+                                onClick={() => navigate('/assistant/appointments')}
+                                className="flex-1 flex items-center justify-center gap-2 py-4 border border-gray-200 dark:border-slate-700 font-black rounded-2xl uppercase tracking-widest text-xs text-gray-500 hover:border-[#38b6ff] hover:text-[#38b6ff] transition-all"
+                            >
+                                View Appointments <ArrowRight className="w-4 h-4" />
                             </button>
                         </>
                     )}

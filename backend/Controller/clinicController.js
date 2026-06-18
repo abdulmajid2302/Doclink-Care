@@ -3,11 +3,12 @@ import ClinicAssistant from '../Models/ClinicAssistant.js';
 import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import generateToken from '../utils/generateToken.js';
-import { sendSMS } from '../config/smsService.js';
+import { sendSMS, sendAppointmentConfirmationSMS } from '../config/smsService.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
 import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, findSlotAvailability } from '../utils/slotEngine.js';
 import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
+import { OAuth2Client } from 'google-auth-library';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
 
@@ -93,6 +94,69 @@ export const assistantLogin = async (req, res) => {
     } catch (error) {
         console.error('Assistant login error:', error);
         res.status(500).json({ success: false, message: 'Login failed' });
+    }
+};
+
+export const assistantGoogleLogin = async (req, res) => {
+    try {
+        const { credential } = req.body;
+        if (!credential) {
+            return res.status(400).json({ success: false, message: 'Google credential is required' });
+        }
+
+        const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+        const ticket = await client.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID
+        });
+
+        const payload = ticket.getPayload();
+        const { email, name, sub: googleId } = payload;
+
+        // Find assistant by email (case-insensitive, trimmed)
+        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+
+        if (!assistant) {
+            return res.status(404).json({
+                success: false,
+                message: 'This Google account is not registered as an assistant. Please ask your clinic\'s Doctor to register your email in the Clinic Desk first.'
+            });
+        }
+
+        if (!assistant.isActive) {
+            return res.status(403).json({ success: false, message: 'Your assistant account is deactivated' });
+        }
+
+        const doctor = await getDoctorContext(assistant.doctorId);
+        if (!doctor) {
+            return res.status(403).json({ success: false, message: 'Linked doctor account is not active' });
+        }
+
+        // Save googleId if not present
+        if (!assistant.googleId) {
+            assistant.googleId = googleId;
+            await assistant.save();
+        }
+
+        const token = generateToken(res, assistant._id, 'assistant');
+
+        res.status(200).json({
+            success: true,
+            token,
+            data: {
+                _id: assistant._id,
+                name: assistant.name,
+                email: assistant.email,
+                role: 'assistant',
+                doctorId: assistant.doctorId,
+                doctorName: doctor.name,
+                clinicName: doctor.clinics?.[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`
+            }
+        });
+
+    } catch (error) {
+        console.error('Assistant Google login error:', error);
+        res.status(500).json({ success: false, message: 'Google authentication failed' });
     }
 };
 
@@ -787,6 +851,7 @@ export const bookAssistantSlotAppointment = async (req, res) => {
         });
 
         invalidateDoctorSlotCache(doctorId.toString());
+        notifyPatientAppointment(patient, doctor, slot, date);
 
         res.status(201).json({
             success: true,
@@ -804,6 +869,12 @@ const invalidateDoctorSlotCache = (doctorId) => {
     for (const key of docSlotsCache.keys()) {
         if (key.startsWith(`${doctorId}:`)) docSlotsCache.delete(key);
     }
+};
+
+const notifyPatientAppointment = (patient, doctor, slot, dateStr) => {
+    if (!patient?.phone) return;
+    const displayTime = slot.displayTime || slot.time || '';
+    sendAppointmentConfirmationSMS(patient.phone, patient.name, doctor.name, dateStr, displayTime).catch(() => {});
 };
 
 const ensureClinicPatient = async ({ name, phone, email, gender, dateOfBirth, bloodGroup, doctorId, assistantId, doctor }) => {
@@ -932,6 +1003,7 @@ export const registerWalkInAndBook = async (req, res) => {
         });
 
         invalidateDoctorSlotCache(doctorId.toString());
+        notifyPatientAppointment(patient, doctor, slot, date);
 
         const clinicName = slot.clinicName || doctor.clinicName || 'Clinic';
         const confirmMessage = isExisting

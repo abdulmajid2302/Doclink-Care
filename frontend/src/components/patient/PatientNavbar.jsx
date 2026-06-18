@@ -5,6 +5,7 @@ import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
 import { useTranslation } from '../../contexts/TranslationContext';
 import api from '../../utils/api';
+import { clearAuthStorage } from '../../utils/authStorage';
 import toast from 'react-hot-toast';
 
 import logo from '../../assets/logo.png';
@@ -149,8 +150,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
               } catch (err) {
                 // ignore
               }
-              localStorage.removeItem('patientData');
-              localStorage.removeItem('token');
+              clearAuthStorage();
               if (onLogout) {
                 onLogout();
               }

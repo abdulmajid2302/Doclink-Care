@@ -70,9 +70,11 @@ export const AuthProvider = ({ children }) => {
                 }
             } catch (err) {
                 console.warn('Auth validation failed:', err.message);
-                clearAuthStorage();
-                setUser(null);
-                setRole(null);
+                if (err.status === 401) {
+                    clearAuthStorage();
+                    setUser(null);
+                    setRole(null);
+                }
             } finally {
                 setLoading(false);
             }
@@ -83,11 +85,15 @@ export const AuthProvider = ({ children }) => {
 
     const login = (data, userRole) => {
         const resolvedRole = userRole || getTokenRole(data.token);
-        if (!resolvedRole || !data.token) return;
+        if (!resolvedRole || !data.token) {
+            console.error('Login failed: missing token or role');
+            return false;
+        }
 
         setAuthSession(resolvedRole, data.token, data.data || {});
         setUser(data.data || {});
         setRole(resolvedRole);
+        return true;
     };
 
     const logout = async (targetRole) => {
@@ -100,8 +106,9 @@ export const AuthProvider = ({ children }) => {
             } else if (token && currentRole === 'patient') {
                 await api('/api/patient/logout', { method: 'POST' });
             }
+            // assistant role: no dedicated logout API endpoint — clearAuthStorage handles everything
         } catch {
-            // Local logout should still proceed
+            // Local logout should still proceed even if API call fails
         }
 
         clearAuthStorage();

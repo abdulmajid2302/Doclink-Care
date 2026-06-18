@@ -1,4 +1,4 @@
-import { clearAuthStorage } from './authStorage';
+import { clearAuthStorage, getTokenRole } from './authStorage';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -8,17 +8,68 @@ const PUBLIC_AUTH_PATHS = [
     '/api/patient/google-login',
     '/api/doctor/login',
     '/api/clinic/assistant/login',
+    '/api/clinic/assistant/google-login',
 ];
+
+/** Login page based on where the user is in the app — never use API URL paths */
+const getLoginRedirect = (userRole) => {
+    const pathname = window.location.pathname;
+
+    if (pathname.startsWith('/assistant')) return '/assistant/login';
+    if (pathname.startsWith('/doctor')) return '/doctor/login';
+    if (pathname.startsWith('/admin')) return '/admin/login';
+
+    if (userRole === 'assistant') return '/assistant/login';
+    if (userRole === 'doctor') return '/doctor/login';
+    if (userRole === 'admin') return '/admin/login';
+
+    return '/patient/login';
+};
+
+const isProtectedAppRoute = () => {
+    const pathname = window.location.pathname;
+    if (pathname.startsWith('/doctor/') && !['/doctor/login', '/doctor/signup', '/doctor/forgot-password'].includes(pathname)) {
+        return true;
+    }
+    if (pathname.startsWith('/assistant/') && pathname !== '/assistant/login') {
+        return true;
+    }
+    if (pathname.startsWith('/admin/') && !pathname.endsWith('/login') && !pathname.endsWith('/signup')) {
+        return true;
+    }
+    return false;
+};
+
+const isPublicApiPath = (path) => {
+    if (PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p))) return true;
+    if (path.startsWith('/api/doctor/approved')) return true;
+    if (path.startsWith('/api/doctor/top-rated')) return true;
+    if (path.startsWith('/api/doctor/check-status')) return true;
+    if (path.startsWith('/api/doctor/validate')) return true;
+    if (path.startsWith('/api/health')) return true;
+    if (/^\/api\/doctor\/[a-f\d]{24}$/i.test(path)) return true;
+    if (path.startsWith('/api/patient/doctors/') && path.endsWith('/reviews')) return true;
+    return false;
+};
 
 const api = async (endpoint, options = {}) => {
     const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
     const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${baseUrl}${path}`;
+    const isPublicRoute = isPublicApiPath(path);
 
     const token = options.skipAuth ? null : localStorage.getItem('token');
+
+    if (!options.skipAuth && !isPublicRoute && !token) {
+        const error = new Error('Please sign in to continue.');
+        error.status = 401;
+        error.code = 'NO_TOKEN';
+        throw error;
+    }
+
     const defaultHeaders = {
         ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
     };
 
     let body = options.body;
@@ -59,20 +110,18 @@ const api = async (endpoint, options = {}) => {
 
         const isPublicAuth = PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p));
 
-        if ((response.status === 401 || response.status === 403) && !isPublicAuth) {
-            console.warn('Session expired or unauthorized. Logging out...');
+        if (response.status === 401 && !isPublicAuth) {
+            const userRole = getTokenRole(token);
+            clearAuthStorage();
 
             if (data.deleted) {
-                clearAuthStorage();
                 sessionStorage.setItem('authError', data.message || 'Your account has been permanently removed by an administrator.');
-                window.location.href = '/patient/login';
-                const error = new Error(data.message || 'Account deleted');
-                error.field = data.field;
-                error.data = data;
-                throw error;
             }
 
-            clearAuthStorage();
+            // Only redirect when user was on a protected portal page — never hijack /patient browsing
+            if (token && isProtectedAppRoute()) {
+                window.location.href = getLoginRedirect(userRole);
+            }
 
             const error = new Error(data.message || 'Unauthorized');
             error.field = data.field;
@@ -99,7 +148,9 @@ const api = async (endpoint, options = {}) => {
 
         return data;
     } catch (error) {
-        console.error('API Error:', error);
+        if (error.code !== 'NO_TOKEN') {
+            console.error('API Error:', error);
+        }
         throw error;
     }
 };

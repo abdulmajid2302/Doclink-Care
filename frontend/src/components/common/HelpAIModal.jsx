@@ -56,7 +56,10 @@ const HelpAIModal = ({ isOpen, onClose }) => {
     }, [activeLang]);
 
     useEffect(() => {
-        setIsOpenState(isOpen);
+        // Only sync if isOpen is explicitly true or false (not undefined from App.jsx usage)
+        if (typeof isOpen === 'boolean') {
+            setIsOpenState(isOpen);
+        }
     }, [isOpen]);
 
     useEffect(() => {

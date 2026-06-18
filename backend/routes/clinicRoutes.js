@@ -2,6 +2,7 @@ import express from 'express';
 import { requireAuth, requireDoctor, requireAssistant } from '../middleware/authMiddleware.js';
 import {
     assistantLogin,
+    assistantGoogleLogin,
     getAssistantProfile,
     getAssistants,
     createAssistant,
@@ -25,6 +26,7 @@ const router = express.Router();
 
 // Public assistant auth
 router.post('/assistant/login', assistantLogin);
+router.post('/assistant/google-login', assistantGoogleLogin);
 
 // Assistant routes
 router.get('/assistant/profile', requireAuth, requireAssistant, getAssistantProfile);

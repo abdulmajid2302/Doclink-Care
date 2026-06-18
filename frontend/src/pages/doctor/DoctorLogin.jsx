@@ -3,8 +3,9 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity, ShieldCheck, Languages } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
+import { getStoredAuth } from '../../utils/authStorage';
 import toast from 'react-hot-toast';
-import logo from "../../assets/logo.png";
+import logo from '../../assets/logo.png';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const translations = {
@@ -121,8 +122,8 @@ const DoctorLogin = () => {
   }, []);
 
   useEffect(() => {
-    const doctorData = localStorage.getItem('doctorData');
-    if (doctorData) {
+    const { token, role } = getStoredAuth();
+    if (token && role === 'doctor') {
       navigate('/doctor/home');
     }
   }, [navigate]);

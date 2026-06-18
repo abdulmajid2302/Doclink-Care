@@ -44,7 +44,7 @@ const AssistantRegister = () => {
         try {
             const data = await api('/api/clinic/assistant/patients/register', {
                 method: 'POST',
-                body: JSON.stringify(form)
+                body: form
             });
             setLastRegistered(data);
             toast.success(data.message, { id: loadingToast });

@@ -38,6 +38,11 @@ const clinicAssistantSchema = new mongoose.Schema({
     isActive: {
         type: Boolean,
         default: true
+    },
+    googleId: {
+        type: String,
+        sparse: true,
+        unique: true
     }
 }, {
     timestamps: true

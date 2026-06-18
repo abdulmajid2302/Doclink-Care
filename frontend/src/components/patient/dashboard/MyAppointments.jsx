@@ -5,6 +5,19 @@ import PrescriptionView from '../../doctor/PrescriptionView';
 import { useTranslation } from '../../../contexts/TranslationContext';
 import api from '../../../utils/api';
 
+const formatDisplayTime = (time) => {
+    if (!time) return '';
+    if (/am|pm/i.test(time)) return time;
+    const parts = time.split(':');
+    if (parts.length < 2) return time;
+    const hour = parseInt(parts[0], 10);
+    const minute = parts[1];
+    if (Number.isNaN(hour)) return time;
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const h12 = hour % 12 || 12;
+    return `${h12}:${minute} ${ampm}`;
+};
+
 const specialtyDict = {
     // Urdu
     'ur_cardiologist': 'دل کا ڈاکٹر',
@@ -131,6 +144,9 @@ const translations = {
         statusConfirmed: "Confirmed",
         statusCompleted: "Completed",
         statusCancelled: "Cancelled",
+        bookedAtClinic: "Booked at clinic",
+        clinicConfirmed: "Confirmed by clinic desk",
+        clinicLocation: "Clinic",
         cancelSuccess: "Appointment cancelled successfully",
         cancelFail: "Failed to cancel appointment",
         networkError: "Network error",
@@ -170,6 +186,9 @@ const translations = {
         statusConfirmed: "منظور شدہ",
         statusCompleted: "مکمل",
         statusCancelled: "منسوخ",
+        bookedAtClinic: "کلینک پر بک",
+        clinicConfirmed: "کلینک ڈیسک سے تصدیق شدہ",
+        clinicLocation: "کلینک",
         cancelSuccess: "کامیابی سے منسوخ کر دی گئی",
         cancelFail: "منسوخ نہیں ہو سکی",
         networkError: "نیٹ ورک کی خرابی",
@@ -202,6 +221,9 @@ const translations = {
         sessionCompleted: "سيشن مڪمل ٿي ويو",
         receipt: "رسيد",
         viewReport: "رپورٽ ڏسو",
+        bookedAtClinic: "ڪلينڪ تي بڪ",
+        clinicConfirmed: "ڪلينڪ ڊيسڪ کان تصديق ٿيل",
+        clinicLocation: "ڪلينڪ",
         dr: "ڊاڪٽر"
     }
 };
@@ -319,6 +341,12 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                                 {translateSpecialty(app.specialization || app.doctorId?.specialty, activeLang)}
                                             </span>
                                         </div>
+                                        {app.bookedVia === 'clinic_assistant' && (
+                                            <div className="inline-flex items-center gap-1.5 mt-2 bg-[#7ed957]/10 border border-[#7ed957]/30 px-2.5 py-1 rounded-lg">
+                                                <Stethoscope className="w-3 h-3 text-[#7ed957]" />
+                                                <span className="text-[#7ed957] font-black text-[9px] uppercase tracking-widest">{t.bookedAtClinic}</span>
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         {(app.status === 'completed' || app.status === 'cancelled') && (
@@ -363,10 +391,26 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                             </div>
                                             <div>
                                                 <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t.time}</p>
-                                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate" dir="ltr">{app.appointmentTime || app.preferredTime || t.pending}</p>
+                                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate" dir="ltr">
+                                                    {formatDisplayTime(app.appointmentTime || app.preferredTime) || t.pending}
+                                                </p>
                                             </div>
                                         </div>
                                     </div>
+
+                                    {(app.clinicName || app.city) && (
+                                        <div className="flex items-center gap-3 p-3 bg-[#38b6ff]/5 border border-[#38b6ff]/20 rounded-xl">
+                                            <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center text-[#38b6ff] shrink-0">
+                                                <Clock4 className="w-4 h-4" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t.clinicLocation}</p>
+                                                <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+                                                    {app.clinicName}{app.city ? ` · ${app.city}` : ''}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* â”€â”€â”€ PENDING: Awaiting doctor acceptance â”€â”€â”€ */}
                                     {app.status === 'pending' && (
@@ -393,7 +437,9 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                         <div className="space-y-3">
                                             <div className="flex items-center gap-2 text-[#38b6ff] bg-blue-50 dark:bg-blue-950/20 p-3 rounded-xl border border-blue-100 dark:border-blue-900/30">
                                                 <CheckCircle className="w-4 h-4 shrink-0" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">{t.acceptedReady}</span>
+                                                <span className="text-[10px] font-black uppercase tracking-widest">
+                                                    {app.bookedVia === 'clinic_assistant' ? t.clinicConfirmed : t.acceptedReady}
+                                                </span>
                                             </div>
                                             <button
                                                 onClick={() => setViewingReceipt(app)}
