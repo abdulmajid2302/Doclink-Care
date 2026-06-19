@@ -87,7 +87,7 @@ const AdminPatients = () => {
     }, searchTerm ? 300 : 0); // Debounce only for search, instant for initial load
 
     return () => clearTimeout(timeoutId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [adminInfo, searchTerm]);
 
   // Delete patient

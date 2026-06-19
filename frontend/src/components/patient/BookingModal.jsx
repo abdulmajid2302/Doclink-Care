@@ -295,7 +295,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
             setError(null);
             fetchSlots();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+         
     }, [isOpen, doctor?._id, doctor?.id]);
 
     useEffect(() => {

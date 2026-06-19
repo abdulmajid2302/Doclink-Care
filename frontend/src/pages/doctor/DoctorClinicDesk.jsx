@@ -276,7 +276,7 @@ const DoctorClinicDesk = () => {
                                     key={label}
                                     onClick={() => navigate(route)}
                                     className="group flex items-center gap-4 p-5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl hover:shadow-md hover:border-current transition-all text-left"
-                                    style={{ '--hover-color': color } as React.CSSProperties}
+                                    style={{ '--hover-color': color }}
                                 >
                                     <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105" style={{ background: `${color}15` }}>
                                         <Icon className="w-5 h-5" style={{ color }} />
