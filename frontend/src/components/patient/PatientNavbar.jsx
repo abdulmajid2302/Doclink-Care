@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles, Star } from 'lucide-react';
+import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles, Star, Users } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -15,6 +15,8 @@ const translations = {
   en: {
     joinDoctor: "Join as Doctor",
     doctorShort: "Doctor?",
+    joinAssistant: "As Assistant",
+    assistantShort: "Staff?",
     ourDoctors: "Our Doctors",
     topRated: "Top Rated",
     navigation: "Navigation",
@@ -40,6 +42,8 @@ const translations = {
   ur: {
     joinDoctor: "ڈاکٹر کے طور پر شامل ہوں",
     doctorShort: "ڈاکٹر؟",
+    joinAssistant: "اسسٹنٹ کے طور پر",
+    assistantShort: "اسسٹنٹ؟",
     ourDoctors: "ہمارے ڈاکٹرز",
     topRated: "بہترین درجہ بندی",
     navigation: "نیویگیشن",
@@ -65,6 +69,8 @@ const translations = {
   sd: {
     joinDoctor: "ڊاڪٽر طور شامل ٿيو",
     doctorShort: "ڊاڪٽر؟",
+    joinAssistant: "اسسٽنٽ طور",
+    assistantShort: "اسسٽنٽ؟",
     ourDoctors: "اسان جا ڊاڪٽر",
     topRated: "بهترين ريٽنگ",
     navigation: "نيويگيشن",
@@ -207,14 +213,22 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
-                <div className={`flex items-center ${isRTL ? 'space-x-4' : ''}`}>
+                <div className={`flex items-center gap-3 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
                   <button
                     onClick={() => navigate('/doctor/login')}
-                    className="flex px-4 py-2.5 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-4 lg:mr-8"
+                    className="flex px-4 py-2.5 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group"
                   >
                     <Stethoscope className="w-4 h-4 group-hover:scale-110 transition-transform" />
                     <span className="hidden xs:inline tracking-tighter">{t.joinDoctor}</span>
                     <span className="xs:hidden">{t.doctorShort}</span>
+                  </button>
+                  <button
+                    onClick={() => navigate('/assistant/login')}
+                    className="flex px-4 py-2.5 text-[10px] sm:text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-4 lg:mr-8"
+                  >
+                    <Users className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                    <span className="hidden xs:inline tracking-tighter">{t.joinAssistant}</span>
+                    <span className="xs:hidden">{t.assistantShort}</span>
                   </button>
                 </div>
 
@@ -341,6 +355,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   </button>
 
                   <button
+                    onClick={() => navigate('/assistant/login')}
+                    className="flex px-3 py-2 text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-2 group"
+                  >
+                    <Users className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                    <span>{t.joinAssistant}</span>
+                  </button>
+
+                  <button
                     onClick={() => navigate('/patient/login')}
                     className="px-4 py-2 text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300 whitespace-nowrap"
                   >
@@ -391,6 +413,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       >
                         <Stethoscope className="w-4 h-4" />
                         <span>{t.joinDoctor}</span>
+                      </button>
+
+                      <button
+                        onClick={() => { navigate('/assistant/login'); setIsProfileOpen(false); }}
+                        className={`w-full flex items-center gap-3 px-5 py-3 text-[#38b6ff] hover:bg-[#38b6ff]/5 transition-all font-bold text-sm ${isRTL ? 'flex-row-reverse justify-end' : ''}`}
+                      >
+                        <Users className="w-4 h-4" />
+                        <span>{t.joinAssistant}</span>
                       </button>
                     </div>
                   )}
@@ -509,6 +539,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   >
                     <Landmark className="w-5 h-5" />
                     <span>{t.joinDoctor}</span>
+                  </button>
+
+                  <button
+                    onClick={() => { navigate('/assistant/login'); setIsMobileMenuOpen(false); }}
+                    className={`w-full flex items-center space-x-4 px-4 py-3 text-[#38b6ff] hover:bg-[#38b6ff]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                  >
+                    <Users className="w-5 h-5" />
+                    <span>{t.joinAssistant}</span>
                   </button>
 
                   <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>

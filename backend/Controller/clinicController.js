@@ -9,6 +9,7 @@ import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, 
 import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
+import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail } from '../config/emailService.js';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
 
@@ -427,6 +428,15 @@ export const registerClinicPatient = async (req, res) => {
 
         sendSMS(normalizedPhone, whatsappMessage.replace(/\*/g, '')).catch(() => {});
 
+        // Send email with credentials
+        sendPatientCredentialsEmail(
+            patient.email,
+            patient.name,
+            clinicName,
+            doctor.name,
+            tempPassword
+        ).catch((err) => console.error('Failed to send patient credentials email:', err));
+
         res.status(201).json({
             success: true,
             message: 'Patient registered successfully',
@@ -578,13 +588,48 @@ export const updateAssistantAppointment = async (req, res) => {
                 appointment.appointmentTime = appointment.preferredTime;
             }
             appointment.confirmedAt = new Date();
+
+            // Send confirmation email
+            if (appointment.patientEmail) {
+                sendAppointmentConfirmationEmail(
+                    appointment.patientEmail,
+                    appointment.patientName,
+                    doctor.name,
+                    doctor.experience || 0,
+                    doctor.specialization || '',
+                    appointment.appointmentDate || appointment.preferredDate,
+                    appointment.appointmentTime || appointment.preferredTime
+                ).catch(err => console.error('Failed to send confirmation email:', err));
+            }
         } else if (status === 'completed') {
             appointment.status = 'completed';
+            if (req.body.prescription && !req.body.prescription.skipped) {
+                appointment.prescription = {
+                    symptoms: req.body.prescription.symptoms,
+                    diagnosis: req.body.prescription.diagnosis,
+                    medicines: req.body.prescription.medicines,
+                    additionalNotes: req.body.prescription.additionalNotes,
+                    prescribedAt: new Date()
+                };
+            }
         } else if (status === 'cancelled' || status === 'rejected') {
             appointment.status = 'cancelled';
             appointment.cancelledBy = 'doctor';
             appointment.cancellationReason = cancellationReason || 'Cancelled by clinic';
             appointment.cancelledAt = new Date();
+
+            // Send cancellation email
+            if (appointment.patientEmail) {
+                sendCancellationEmail(
+                    appointment.patientEmail,
+                    appointment.patientName,
+                    `Dr. ${doctor.name}`,
+                    appointment.appointmentDate || appointment.preferredDate,
+                    appointment.appointmentTime || appointment.preferredTime,
+                    'Clinic Staff',
+                    cancellationReason || 'Cancelled by clinic staff'
+                ).catch(err => console.error('Failed to send cancellation email:', err));
+            }
         } else {
             return res.status(400).json({ success: false, message: 'Invalid status' });
         }
@@ -853,6 +898,19 @@ export const bookAssistantSlotAppointment = async (req, res) => {
         invalidateDoctorSlotCache(doctorId.toString());
         notifyPatientAppointment(patient, doctor, slot, date);
 
+        // Send email confirmation
+        if (patient.email) {
+            sendAppointmentConfirmationEmail(
+                patient.email,
+                patient.name,
+                doctor.name,
+                doctor.experience || 0,
+                doctor.specialization || '',
+                appointmentDate,
+                time
+            ).catch(err => console.error('Failed to send appointment confirmation email:', err));
+        }
+
         res.status(201).json({
             success: true,
             message: `Fixed slot booked for ${patient.name} at ${slot.displayTime}`,
@@ -1004,6 +1062,19 @@ export const registerWalkInAndBook = async (req, res) => {
 
         invalidateDoctorSlotCache(doctorId.toString());
         notifyPatientAppointment(patient, doctor, slot, date);
+
+        // Send email confirmation
+        if (patient.email) {
+            sendAppointmentConfirmationEmail(
+                patient.email,
+                patient.name,
+                doctor.name,
+                doctor.experience || 0,
+                doctor.specialization || '',
+                appointmentDate,
+                time
+            ).catch(err => console.error('Failed to send appointment confirmation email:', err));
+        }
 
         const clinicName = slot.clinicName || doctor.clinicName || 'Clinic';
         const confirmMessage = isExisting

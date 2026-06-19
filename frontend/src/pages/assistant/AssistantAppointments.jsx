@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     CheckCircle, XCircle, Clock, Loader2, Search,
-    Calendar, Phone, Mail, ChevronDown, ArrowRight, Filter, AlertCircle
+    Calendar, Phone, Mail, ChevronDown, ArrowRight, Filter, AlertCircle,
+    FileText, Download
 } from 'lucide-react';
 import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import PrescriptionModal from '../../components/doctor/PrescriptionModal';
+import PrescriptionView from '../../components/doctor/PrescriptionView';
+import { downloadPrescription } from '../../utils/prescriptionPDF';
 
 const STATUS_FILTERS = ['all', 'pending', 'confirmed', 'completed', 'cancelled'];
 
@@ -26,6 +30,9 @@ const AssistantAppointments = () => {
     const [loading, setLoading] = useState(true);
     const [updating, setUpdating] = useState(null);
     const [expanded, setExpanded] = useState(null);
+    const [showPrescriptionModal, setShowPrescriptionModal] = useState(false);
+    const [selectedAppointment, setSelectedAppointment] = useState(null);
+    const [viewingPrescription, setViewingPrescription] = useState(null);
 
     useEffect(() => {
         loadData();
@@ -47,20 +54,42 @@ const AssistantAppointments = () => {
         }
     };
 
-    const updateStatus = async (id, status) => {
+    const handleStatusUpdate = async (id, status, prescription = null) => {
+        if (status === 'completed' && !prescription) {
+            const apt = appointments.find(a => a._id === id);
+            setSelectedAppointment(apt);
+            setShowPrescriptionModal(true);
+            return;
+        }
+
         setUpdating(id);
         try {
             await api(`/api/clinic/assistant/appointments/${id}/status`, {
                 method: 'PUT',
-                body: { status }
+                body: { status, prescription }
             });
-            toast.success(`Appointment ${status}`);
+            if (status === 'completed' && prescription && !prescription.skipped) {
+                toast.success('Report generated and appointment completed!');
+                const doctorObj = {
+                    name: profile?.doctorName || 'Doctor',
+                    specialization: profile?.specialization || '',
+                    clinicName: profile?.clinicName || ''
+                };
+                downloadPrescription(doctorObj, selectedAppointment || appointments.find(a => a._id === id), prescription);
+            } else {
+                toast.success(`Appointment ${status === 'rejected' ? 'cancelled' : status}`);
+            }
             loadData();
         } catch (error) {
             toast.error(error.message || 'Update failed');
         } finally {
             setUpdating(null);
         }
+    };
+
+    const handlePrescriptionSubmit = async (prescriptionData) => {
+        await handleStatusUpdate(selectedAppointment._id, 'completed', prescriptionData);
+        setShowPrescriptionModal(false);
     };
 
     const formatDateTime = (apt) => {
@@ -242,7 +271,7 @@ const AssistantAppointments = () => {
                                                 <>
                                                     <button
                                                         disabled={updating === apt._id}
-                                                        onClick={() => updateStatus(apt._id, 'confirmed')}
+                                                        onClick={() => handleStatusUpdate(apt._id, 'confirmed')}
                                                         className="flex items-center gap-1.5 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60 shadow-sm"
                                                     >
                                                         <CheckCircle className="w-3.5 h-3.5" />
@@ -250,7 +279,7 @@ const AssistantAppointments = () => {
                                                     </button>
                                                     <button
                                                         disabled={updating === apt._id}
-                                                        onClick={() => updateStatus(apt._id, 'cancelled')}
+                                                        onClick={() => handleStatusUpdate(apt._id, 'cancelled')}
                                                         className="flex items-center gap-1.5 px-4 py-2 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60"
                                                     >
                                                         <XCircle className="w-3.5 h-3.5" />
@@ -261,12 +290,37 @@ const AssistantAppointments = () => {
                                             {apt.status === 'confirmed' && (
                                                 <button
                                                     disabled={updating === apt._id}
-                                                    onClick={() => updateStatus(apt._id, 'completed')}
+                                                    onClick={() => handleStatusUpdate(apt._id, 'completed')}
                                                     className="flex items-center gap-1.5 px-4 py-2 bg-[#7ed957] hover:bg-[#6bc84a] text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60 shadow-sm"
                                                 >
                                                     <CheckCircle className="w-3.5 h-3.5" />
                                                     Mark Completed
                                                 </button>
+                                            )}
+                                            {apt.status === 'completed' && apt.prescription && (
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => setViewingPrescription(apt)}
+                                                        className="flex items-center gap-1.5 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
+                                                    >
+                                                        <FileText className="w-3.5 h-3.5" />
+                                                        View Report
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            const doctorObj = {
+                                                                name: profile?.doctorName || 'Doctor',
+                                                                specialization: profile?.specialization || '',
+                                                                clinicName: profile?.clinicName || ''
+                                                            };
+                                                            downloadPrescription(doctorObj, apt, apt.prescription);
+                                                        }}
+                                                        className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
+                                                    >
+                                                        <Download className="w-3.5 h-3.5" />
+                                                        Download PDF
+                                                    </button>
+                                                </div>
                                             )}
                                             {updating === apt._id && (
                                                 <div className="flex items-center gap-2 px-4 py-2 text-gray-400">
@@ -282,6 +336,36 @@ const AssistantAppointments = () => {
                     })}
                 </div>
             </div>
+
+            {showPrescriptionModal && selectedAppointment && (
+                <PrescriptionModal
+                    isOpen={showPrescriptionModal}
+                    onClose={() => {
+                        setShowPrescriptionModal(false);
+                        handleStatusUpdate(selectedAppointment._id, 'completed', { skipped: true });
+                    }}
+                    onConfirm={handlePrescriptionSubmit}
+                    appointment={selectedAppointment}
+                    doctor={{
+                        name: profile?.doctorName || 'Doctor',
+                        specialization: profile?.specialization || '',
+                        clinicName: profile?.clinicName || ''
+                    }}
+                />
+            )}
+
+            {viewingPrescription && (
+                <PrescriptionView
+                    isOpen={!!viewingPrescription}
+                    onClose={() => setViewingPrescription(null)}
+                    appointment={viewingPrescription}
+                    doctor={{
+                        name: profile?.doctorName || 'Doctor',
+                        specialization: profile?.specialization || '',
+                        clinicName: profile?.clinicName || ''
+                    }}
+                />
+            )}
         </AssistantDashboardLayout>
     );
 };

@@ -2386,7 +2386,7 @@ export const getMyPatients = async (req, res) => {
     const Appointment = (await import('../Models/Appointment.js')).default;
     const Patient = (await import('../Models/Patient.js')).default;
 
-    console.log(`GetMyPatients [DEBUG]: Fetching completed appointments for doctor: ${doctorIdStr}`);
+    console.log(`GetMyPatients [DEBUG]: Fetching completed appointments and registered patients for doctor: ${doctorIdStr}`);
 
     // Find all confirmed and completed appointments for this doctor
     const completedAppointments = await Appointment.find({
@@ -2394,18 +2394,32 @@ export const getMyPatients = async (req, res) => {
       status: { $in: ['confirmed', 'completed'] }
     }).sort({ appointmentDate: -1, createdAt: -1 });
 
-    console.log(`GetMyPatients [DEBUG]: Found ${completedAppointments.length} completed appointments`);
+    // Find all patients registered by this doctor
+    const registeredPatients = await Patient.find({
+      registeredByDoctor: doctorId,
+      isDeleted: { $ne: true }
+    }).lean();
 
-    if (completedAppointments.length === 0) {
-      return res.status(200).json({
-        success: true,
-        data: []
-      });
-    }
+    console.log(`GetMyPatients [DEBUG]: Found ${completedAppointments.length} appointments and ${registeredPatients.length} registered patients`);
 
     // Group by patientId to get unique patients
     const patientMap = new Map();
 
+    // First populate with registered patients
+    for (const p of registeredPatients) {
+      const pId = p._id.toString();
+      patientMap.set(pId, {
+        patientId: p._id,
+        patientName: p.name,
+        patientEmail: p.email,
+        patientPhone: p.phone,
+        lastVisit: p.createdAt,
+        totalVisits: 0,
+        appointments: []
+      });
+    }
+
+    // Then merge with appointments
     for (const apt of completedAppointments) {
       if (!apt.patientId) {
         console.warn('GetMyPatients [DEBUG]: Appointment found without patientId:', apt._id);
@@ -2428,6 +2442,12 @@ export const getMyPatients = async (req, res) => {
       const pData = patientMap.get(pId);
       pData.totalVisits += 1;
       pData.appointments.push(apt);
+      
+      const aptDate = new Date(apt.appointmentDate || apt.createdAt);
+      const prevDate = new Date(pData.lastVisit);
+      if (aptDate > prevDate) {
+        pData.lastVisit = apt.appointmentDate || apt.createdAt;
+      }
     }
 
     // Fetch full patient profiles

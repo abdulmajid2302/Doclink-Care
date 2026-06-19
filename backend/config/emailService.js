@@ -462,6 +462,67 @@ export const sendPatientWelcomeEmail = async (patientEmail, patientName) => {
   }
 };
 
+// Send patient credentials email
+export const sendPatientCredentialsEmail = async (patientEmail, patientName, clinicName, doctorName, tempPassword) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Skipping credentials email.');
+    return { success: false, error: 'Email service not configured' };
+  }
+  try {
+    const mailOptions = {
+      from: getFromAddress(),
+      to: patientEmail,
+      subject: `Welcome to DocLink! - Account Created at ${clinicName}`,
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff;">
+          <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 24px;">Welcome to DocLink!</h1>
+            <p style="color: white; margin: 5px 0 0 0; font-size: 14px;">Your digital health partner</p>
+          </div>
+          <div style="padding: 30px; color: #475569;">
+            <p style="font-size: 16px; margin-top: 0;">Dear <strong>${patientName}</strong>,</p>
+            <p style="font-size: 15px; line-height: 1.6;">
+              Your patient account has been successfully created by the staff at <strong>${clinicName}</strong> (Dr. ${doctorName}).
+            </p>
+            <p style="font-size: 15px; line-height: 1.6;">
+              You can now log in to the patient portal to view your upcoming appointments, medical history, prescriptions, and more.
+            </p>
+            
+            <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; margin: 25px 0; border: 1px solid #e2e8f0;">
+              <h3 style="color: #38b6ff; margin-top: 0; margin-bottom: 15px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">Your Login Credentials</h3>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Login URL:</strong> <a href="${process.env.FRONTEND_URL || 'https://doclink.life'}/patient/login" style="color: #38b6ff; text-decoration: none;">${process.env.FRONTEND_URL || 'https://doclink.life'}/patient/login</a></p>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Username/Email:</strong> ${patientEmail}</p>
+              <p style="margin: 5px 0; color: #1e293b;"><strong>Temporary Password:</strong> <code style="background-color: #cbd5e1; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-family: monospace;">${tempPassword}</code></p>
+            </div>
+
+            <p style="font-size: 14px; color: #ef4444; font-weight: bold;">
+              * Note: You will be prompted to change your temporary password upon your first login.
+            </p>
+
+            <div style="text-align: center; margin-top: 30px;">
+              <a href="${process.env.FRONTEND_URL || 'https://doclink.life'}/patient/login" 
+                 style="background-color: #38b6ff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600;">
+                Log In to Your Account
+              </a>
+            </div>
+          </div>
+          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Patient credentials email sent:', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending patient credentials email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 // Send email update notification
 export const sendEmailUpdateNotification = async (oldEmail, newEmail, name, role) => {
   if (!transporter) {
