@@ -59,6 +59,7 @@ const AssistantHome = () => {
     const [stats, setStats] = useState(null);
     const [recent, setRecent] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [now, setNow] = useState(new Date());
 
     useEffect(() => {
@@ -68,6 +69,7 @@ const AssistantHome = () => {
     }, []);
 
     const loadData = async () => {
+        setLoadError(false);
         try {
             const [profileRes, statsRes] = await Promise.all([
                 api('/api/clinic/assistant/profile'),
@@ -76,8 +78,13 @@ const AssistantHome = () => {
             setProfile(profileRes.data);
             setStats(statsRes.data.stats);
             setRecent(statsRes.data.recentAppointments || []);
-        } catch {
-            navigate('/assistant/login');
+        } catch (err) {
+            // Only redirect for genuine auth failures (401/403)
+            if (err.status === 401 || err.status === 403) {
+                navigate('/assistant/login');
+            } else {
+                setLoadError(true);
+            }
         } finally {
             setLoading(false);
         }
@@ -89,6 +96,24 @@ const AssistantHome = () => {
                 <div className="flex flex-col items-center gap-3">
                     <Loader2 className="w-8 h-8 animate-spin text-[#7ed957]" />
                     <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Dashboard</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (loadError) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-slate-950">
+                <div className="flex flex-col items-center gap-4 text-center p-6">
+                    <AlertCircle className="w-12 h-12 text-amber-400" />
+                    <p className="font-black text-slate-700 dark:text-white text-lg">Unable to load dashboard</p>
+                    <p className="text-sm text-gray-400">Please check your connection and try again.</p>
+                    <button
+                        onClick={() => { setLoading(true); loadData(); }}
+                        className="px-6 py-3 bg-[#7ed957] text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
+                    >
+                        Retry
+                    </button>
                 </div>
             </div>
         );

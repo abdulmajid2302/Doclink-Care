@@ -3,8 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import {
     Search, Filter, Calendar, Clock, CheckCircle, XCircle,
-    FileText, Eye, Trash2, MoreVertical, RotateCcw,
-    Download, CalendarClock
+    FileText, Eye, Trash2, RotateCcw,
+    Download, CalendarClock, ShieldCheck
 } from 'lucide-react';
 import PrescriptionModal from '../../components/doctor/PrescriptionModal';
 import PrescriptionView from '../../components/doctor/PrescriptionView';
@@ -14,6 +14,71 @@ import toast from 'react-hot-toast';
 import { TableSkeleton } from '../../components/patient/SkeletonLoaders';
 import PatientDetailsModal from '../../components/doctor/PatientDetailsModal';
 import { useTranslation } from '../../contexts/TranslationContext';
+
+// ─── Confirm Action Modal ─────────────────────────────────────────────────────
+const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confirmLabel, confirmColor, icon: Icon }) => {
+    if (!isOpen) return null;
+    return (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 w-full max-w-sm p-6 animate-in zoom-in-95 fade-in duration-200">
+                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 ${confirmColor === 'green' ? 'bg-emerald-50' : 'bg-red-50'}`}>
+                    {Icon && <Icon className={`w-7 h-7 ${confirmColor === 'green' ? 'text-emerald-500' : 'text-red-500'}`} />}
+                </div>
+                <h3 className="text-lg font-black text-slate-800 dark:text-white text-center tracking-tight">{title}</h3>
+                <p className="text-sm text-gray-500 dark:text-slate-400 text-center mt-2 leading-relaxed">{message}</p>
+                <div className="flex gap-3 mt-6">
+                    <button
+                        onClick={onClose}
+                        className="flex-1 py-3 rounded-2xl border border-gray-200 dark:border-slate-700 text-sm font-black text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all uppercase tracking-widest"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={() => { onConfirm(); onClose(); }}
+                        className={`flex-1 py-3 rounded-2xl text-white text-sm font-black uppercase tracking-widest transition-all shadow-lg ${
+                            confirmColor === 'green'
+                                ? 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-200'
+                                : 'bg-red-500 hover:bg-red-600 shadow-red-200'
+                        }`}
+                    >
+                        {confirmLabel}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// ─── Appointment Completed Success Modal ──────────────────────────────────────
+const CompletedSuccessModal = ({ isOpen, onClose, patientName }) => {
+    if (!isOpen) return null;
+    return (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+            <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 w-full max-w-sm p-8 animate-in zoom-in-95 fade-in duration-200 text-center">
+                <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-[#38b6ff] rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-300/40">
+                    <CheckCircle className="w-10 h-10 text-white" />
+                </div>
+                <h3 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Appointment Complete</h3>
+                <p className="text-sm text-gray-500 dark:text-slate-400 mt-2 leading-relaxed">
+                    <span className="font-bold text-slate-700 dark:text-slate-200">{patientName}</span>'s appointment has been
+                    successfully marked as completed.
+                </p>
+                <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-950/30 rounded-full">
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <span className="text-xs font-black text-emerald-600 uppercase tracking-widest">Visit Recorded</span>
+                </div>
+                <button
+                    onClick={onClose}
+                    className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-[#38b6ff] text-white font-black uppercase tracking-widest text-sm shadow-lg hover:opacity-90 transition-all"
+                >
+                    Done
+                </button>
+            </div>
+        </div>
+    );
+};
 
 const translations = {
     en: {
@@ -153,10 +218,12 @@ const DoctorAppointments = () => {
     const [selectedAppointment, setSelectedAppointment] = useState(null);
     const [viewingPrescription, setViewingPrescription] = useState(null);
     const [selectedPatient, setSelectedPatient] = useState(null);
-    const [openMenuId, setOpenMenuId] = useState(null);
     const { language } = useTranslation();
     const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
     const t = translations[activeLang];
+    // Confirm dialog & completion modal
+    const [confirmDialog, setConfirmDialog] = useState({ open: false, aptId: null, status: null, patientName: '' });
+    const [completedModal, setCompletedModal] = useState({ open: false, patientName: '' });
 
 
     // Get filter from URL query parameter or default to 'all'
@@ -188,11 +255,20 @@ const DoctorAppointments = () => {
         };
 
         fetchAppointments();
-
-        const handleClickOutside = () => setOpenMenuId(null);
-        document.addEventListener('click', handleClickOutside);
-        return () => document.removeEventListener('click', handleClickOutside);
     }, [filter, navigate]);
+
+    const requestStatusUpdate = (id, status) => {
+        const apt = appointments.find(a => a._id === id);
+        if (status === 'confirmed') {
+            setConfirmDialog({ open: true, aptId: id, status, patientName: apt?.patientName || 'Patient' });
+            return;
+        }
+        if (status === 'rejected' || status === 'cancelled') {
+            setConfirmDialog({ open: true, aptId: id, status, patientName: apt?.patientName || 'Patient' });
+            return;
+        }
+        handleStatusUpdate(id, status);
+    };
 
     const handleStatusUpdate = async (id, status, prescription = null) => {
         if (status === 'completed' && !prescription) {
@@ -219,11 +295,20 @@ const DoctorAppointments = () => {
                 });
                 setAppointments(updatedList);
 
-                if (status === 'completed' && prescription && !prescription.skipped) {
-                    toast.success(t.toast.successComplete);
-                    downloadPrescription(doctor, selectedAppointment, prescription);
+                if (status === 'completed') {
+                    const apt = appointments.find(a => a._id === id);
+                    const patName = selectedAppointment?.patientName || apt?.patientName || 'Patient';
+                    if (prescription && !prescription.skipped) {
+                        downloadPrescription(doctor, selectedAppointment, prescription);
+                    }
+                    setCompletedModal({ open: true, patientName: patName });
                 } else {
-                    toast.success(t.toast.successStatus(status));
+                    toast.success(
+                        status === 'confirmed'
+                            ? '✅ Appointment confirmed successfully!'
+                            : t.toast.successStatus(status),
+                        { duration: 3000, style: { borderRadius: '1rem', fontWeight: 'bold' } }
+                    );
                 }
             }
         } catch (error) {
@@ -425,108 +510,103 @@ const DoctorAppointments = () => {
                                         <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400 truncate max-w-xs text-left">
                                             {apt.notes || '-'}
                                         </td>
-                                        <td className="px-6 py-4 text-right relative">
-                                            <div className="flex justify-end items-center gap-2">
-                                                {/* PRIMARY INLINE ACTIONS */}
+                                        <td className="px-4 py-4 text-right">
+                                            <div className="flex justify-end items-center gap-1.5 flex-wrap">
+
+                                                {/* View Patient Details */}
+                                                <button
+                                                    title="View patient details"
+                                                    onClick={() => {
+                                                        const patientData = (typeof apt.patientId === 'object' && apt.patientId !== null) ? apt.patientId : {};
+                                                        setSelectedPatient({
+                                                            ...patientData,
+                                                            name: apt.patientName,
+                                                            email: patientData.email || apt.patientEmail,
+                                                            phone: patientData.phone || apt.patientPhone
+                                                        });
+                                                    }}
+                                                    className="p-2 rounded-xl hover:bg-[#38b6ff]/10 text-slate-400 hover:text-[#38b6ff] transition-all"
+                                                >
+                                                    <Eye className="w-4 h-4" />
+                                                </button>
+
+                                                {/* PENDING: Accept + Reject */}
                                                 {apt.status === 'pending' && (
-                                                    <button
-                                                        onClick={() => handleStatusUpdate(apt._id, 'confirmed')}
-                                                        className="px-4 py-2 bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-md active:scale-95 whitespace-nowrap"
-                                                    >
-                                                        {t.actions.accept}
-                                                    </button>
-                                                )}
-                                                {apt.status === 'confirmed' && (
-                                                    <button
-                                                        onClick={() => handleStatusUpdate(apt._id, 'completed')}
-                                                        className="px-4 py-2 bg-[#38b6ff] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-md active:scale-95 whitespace-nowrap"
-                                                    >
-                                                        {t.actions.markComplete}
-                                                    </button>
+                                                    <>
+                                                        <button
+                                                            onClick={() => requestStatusUpdate(apt._id, 'confirmed')}
+                                                            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-sm active:scale-95 whitespace-nowrap"
+                                                        >
+                                                            <CheckCircle className="w-3.5 h-3.5" />
+                                                            {t.actions.accept}
+                                                        </button>
+                                                        <button
+                                                            title="Reject"
+                                                            onClick={() => requestStatusUpdate(apt._id, 'rejected')}
+                                                            className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-300 dark:text-slate-600 hover:text-red-500 transition-all"
+                                                        >
+                                                            <XCircle className="w-4 h-4" />
+                                                        </button>
+                                                    </>
                                                 )}
 
+                                                {/* CONFIRMED: Mark Complete + Cancel */}
+                                                {apt.status === 'confirmed' && (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleStatusUpdate(apt._id, 'completed')}
+                                                            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#38b6ff] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-sm active:scale-95 whitespace-nowrap"
+                                                        >
+                                                            <CheckCircle className="w-3.5 h-3.5" />
+                                                            {t.actions.markComplete}
+                                                        </button>
+                                                        <button
+                                                            title="Cancel"
+                                                            onClick={() => requestStatusUpdate(apt._id, 'cancelled')}
+                                                            className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-300 dark:text-slate-600 hover:text-red-400 transition-all"
+                                                        >
+                                                            <XCircle className="w-4 h-4" />
+                                                        </button>
+                                                    </>
+                                                )}
+
+                                                {/* COMPLETED: View Report + Download */}
+                                                {apt.status === 'completed' && apt.prescription && (
+                                                    <>
+                                                        <button
+                                                            title="View Report"
+                                                            onClick={() => setViewingPrescription(apt)}
+                                                            className="p-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/30 text-slate-400 hover:text-blue-500 transition-all"
+                                                        >
+                                                            <FileText className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            title="Download PDF"
+                                                            onClick={() => downloadPrescription(doctor, apt, apt.prescription)}
+                                                            className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition-all"
+                                                        >
+                                                            <Download className="w-4 h-4" />
+                                                        </button>
+                                                    </>
+                                                )}
+
+                                                {/* CANCELLED: archived label */}
+                                                {apt.status === 'cancelled' && (
+                                                    <span className="text-[10px] font-black text-slate-300 dark:text-slate-600 uppercase tracking-widest italic flex items-center gap-1">
+                                                        <CalendarClock className="w-3.5 h-3.5" />
+                                                        {t.actions.archived}
+                                                    </span>
+                                                )}
+
+                                                {/* Delete — always available */}
                                                 <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setOpenMenuId(openMenuId === apt._id ? null : apt._id);
-                                                    }}
-                                                    className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all text-slate-400"
+                                                    title="Delete record"
+                                                    onClick={(e) => { e.stopPropagation(); handleDelete(apt._id); }}
+                                                    className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-200 dark:text-slate-700 hover:text-red-400 transition-all"
                                                 >
-                                                    <MoreVertical className="w-5 h-5" />
+                                                    <Trash2 className="w-4 h-4" />
                                                 </button>
                                             </div>
-
-                                            {openMenuId === apt._id && (
-                                                <div className={`absolute right-6 w-48 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[60] animate-in fade-in zoom-in duration-200 ${
-                                                    openUpward ? 'bottom-12 origin-bottom-right' : 'top-12 origin-top-right'
-                                                }`}>
-                                                    <p className="px-4 py-2 text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest border-b border-gray-50 dark:border-slate-800 mb-1 text-left">{t.table.actions}</p>
-
-                                                    {/* 1. VIEW ACTION */}
-                                                    <button
-                                                        onClick={() => {
-                                                            const patientData = (typeof apt.patientId === 'object' && apt.patientId !== null) ? apt.patientId : {};
-                                                            setSelectedPatient({
-                                                                ...patientData,
-                                                                name: apt.patientName,
-                                                                email: patientData.email || apt.patientEmail,
-                                                                phone: patientData.phone || apt.patientPhone
-                                                            });
-                                                        }}
-                                                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all text-left"
-                                                    >
-                                                        <Eye className="w-4 h-4" />
-                                                        <span>{t.actions.viewDetails}</span>
-                                                    </button>
-
-                                                    {/* 2. STATUS ACTIONS */}
-                                                    {apt.status === 'pending' && (
-                                                        <button
-                                                            onClick={() => handleStatusUpdate(apt._id, 'rejected')}
-                                                            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-50 transition-all font-bold text-left"
-                                                        >
-                                                            <XCircle className="w-4 h-4" />
-                                                            <span>{t.actions.reject}</span>
-                                                        </button>
-                                                    )}
-
-                                                    {apt.status === 'confirmed' && (
-                                                        <button
-                                                            onClick={() => handleStatusUpdate(apt._id, 'cancelled')}
-                                                            className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-400 hover:bg-red-50 transition-all font-bold text-left"
-                                                        >
-                                                            <XCircle className="w-4 h-4" />
-                                                            <span>{t.actions.cancel}</span>
-                                                        </button>
-                                                    )}
-
-                                                    {apt.status === 'completed' && apt.prescription && (
-                                                        <>
-                                                            <button
-                                                                onClick={() => setViewingPrescription(apt)}
-                                                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-blue-500 hover:bg-blue-50 transition-all text-left"
-                                                            >
-                                                                <FileText className="w-4 h-4" />
-                                                                <span>{t.actions.viewReport}</span>
-                                                            </button>
-                                                            <button
-                                                                onClick={() => downloadPrescription(doctor, apt, apt.prescription)}
-                                                                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-500 hover:bg-gray-50 transition-all text-left"
-                                                            >
-                                                                <Download className="w-4 h-4" />
-                                                                <span>{t.actions.downloadPDF}</span>
-                                                            </button>
-                                                        </>
-                                                    )}
-
-                                                    {apt.status === 'cancelled' && (
-                                                        <div className="px-4 py-2.5 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-3 italic text-left">
-                                                            <CalendarClock className="w-4 h-4" />
-                                                            <span>{t.actions.archived}</span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
                                         </td>
                                     </tr>
                                 );
@@ -563,6 +643,37 @@ const DoctorAppointments = () => {
                 isOpen={!!selectedPatient}
                 onClose={() => setSelectedPatient(null)}
                 patient={selectedPatient}
+            />
+
+            {/* Confirmation Dialog */}
+            <ConfirmActionModal
+                isOpen={confirmDialog.open}
+                onClose={() => setConfirmDialog({ open: false, aptId: null, status: null, patientName: '' })}
+                onConfirm={() => handleStatusUpdate(confirmDialog.aptId, confirmDialog.status)}
+                title={
+                    confirmDialog.status === 'confirmed' ? 'Confirm Appointment?' :
+                    confirmDialog.status === 'rejected' ? 'Reject Appointment?' :
+                    'Cancel Appointment?'
+                }
+                message={
+                    confirmDialog.status === 'confirmed'
+                        ? `Please confirm that ${confirmDialog.patientName}'s appointment request has been reviewed and is ready to proceed.`
+                        : `Are you sure you want to ${confirmDialog.status === 'rejected' ? 'reject' : 'cancel'} ${confirmDialog.patientName}'s appointment? This action cannot be undone.`
+                }
+                confirmLabel={
+                    confirmDialog.status === 'confirmed' ? 'Yes, Confirm' :
+                    confirmDialog.status === 'rejected' ? 'Yes, Reject' :
+                    'Yes, Cancel'
+                }
+                confirmColor={confirmDialog.status === 'confirmed' ? 'green' : 'red'}
+                icon={confirmDialog.status === 'confirmed' ? CheckCircle : XCircle}
+            />
+
+            {/* Appointment Completed Success Modal */}
+            <CompletedSuccessModal
+                isOpen={completedModal.open}
+                onClose={() => setCompletedModal({ open: false, patientName: '' })}
+                patientName={completedModal.patientName}
             />
         </DoctorDashboardLayout>
     );

@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 import { ADMIN_PATH } from "../../utils/config";
+import { getStoredAuth } from '../../utils/authStorage';
 
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     const { user, role, loading, isAuthenticated } = useAuth();
@@ -28,7 +29,20 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
         );
     }
 
-    if (!isAuthenticated) {
+    // --- Fallback: check localStorage directly in case AuthContext hasn't settled yet
+    // This handles the race condition right after login() sets storage but before
+    // React state propagates through AuthContext to this component.
+    const resolvedAuthenticated = isAuthenticated || (() => {
+        const { token, role: storedRole } = getStoredAuth();
+        return !!token && !!storedRole;
+    })();
+
+    const resolvedRole = role || (() => {
+        const { role: storedRole } = getStoredAuth();
+        return storedRole;
+    })();
+
+    if (!resolvedAuthenticated) {
         let loginPath = '/patient/login';
         if (location.pathname.startsWith('/doctor')) loginPath = '/doctor/login';
         else if (location.pathname.startsWith('/assistant')) loginPath = '/assistant/login';
@@ -37,12 +51,12 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
         return <Navigate to={loginPath} state={{ from: location }} replace />;
     }
 
-    if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
+    if (allowedRoles.length > 0 && !allowedRoles.includes(resolvedRole)) {
         // Redirect to a default page for their role if they try to access something else
-        if (role === 'patient') return <Navigate to="/patient" replace />;
-        if (role === 'doctor') return <Navigate to="/doctor/home" replace />;
-        if (role === 'assistant') return <Navigate to="/assistant/home" replace />;
-        if (role === 'admin') return <Navigate to={`${ADMIN_PATH}/dashboard`} replace />;
+        if (resolvedRole === 'patient') return <Navigate to="/patient" replace />;
+        if (resolvedRole === 'doctor') return <Navigate to="/doctor/home" replace />;
+        if (resolvedRole === 'assistant') return <Navigate to="/assistant/home" replace />;
+        if (resolvedRole === 'admin') return <Navigate to={`${ADMIN_PATH}/dashboard`} replace />;
 
         return <Navigate to="/role-selection" replace />;
     }
