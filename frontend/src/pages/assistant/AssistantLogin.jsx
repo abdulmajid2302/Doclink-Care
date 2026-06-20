@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import api from '../../utils/api';
@@ -111,9 +111,17 @@ const AssistantLogin = () => {
 
                         {/* Password */}
                         <div className="space-y-1">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
-                                Password
-                            </label>
+                            <div className="flex justify-between items-center">
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                                    Password
+                                </label>
+                                <Link
+                                    to="/assistant/forgot-password"
+                                    className="text-[10px] font-black text-[#38b6ff] hover:text-[#2aa3eb] transition-colors uppercase tracking-widest mr-1"
+                                >
+                                    Forgot Password?
+                                </Link>
+                            </div>
                             <div className="relative">
                                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                                 <input

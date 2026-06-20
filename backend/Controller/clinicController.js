@@ -9,7 +9,7 @@ import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, 
 import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
-import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail } from '../config/emailService.js';
+import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
 
@@ -63,13 +63,17 @@ export const assistantLogin = async (req, res) => {
         }
 
         const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
-        if (!assistant || !assistant.isActive) {
-            return res.status(401).json({ success: false, message: 'Invalid credentials or inactive account' });
+        if (!assistant) {
+            return res.status(404).json({ success: false, message: 'This email is not registered as an assistant.' });
+        }
+
+        if (!assistant.isActive) {
+            return res.status(403).json({ success: false, message: 'Your assistant account is deactivated. Please contact your doctor.' });
         }
 
         const isMatch = await assistant.comparePassword(password);
         if (!isMatch) {
-            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+            return res.status(401).json({ success: false, message: 'Incorrect password. Please try again.' });
         }
 
         const doctor = await getDoctorContext(assistant.doctorId);
@@ -95,6 +99,227 @@ export const assistantLogin = async (req, res) => {
     } catch (error) {
         console.error('Assistant login error:', error);
         res.status(500).json({ success: false, message: 'Login failed' });
+    }
+};
+
+export const findAssistantAccountByEmail = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            return res.status(400).json({ success: false, message: 'Email address is required' });
+        }
+
+        const assistant = await ClinicAssistant.findOne({
+            email: email.toLowerCase().trim()
+        }).select('name email');
+
+        if (!assistant) {
+            return res.status(404).json({
+                success: false,
+                message: 'No assistant account found with this email address'
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: 'Account found. Please proceed to receive your security code via email.'
+        });
+    } catch (error) {
+        console.error('Find assistant account error:', error);
+        res.status(500).json({ success: false, message: 'Server error' });
+    }
+};
+
+export const sendAssistantOTP = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            return res.status(400).json({ success: false, message: 'Email is required' });
+        }
+
+        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        if (!assistant) {
+            return res.status(404).json({ success: false, message: 'Assistant account not found' });
+        }
+
+        // Cooldown check (2 minutes)
+        if (assistant.otpExpiry && assistant.otp) {
+            const timeSinceSent = 10 * 60 * 1000 - (new Date(assistant.otpExpiry).getTime() - Date.now());
+            const cooldownPeriod = 2 * 60 * 1000;
+            if (timeSinceSent < cooldownPeriod) {
+                const remainingSeconds = Math.ceil((cooldownPeriod - timeSinceSent) / 1000);
+                return res.status(429).json({
+                    success: false,
+                    message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+                });
+            }
+        }
+
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+
+        await ClinicAssistant.updateOne(
+            { _id: assistant._id },
+            { $set: { otp, otpExpiry, otpAttempts: 0 } }
+        );
+
+        console.log(`[AUTH-ASSISTANT] OTP for ${assistant.email}: ${otp}`);
+
+        if (assistant.email) {
+            await sendOTPEmail(assistant.email, assistant.name, otp);
+        }
+
+        res.status(200).json({
+            success: true,
+            message: 'Verification code has been sent to your registered email'
+        });
+    } catch (error) {
+        console.error('Send Assistant OTP error:', error);
+        res.status(500).json({ success: false, message: 'Failed to send verification code' });
+    }
+};
+
+export const verifyAssistantOTP = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+        if (!otp || !email) {
+            return res.status(400).json({ success: false, message: 'Email and verification code are required' });
+        }
+
+        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        if (!assistant || !assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid or expired verification code. Please request a new one.'
+            });
+        }
+
+        if (assistant.otpAttempts >= 3) {
+            await ClinicAssistant.updateOne(
+                { _id: assistant._id },
+                { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+            );
+            return res.status(400).json({
+                success: false,
+                message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
+            });
+        }
+
+        if (assistant.otp !== otp) {
+            const updatedAttempts = (assistant.otpAttempts || 0) + 1;
+            if (updatedAttempts >= 3) {
+                await ClinicAssistant.updateOne(
+                    { _id: assistant._id },
+                    { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+                );
+                return res.status(400).json({
+                    success: false,
+                    message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
+                });
+            } else {
+                await ClinicAssistant.updateOne(
+                    { _id: assistant._id },
+                    { $set: { otpAttempts: updatedAttempts } }
+                );
+                return res.status(400).json({
+                    success: false,
+                    message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
+                });
+            }
+        }
+
+        await ClinicAssistant.updateOne(
+            { _id: assistant._id },
+            { $set: { otpAttempts: 0 } }
+        );
+
+        res.status(200).json({
+            success: true,
+            message: 'Code verified successfully',
+            data: {
+                name: assistant.name,
+                email: assistant.email.replace(/(.{2})(.*)(?=@)/, (gp1, gp2, gp3) => gp2 + '*'.repeat(gp3.length))
+            }
+        });
+    } catch (error) {
+        console.error('Verify Assistant OTP error:', error);
+        res.status(500).json({ success: false, message: 'Verification failed' });
+    }
+};
+
+export const resetAssistantPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+        if (!otp || !newPassword || !email) {
+            return res.status(400).json({ success: false, message: 'All fields are required' });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
+        }
+
+        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        if (!assistant || !assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid or expired verification code. Please request a new one.'
+            });
+        }
+
+        if (assistant.otpAttempts >= 3) {
+            await ClinicAssistant.updateOne(
+                { _id: assistant._id },
+                { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+            );
+            return res.status(400).json({
+                success: false,
+                message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+            });
+        }
+
+        if (assistant.otp !== otp) {
+            const updatedAttempts = (assistant.otpAttempts || 0) + 1;
+            if (updatedAttempts >= 3) {
+                await ClinicAssistant.updateOne(
+                    { _id: assistant._id },
+                    { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+                );
+                return res.status(400).json({
+                    success: false,
+                    message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
+                });
+            } else {
+                await ClinicAssistant.updateOne(
+                    { _id: assistant._id },
+                    { $set: { otpAttempts: updatedAttempts } }
+                );
+                return res.status(400).json({
+                    success: false,
+                    message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
+                });
+            }
+        }
+
+        // We can save/hash the password
+        const bcrypt = (await import('bcryptjs')).default;
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+        await ClinicAssistant.updateOne(
+            { _id: assistant._id },
+            {
+                $set: { password: hashedPassword, otpAttempts: 0 },
+                $unset: { otp: '', otpExpiry: '' }
+            }
+        );
+
+        res.status(200).json({
+            success: true,
+            message: 'Password reset successfully. You can now login with your new password.'
+        });
+    } catch (error) {
+        console.error('Reset assistant password error:', error);
+        res.status(500).json({ success: false, message: 'Failed to reset password' });
     }
 };
 

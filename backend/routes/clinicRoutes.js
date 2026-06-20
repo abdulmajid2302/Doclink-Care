@@ -3,6 +3,10 @@ import { requireAuth, requireDoctor, requireAssistant } from '../middleware/auth
 import {
     assistantLogin,
     assistantGoogleLogin,
+    findAssistantAccountByEmail,
+    sendAssistantOTP,
+    verifyAssistantOTP,
+    resetAssistantPassword,
     getAssistantProfile,
     getAssistants,
     createAssistant,
@@ -27,6 +31,10 @@ const router = express.Router();
 // Public assistant auth
 router.post('/assistant/login', assistantLogin);
 router.post('/assistant/google-login', assistantGoogleLogin);
+router.post('/assistant/find-account', findAssistantAccountByEmail);
+router.post('/assistant/send-otp', sendAssistantOTP);
+router.post('/assistant/verify-otp', verifyAssistantOTP);
+router.post('/assistant/reset-password', resetAssistantPassword);
 
 // Assistant routes
 router.get('/assistant/profile', requireAuth, requireAssistant, getAssistantProfile);

@@ -43,6 +43,16 @@ const clinicAssistantSchema = new mongoose.Schema({
         type: String,
         sparse: true,
         unique: true
+    },
+    otp: {
+        type: String
+    },
+    otpExpiry: {
+        type: Date
+    },
+    otpAttempts: {
+        type: Number,
+        default: 0
     }
 }, {
     timestamps: true
