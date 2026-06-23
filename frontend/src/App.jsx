@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -76,12 +76,26 @@ import ScrollToTop from './components/common/ScrollToTop';
 import { Sparkles, HelpCircle } from 'lucide-react';
 
 function AppContent() {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const handleChange = (event) => setIsMobile(event.matches);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
   return (
     <>
       <ScrollToTop />
       <Toaster
-        position="top-right"
-        containerStyle={{ zIndex: 100001 }}
+        position={isMobile ? 'top-center' : 'top-right'}
+        containerStyle={{
+          zIndex: 100001,
+          ...(isMobile ? { left: 12, right: 12, top: 12 } : {}),
+        }}
         toastOptions={{
           duration: 4000,
           style: {
@@ -97,6 +111,7 @@ function AppContent() {
             border: '1px solid #f1f5f9',
             opacity: 1,
             minWidth: 'auto',
+            maxWidth: isMobile ? '100%' : '420px',
           },
           success: {
             style: {

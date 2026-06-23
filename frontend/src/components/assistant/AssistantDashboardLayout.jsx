@@ -196,7 +196,7 @@ const AssistantDashboardLayout = ({ children, activePage, assistant, clinicName,
     };
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex">
+        <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex page-shell">
             {/* Desktop Sidebar */}
             <aside className="hidden lg:flex w-72 bg-white dark:bg-slate-900 border-r border-gray-100 dark:border-slate-800 flex-col shrink-0 sticky top-0 h-screen">
                 <SidebarContent {...sidebarProps} />
@@ -255,7 +255,7 @@ const AssistantDashboardLayout = ({ children, activePage, assistant, clinicName,
                 <Footer />
 
                 {/* Mobile Bottom Navigation */}
-                <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 px-2 py-2">
+                <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 px-2 py-2 safe-bottom">
                     <div className="flex items-center justify-around">
                         {NAV_ITEMS.slice(0, 5).map(item => (
                             <MobileNavItem

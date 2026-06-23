@@ -129,7 +129,7 @@ const AdminAnalytics = () => {
     const totalSpecializations = analyticsData?.topSpecializations?.reduce((a, b) => a + b.count, 0) || 0;
 
     return (
-        <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+        <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col page-shell">
             <div className="flex-1 flex flex-col">
                 <AdminNavbar adminName={adminInfo?.name} onLogout={handleLogout} currentPage="analytics" />
 

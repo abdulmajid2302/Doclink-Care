@@ -268,7 +268,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     };
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex transition-colors duration-300">
+        <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex transition-colors duration-300 page-shell">
             <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-gray-100 dark:border-slate-800 transition-all duration-500 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:block shrink-0`}>
                 <div className="flex flex-col h-full">
                     <div className="p-8">

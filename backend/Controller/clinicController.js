@@ -10,6 +10,7 @@ import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
 import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
+import { isEmailUniqueGlobally } from '../utils/emailCheck.js';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
 
@@ -427,7 +428,7 @@ export const getAssistantProfile = async (req, res) => {
 
 export const getAssistants = async (req, res) => {
     try {
-        const assistants = await ClinicAssistant.find({ doctorId: req.user._id })
+        const assistants = await ClinicAssistant.find({ doctorId: req.user._id, isDeleted: { $ne: true } })
             .select('-password')
             .sort({ createdAt: -1 });
 
@@ -450,9 +451,9 @@ export const createAssistant = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
         }
 
-        const existing = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
-        if (existing) {
-            return res.status(409).json({ success: false, message: 'An assistant with this email already exists' });
+        const isUnique = await isEmailUniqueGlobally(email);
+        if (!isUnique) {
+            return res.status(409).json({ success: false, message: 'An account with this email already exists' });
         }
 
         const assistant = await ClinicAssistant.create({
@@ -503,10 +504,25 @@ export const toggleAssistantStatus = async (req, res) => {
 
 export const deleteAssistant = async (req, res) => {
     try {
-        const assistant = await ClinicAssistant.findOneAndDelete({ _id: req.params.id, doctorId: req.user._id });
+        const assistant = await ClinicAssistant.findOne({ _id: req.params.id, doctorId: req.user._id });
         if (!assistant) {
             return res.status(404).json({ success: false, message: 'Assistant not found' });
         }
+
+        const timestamp = Date.now();
+        const deletedEmail = assistant.email.replace('@', `_deleted_${timestamp}@`);
+        const deletedPhone = assistant.phone ? `${assistant.phone}_del_${timestamp}` : undefined;
+
+        assistant.isDeleted = true;
+        assistant.deletedAt = new Date();
+        assistant.role = 'deleted_assistant';
+        assistant.email = deletedEmail;
+        if (deletedPhone) {
+            assistant.phone = deletedPhone;
+        }
+        assistant.isActive = false;
+
+        await assistant.save();
 
         res.json({ success: true, message: 'Assistant removed successfully' });
     } catch (error) {

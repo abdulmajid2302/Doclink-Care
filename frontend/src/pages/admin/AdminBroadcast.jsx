@@ -97,7 +97,7 @@ const AdminBroadcast = () => {
     const handleLogout = () => { localStorage.removeItem("adminData"); navigate(`${ADMIN_PATH}/login`); };
 
     return (
-        <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+        <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col page-shell">
             <div className="flex-1 flex flex-col">
                 <AdminNavbar adminName={adminInfo?.name} onLogout={handleLogout} currentPage="broadcast" />
 

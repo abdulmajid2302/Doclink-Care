@@ -946,7 +946,7 @@ const PatientDashboard = () => {
   }, [currentView]);
 
   return (
-    <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col page-shell ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex-1 flex flex-col">
         {/* STICKY GLOBAL HEADER CONTAINER */}
         <div className={`sticky top-0 z-50 transition-all duration-500 border-b ${isHeaderScrolled
@@ -1159,7 +1159,7 @@ const PatientDashboard = () => {
                       <div className="relative h-9 md:h-10" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                          className={`h-full flex items-center gap-3 px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'} ${isRTL ? 'flex-row-reverse' : ''}`}
+                          className={`h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'} ${isRTL ? 'flex-row-reverse' : ''}`}
                         >
                           <LayoutGrid className="w-3.5 h-3.5" />
                           <span className={`${isRTL ? 'text-[12px]' : 'text-[10px]'} font-black uppercase tracking-widest whitespace-nowrap`}>
@@ -1197,7 +1197,7 @@ const PatientDashboard = () => {
                       {/* Desktop Near Me */}
                       <button
                         onClick={handleLocationClick}
-                        className={`h-9 md:h-10 flex items-center gap-3 px-6 rounded-full transition-all duration-500 border ${showNearbyOnly
+                        className={`h-9 md:h-10 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-500 border ${showNearbyOnly
                           ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-500/20'
                           : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:text-[#38b6ff]'}`}
                       >
@@ -1511,7 +1511,7 @@ const PatientDashboard = () => {
 
 
         {/* FLOATING ACTION GROUP (AI + SCROLL TO TOP) */}
-        <div className={`fixed bottom-8 right-6 md:right-8 z-[100] transition-all duration-700 space-y-3 md:space-y-4 ${showScrollTop ? 'translate-x-0 opacity-100' : 'translate-x-32 opacity-0'}`}>
+        <div className={`fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-4 sm:right-6 md:right-8 z-[100] transition-all duration-700 space-y-3 md:space-y-4 ${showScrollTop ? 'translate-x-0 opacity-100' : 'translate-x-32 opacity-0'}`}>
           {/* SCROLL TO TOP BUTTON */}
           <button
             onClick={scrollToTop}

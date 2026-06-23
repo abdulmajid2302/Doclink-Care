@@ -84,7 +84,7 @@ const AdminReviews = () => {
     const avgRating = reviews.length > 0 ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : '—';
 
     return (
-        <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+        <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col page-shell">
             <div className="flex-1 flex flex-col">
                 <AdminNavbar adminName={adminInfo?.name} onLogout={handleLogout} currentPage="reviews" />
 

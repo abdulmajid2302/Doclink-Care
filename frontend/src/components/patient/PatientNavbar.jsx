@@ -184,9 +184,9 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   };
 
   return (
-    <nav className="bg-white dark:bg-slate-950 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300">
-      <div className="max-w-[1920px] mx-auto px-4 sm:px-8 lg:px-12">
-        <div className="flex justify-between items-center h-16" dir="ltr">
+    <nav className="bg-white dark:bg-slate-950 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300 w-full max-w-full overflow-x-clip">
+      <div className="max-w-[1920px] mx-auto px-3 sm:px-8 lg:px-12 w-full min-w-0">
+        <div className="flex justify-between items-center h-16 min-w-0 gap-2" dir="ltr">
           {/* Logo and Brand */}
           <div
             className="flex items-center cursor-pointer group"
@@ -203,7 +203,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
           </div>
 
           {/* Navigation Items */}
-          <div className={`flex items-center space-x-2 sm:space-x-8 ml-auto ${isRTL ? 'space-x-reverse' : ''}`}>
+          <div className={`flex items-center space-x-1 sm:space-x-2 md:space-x-8 ml-auto min-w-0 shrink ${isRTL ? 'space-x-reverse' : ''}`}>
             <div className="flex items-center">
               <LanguageSelector />
             </div>
@@ -213,20 +213,20 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
-                <div className={`flex items-center gap-3 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
+                <div className={`flex items-center gap-1.5 sm:gap-3 shrink min-w-0 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
                   <button
                     onClick={() => navigate('/doctor/login')}
-                    className="flex px-4 py-2.5 text-[10px] sm:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group"
+                    className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0"
                   >
-                    <Stethoscope className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                    <Stethoscope className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform shrink-0" />
                     <span className="hidden xs:inline tracking-tighter">{t.joinDoctor}</span>
                     <span className="xs:hidden">{t.doctorShort}</span>
                   </button>
                   <button
                     onClick={() => navigate('/assistant/login')}
-                    className="flex px-4 py-2.5 text-[10px] sm:text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-1.5 sm:gap-2 group mr-4 lg:mr-8"
+                    className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0 mr-0 sm:mr-2 lg:mr-8"
                   >
-                    <Users className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform shrink-0" />
                     <span className="hidden xs:inline tracking-tighter">{t.joinAssistant}</span>
                     <span className="xs:hidden">{t.assistantShort}</span>
                   </button>

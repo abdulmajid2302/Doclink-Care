@@ -246,7 +246,7 @@ const AdminPatients = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col">
+    <div className="min-h-screen bg-gray-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col page-shell">
       <div className="flex-1 flex flex-col">
         <AdminNavbar
           adminName={adminInfo.name}
