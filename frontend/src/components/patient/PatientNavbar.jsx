@@ -186,18 +186,18 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   return (
     <nav className="bg-white dark:bg-slate-950 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300 w-full max-w-full overflow-x-clip">
       <div className="max-w-[1920px] mx-auto px-3 sm:px-8 lg:px-12 w-full min-w-0">
-        <div className="flex justify-between items-center h-16 min-w-0 gap-2" dir="ltr">
+        <div className="flex justify-between items-center h-14 sm:h-16 min-w-0 gap-1.5 sm:gap-2" dir="ltr">
           {/* Logo and Brand */}
           <div
-            className="flex items-center cursor-pointer group"
+            className="flex items-center cursor-pointer group shrink-0 min-w-0"
             onClick={() => navigate('/patient')}
           >
             <img
               src={logo}
               alt="DocLink Logo"
-              className="h-8 w-8 sm:h-10 sm:w-10 mr-1.5 sm:mr-3 rounded-lg sm:rounded-xl object-cover shadow-sm group-hover:scale-105 transition-transform"
+              className="h-7 w-7 sm:h-10 sm:w-10 mr-1 sm:mr-3 rounded-lg sm:rounded-xl object-cover shadow-sm group-hover:scale-105 transition-transform shrink-0"
             />
-            <span className="text-xl sm:text-2xl font-black tracking-tight text-[#7ed957] leading-none">
+            <span className="text-lg sm:text-2xl font-black tracking-tight text-[#7ed957] leading-none">
               Doc<span className="text-[#38b6ff]">Link</span>
             </span>
           </div>
@@ -213,7 +213,8 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
-                <div className={`flex items-center gap-1.5 sm:gap-3 shrink min-w-0 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
+                {/* Doctor/Staff links — drawer on mobile, inline on sm+ */}
+                <div className={`hidden sm:flex items-center gap-1.5 sm:gap-3 shrink min-w-0 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
                   <button
                     onClick={() => navigate('/doctor/login')}
                     className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0"

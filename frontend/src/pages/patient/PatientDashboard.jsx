@@ -48,7 +48,9 @@ const translations = {
     elite: "Professional Elite",
     eliteMobile: "Elite",
     appointments: "Appointments",
+    appointmentsMobile: "Appts",
     profile: "Profile",
+    searchPlaceholderMobile: "Search doctors...",
     healthVault: "Health Vault",
     hi: "Hi",
     friend: "Friend",
@@ -105,7 +107,9 @@ const translations = {
     elite: "بہترین ڈاکٹرز",
     eliteMobile: "بہترین",
     appointments: "اپوائنٹمنٹس",
+    appointmentsMobile: "بکنگ",
     profile: "پروفائل",
+    searchPlaceholderMobile: "ڈاکٹر تلاش کریں...",
     healthVault: "صحت والٹ",
     hi: "خوش آمدید",
     friend: "دوست",
@@ -162,7 +166,9 @@ const translations = {
     elite: "بهترين ڊاڪٽر",
     eliteMobile: "بهترين",
     appointments: "اپائنٽمينٽس",
+    appointmentsMobile: "بڪنگ",
     profile: "پروفائل",
+    searchPlaceholderMobile: "ڊاڪٽر ڳوليو...",
     healthVault: "صحت والٽ",
     hi: "ڀلي ڪري آيا",
     friend: "دوست",
@@ -303,6 +309,9 @@ const PatientDashboard = () => {
   const [isSpecialtyOpen, setIsSpecialtyOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+  );
   const [activeDisease, setActiveDisease] = useState(null);
   const specialtyRef = useRef(null);
   const specialtyRefMobile = useRef(null);
@@ -358,6 +367,13 @@ const PatientDashboard = () => {
     setHasConfirmedLocation(true);
     toast.success(`Location set to ${city}`);
   };
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const handleResize = (event) => setIsMobileView(event.matches);
+    mediaQuery.addEventListener('change', handleResize);
+    return () => mediaQuery.removeEventListener('change', handleResize);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -964,11 +980,11 @@ const PatientDashboard = () => {
           </div>
 
           {/* 2. Interactive Discovery Console */}
-          <div className={`max-w-[1920px] mx-auto px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-1.5' : 'py-2 md:py-2.5'}`}>
+          <div className={`max-w-[1920px] mx-auto px-3 sm:px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-1.5' : 'py-1.5 sm:py-2 md:py-2.5'}`}>
 
-            {/* TOP BAR: GREETING & NAV (DESKTOP) */}
+            {/* TOP BAR: GREETING & NAV (DESKTOP) — hidden on mobile to reduce header stack */}
             <div
-              className={`flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-0.5 md:mb-2 translate-y-0 scale-100'}`}
+              className={`hidden sm:flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-0.5 md:mb-2 translate-y-0 scale-100'}`}
               dir="ltr"
             >
               {/* Left: Greeting */}
@@ -1069,27 +1085,27 @@ const PatientDashboard = () => {
               </div>
             </div>
 
-            {/* Mobile Navigation Row (Standalone - ONLY ON TINY SCREENS) */}
-            <div className={`flex sm:hidden p-1 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full h-12 items-stretch gap-1 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-12 opacity-100 mb-3 translate-y-0 scale-100'} ${isRTL ? 'flex-row-reverse' : ''}`}>
+            {/* Mobile Navigation Row */}
+            <div className={`flex sm:hidden p-0.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full min-h-[3rem] items-stretch gap-0.5 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-14 opacity-100 mb-2 translate-y-0 scale-100'} ${isRTL ? 'flex-row-reverse' : ''}`}>
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'home'
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-lg transition-all ${currentView === 'home'
                   ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
                   : 'text-slate-400'
                   }`}
               >
-                <Home className="w-3.5 h-3.5" />
-                <span className="text-[7px] font-black uppercase tracking-wider">{t.home}</span>
+                <Home className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-[7px] font-black uppercase tracking-wide truncate max-w-full">{t.home}</span>
               </button>
               <button
                 onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'doctors'
+                className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-lg transition-all ${currentView === 'doctors'
                   ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
                   : 'text-slate-400'
                   }`}
               >
-                <Search className="w-3.5 h-3.5" />
-                <span className="text-[7px] min-[380px]:text-[8px] font-black uppercase tracking-wider">{t.doctors}</span>
+                <Search className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-[7px] font-black uppercase tracking-wide truncate max-w-full">{t.doctors}</span>
               </button>
               {!isLoggedIn && (
                 <button
@@ -1108,23 +1124,23 @@ const PatientDashboard = () => {
                 <>
                   <button
                     onClick={() => { setCurrentView('appointments'); window.location.hash = 'appointments'; }}
-                    className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'appointments'
+                    className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-lg transition-all ${currentView === 'appointments'
                       ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
                       : 'text-slate-400'
                       }`}
                   >
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span className="text-[7px] font-black uppercase tracking-wider">{t.appointments}</span>
+                    <Calendar className="w-3.5 h-3.5 shrink-0" />
+                    <span className="text-[7px] font-black uppercase tracking-wide truncate max-w-full">{t.appointmentsMobile}</span>
                   </button>
                   <button
                     onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
-                    className={`flex-1 flex flex-col items-center justify-center gap-0.5 px-2 rounded-lg transition-all ${currentView === 'profile'
+                    className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-lg transition-all ${currentView === 'profile'
                       ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm'
                       : 'text-slate-400'
                       }`}
                   >
-                    <User className="w-3.5 h-3.5" />
-                    <span className="text-[8px] font-black uppercase tracking-wider">{t.profile}</span>
+                    <User className="w-3.5 h-3.5 shrink-0" />
+                    <span className="text-[7px] font-black uppercase tracking-wide truncate max-w-full">{t.profile}</span>
                   </button>
                 </>
               )}
@@ -1132,16 +1148,16 @@ const PatientDashboard = () => {
 
             {/* Premium Discovery Hub - Responsive Console */}
             {(currentView === 'doctors' || currentView === 'home' || currentView === 'top-rated') && (
-              <div className="z-50 pt-0 pb-1 md:pt-2 md:pb-3">
-                <div className="max-w-4xl mx-auto px-1 md:px-0 flex flex-col gap-3">
+              <div className="z-50 pt-0 pb-0.5 md:pt-2 md:pb-3">
+                <div className="max-w-4xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col gap-2 sm:gap-3">
 
-                  {/* SEARCH BAR - THE MAIN PILL */}
-                  <div className={`relative group flex items-center bg-white dark:bg-slate-900 rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-700 ease-in-out ${isHeaderScrolled ? 'translate-y-[-4px]' : 'translate-y-0'}`} dir="ltr">
-                    <div className="flex-1 flex items-center px-4 md:px-7 min-w-0">
-                      <Search className="w-5 h-5 text-[#38b6ff] shrink-0" />
+                  {/* SEARCH BAR */}
+                  <div className={`relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-700 ease-in-out ${isHeaderScrolled ? 'translate-y-[-4px]' : 'translate-y-0'}`} dir="ltr">
+                    <div className="flex-1 flex items-center px-3 sm:px-4 md:px-7 min-w-0">
+                      <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff] shrink-0" />
                       <input
                         type="text"
-                        placeholder={t.searchPlaceholder}
+                        placeholder={isMobileView ? t.searchPlaceholderMobile : t.searchPlaceholder}
                         dir={isRTL ? "rtl" : "ltr"}
                         className={`w-full py-1.5 md:py-2.5 bg-transparent outline-none text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300 ${isRTL ? 'pr-3 md:pr-5 pl-1' : 'pl-3 md:pl-5 pr-1'}`}
                         value={searchTerm}
@@ -1248,32 +1264,30 @@ const PatientDashboard = () => {
                     )}
                   </div>
 
-                  {/* MOBILE CHIPS - SCROLLABLE FILTER BAR */}
-                  <div className="flex sm:hidden items-center gap-3 overflow-x-auto px-1 pb-2 no-scrollbar scroll-smooth">
-                    {/* Near Me Chip */}
+                  {/* MOBILE CHIPS — equal-width row */}
+                  <div className="grid grid-cols-2 gap-2 sm:hidden px-0.5 pb-1">
                     <button
                       onClick={handleLocationClick}
-                      className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-300 ${showNearbyOnly
+                      className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border transition-all duration-300 min-w-0 ${showNearbyOnly
                         ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-400/30'
                         : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800'}`}
                     >
-                      <Navigation className={`w-3.5 h-3.5 ${isRTL ? 'order-last mr-2' : ''} ${showNearbyOnly ? 'animate-pulse' : ''}`} />
-                      <span className="text-[10px] font-black uppercase tracking-widest">{showNearbyOnly ? t.nearbyMode : t.nearMe}</span>
+                      <Navigation className={`w-3.5 h-3.5 shrink-0 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
+                      <span className="text-[9px] font-black uppercase tracking-wide truncate">{showNearbyOnly ? t.nearbyMode : t.nearMe}</span>
                     </button>
 
-                    {/* Category Chip Toggle */}
-                    <div className="relative shrink-0" ref={specialtyRefMobile}>
+                    <div className="relative min-w-0" ref={specialtyRefMobile}>
                       <button
                         onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all duration-300 ${isSpecialtyOpen || selectedSpecialty !== 'all'
+                        className={`w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border transition-all duration-300 min-w-0 ${isSpecialtyOpen || selectedSpecialty !== 'all'
                           ? 'bg-slate-900 dark:bg-slate-800 text-white border-slate-900 shadow-lg font-black'
                           : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800 font-bold'}`}
                       >
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                        <span className="text-[10px] uppercase tracking-widest">
+                        <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                        <span className="text-[9px] uppercase tracking-wide truncate">
                           {selectedSpecialty === 'all' ? t.category : getSimplifiedName(selectedSpecialty)}
                         </span>
-                        <ChevronDown className={`w-3.5 h-3.5 opacity-40 transition-transform ${isRTL ? 'order-first ml-2' : ''} ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`w-3 h-3 shrink-0 opacity-40 transition-transform ${isSpecialtyOpen ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
                   </div>

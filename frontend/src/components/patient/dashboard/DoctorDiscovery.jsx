@@ -410,30 +410,30 @@ const DoctorDiscovery = ({
 
             {/* AI HERO WIDGET */}
             {!hideHero && (
-                <div className="relative mb-8 flex flex-col items-center px-4 mt-8 md:mt-0 space-y-4 md:space-y-6 w-full max-w-7xl mx-auto">
+                <div className="relative mb-4 sm:mb-8 flex flex-col items-center px-2 sm:px-4 mt-2 sm:mt-0 md:mt-0 space-y-4 md:space-y-6 w-full max-w-7xl mx-auto">
                     {/* 1. AI DISEASE DETECTOR (SMART DISCOVERY) - SOLID DARK HERO */}
-                    <div className="relative z-10 overflow-hidden bg-[#0f172a] rounded-[2rem] p-5 md:p-8 text-white shadow-2xl border border-white/5 w-full max-w-5xl transition-all duration-500">
+                    <div className="relative z-10 overflow-hidden bg-[#0f172a] rounded-2xl sm:rounded-[2rem] p-4 sm:p-5 md:p-8 text-white shadow-2xl border border-white/5 w-full max-w-5xl transition-all duration-500">
                         <div className={`absolute top-0 w-[300px] h-[300px] bg-blue-600/10 blur-[100px] rounded-full -translate-y-1/2 pointer-events-none ${isRTL ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'}`} />
-                        <div className={`relative z-20 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-8`}>
-                            <div className={`flex-1 space-y-3 md:space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'}`}>
-                                <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full backdrop-blur-xl">
-                                    <Sparkles size={14} className="text-[#38b6ff] animate-pulse" />
-                                    <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-[#38b6ff]">{t.smartAIDiscovery}</span>
+                        <div className={`relative z-20 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 md:gap-8`}>
+                            <div className={`flex-1 w-full space-y-2 sm:space-y-3 md:space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'}`}>
+                                <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full backdrop-blur-xl">
+                                    <Sparkles size={12} className="text-[#38b6ff] animate-pulse shrink-0" />
+                                    <span className="text-[9px] sm:text-xs font-black uppercase tracking-widest text-[#38b6ff]">{t.smartAIDiscovery}</span>
                                 </div>
                                 <h2
-                                    className="text-4xl md:text-5xl font-black tracking-tight leading-tight md:leading-none text-white drop-shadow-lg"
+                                    className="text-2xl sm:text-3xl md:text-5xl font-black tracking-tight leading-snug sm:leading-tight md:leading-none text-white drop-shadow-lg"
                                     dangerouslySetInnerHTML={{ __html: t.findPerfectExpert }}
                                 />
-                                <p className="text-slate-400 font-medium text-sm md:text-base max-w-md mx-auto md:mx-0 leading-relaxed">
+                                <p className="text-slate-400 font-medium text-xs sm:text-sm md:text-base max-w-md mx-auto md:mx-0 leading-relaxed">
                                     {t.aiDescription}
                                 </p>
                                 <div className="pt-1">
                                     <div
                                         onClick={onShowAIModal}
-                                        className="group/input relative cursor-pointer flex items-center bg-[#1e293b]/80 backdrop-blur-md hover:bg-[#1e293b] border border-white/10 hover:border-[#38b6ff]/40 rounded-full p-2 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0"
+                                        className="group/input relative cursor-pointer flex flex-col sm:flex-row items-stretch sm:items-center bg-[#1e293b]/80 backdrop-blur-md hover:bg-[#1e293b] border border-white/10 hover:border-[#38b6ff]/40 rounded-2xl sm:rounded-full p-2 gap-2 sm:gap-0 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0"
                                     >
-                                        <span className="flex-1 px-4 text-slate-400 group-hover/input:text-white font-bold truncate text-sm">{t.iFeel}</span>
-                                        <button className="bg-[#38b6ff] hover:bg-[#2e9ee0] text-white px-6 py-2.5 rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#38b6ff]/30 group-hover/input:scale-[1.02] transition-transform flex items-center gap-2">
+                                        <span className="flex-1 px-3 sm:px-4 py-1.5 sm:py-0 text-slate-400 group-hover/input:text-white font-bold truncate text-xs sm:text-sm text-center sm:text-left">{t.iFeel}</span>
+                                        <button className="bg-[#38b6ff] hover:bg-[#2e9ee0] text-white px-4 sm:px-6 py-2.5 rounded-xl sm:rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#38b6ff]/30 group-hover/input:scale-[1.02] transition-transform flex items-center justify-center gap-2 w-full sm:w-auto shrink-0">
                                             <Bot size={14} /> {t.askAI}
                                         </button>
                                     </div>

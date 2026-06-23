@@ -29,17 +29,17 @@ const LanguageSelector = () => {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 backdrop-blur-md border border-[#38b6ff]/20 dark:border-[#38b6ff]/30 rounded-2xl hover:bg-[#38b6ff]/10 hover:border-[#38b6ff]/40 transition-all duration-300 shadow-sm group"
+                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2.5 bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 backdrop-blur-md border border-[#38b6ff]/20 dark:border-[#38b6ff]/30 rounded-xl sm:rounded-2xl hover:bg-[#38b6ff]/10 hover:border-[#38b6ff]/40 transition-all duration-300 shadow-sm group shrink-0"
             >
-                <div className="p-1 bg-[#38b6ff] rounded-lg shadow-sm">
-                    <Globe className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-white group-hover:rotate-[30deg] transition-all duration-500`} />
+                <div className="p-0.5 sm:p-1 bg-[#38b6ff] rounded-md sm:rounded-lg shadow-sm">
+                    <Globe className={`w-3 h-3 sm:w-4 sm:h-4 text-white group-hover:rotate-[30deg] transition-all duration-500`} />
                 </div>
                 <div className="flex flex-col items-start leading-none ml-1 hidden sm:flex">
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter mb-0.5">Choose Language</span>
                     <span className="text-xs font-black text-[#38b6ff] uppercase tracking-widest">{activeLang.native}</span>
                 </div>
-                <span className="text-xs font-black text-[#38b6ff] uppercase tracking-widest sm:hidden">{activeLang.code}</span>
-                <ChevronDown className={`w-3.5 h-3.5 text-[#38b6ff] transition-all duration-500 ${isOpen ? 'rotate-180' : ''}`} />
+                <span className="text-[10px] sm:text-xs font-black text-[#38b6ff] uppercase tracking-widest sm:hidden">{activeLang.code}</span>
+                <ChevronDown className={`hidden sm:block w-3.5 h-3.5 text-[#38b6ff] transition-all duration-500 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isOpen && (
