@@ -213,8 +213,8 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
-                {/* Doctor/Staff links — drawer on mobile, inline on sm+ */}
-                <div className={`hidden sm:flex items-center gap-1.5 sm:gap-3 shrink min-w-0 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
+                {/* Doctor/Staff links — drawer until large screens */}
+                <div className={`hidden lg:flex items-center gap-1.5 sm:gap-3 shrink min-w-0 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
                   <button
                     onClick={() => navigate('/doctor/login')}
                     className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0"
@@ -234,7 +234,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </div>
 
                 {/* Navigation Items - Perfectly Right Aligned */}
-                <div className={`hidden md:flex md:items-center md:space-x-6 lg:space-x-8 mr-2 lg:mr-4 ${isRTL ? 'text-right' : ''}`}>
+                <div className={`hidden lg:flex lg:items-center lg:space-x-6 xl:space-x-8 mr-2 lg:mr-4 ${isRTL ? 'text-right' : ''}`}>
                   <button
                     onClick={() => navigate('/patient#doctors')}
                     className="group flex items-center gap-2 text-[11px] font-black text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-all uppercase tracking-widest"
@@ -251,7 +251,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   </button>
                 </div>
                 {/* Desktop Profile Dropdown */}
-                <div className="hidden md:block relative" ref={dropdownRef}>
+                <div className="hidden lg:block relative" ref={dropdownRef}>
                   <button
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
                     className="flex items-center space-x-3 p-1.5 hover:bg-gray-50 dark:hover:bg-slate-800 rounded-xl transition-all border border-transparent hover:border-gray-100 dark:hover:border-slate-700"
@@ -337,7 +337,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 {/* Mobile Menu Toggle */}
                 <button
                   onClick={() => setIsMobileMenuOpen(true)}
-                  className="md:hidden p-2 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors"
+                  className="lg:hidden p-2 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors shrink-0"
                 >
                   <Menu className="w-6 h-6" />
                 </button>
@@ -346,7 +346,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
               <div className="flex items-center space-x-2 sm:space-x-4">
 
                 {/* DESKTOP VIEW: Individual Buttons */}
-                <div className={`hidden sm:flex items-center space-x-3 ${isRTL ? 'space-x-reverse' : ''}`}>
+                <div className={`hidden lg:flex items-center space-x-3 ${isRTL ? 'space-x-reverse' : ''}`}>
                   <button
                     onClick={() => navigate('/doctor/login')}
                     className="flex px-3 py-2 text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-2 group"
@@ -378,7 +378,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </div>
 
                 {/* MOBILE VIEW: Compact Dropdown */}
-                <div className="sm:hidden relative" ref={dropdownRef}>
+                <div className="lg:hidden relative" ref={dropdownRef}>
                   <button
                     onClick={() => setIsProfileOpen(!isProfileOpen)}
                     className={`flex items-center gap-2 px-3 py-2 bg-[#38b6ff] text-white rounded-xl font-bold shadow-lg shadow-blue-200 active:scale-95 transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
@@ -438,12 +438,12 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
           <>
             {/* Overlay */}
             <div
-              className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity duration-300 md:hidden ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+              className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity duration-300 lg:hidden ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
               onClick={() => setIsMobileMenuOpen(false)}
             />
 
             {/* Drawer */}
-            <div className={`fixed inset-y-0 ${isRTL ? 'right-0 local-font' : 'left-0'} w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out md:hidden ${isMobileMenuOpen ? 'translate-x-0' : isRTL ? 'translate-x-full' : '-translate-x-full'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+            <div className={`fixed inset-y-0 ${isRTL ? 'right-0 local-font' : 'left-0'} w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out lg:hidden ${isMobileMenuOpen ? 'translate-x-0' : isRTL ? 'translate-x-full' : '-translate-x-full'}`} dir={isRTL ? 'rtl' : 'ltr'}>
               <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
               <div className="flex flex-col h-full">
                 <div className={`p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>

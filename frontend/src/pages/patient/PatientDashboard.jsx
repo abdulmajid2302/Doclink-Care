@@ -310,7 +310,7 @@ const PatientDashboard = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const [isMobileView, setIsMobileView] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
   );
   const [activeDisease, setActiveDisease] = useState(null);
   const specialtyRef = useRef(null);
@@ -369,7 +369,7 @@ const PatientDashboard = () => {
   };
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const mediaQuery = window.matchMedia('(max-width: 1023px)');
     const handleResize = (event) => setIsMobileView(event.matches);
     mediaQuery.addEventListener('change', handleResize);
     return () => mediaQuery.removeEventListener('change', handleResize);
@@ -982,9 +982,9 @@ const PatientDashboard = () => {
           {/* 2. Interactive Discovery Console */}
           <div className={`max-w-[1920px] mx-auto px-3 sm:px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-1.5' : 'py-1.5 sm:py-2 md:py-2.5'}`}>
 
-            {/* TOP BAR: GREETING & NAV (DESKTOP) — hidden on mobile to reduce header stack */}
+            {/* TOP BAR: GREETING & NAV — large screens only (tablet uses tab bar below) */}
             <div
-              className={`hidden sm:flex flex-col sm:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-0.5 md:mb-2 translate-y-0 scale-100'}`}
+              className={`hidden lg:flex flex-col lg:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-0.5 md:mb-2 translate-y-0 scale-100'}`}
               dir="ltr"
             >
               {/* Left: Greeting */}
@@ -1021,7 +1021,7 @@ const PatientDashboard = () => {
               </div>
 
               {/* Right: Premium Nav Menu - STRICTLY CORNERED ON DESKTOP */}
-              <div className={`hidden sm:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-9 md:h-9 shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+              <div className={`hidden lg:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-9 shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
                 <button
                   onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'home'
@@ -1086,7 +1086,7 @@ const PatientDashboard = () => {
             </div>
 
             {/* Mobile Navigation Row */}
-            <div className={`flex sm:hidden p-0.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full min-h-[3rem] items-stretch gap-0.5 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-14 opacity-100 mb-2 translate-y-0 scale-100'} ${isRTL ? 'flex-row-reverse' : ''}`}>
+            <div className={`flex lg:hidden p-0.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full min-h-[3rem] items-stretch gap-0.5 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-14 opacity-100 mb-2 translate-y-0 scale-100'} ${isRTL ? 'flex-row-reverse' : ''}`}>
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-lg transition-all ${currentView === 'home'
@@ -1159,7 +1159,7 @@ const PatientDashboard = () => {
                         type="text"
                         placeholder={isMobileView ? t.searchPlaceholderMobile : t.searchPlaceholder}
                         dir={isRTL ? "rtl" : "ltr"}
-                        className={`w-full py-1.5 md:py-2.5 bg-transparent outline-none text-sm md:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300 ${isRTL ? 'pr-3 md:pr-5 pl-1' : 'pl-3 md:pl-5 pr-1'}`}
+                        className={`w-full py-1.5 md:py-2.5 bg-transparent outline-none text-sm lg:text-base font-medium text-slate-700 dark:text-slate-200 placeholder:text-slate-300 ${isRTL ? 'pr-3 md:pr-5 pl-1' : 'pl-3 md:pl-5 pr-1'}`}
                         value={searchTerm}
                         onFocus={() => setShowSuggestions(true)}
                         onChange={(e) => {
@@ -1170,7 +1170,7 @@ const PatientDashboard = () => {
                     </div>
 
                     {/* Desktop Only: Integrated Actions */}
-                    <div className={`hidden sm:flex items-center gap-1.5 ${isRTL ? 'pl-1.5 flex-row-reverse' : 'pr-1.5'}`}>
+                    <div className={`hidden lg:flex items-center gap-1.5 ${isRTL ? 'pl-1.5 flex-row-reverse' : 'pr-1.5'}`}>
                       {/* Desktop Specialty Toggle */}
                       <div className="relative h-9 md:h-10" ref={specialtyRef}>
                         <button
@@ -1265,7 +1265,7 @@ const PatientDashboard = () => {
                   </div>
 
                   {/* MOBILE CHIPS — equal-width row */}
-                  <div className="grid grid-cols-2 gap-2 sm:hidden px-0.5 pb-1">
+                  <div className="grid grid-cols-2 gap-2 lg:hidden px-0.5 pb-1">
                     <button
                       onClick={handleLocationClick}
                       className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border transition-all duration-300 min-w-0 ${showNearbyOnly
@@ -1296,7 +1296,7 @@ const PatientDashboard = () => {
                   {isSpecialtyOpen && (
                     <div
                       ref={specialtyDropdownRef}
-                      className="sm:hidden absolute top-full left-1 right-1 mt-1 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 py-4 overflow-hidden z-[110] animate-in fade-in slide-in-from-top-2 duration-300"
+                      className="lg:hidden absolute top-full left-1 right-1 mt-1 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 py-4 overflow-hidden z-[110] animate-in fade-in slide-in-from-top-2 duration-300"
                     >
                       <div className="px-7 py-2 border-b border-slate-50 dark:border-slate-800 mb-2">
                         <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Select Specialty</p>

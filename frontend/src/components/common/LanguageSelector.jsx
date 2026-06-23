@@ -34,12 +34,12 @@ const LanguageSelector = () => {
                 <div className="p-0.5 sm:p-1 bg-[#38b6ff] rounded-md sm:rounded-lg shadow-sm">
                     <Globe className={`w-3 h-3 sm:w-4 sm:h-4 text-white group-hover:rotate-[30deg] transition-all duration-500`} />
                 </div>
-                <div className="flex flex-col items-start leading-none ml-1 hidden sm:flex">
+                <div className="flex flex-col items-start leading-none ml-1 hidden lg:flex">
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter mb-0.5">Choose Language</span>
                     <span className="text-xs font-black text-[#38b6ff] uppercase tracking-widest">{activeLang.native}</span>
                 </div>
-                <span className="text-[10px] sm:text-xs font-black text-[#38b6ff] uppercase tracking-widest sm:hidden">{activeLang.code}</span>
-                <ChevronDown className={`hidden sm:block w-3.5 h-3.5 text-[#38b6ff] transition-all duration-500 ${isOpen ? 'rotate-180' : ''}`} />
+                <span className="text-[10px] sm:text-xs font-black text-[#38b6ff] uppercase tracking-widest lg:hidden">{activeLang.code}</span>
+                <ChevronDown className={`hidden lg:block w-3.5 h-3.5 text-[#38b6ff] transition-all duration-500 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {isOpen && (

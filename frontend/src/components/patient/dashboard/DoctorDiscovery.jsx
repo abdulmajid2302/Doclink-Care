@@ -414,7 +414,7 @@ const DoctorDiscovery = ({
                     {/* 1. AI DISEASE DETECTOR (SMART DISCOVERY) - SOLID DARK HERO */}
                     <div className="relative z-10 overflow-hidden bg-[#0f172a] rounded-2xl sm:rounded-[2rem] p-4 sm:p-5 md:p-8 text-white shadow-2xl border border-white/5 w-full max-w-5xl transition-all duration-500">
                         <div className={`absolute top-0 w-[300px] h-[300px] bg-blue-600/10 blur-[100px] rounded-full -translate-y-1/2 pointer-events-none ${isRTL ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'}`} />
-                        <div className={`relative z-20 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 md:gap-8`}>
+                        <div className={`relative z-20 flex flex-col lg:flex-row items-center justify-between gap-4 sm:gap-6 lg:gap-8`}>
                             <div className={`flex-1 w-full space-y-2 sm:space-y-3 md:space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'}`}>
                                 <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full backdrop-blur-xl">
                                     <Sparkles size={12} className="text-[#38b6ff] animate-pulse shrink-0" />
@@ -439,7 +439,7 @@ const DoctorDiscovery = ({
                                     </div>
                                 </div>
                             </div>
-                            <div className="hidden md:flex relative w-72 h-72 lg:w-80 lg:h-80 shrink-0 items-center justify-center pointer-events-none -mr-4">
+                            <div className="hidden lg:flex relative w-72 h-72 xl:w-80 xl:h-80 shrink-0 items-center justify-center pointer-events-none -mr-4">
                                 <div className="absolute inset-0 bg-[#38b6ff]/20 blur-3xl rounded-full mix-blend-screen scale-150" />
                                 <img src={aiHeroImage} alt="AI" className="w-full h-full object-contain relative z-10 animate-float drop-shadow-2xl scale-[1.15]" />
                             </div>
@@ -508,11 +508,11 @@ const DoctorDiscovery = ({
 
             {/* QUICK HELP CARDS */}
             {(showInstantDoctorCard || showCareJourneyCard) && (
-                <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
+                <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 mb-10 lg:mb-16">
                     {showInstantDoctorCard && (
                         <div
                             onClick={onInstantDoctorClick}
-                            className="group relative overflow-hidden bg-[#38b6ff] rounded-[3rem] p-8 text-white cursor-pointer shadow-xl origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-2xl"
+                            className="group relative overflow-hidden bg-[#38b6ff] rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 text-white cursor-pointer shadow-xl origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-2xl"
                         >
                             <div className={`absolute bottom-0 w-1/2 h-full opacity-20 pointer-events-none ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <img src={doctorConsultImage} className="object-cover h-full w-full" />
@@ -529,7 +529,7 @@ const DoctorDiscovery = ({
                         </div>
                     )}
                     {showCareJourneyCard && (
-                        <div className={`bg-white dark:bg-slate-900 rounded-[3rem] p-8 border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-xl ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div className={`bg-white dark:bg-slate-900 rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-xl ${isRTL ? 'text-right' : 'text-left'}`}>
                             <div className={`absolute top-0 w-40 h-full opacity-10 ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <img src={carePathwayPortrait} className="object-cover h-full" />
                             </div>
@@ -538,18 +538,18 @@ const DoctorDiscovery = ({
                                     <ShieldCheck className="text-emerald-500" />
                                     <span className="text-[10px] sm:text-[12px] font-black uppercase tracking-widest text-slate-400">{t.yourJourney}</span>
                                 </div>
-                                <div className={`flex gap-3 xl:gap-4 ${isRTL ? 'flex-row-reverse md:flex-row' : ''}`}>
+                                <div className={`flex gap-3 lg:gap-4 xl:gap-5 ${isRTL ? 'flex-row-reverse lg:flex-row' : ''}`}>
                                     {[
                                         { Icon: Activity, name: isRTL ? 'علامات' : 'Symptoms' },
                                         { Icon: User, name: isRTL ? 'ڈاکٹر' : 'Match' },
                                         { Icon: Search, name: isRTL ? 'تلاش' : 'Book' },
                                         { Icon: Calendar, name: isRTL ? 'وقت' : 'Care' }
                                     ].map(({ Icon, name }, i) => (
-                                        <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
-                                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center text-[#38b6ff] shrink-0">
+                                        <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
+                                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center text-[#38b6ff] shrink-0">
                                                 <Icon size={16} />
                                             </div>
-                                            <span className="text-[7px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest">{name}</span>
+                                            <span className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-wide truncate max-w-full">{name}</span>
                                             <span className="text-[7px] font-bold text-slate-300">0{i + 1}</span>
                                         </div>
                                     ))}
@@ -662,7 +662,7 @@ const DoctorDiscovery = ({
                     </div>
                 </div>
 
-                <div className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 md:gap-8 lg:gap-10 p-2 sm:p-4 w-full ${isRTL ? 'text-right' : 'text-left'}`}>
+                <div className={`grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 xl:gap-10 p-2 sm:p-4 w-full ${isRTL ? 'text-right' : 'text-left'}`}>
                     {loading ? (
                         Array(limitCount || 4).fill(0).map((_, i) => <DoctorCardSkeleton key={i} />)
                     ) : filtered.length === 0 ? (
