@@ -383,13 +383,11 @@ const PatientDashboard = () => {
       requestAnimationFrame(() => {
         const y = window.scrollY;
 
-        // ??? STABILITY FIX: WIDE HYSTERESIS GAP
-        // Prevents "Blinking" loop by ensuring the collapse trigger (200) 
-        // is far away from the expand trigger (50).
-        if (y > 200) {
-          setIsHeaderScrolled(true);  // Collapse
-        } else if (y < 50) {
-          setIsHeaderScrolled(false); // Expand
+        // Collapse nav when user scrolls down; expand near top (hysteresis prevents flicker)
+        if (y > 70) {
+          setIsHeaderScrolled(true);
+        } else if (y < 15) {
+          setIsHeaderScrolled(false);
         }
 
         setShowScrollTop(y > 400);
@@ -965,7 +963,7 @@ const PatientDashboard = () => {
     <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col page-shell ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex-1 flex flex-col">
         {/* STICKY GLOBAL HEADER CONTAINER */}
-        <div className={`sticky top-0 z-50 transition-all duration-500 border-b ${isHeaderScrolled
+        <div className={`header-sticky-shell sticky top-0 z-50 border-b ${isHeaderScrolled
           ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg border-slate-200/50 dark:border-slate-800'
           : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 shadow-sm'}`}>
 
@@ -980,11 +978,15 @@ const PatientDashboard = () => {
           </div>
 
           {/* 2. Interactive Discovery Console */}
-          <div className={`max-w-[1920px] mx-auto px-3 sm:px-4 md:px-8 ${isHeaderScrolled ? 'py-1 md:py-1.5' : 'py-1.5 sm:py-2 md:py-2.5'}`}>
+          <div className={`header-console-padding max-w-[1920px] mx-auto px-3 sm:px-4 md:px-8 border-t border-slate-100/80 dark:border-slate-800/80 ${isHeaderScrolled ? 'py-1.5 pt-2' : 'py-2 sm:py-3 lg:py-4'}`}>
 
-            {/* TOP BAR: GREETING & NAV — large screens only (tablet uses tab bar below) */}
+            {/* TOP BAR: GREETING & NAV — large screens only; collapses on scroll */}
             <div
-              className={`hidden lg:flex flex-col lg:flex-row items-center justify-between gap-3 w-full transition-all duration-800 ease-[cubic-bezier(0.2,0.8,0.2,1)] overflow-hidden origin-top will-change-[max-height,opacity,transform] ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-[500px] opacity-100 mb-0.5 md:mb-2 translate-y-0 scale-100'}`}
+              className={`header-nav-collapse header-nav-collapse--lg hidden lg:block ${isHeaderScrolled ? 'is-hidden' : ''}`}
+            >
+              <div className="header-nav-inner">
+            <div
+              className="flex flex-col lg:flex-row items-center justify-between gap-3 w-full"
               dir="ltr"
             >
               {/* Left: Greeting */}
@@ -1084,9 +1086,15 @@ const PatientDashboard = () => {
                 )}
               </div>
             </div>
+              </div>
+            </div>
 
-            {/* Mobile Navigation Row */}
-            <div className={`flex lg:hidden p-0.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full min-h-[3rem] items-stretch gap-0.5 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden origin-top ${isHeaderScrolled ? 'max-h-0 opacity-0 mb-0 -translate-y-4 scale-95 pointer-events-none' : 'max-h-14 opacity-100 mb-2 translate-y-0 scale-100'} ${isRTL ? 'flex-row-reverse' : ''}`}>
+            {/* Mobile / tablet tab navigation — collapses on scroll */}
+            <div
+              className={`header-nav-collapse lg:hidden ${isHeaderScrolled ? 'is-hidden' : ''}`}
+            >
+              <div className="header-nav-inner">
+            <div className={`flex p-0.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 w-full min-h-[3rem] items-stretch gap-0.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
                 className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-lg transition-all ${currentView === 'home'
@@ -1145,14 +1153,16 @@ const PatientDashboard = () => {
                 </>
               )}
             </div>
+              </div>
+            </div>
 
-            {/* Premium Discovery Hub - Responsive Console */}
+            {/* Premium Discovery Hub - search + filters; slow glide on scroll */}
             {(currentView === 'doctors' || currentView === 'home' || currentView === 'top-rated') && (
-              <div className="z-50 pt-0 pb-0.5 md:pt-2 md:pb-3">
-                <div className="max-w-4xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col gap-2 sm:gap-3">
+              <div className={`header-search-glide z-10 ${isHeaderScrolled ? 'is-compact pt-0 pb-0 mt-0' : 'pt-1 pb-1 sm:pt-2 sm:pb-2 lg:pt-3 lg:pb-3 mt-1 lg:mt-2'}`}>
+                <div className={`max-w-4xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col ${isHeaderScrolled ? 'gap-1.5' : 'gap-2.5 sm:gap-3 lg:gap-4'}`}>
 
                   {/* SEARCH BAR */}
-                  <div className={`relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 transition-all duration-700 ease-in-out ${isHeaderScrolled ? 'translate-y-[-4px]' : 'translate-y-0'}`} dir="ltr">
+                  <div className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
                     <div className="flex-1 flex items-center px-3 sm:px-4 md:px-7 min-w-0">
                       <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff] shrink-0" />
                       <input
@@ -1264,8 +1274,8 @@ const PatientDashboard = () => {
                     )}
                   </div>
 
-                  {/* MOBILE CHIPS — equal-width row */}
-                  <div className="grid grid-cols-2 gap-2 lg:hidden px-0.5 pb-1">
+                  {/* Filter chips — move with search block */}
+                  <div className="header-filter-row grid grid-cols-2 gap-2 lg:hidden px-0.5">
                     <button
                       onClick={handleLocationClick}
                       className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border transition-all duration-300 min-w-0 ${showNearbyOnly

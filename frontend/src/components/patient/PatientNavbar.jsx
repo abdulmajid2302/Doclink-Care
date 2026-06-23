@@ -184,7 +184,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   };
 
   return (
-    <nav className="bg-white dark:bg-slate-950 shadow-md border-b border-gray-200 dark:border-slate-800 sticky top-0 z-50 transition-colors duration-300 w-full max-w-full overflow-x-clip">
+    <nav className="bg-white dark:bg-slate-950 shadow-sm border-b border-gray-200 dark:border-slate-800 relative z-40 transition-colors duration-300 w-full max-w-full overflow-x-clip">
       <div className="max-w-[1920px] mx-auto px-3 sm:px-8 lg:px-12 w-full min-w-0">
         <div className="flex justify-between items-center h-14 sm:h-16 min-w-0 gap-1.5 sm:gap-2" dir="ltr">
           {/* Logo and Brand */}
