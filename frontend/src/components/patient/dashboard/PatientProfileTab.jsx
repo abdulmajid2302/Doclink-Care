@@ -286,7 +286,23 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 })
             });
             if (res.success) {
-                setPatient({ ...patientEdit });
+                const updated = {
+                    ...patientEdit,
+                    bloodGroup: res.data?.bloodGroup ?? patientEdit.bloodGroup,
+                    gender: res.data?.gender ?? patientEdit.gender,
+                    phone: res.data?.phone ?? patientEdit.phone,
+                    name: res.data?.name ?? patientEdit.name,
+                };
+                setPatient(updated);
+                setPatientEdit(updated);
+                const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
+                localStorage.setItem('patientData', JSON.stringify({
+                    ...stored,
+                    ...res.data,
+                    role: 'patient',
+                    isAuthenticated: true
+                }));
+                window.dispatchEvent(new Event('patientProfileUpdated'));
                 toast.success(t.profileSaved);
             }
         } catch (err) {
@@ -427,11 +443,11 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             <div>
                                 <label className="block text-sm font-black text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-2 ml-2 mr-2">{t.bloodLabel}</label>
                                 <select
-                                    value={patientEdit.bloodGroup}
+                                    value={patientEdit.bloodGroup || ''}
                                     onChange={(e) => setPatientEdit({ ...patientEdit, bloodGroup: e.target.value })}
                                     className="w-full px-6 py-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900 shadow-sm border border-slate-100 dark:border-slate-700"
                                 >
-                                    <option value="" disabled>{t.selectBlood}</option>
+                                    <option value="">{t.selectBlood}</option>
                                     {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
                                 </select>
                             </div>

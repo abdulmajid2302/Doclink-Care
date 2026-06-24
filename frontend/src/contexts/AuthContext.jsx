@@ -93,6 +93,22 @@ export const AuthProvider = ({ children }) => {
         setAuthSession(resolvedRole, data.token, data.data || {});
         setUser(data.data || {});
         setRole(resolvedRole);
+
+        if (resolvedRole === 'patient') {
+            api('/api/patient/profile')
+                .then((res) => {
+                    if (res.success && res.data) {
+                        setUser(res.data);
+                        localStorage.setItem(
+                            'patientData',
+                            JSON.stringify({ ...res.data, role: 'patient', isAuthenticated: true })
+                        );
+                        window.dispatchEvent(new Event('patientProfileUpdated'));
+                    }
+                })
+                .catch(() => {});
+        }
+
         return true;
     };
 

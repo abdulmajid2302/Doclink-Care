@@ -11,6 +11,7 @@ import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
 import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
 import { isEmailUniqueGlobally } from '../utils/emailCheck.js';
+import { findPatientByEmailOrPhone, syncAppointmentsToPatient, mergePatientProfile } from '../utils/patientLinking.js';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
 
@@ -602,7 +603,7 @@ export const checkPatientPhone = async (req, res) => {
 
 export const registerClinicPatient = async (req, res) => {
     try {
-        const { name, phone, email, gender, dateOfBirth } = req.body;
+        const { name, phone, email, gender, dateOfBirth, bloodGroup } = req.body;
         const doctorId = req.userRole === 'assistant' ? req.user.doctorId : req.user._id;
         const assistantId = req.userRole === 'assistant' ? req.user._id : null;
 
@@ -625,17 +626,15 @@ export const registerClinicPatient = async (req, res) => {
         const normalizedPhone = normalizePhone(phone);
         const clinicName = doctor.clinics?.[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`;
 
-        let existing = await Patient.findOne({
-            $or: [{ phone: normalizedPhone }, { phone: phone.trim() }],
-            isDeleted: { $ne: true }
-        });
+        let existing = await findPatientByEmailOrPhone(email, phone);
 
         if (existing) {
             if (!existing.registeredByDoctor) {
                 existing.registeredByDoctor = doctorId;
                 if (assistantId) existing.registeredByAssistant = assistantId;
-                await existing.save();
             }
+            mergePatientProfile(existing, { name, phone, gender, dateOfBirth, bloodGroup });
+            await existing.save();
 
             return res.status(200).json({
                 success: true,
@@ -645,7 +644,10 @@ export const registerClinicPatient = async (req, res) => {
                     _id: existing._id,
                     name: existing.name,
                     email: existing.email,
-                    phone: existing.phone
+                    phone: existing.phone,
+                    gender: existing.gender,
+                    dateOfBirth: existing.dateOfBirth,
+                    bloodGroup: existing.bloodGroup
                 },
                 whatsappLink: formatWhatsAppLink(
                     existing.phone || phone,
@@ -674,6 +676,7 @@ export const registerClinicPatient = async (req, res) => {
             password: tempPassword,
             gender: gender || undefined,
             dateOfBirth: dateOfBirth || undefined,
+            bloodGroup: bloodGroup || undefined,
             registeredByDoctor: doctorId,
             registeredByAssistant: assistantId,
             createdVia: 'clinic_assistant',
@@ -711,6 +714,9 @@ export const registerClinicPatient = async (req, res) => {
                 name: patient.name,
                 email: patient.email,
                 phone: patient.phone,
+                gender: patient.gender,
+                dateOfBirth: patient.dateOfBirth,
+                bloodGroup: patient.bloodGroup,
                 tempPassword
             },
             whatsappLink,
@@ -1163,6 +1169,8 @@ export const bookAssistantSlotAppointment = async (req, res) => {
         invalidateDoctorSlotCache(doctorId.toString());
         notifyPatientAppointment(patient, doctor, slot, date);
 
+        await syncAppointmentsToPatient(patient);
+
         // Send email confirmation
         if (patient.email) {
             sendAppointmentConfirmationEmail(
@@ -1204,17 +1212,21 @@ const ensureClinicPatient = async ({ name, phone, email, gender, dateOfBirth, bl
     const normalizedPhone = normalizePhone(phone);
     const clinicName = doctor.clinics?.[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`;
 
-    let existing = await Patient.findOne({
-        $or: [{ phone: normalizedPhone }, { phone: phone.trim() }],
-        isDeleted: { $ne: true }
-    });
+    let existing = await findPatientByEmailOrPhone(email, phone);
 
     if (existing) {
         if (!existing.registeredByDoctor) {
             existing.registeredByDoctor = doctorId;
             if (assistantId) existing.registeredByAssistant = assistantId;
-            await existing.save();
         }
+        if (email?.trim()) {
+            const cleaned = email.toLowerCase().trim();
+            const emailOwner = await Patient.findOne({ email: cleaned, isDeleted: { $ne: true }, _id: { $ne: existing._id } });
+            if (!emailOwner) existing.email = cleaned;
+        }
+        mergePatientProfile(existing, { name, phone, gender, dateOfBirth, bloodGroup });
+        await existing.save();
+
         return {
             patient: existing,
             isExisting: true,
@@ -1327,6 +1339,8 @@ export const registerWalkInAndBook = async (req, res) => {
 
         invalidateDoctorSlotCache(doctorId.toString());
         notifyPatientAppointment(patient, doctor, slot, date);
+
+        await syncAppointmentsToPatient(patient);
 
         // Send email confirmation
         if (patient.email) {

@@ -20,7 +20,15 @@ import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendP
 import { OAuth2Client } from 'google-auth-library';
 import Review from '../Models/Review.js';
 import mongoose from 'mongoose';
+import { syncAppointmentsToPatient, mergePatientProfile, mergeGoogleWithClinicProfile, toSafePatientPayload } from '../utils/patientLinking.js';
 // SMS Import removed per user request
+
+const patientOwnsAppointment = (appointment, patient) => {
+  if (!appointment || !patient) return false;
+  if (appointment.patientId?.toString() === patient._id.toString()) return true;
+  const email = patient.email?.toLowerCase().trim();
+  return Boolean(email && appointment.patientEmail?.toLowerCase().trim() === email);
+};
 
 export const patientSignup = async (req, res) => {
 
@@ -80,9 +88,33 @@ export const patientSignup = async (req, res) => {
 
     // Strictly block if email/phone already used by ANOTHER patient in the User collection
     if (userByEmail) {
+      // Clinic desk pre-registered this email — let the patient claim their account
+      if (userByEmail.createdVia === 'clinic_assistant' && !userByEmail.isDeleted) {
+        mergePatientProfile(userByEmail, { name, phone, gender, dateOfBirth });
+        userByEmail.password = password;
+        userByEmail.mustChangePassword = false;
+        userByEmail.createdVia = 'self';
+        userByEmail.isVerified = true;
+        if (doctorByEmail?.profileImage && !userByEmail.profileImage) {
+          userByEmail.profileImage = doctorByEmail.profileImage;
+        }
+        await userByEmail.save();
+        await syncAppointmentsToPatient(userByEmail);
+
+        const token = generateToken(res, userByEmail._id, 'patient');
+        const refreshed = await Patient.findById(userByEmail._id);
+
+        return res.status(200).json({
+          success: true,
+          message: 'Your clinic account is now linked. Welcome to DocLink!',
+          token,
+          data: toSafePatientPayload(refreshed)
+        });
+      }
+
       return res.status(409).json({
         success: false,
-        message: 'This email address is already in use by another patient.',
+        message: 'This email address is already in use. Please sign in instead.',
         field: 'email'
       });
     }
@@ -133,6 +165,8 @@ export const patientSignup = async (req, res) => {
       profileImage: doctorByEmail?.profileImage || null
     });
 
+    await syncAppointmentsToPatient(patient);
+
 
     // Generate token
     const token = generateToken(res, patient._id, 'patient');
@@ -140,19 +174,7 @@ export const patientSignup = async (req, res) => {
     // sendPatientWelcomeEmail(patient.email, patient.name).catch(err => console.error('Welcome email failed:', err));
 
     // Return safe patient object (no password)
-    const safePatient = {
-      _id: patient._id,
-      name: patient.name,
-      email: patient.email,
-      phone: patient.phone,
-      role: patient.role,
-      dateOfBirth: patient.dateOfBirth,
-      gender: patient.gender,
-      bloodGroup: patient.bloodGroup,
-      profileImage: patient.profileImage,
-      createdAt: patient.createdAt
-    };
-
+    const safePatient = toSafePatientPayload(patient);
 
     res.status(201).json({
       success: true,
@@ -202,10 +224,12 @@ export const googleLogin = async (req, res) => {
     const { email, name, picture, sub: googleId } = payload;
 
     // Find or create user
-    let user = await Patient.findOne({ email: email.toLowerCase() });
+    let user = await Patient.findOne({
+      email: email.toLowerCase(),
+      isDeleted: { $ne: true }
+    });
 
     if (!user) {
-      // Create new patient account
       user = await Patient.create({
         name,
         email: email.toLowerCase(),
@@ -221,26 +245,21 @@ export const googleLogin = async (req, res) => {
         success: false,
         message: `This account is registered as a ${user.role}. Please login via the correct portal.`
       });
-    } else if (!user.googleId) {
-      user.googleId = googleId;
-      if (picture && !user.profileImage) user.profileImage = picture;
+    } else {
+      mergeGoogleWithClinicProfile(user, { name, picture, googleId });
       await user.save();
     }
 
-    // Generate token
+    await syncAppointmentsToPatient(user);
+
+    user = await Patient.findById(user._id);
+
     const token = generateToken(res, user._id, 'patient');
 
     res.status(200).json({
       success: true,
       token,
-      data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
-        isAuthenticated: true
-      }
+      data: toSafePatientPayload(user)
     });
 
   } catch (error) {
@@ -318,30 +337,16 @@ export const patientLogin = async (req, res) => {
     patient.lastLogin = new Date();
     await patient.save();
 
+    await syncAppointmentsToPatient(patient);
 
-    // Generate token
     const token = generateToken(res, patient._id, 'patient');
-
-    // Return safe patient object
-    const safePatient = {
-      _id: patient._id,
-      name: patient.name,
-      email: patient.email,
-      phone: patient.phone,
-      role: patient.role,
-      dateOfBirth: patient.dateOfBirth,
-      gender: patient.gender,
-      bloodGroup: patient.bloodGroup,
-      profileImage: patient.profileImage, // Include profile image
-      lastLogin: patient.lastLogin,
-      isAuthenticated: true // Added for frontend consistency
-    };
+    const refreshed = await Patient.findById(patient._id);
 
     res.status(200).json({
       success: true,
       message: 'Login successful',
       token,
-      data: safePatient
+      data: toSafePatientPayload(refreshed)
     });
 
   } catch (error) {
@@ -638,9 +643,11 @@ export const getPatientProfile = async (req, res) => {
       });
     }
 
+    await syncAppointmentsToPatient(patient);
+
     res.status(200).json({
       success: true,
-      data: patient
+      data: toSafePatientPayload(patient)
     });
 
   } catch (error) {
@@ -825,25 +832,10 @@ export const updatePatientProfile = async (req, res) => {
 
     await patient.save();
 
-    // Return safe patient object
-    const safePatient = {
-      _id: patient._id,
-      name: patient.name,
-      email: patient.email,
-      phone: patient.phone,
-      role: patient.role,
-      dateOfBirth: patient.dateOfBirth,
-      gender: patient.gender,
-      bloodGroup: patient.bloodGroup,
-      city: patient.city,
-      profileImage: patient.profileImage,
-      isAuthenticated: true
-    };
-
     res.status(200).json({
       success: true,
       message: 'Profile updated successfully',
-      data: safePatient
+      data: toSafePatientPayload(patient)
     });
 
   } catch (error) {
@@ -1051,9 +1043,14 @@ export const getPatientAppointments = async (req, res) => {
       });
     }
 
-    const appointments = await Appointment.find({
-      patientId: req.user._id
-    })
+    await syncAppointmentsToPatient(req.user);
+
+    const email = req.user.email?.toLowerCase().trim();
+    const appointmentQuery = email
+      ? { $or: [{ patientId: req.user._id }, { patientEmail: email }] }
+      : { patientId: req.user._id };
+
+    const appointments = await Appointment.find(appointmentQuery)
       .populate('doctorId', 'name specialization city clinicName consultationFee phone email hospital profileImage')
       .sort({ createdAt: -1 });
 
@@ -1086,8 +1083,12 @@ export const cancelAppointment = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Appointment not found' });
     }
 
-    if (appointment.patientId.toString() !== patientId.toString()) {
+    if (!patientOwnsAppointment(appointment, req.user)) {
       return res.status(403).json({ success: false, message: 'Not authorized to cancel this appointment' });
+    }
+
+    if (appointment.patientId.toString() !== req.user._id.toString()) {
+      appointment.patientId = req.user._id;
     }
 
     if (appointment.status === 'completed') {
@@ -1163,8 +1164,13 @@ export const deleteAppointment = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Appointment not found' });
     }
 
-    if (appointment.patientId.toString() !== patientId.toString()) {
+    if (!patientOwnsAppointment(appointment, req.user)) {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this appointment' });
+    }
+
+    if (appointment.patientId.toString() !== req.user._id.toString()) {
+      appointment.patientId = req.user._id;
+      await appointment.save();
     }
 
     // Only allow deletion of cancelled or completed appointments

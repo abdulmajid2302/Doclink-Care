@@ -257,7 +257,7 @@ const PatientDashboard = () => {
       phone: "",
       age: "",
       location: "",
-      gender: "male",
+      gender: "",
       bloodGroup: "",
       profileImage: null,
       upcomingAppointments: 0,
@@ -268,7 +268,20 @@ const PatientDashboard = () => {
       const stored = localStorage.getItem('patientData');
       if (stored) {
         const parsed = JSON.parse(stored);
-        return { ...defaultPatient, name: parsed.name || "Guest", email: parsed.email || "", profileImage: parsed.profileImage || defaultPatient.profileImage };
+        return {
+          ...defaultPatient,
+          name: parsed.name || defaultPatient.name,
+          email: parsed.email || "",
+          phone: parsed.phone || "",
+          gender: parsed.gender || "",
+          bloodGroup: parsed.bloodGroup || "",
+          age: parsed.dateOfBirth
+            ? new Date().getFullYear() - new Date(parsed.dateOfBirth).getFullYear()
+            : (parsed.age || ""),
+          dateOfBirth: parsed.dateOfBirth || "",
+          location: parsed.city || parsed.location || "",
+          profileImage: parsed.profileImage || null,
+        };
       }
     } catch { }
     return defaultPatient;
@@ -431,36 +444,34 @@ const PatientDashboard = () => {
       setIsLoggedIn(true);
       setPatientData(storedUser);
 
-        // Fetch fresh data from API to ensure we are in Sync with Backend (and potentially other roles)
         const res = await api('/api/patient/profile');
         if (res.success && res.data) {
           const p = res.data;
-          const parsed = storedUser;
           const formattedPic = p.profileImage
             ? (p.profileImage.startsWith('http') ? p.profileImage : `${API_URL.replace(/\/$/, "")}/${p.profileImage.replace(/\\/g, '/').replace(/^\//, '')}`)
             : null;
 
           const profileUpdate = {
-            name: p.name || parsed.name,
-            email: p.email || parsed.email,
-            phone: p.phone || "",
-            location: p.city || "",
-            gender: p.gender || "male",
-            bloodGroup: p.bloodGroup || "",
-            age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : "",
+            name: p.name || '',
+            email: p.email || '',
+            phone: p.phone || '',
+            location: p.city || storedUser.location || '',
+            gender: p.gender || '',
+            bloodGroup: p.bloodGroup || '',
+            age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : '',
+            dateOfBirth: p.dateOfBirth || '',
             profileImage: formattedPic,
           };
 
           setPatient(profileUpdate);
+          setPatientData({ ...p, profileImage: formattedPic, role: 'patient', isAuthenticated: true });
 
-          // Only sync back to localStorage if data has changed to prevent infinite loops
-          if (parsed.profileImage !== formattedPic || parsed.name !== p.name) {
-            localStorage.setItem('patientData', JSON.stringify({
-              ...parsed,
-              name: p.name,
-              profileImage: formattedPic
-            }));
-          }
+          localStorage.setItem('patientData', JSON.stringify({
+            ...p,
+            profileImage: formattedPic,
+            role: 'patient',
+            isAuthenticated: true
+          }));
         }
     } catch (err) {
       console.error('Profile Load Fail:', err);
@@ -473,14 +484,19 @@ const PatientDashboard = () => {
     fetchEliteDoctors();
     fetchAppointments();
 
-    // Listen for storage changes from other tabs/roles (e.g., Doctor dashboard update -> Patient dashboard sync)
     const handleStorageChange = (e) => {
       if (e.key === 'patientData' || e.key === 'doctorData') {
         syncProfileData();
       }
     };
+    const handleProfileUpdated = () => syncProfileData();
+
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('patientProfileUpdated', handleProfileUpdated);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('patientProfileUpdated', handleProfileUpdated);
+    };
   }, []);
 
   // Handle URL hash navigation (e.g., /patient#profile, /patient#appointments)
