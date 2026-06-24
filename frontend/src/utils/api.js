@@ -49,6 +49,8 @@ const isPublicApiPath = (path) => {
     if (path.startsWith('/api/health')) return true;
     if (/^\/api\/doctor\/[a-f\d]{24}$/i.test(path)) return true;
     if (path.startsWith('/api/patient/doctors/') && path.endsWith('/reviews')) return true;
+    if (path.startsWith('/api/patient/ai-recommend')) return true;
+    if (path.startsWith('/api/patient/ai/')) return true;
     return false;
 };
 

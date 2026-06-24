@@ -98,6 +98,9 @@ const translations = {
             reason: "Reason/Notes",
             actions: "Actions"
         },
+        source: {
+            clinicDesk: "Clinic Desk"
+        },
         actions: {
             accept: "Accept Request",
             markComplete: "Mark Complete",
@@ -140,6 +143,9 @@ const translations = {
             reason: "وجہ/نوٹس",
             actions: "اقدامات"
         },
+        source: {
+            clinicDesk: "کلینک ڈیسک"
+        },
         actions: {
             accept: "درخواست قبول کریں",
             markComplete: "مکمل نشان زد کریں",
@@ -181,6 +187,9 @@ const translations = {
             status: "حالت",
             reason: "سبب/نوٽس",
             actions: "عمل"
+        },
+        source: {
+            clinicDesk: "ڪلينڪ ڊيسڪ"
         },
         actions: {
             accept: "درخواست قبول ڪريو",
@@ -483,7 +492,14 @@ const DoctorAppointments = () => {
                                                     )}
                                                 </div>
                                                 <div className="text-left">
-                                                    <div className="text-sm font-medium text-gray-900 dark:text-slate-200 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</div>
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <div className="text-sm font-medium text-gray-900 dark:text-slate-200 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</div>
+                                                        {apt.bookedVia === 'clinic_assistant' && (
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest bg-[#7ed957]/10 text-[#5cb83d] border border-[#7ed957]/20">
+                                                                {t.source.clinicDesk}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                     <div className="text-xs text-gray-500 dark:text-slate-400 group-hover:text-[#38b6ff]/70 transition-colors">{apt.patientPhone || (apt.patientId?.phone) || ''}</div>
                                                 </div>
                                             </div>

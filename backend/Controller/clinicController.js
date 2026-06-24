@@ -63,7 +63,10 @@ export const assistantLogin = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Email and password are required' });
         }
 
-        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        const assistant = await ClinicAssistant.findOne({
+            email: email.toLowerCase().trim(),
+            isDeleted: { $ne: true }
+        });
         if (!assistant) {
             return res.status(404).json({ success: false, message: 'This email is not registered as an assistant.' });
         }
@@ -111,7 +114,8 @@ export const findAssistantAccountByEmail = async (req, res) => {
         }
 
         const assistant = await ClinicAssistant.findOne({
-            email: email.toLowerCase().trim()
+            email: email.toLowerCase().trim(),
+            isDeleted: { $ne: true }
         }).select('name email');
 
         if (!assistant) {
@@ -138,7 +142,10 @@ export const sendAssistantOTP = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Email is required' });
         }
 
-        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        const assistant = await ClinicAssistant.findOne({
+            email: email.toLowerCase().trim(),
+            isDeleted: { $ne: true }
+        });
         if (!assistant) {
             return res.status(404).json({ success: false, message: 'Assistant account not found' });
         }
@@ -187,7 +194,10 @@ export const verifyAssistantOTP = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Email and verification code are required' });
         }
 
-        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        const assistant = await ClinicAssistant.findOne({
+            email: email.toLowerCase().trim(),
+            isDeleted: { $ne: true }
+        });
         if (!assistant || !assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
             return res.status(400).json({
                 success: false,
@@ -259,7 +269,10 @@ export const resetAssistantPassword = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
         }
 
-        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        const assistant = await ClinicAssistant.findOne({
+            email: email.toLowerCase().trim(),
+            isDeleted: { $ne: true }
+        });
         if (!assistant || !assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
             return res.status(400).json({
                 success: false,
@@ -341,7 +354,10 @@ export const assistantGoogleLogin = async (req, res) => {
         const { email, name, sub: googleId } = payload;
 
         // Find assistant by email (case-insensitive, trimmed)
-        const assistant = await ClinicAssistant.findOne({ email: email.toLowerCase().trim() });
+        const assistant = await ClinicAssistant.findOne({
+            email: email.toLowerCase().trim(),
+            isDeleted: { $ne: true }
+        });
 
         if (!assistant) {
             return res.status(404).json({
@@ -483,7 +499,11 @@ export const createAssistant = async (req, res) => {
 
 export const toggleAssistantStatus = async (req, res) => {
     try {
-        const assistant = await ClinicAssistant.findOne({ _id: req.params.id, doctorId: req.user._id });
+        const assistant = await ClinicAssistant.findOne({
+            _id: req.params.id,
+            doctorId: req.user._id,
+            isDeleted: { $ne: true }
+        });
         if (!assistant) {
             return res.status(404).json({ success: false, message: 'Assistant not found' });
         }
@@ -504,7 +524,11 @@ export const toggleAssistantStatus = async (req, res) => {
 
 export const deleteAssistant = async (req, res) => {
     try {
-        const assistant = await ClinicAssistant.findOne({ _id: req.params.id, doctorId: req.user._id });
+        const assistant = await ClinicAssistant.findOne({
+            _id: req.params.id,
+            doctorId: req.user._id,
+            isDeleted: { $ne: true }
+        });
         if (!assistant) {
             return res.status(404).json({ success: false, message: 'Assistant not found' });
         }
@@ -515,12 +539,12 @@ export const deleteAssistant = async (req, res) => {
 
         assistant.isDeleted = true;
         assistant.deletedAt = new Date();
-        assistant.role = 'deleted_assistant';
         assistant.email = deletedEmail;
         if (deletedPhone) {
             assistant.phone = deletedPhone;
         }
         assistant.isActive = false;
+        assistant.googleId = undefined;
 
         await assistant.save();
 

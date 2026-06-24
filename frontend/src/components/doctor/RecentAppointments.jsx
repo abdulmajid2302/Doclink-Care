@@ -39,7 +39,8 @@ const translations = {
         pending: "Pending",
         completed: "Completed",
         cancelled: "Cancelled",
-        viewAll: "View All"
+        viewAll: "View All",
+        clinicDesk: "Clinic Desk"
     },
     ur: {
         noActivity: "کوئی حالیہ سرگرمی نہیں",
@@ -73,7 +74,8 @@ const translations = {
         pending: "انتظار میں",
         completed: "مکمل شدہ",
         cancelled: "منسوخ شدہ",
-        viewAll: "تمام دیکھیں"
+        viewAll: "تمام دیکھیں",
+        clinicDesk: "کلینک ڈیسک"
     },
     sd: {
         noActivity: "ڪا به تازي سرگرمي ناهي",
@@ -107,7 +109,8 @@ const translations = {
         pending: "پهرين",
         completed: "مڪمل ٿيل",
         cancelled: "رد ٿيل",
-        viewAll: "سڀ ڏسو"
+        viewAll: "سڀ ڏسو",
+        clinicDesk: "ڪلينڪ ڊيسڪ"
     }
 };
 
@@ -315,7 +318,14 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                                     apt.patientName?.charAt(0).toUpperCase() || 'P'
                                                 )}
                                             </div>
-                                            <span className="text-sm font-black text-slate-800 dark:text-slate-100 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</span>
+                                            <div className="flex flex-col">
+                                                <span className="text-sm font-black text-slate-800 dark:text-slate-100 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</span>
+                                                {apt.bookedVia === 'clinic_assistant' && (
+                                                    <span className="mt-1 inline-flex w-fit items-center px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-widest bg-[#7ed957]/10 text-[#5cb83d] border border-[#7ed957]/20">
+                                                        {t.clinicDesk}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                     </td>
                                     <td className="px-6 py-5 whitespace-nowrap">

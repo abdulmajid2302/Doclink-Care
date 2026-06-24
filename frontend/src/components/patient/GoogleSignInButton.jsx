@@ -1,8 +1,25 @@
+import { useEffect, useRef, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 
 const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoint = '/api/patient/google-login', role = 'Patient' }) => {
+    const containerRef = useRef(null);
+    const [buttonWidth, setButtonWidth] = useState(320);
+
+    useEffect(() => {
+        const updateWidth = () => {
+            if (containerRef.current) {
+                const width = Math.min(Math.floor(containerRef.current.offsetWidth), 400);
+                setButtonWidth(Math.max(width, 240));
+            }
+        };
+
+        updateWidth();
+        window.addEventListener('resize', updateWidth);
+        return () => window.removeEventListener('resize', updateWidth);
+    }, []);
+
     const handleSuccess = async (credentialResponse) => {
         const loadingToast = toast.loading('Signing in with Google...');
         try {
@@ -23,7 +40,7 @@ const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoin
     };
 
     return (
-        <div className="w-full flex flex-col items-center gap-2 [&>div]:w-full [&>div]:flex [&>div]:justify-center">
+        <div ref={containerRef} className="w-full flex flex-col items-center gap-2 [&>div]:w-full [&>div]:flex [&>div]:justify-center">
             <GoogleLogin
                 onSuccess={handleSuccess}
                 onError={handleError}
@@ -31,9 +48,11 @@ const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoin
                 size="large"
                 shape="pill"
                 text="continue_with"
-                width="400"
+                width={buttonWidth}
             />
-            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{label}</p>
+            {label && (
+                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{label}</p>
+            )}
         </div>
     );
 };

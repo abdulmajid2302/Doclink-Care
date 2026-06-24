@@ -291,7 +291,8 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         try {
             const res = await api('/api/patient/ai-recommend', {
                 method: 'POST',
-                body: JSON.stringify({
+                skipAuth: true,
+                body: {
                     description: currentDesc,
                     filterType: (filter === 'nearest' || filter === 'city') ? 'nearby' : 'all',
                     userCity: (filter === 'nearest' || filter === 'city') ? userCity : null,
@@ -299,7 +300,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
                     imageMimeType: uploadedImage?.mimeType || null,
                     history: newHistory.map(m => ({ role: m.role, content: m.analysis ? (m.analysis.message || m.analysis.explanation || '') : (m.content || '') })).filter(m => m.content),
                     preferredLanguage: activeLang
-                })
+                }
             });
 
             if (res.success) {
@@ -334,7 +335,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
                 toast.error(res.message || 'AI service unavailable');
             }
         } catch (error) {
-            toast.error('Failed to connect to AI');
+            toast.error(error.message || 'Failed to connect to AI');
         } finally {
             setIsLoading(false);
         }
@@ -443,6 +444,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
         try {
             const res = await api('/api/patient/ai/transcribe', {
                 method: 'POST',
+                skipAuth: true,
                 body: formData
             });
 

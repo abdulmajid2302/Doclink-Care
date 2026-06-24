@@ -39,6 +39,14 @@ const clinicAssistantSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
+    isDeleted: {
+        type: Boolean,
+        default: false,
+        index: true
+    },
+    deletedAt: {
+        type: Date
+    },
     googleId: {
         type: String,
         sparse: true,

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Calendar, Clock, Users, CheckCircle, TrendingUp, Loader2,
-    Sparkles, LayoutGrid, ArrowRight, Activity, UserPlus, AlertCircle
+    Sparkles, LayoutGrid, ArrowRight, Activity, AlertCircle
 } from 'lucide-react';
 import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
 import CurrencyIcon from '../../components/common/CurrencyIcon';
@@ -309,16 +309,16 @@ const AssistantHome = () => {
                             <QuickAction
                                 icon={LayoutGrid}
                                 label="Fixed Slots"
-                                desc="Book from auto-computed schedule"
+                                desc="Book existing patients into schedule"
                                 color="#38b6ff"
                                 onClick={() => navigate('/assistant/slots')}
                             />
                             <QuickAction
-                                icon={UserPlus}
-                                label="Register Patient"
-                                desc="Add patient to clinic records"
+                                icon={Calendar}
+                                label="Appointments"
+                                desc="Manage today's clinic queue"
                                 color="#8b5cf6"
-                                onClick={() => navigate('/assistant/register')}
+                                onClick={() => navigate('/assistant/appointments')}
                             />
                         </div>
                     </div>

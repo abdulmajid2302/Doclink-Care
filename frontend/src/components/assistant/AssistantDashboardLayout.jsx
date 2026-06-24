@@ -1,5 +1,5 @@
 import {
-    Calendar, Users, UserPlus, LogOut, Menu, Building2,
+    Calendar, LogOut, Menu, Building2,
     LayoutGrid, Sparkles, X, Clock, Home, ChevronRight
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -14,8 +14,6 @@ const NAV_ITEMS = [
     { key: 'walkin', label: 'Walk-in Desk', icon: Sparkles, route: '/assistant/walk-in' },
     { key: 'slots', label: 'Fixed Slots', icon: LayoutGrid, route: '/assistant/slots' },
     { key: 'appointments', label: 'Appointments', icon: Calendar, route: '/assistant/appointments' },
-    { key: 'patients', label: 'Patient History', icon: Users, route: '/assistant/patients' },
-    { key: 'register', label: 'Register Patient', icon: UserPlus, route: '/assistant/register' },
 ];
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
@@ -257,7 +255,7 @@ const AssistantDashboardLayout = ({ children, activePage, assistant, clinicName,
                 {/* Mobile Bottom Navigation */}
                 <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 px-2 py-2 safe-bottom">
                     <div className="flex items-center justify-around">
-                        {NAV_ITEMS.slice(0, 5).map(item => (
+                        {NAV_ITEMS.map(item => (
                             <MobileNavItem
                                 key={item.key}
                                 icon={item.icon}

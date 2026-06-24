@@ -47,8 +47,6 @@ const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
 const AssistantLogin = lazy(() => import('./pages/assistant/AssistantLogin'));
 const AssistantHome = lazy(() => import('./pages/assistant/AssistantHome'));
 const AssistantAppointments = lazy(() => import('./pages/assistant/AssistantAppointments'));
-const AssistantPatients = lazy(() => import('./pages/assistant/AssistantPatients'));
-const AssistantRegister = lazy(() => import('./pages/assistant/AssistantRegister'));
 const AssistantSlotDesk = lazy(() => import('./pages/assistant/AssistantSlotDesk'));
 const AssistantWalkIn = lazy(() => import('./pages/assistant/AssistantWalkIn'));
 const AssistantForgotPassword = lazy(() => import('./pages/assistant/AssistantForgotPassword'));
@@ -162,8 +160,8 @@ function AppContent() {
           <Route path="/assistant/slots" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantSlotDesk /></ProtectedRoute>} />
           <Route path="/assistant/dashboard" element={<Navigate to="/assistant/home" replace />} />
           <Route path="/assistant/appointments" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantAppointments /></ProtectedRoute>} />
-          <Route path="/assistant/patients" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantPatients /></ProtectedRoute>} />
-          <Route path="/assistant/register" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantRegister /></ProtectedRoute>} />
+          <Route path="/assistant/patients" element={<Navigate to="/assistant/appointments" replace />} />
+          <Route path="/assistant/register" element={<Navigate to="/assistant/walk-in" replace />} />
           <Route path="/assistant" element={<Navigate to="/assistant/home" replace />} />
 
           {/* Admin Routes */}

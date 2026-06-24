@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, Sparkles, MessageCircle, Bot, User, Loader2, Globe, Languages } from 'lucide-react';
-import axios from 'axios';
+import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { useTranslation } from '../../contexts/TranslationContext';
 
@@ -42,7 +42,6 @@ const HelpAIModal = ({ isOpen, onClose }) => {
     const [chatHistory, setChatHistory] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const scrollRef = useRef(null);
-    const apiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
 
     useEffect(() => {
         if (chatHistory.length <= 1) {
@@ -89,20 +88,24 @@ const HelpAIModal = ({ isOpen, onClose }) => {
         setIsLoading(true);
 
         try {
-            const response = await axios.post(`${apiUrl}/api/patient/ai/help`, {
-                message: userMsg,
-                history: chatHistory,
-                preferredLanguage: activeLang
+            const data = await api('/api/patient/ai/help', {
+                method: 'POST',
+                skipAuth: true,
+                body: {
+                    message: userMsg,
+                    history: chatHistory,
+                    preferredLanguage: activeLang
+                }
             });
 
-            if (response.data.success) {
-                setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: response.data.reply }] }]);
+            if (data.success) {
+                setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: data.reply }] }]);
             } else {
-                toast.error("AI service error. Please try again.");
+                toast.error(data.message || "AI service error. Please try again.");
             }
         } catch (error) {
             console.error("AI Error:", error);
-            toast.error("Failed to connect to AI assistant.");
+            toast.error(error.message || "Failed to connect to AI assistant.");
         } finally {
             setIsLoading(false);
         }

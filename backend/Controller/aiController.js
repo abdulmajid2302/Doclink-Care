@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { getOpenAIClient, getAIErrorMessage, OPENAI_MODEL, OPENAI_VISION_MODEL, OPENAI_FAST_MODEL } from "../utils/openaiClient.js";
 import Doctor from "../Models/Doctor.js";
 import fs from "fs";
 import { Readable } from "stream";
@@ -17,8 +17,8 @@ export const getAIRecommendation = async (req, res) => {
 
         const userLanguage = preferredLanguage || 'en';
 
-        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
-        const modelName = "gpt-4o-mini"; // 🚀 Switch to gpt-4o-mini for "seconds" response time
+        const openai = getOpenAIClient();
+        const modelName = OPENAI_MODEL;
 
         const fullConversationText = (history || []).map(m => m.content).join(" ") + " " + (description || "");
 
@@ -381,7 +381,7 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
         });
     } catch (error) {
         console.error("AI Error:", error);
-        res.status(500).json({ success: false, message: "AI service failed." });
+        res.status(500).json({ success: false, message: getAIErrorMessage(error) });
     }
 };
 
@@ -391,7 +391,7 @@ export const analyzeLabReport = async (req, res) => {
         const { imageBase64, imageMimeType } = req.body;
         if (!imageBase64) return res.status(400).json({ success: false, message: "No image provided." });
 
-        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
+        const openai = getOpenAIClient();
 
         const prompt = `
 You are an Elite Medical Concierge and Lab Document Analyzer for DocLink Pakistan's premium AI Health Vault.
@@ -440,7 +440,7 @@ IMPORTANT: Output ONLY the JSON object. No extra text, no markdown. The response
         console.log("Analyzing Lab Report with OpenAI Vision...");
 
         const response = await openai.chat.completions.create({
-            model: "gpt-4o-mini", // 🚀 Fast vision analysis
+            model: OPENAI_VISION_MODEL,
             messages: [
                 {
                     role: "user",
@@ -503,7 +503,7 @@ export const transcribeAudio = async (req, res) => {
             return res.status(400).json({ success: false, message: "No audio file provided." });
         }
 
-        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
+        const openai = getOpenAIClient();
 
         // ─────────────────────────────────────────────────────────────────
         // TRANSCRIBE (preserve original language): Use transcriptions.create
@@ -535,7 +535,7 @@ export const transcribeAudio = async (req, res) => {
 
     } catch (error) {
         console.error("Transcription failed:", error.message || error);
-        res.status(500).json({ success: false, message: "Could not transcribe. Please speak clearly and try again." });
+        res.status(500).json({ success: false, message: getAIErrorMessage(error) });
     } finally {
         if (filePath) {
             try { fs.unlinkSync(filePath); } catch (_) {}
@@ -548,7 +548,7 @@ export const getAIHelp = async (req, res) => {
     try {
         const { message, history, preferredLanguage } = req.body;
         const userLanguage = preferredLanguage || 'en';
-        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
+        const openai = getOpenAIClient();
         const retrievedHelp = searchKnowledge(message, platformKnowledge);
 
         const platformGuideInfo = {
@@ -577,11 +577,11 @@ Language and Script Rules (CRITICAL FOR USER SATISFACTION):
         const messages = [{ role: "system", content: systemPrompt }];
         if (history) history.forEach(item => { if (item.parts?.[0]?.text) messages.push({ role: item.role === 'model' ? 'assistant' : 'user', content: item.parts[0].text }); });
         messages.push({ role: "user", content: message });
-        const completion = await openai.chat.completions.create({ model: "gpt-4o-mini", messages: messages });
+        const completion = await openai.chat.completions.create({ model: OPENAI_MODEL, messages: messages });
         return res.json({ success: true, reply: completion.choices[0].message.content });
     } catch (error) {
         console.error("AI Help Error:", error);
-        res.status(500).json({ success: false, message: "AI Help failed." });
+        res.status(500).json({ success: false, message: getAIErrorMessage(error) });
     }
 };
 
@@ -592,7 +592,7 @@ export const getSpeech = async (req, res) => {
             return res.status(400).json({ success: false, message: "No text provided." });
         }
 
-        const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY.trim() });
+        const openai = getOpenAIClient();
 
         // ─────────────────────────────────────────────────────────────────
         // STEP 1: Deep text cleaning — remove everything that sounds bad
@@ -651,7 +651,7 @@ export const getSpeech = async (req, res) => {
         if (isRomanUrdu) {
             try {
                 const translationResponse = await openai.chat.completions.create({
-                    model: "gpt-4o-mini",
+                    model: OPENAI_FAST_MODEL,
                     messages: [
                         {
                             role: "system",
