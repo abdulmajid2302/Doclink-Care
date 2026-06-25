@@ -44,12 +44,13 @@ const ManageClinics = lazy(() => import('./pages/doctor/ManageClinics'));
 const DoctorForgotPassword = lazy(() => import('./pages/doctor/DoctorForgotPassword'));
 const DoctorClinicDesk = lazy(() => import('./pages/doctor/DoctorClinicDesk'));
 const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
-const AssistantLogin = lazy(() => import('./pages/assistant/AssistantLogin'));
-const AssistantHome = lazy(() => import('./pages/assistant/AssistantHome'));
-const AssistantAppointments = lazy(() => import('./pages/assistant/AssistantAppointments'));
-const AssistantSlotDesk = lazy(() => import('./pages/assistant/AssistantSlotDesk'));
-const AssistantWalkIn = lazy(() => import('./pages/assistant/AssistantWalkIn'));
-const AssistantForgotPassword = lazy(() => import('./pages/assistant/AssistantForgotPassword'));
+import AssistantLogin from './pages/assistant/AssistantLogin';
+import AssistantForgotPassword from './pages/assistant/AssistantForgotPassword';
+import AssistantDashboardLayout from './components/assistant/AssistantDashboardLayout';
+import AssistantHome from './pages/assistant/AssistantHome';
+import AssistantAppointments from './pages/assistant/AssistantAppointments';
+import AssistantSlotDesk from './pages/assistant/AssistantSlotDesk';
+import AssistantWalkIn from './pages/assistant/AssistantWalkIn';
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -155,14 +156,23 @@ function AppContent() {
           {/* Assistant / Clinic Desk Routes */}
           <Route path="/assistant/login" element={<AssistantLogin />} />
           <Route path="/assistant/forgot-password" element={<AssistantForgotPassword />} />
-          <Route path="/assistant/home" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantHome /></ProtectedRoute>} />
-          <Route path="/assistant/walk-in" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantWalkIn /></ProtectedRoute>} />
-          <Route path="/assistant/slots" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantSlotDesk /></ProtectedRoute>} />
           <Route path="/assistant/dashboard" element={<Navigate to="/assistant/home" replace />} />
-          <Route path="/assistant/appointments" element={<ProtectedRoute allowedRoles={['assistant']}><AssistantAppointments /></ProtectedRoute>} />
           <Route path="/assistant/patients" element={<Navigate to="/assistant/appointments" replace />} />
           <Route path="/assistant/register" element={<Navigate to="/assistant/walk-in" replace />} />
-          <Route path="/assistant" element={<Navigate to="/assistant/home" replace />} />
+          <Route
+            path="/assistant"
+            element={
+              <ProtectedRoute allowedRoles={['assistant']}>
+                <AssistantDashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="home" replace />} />
+            <Route path="home" element={<AssistantHome />} />
+            <Route path="walk-in" element={<AssistantWalkIn />} />
+            <Route path="slots" element={<AssistantSlotDesk />} />
+            <Route path="appointments" element={<AssistantAppointments />} />
+          </Route>
 
           {/* Admin Routes */}
           <Route path={`${ADMIN_PATH}/signup`} element={<AdminSignup />} />

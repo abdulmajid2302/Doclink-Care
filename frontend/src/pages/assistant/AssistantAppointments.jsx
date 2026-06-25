@@ -5,7 +5,8 @@ import {
     Calendar, Phone, Mail, ArrowRight, Filter, AlertCircle,
     FileText, Download, ShieldCheck, User
 } from 'lucide-react';
-import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
+import { AssistantPageLoader } from '../../components/assistant/AssistantDashboardLayout';
+import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import PrescriptionModal from '../../components/doctor/PrescriptionModal';
@@ -88,7 +89,7 @@ const STATUS_CONFIG = {
 
 const AssistantAppointments = () => {
     const navigate = useNavigate();
-    const [profile, setProfile] = useState(null);
+    const { profile } = useAssistantProfile();
     const [appointments, setAppointments] = useState([]);
     const [filter, setFilter] = useState('all');
     const [search, setSearch] = useState('');
@@ -109,11 +110,7 @@ const AssistantAppointments = () => {
     const loadData = async () => {
         setLoading(true);
         try {
-            const [profileRes, apptRes] = await Promise.all([
-                api('/api/clinic/assistant/profile'),
-                api(`/api/clinic/assistant/appointments${filter !== 'all' ? `?status=${filter}` : ''}`)
-            ]);
-            setProfile(profileRes.data);
+            const apptRes = await api(`/api/clinic/assistant/appointments${filter !== 'all' ? `?status=${filter}` : ''}`);
             setAppointments(apptRes.data || []);
         } catch {
             navigate('/assistant/login');
@@ -199,14 +196,7 @@ const AssistantAppointments = () => {
     );
 
     if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-slate-950">
-                <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#7ed957]" />
-                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Appointments</p>
-                </div>
-            </div>
-        );
+        return <AssistantPageLoader label="Loading Appointments" />;
     }
 
     const counts = STATUS_FILTERS.reduce((acc, s) => {
@@ -215,12 +205,7 @@ const AssistantAppointments = () => {
     }, {});
 
     return (
-        <AssistantDashboardLayout
-            activePage="appointments"
-            assistant={profile}
-            clinicName={profile?.clinicName}
-            doctorName={profile?.doctorName}
-        >
+        <>
             <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
 
                 {/* Header */}
@@ -497,7 +482,7 @@ const AssistantAppointments = () => {
                 onClose={() => setCompletedModal({ open: false, patientName: '' })}
                 patientName={completedModal.patientName}
             />
-        </AssistantDashboardLayout>
+        </>
     );
 };
 

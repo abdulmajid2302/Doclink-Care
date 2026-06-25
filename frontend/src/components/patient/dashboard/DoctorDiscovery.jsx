@@ -412,8 +412,20 @@ const DoctorDiscovery = ({
             {!hideHero && (
                 <div className="relative mb-4 sm:mb-8 flex flex-col items-center px-2 sm:px-4 mt-2 sm:mt-0 md:mt-0 space-y-4 md:space-y-6 w-full max-w-7xl mx-auto">
                     {/* 1. AI DISEASE DETECTOR (SMART DISCOVERY) - SOLID DARK HERO */}
-                    <div className="relative z-10 overflow-hidden bg-[#0f172a] rounded-2xl sm:rounded-[2rem] p-4 sm:p-5 md:p-8 text-white shadow-2xl border border-white/5 w-full max-w-5xl transition-all duration-500">
-                        <div className={`absolute top-0 w-[300px] h-[300px] bg-blue-600/10 blur-[100px] rounded-full -translate-y-1/2 pointer-events-none ${isRTL ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'}`} />
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={onShowAIModal}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onShowAIModal?.();
+                            }
+                        }}
+                        aria-label={t.askAI}
+                        className="relative z-10 overflow-hidden bg-[#0f172a] rounded-2xl sm:rounded-[2rem] p-4 sm:p-5 md:p-8 text-white shadow-2xl border border-white/5 hover:border-[#38b6ff]/30 w-full max-w-5xl transition-all duration-500 cursor-pointer group hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-10px_rgba(56,182,255,0.35)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38b6ff]/50"
+                    >
+                        <div className={`absolute top-0 w-[300px] h-[300px] bg-blue-600/10 blur-[100px] rounded-full -translate-y-1/2 pointer-events-none group-hover:bg-blue-600/20 transition-colors duration-500 ${isRTL ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2'}`} />
                         <div className={`relative z-20 flex flex-col lg:flex-row items-center justify-between gap-4 sm:gap-6 lg:gap-8`}>
                             <div className={`flex-1 w-full space-y-2 sm:space-y-3 md:space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'}`}>
                                 <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full backdrop-blur-xl">
@@ -424,24 +436,21 @@ const DoctorDiscovery = ({
                                     className="text-2xl sm:text-3xl md:text-5xl font-black tracking-tight leading-snug sm:leading-tight md:leading-none text-white drop-shadow-lg"
                                     dangerouslySetInnerHTML={{ __html: t.findPerfectExpert }}
                                 />
-                                <p className="text-slate-400 font-medium text-xs sm:text-sm md:text-base max-w-md mx-auto md:mx-0 leading-relaxed">
+                                <p className="text-slate-400 group-hover:text-slate-300 font-medium text-xs sm:text-sm md:text-base max-w-md mx-auto md:mx-0 leading-relaxed transition-colors">
                                     {t.aiDescription}
                                 </p>
                                 <div className="pt-1">
-                                    <div
-                                        onClick={onShowAIModal}
-                                        className="group/input relative cursor-pointer flex flex-col sm:flex-row items-stretch sm:items-center bg-[#1e293b]/80 backdrop-blur-md hover:bg-[#1e293b] border border-white/10 hover:border-[#38b6ff]/40 rounded-2xl sm:rounded-full p-2 gap-2 sm:gap-0 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0"
-                                    >
-                                        <span className="flex-1 px-3 sm:px-4 py-1.5 sm:py-0 text-slate-400 group-hover/input:text-white font-bold truncate text-xs sm:text-sm text-center sm:text-left">{t.iFeel}</span>
-                                        <button className="bg-[#38b6ff] hover:bg-[#2e9ee0] text-white px-4 sm:px-6 py-2.5 rounded-xl sm:rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#38b6ff]/30 group-hover/input:scale-[1.02] transition-transform flex items-center justify-center gap-2 w-full sm:w-auto shrink-0">
+                                    <div className="group/input relative flex flex-col sm:flex-row items-stretch sm:items-center bg-[#1e293b]/80 backdrop-blur-md group-hover:bg-[#1e293b] border border-white/10 group-hover:border-[#38b6ff]/40 rounded-2xl sm:rounded-full p-2 gap-2 sm:gap-0 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0">
+                                        <span className="flex-1 px-3 sm:px-4 py-1.5 sm:py-0 text-slate-400 group-hover:text-white font-bold truncate text-xs sm:text-sm text-center sm:text-left transition-colors">{t.iFeel}</span>
+                                        <span className="bg-[#38b6ff] group-hover:bg-[#2e9ee0] text-white px-4 sm:px-6 py-2.5 rounded-xl sm:rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#38b6ff]/30 transition-all flex items-center justify-center gap-2 w-full sm:w-auto shrink-0">
                                             <Bot size={14} /> {t.askAI}
-                                        </button>
+                                        </span>
                                     </div>
                                 </div>
                             </div>
                             <div className="hidden lg:flex relative w-72 h-72 xl:w-80 xl:h-80 shrink-0 items-center justify-center pointer-events-none -mr-4">
-                                <div className="absolute inset-0 bg-[#38b6ff]/20 blur-3xl rounded-full mix-blend-screen scale-150" />
-                                <img src={aiHeroImage} alt="AI" className="w-full h-full object-contain relative z-10 animate-float drop-shadow-2xl scale-[1.15]" />
+                                <div className="absolute inset-0 bg-[#38b6ff]/20 blur-3xl rounded-full mix-blend-screen scale-150 group-hover:scale-[1.6] transition-transform duration-500" />
+                                <img src={aiHeroImage} alt="AI" className="w-full h-full object-contain relative z-10 animate-float drop-shadow-2xl scale-[1.15] group-hover:scale-[1.2] transition-transform duration-500" />
                             </div>
                         </div>
                     </div>

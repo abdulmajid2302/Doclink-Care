@@ -5,7 +5,8 @@ import {
     ChevronRight, ChevronLeft, Building2, Sparkles, LayoutGrid,
     Calendar, Droplet, AlertCircle, ArrowRight
 } from 'lucide-react';
-import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
+import { AssistantPageLoader } from '../../components/assistant/AssistantDashboardLayout';
+import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
@@ -15,7 +16,7 @@ const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const AssistantWalkIn = () => {
     const navigate = useNavigate();
-    const [profile, setProfile] = useState(null);
+    const { profile, profileLoading } = useAssistantProfile();
     const [slotsData, setSlotsData] = useState([]);
     const [clinics, setClinics] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -30,28 +31,23 @@ const AssistantWalkIn = () => {
     const [selectedDayIndex, setSelectedDayIndex] = useState(0);
     const [selectedSlot, setSelectedSlot] = useState(null);
 
-    useEffect(() => { loadData(); }, []);
+    useEffect(() => {
+        if (!profile) return;
+        const clinicList = profile.clinics || [];
+        setClinics(clinicList);
+        const defaultClinic = clinicList[0]?.clinicId || '';
+        setSelectedClinicId(defaultClinic);
+        if (defaultClinic) loadSlots(defaultClinic);
+        setLoading(false);
+    }, [profile]);
+
+    useEffect(() => {
+        if (profileLoading) setLoading(true);
+    }, [profileLoading]);
 
     useEffect(() => {
         if (selectedClinicId) loadSlots(selectedClinicId);
     }, [selectedClinicId]);
-
-    const loadData = async () => {
-        setLoading(true);
-        try {
-            const profileRes = await api('/api/clinic/assistant/profile');
-            setProfile(profileRes.data);
-            const clinicList = profileRes.data?.clinics || [];
-            setClinics(clinicList);
-            const defaultClinic = clinicList[0]?.clinicId || '';
-            setSelectedClinicId(defaultClinic);
-            if (defaultClinic) await loadSlots(defaultClinic);
-        } catch {
-            navigate('/assistant/login');
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const loadSlots = async (clinicId) => {
         try {
@@ -144,19 +140,11 @@ const AssistantWalkIn = () => {
         };
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-slate-950">
-                <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#7ed957]" />
-                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Clinic Data</p>
-                </div>
-            </div>
-        );
+    if (profileLoading || loading) {
+        return <AssistantPageLoader label="Loading Clinic Data" />;
     }
 
     return (
-        <AssistantDashboardLayout activePage="walkin" assistant={profile} clinicName={profile?.clinicName} doctorName={profile?.doctorName}>
             <div className="p-4 sm:p-8 max-w-4xl mx-auto space-y-6">
 
                 {/* Header */}
@@ -511,7 +499,6 @@ const AssistantWalkIn = () => {
                     )}
                 </div>
             </div>
-        </AssistantDashboardLayout>
     );
 };
 

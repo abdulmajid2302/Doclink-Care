@@ -125,6 +125,36 @@
   }
 }
 
+@keyframes assistant-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.assistant-page-enter {
+  animation: assistant-page-enter 0.28s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.assistant-nav-scroll {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.assistant-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.assistant-nav-scroll > a {
+  scroll-snap-align: start;
+}
+
 @keyframes bounce-subtle {
 
   0%,

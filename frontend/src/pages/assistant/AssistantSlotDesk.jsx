@@ -5,13 +5,14 @@ import {
     ChevronLeft, ChevronRight, LayoutGrid, AlertCircle,
     Search, Phone, Building2
 } from 'lucide-react';
-import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
+import { AssistantPageLoader } from '../../components/assistant/AssistantDashboardLayout';
+import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 
 const AssistantSlotDesk = () => {
     const navigate = useNavigate();
-    const [profile, setProfile] = useState(null);
+    const { profile, profileLoading } = useAssistantProfile();
     const [schedule, setSchedule] = useState(null);
     const [clinics, setClinics] = useState([]);
     const [selectedClinicId, setSelectedClinicId] = useState('');
@@ -24,8 +25,14 @@ const AssistantSlotDesk = () => {
     const [patientSearch, setPatientSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    useEffect(() => { loadAll(); }, []);
-    useEffect(() => { if (selectedClinicId) loadSlots(selectedClinicId); }, [selectedClinicId]);
+    useEffect(() => {
+        if (profileLoading || !profile) return;
+        loadAll();
+    }, [profileLoading, profile]);
+
+    useEffect(() => {
+        if (selectedClinicId) loadSlots(selectedClinicId);
+    }, [selectedClinicId]);
 
     const loadSlots = async (clinicId) => {
         try {
@@ -44,16 +51,14 @@ const AssistantSlotDesk = () => {
     const loadAll = async () => {
         setLoading(true);
         try {
-            const [profileRes, slotsRes, patientsRes] = await Promise.all([
-                api('/api/clinic/assistant/profile'),
+            const [slotsRes, patientsRes] = await Promise.all([
                 api('/api/clinic/assistant/slots'),
                 api('/api/clinic/assistant/patient-history')
             ]);
-            setProfile(profileRes.data);
             setSlotsData(slotsRes.data || []);
             setSchedule(slotsRes.schedule || null);
-            setClinics(slotsRes.clinics || profileRes.data?.clinics || []);
-            const defaultClinic = (slotsRes.clinics?.[0] || profileRes.data?.clinics?.[0])?.clinicId || '';
+            setClinics(slotsRes.clinics || profile?.clinics || []);
+            const defaultClinic = (slotsRes.clinics?.[0] || profile?.clinics?.[0])?.clinicId || '';
             setSelectedClinicId(defaultClinic);
             setPatients(patientsRes.data || []);
         } catch {
@@ -106,15 +111,8 @@ const AssistantSlotDesk = () => {
         };
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-slate-950">
-                <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#7ed957]" />
-                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Slot Schedule</p>
-                </div>
-            </div>
-        );
+    if (profileLoading || loading) {
+        return <AssistantPageLoader label="Loading Slot Schedule" />;
     }
 
     // Count available slots in selected day
@@ -127,7 +125,7 @@ const AssistantSlotDesk = () => {
     const bookedSlots = allSlots.filter(s => s.isBooked);
 
     return (
-        <AssistantDashboardLayout activePage="slots" assistant={profile} clinicName={profile?.clinicName} doctorName={profile?.doctorName}>
+        <>
             <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
 
                 {/* Header */}
@@ -447,7 +445,7 @@ const AssistantSlotDesk = () => {
                     </div>
                 </div>
             )}
-        </AssistantDashboardLayout>
+        </>
     );
 };
 

@@ -4,7 +4,8 @@ import {
     Calendar, Clock, Users, CheckCircle, TrendingUp, Loader2,
     Sparkles, LayoutGrid, ArrowRight, Activity, AlertCircle
 } from 'lucide-react';
-import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
+import { AssistantPageLoader } from '../../components/assistant/AssistantDashboardLayout';
+import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import CurrencyIcon from '../../components/common/CurrencyIcon';
 import api from '../../utils/api';
 
@@ -55,7 +56,7 @@ const QuickAction = ({ icon: Icon, label, desc, color, onClick }) => (
 
 const AssistantHome = () => {
     const navigate = useNavigate();
-    const [profile, setProfile] = useState(null);
+    const { profile, profileLoading } = useAssistantProfile();
     const [stats, setStats] = useState(null);
     const [recent, setRecent] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -71,15 +72,10 @@ const AssistantHome = () => {
     const loadData = async () => {
         setLoadError(false);
         try {
-            const [profileRes, statsRes] = await Promise.all([
-                api('/api/clinic/assistant/profile'),
-                api('/api/clinic/assistant/dashboard-stats')
-            ]);
-            setProfile(profileRes.data);
+            const statsRes = await api('/api/clinic/assistant/dashboard-stats');
             setStats(statsRes.data.stats);
             setRecent(statsRes.data.recentAppointments || []);
         } catch (err) {
-            // Only redirect for genuine auth failures (401/403)
             if (err.status === 401 || err.status === 403) {
                 navigate('/assistant/login');
             } else {
@@ -90,31 +86,23 @@ const AssistantHome = () => {
         }
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-slate-950">
-                <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#7ed957]" />
-                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Dashboard</p>
-                </div>
-            </div>
-        );
+    if (profileLoading || loading) {
+        return <AssistantPageLoader label="Loading Dashboard" />;
     }
 
     if (loadError) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] dark:bg-slate-950">
-                <div className="flex flex-col items-center gap-4 text-center p-6">
-                    <AlertCircle className="w-12 h-12 text-amber-400" />
-                    <p className="font-black text-slate-700 dark:text-white text-lg">Unable to load dashboard</p>
-                    <p className="text-sm text-gray-400">Please check your connection and try again.</p>
-                    <button
-                        onClick={() => { setLoading(true); loadData(); }}
-                        className="px-6 py-3 bg-[#7ed957] text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
-                    >
-                        Retry
-                    </button>
-                </div>
+            <div className="flex flex-col items-center justify-center py-24 gap-4 text-center px-6">
+                <AlertCircle className="w-12 h-12 text-amber-400" />
+                <p className="font-black text-slate-700 dark:text-white text-lg">Unable to load dashboard</p>
+                <p className="text-sm text-gray-400">Please check your connection and try again.</p>
+                <button
+                    type="button"
+                    onClick={() => { setLoading(true); loadData(); }}
+                    className="px-6 py-3 bg-[#7ed957] text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
+                >
+                    Retry
+                </button>
             </div>
         );
     }
@@ -129,12 +117,6 @@ const AssistantHome = () => {
     });
 
     return (
-        <AssistantDashboardLayout
-            activePage="dashboard"
-            assistant={profile}
-            clinicName={profile?.clinicName}
-            doctorName={profile?.doctorName}
-        >
             <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-8">
 
                 {/* Header */}
@@ -324,7 +306,6 @@ const AssistantHome = () => {
                     </div>
                 </div>
             </div>
-        </AssistantDashboardLayout>
     );
 };
 

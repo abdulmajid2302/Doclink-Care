@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Building2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Building2, User } from 'lucide-react';
 import logo from '../../assets/logo.png';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -177,6 +177,20 @@ const AssistantLogin = () => {
                         }}
                     />
                 </div>
+
+                <button
+                    type="button"
+                    onClick={() => navigate('/patient')}
+                    className="mt-6 w-full flex items-center gap-4 p-5 rounded-2xl border-2 border-slate-800 bg-slate-900/40 hover:border-[#38b6ff]/50 hover:bg-[#38b6ff]/5 transition-all group text-left"
+                >
+                    <div className="w-12 h-12 rounded-xl bg-[#38b6ff]/10 group-hover:bg-[#38b6ff] flex items-center justify-center transition-colors shrink-0">
+                        <User className="w-6 h-6 text-[#38b6ff] group-hover:text-white transition-colors" />
+                    </div>
+                    <div>
+                        <p className="text-sm font-black text-white">Continue as Patient</p>
+                        <p className="text-[10px] text-slate-500 font-bold mt-0.5">Book appointments & connect with doctors</p>
+                    </div>
+                </button>
 
                 {/* Footer security message */}
                 <div className="mt-8 text-center text-[10px] text-slate-600 font-bold uppercase tracking-widest flex items-center justify-center gap-2">
