@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity, ShieldCheck, Languages } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity, ShieldCheck } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { getStoredAuth } from '../../utils/authStorage';
@@ -32,8 +32,7 @@ const translations = {
     noAccount: "Don't have an account?",
     registerHere: "Register Here",
     pmdcVerified: "PMDC Verified",
-    dataProtection: "Professional Data Protection",
-    language: "Language"
+    dataProtection: "Professional Data Protection"
   },
   ur: {
     portalTitle: "میڈیکل پروفیشنل پورٹل",
@@ -58,8 +57,7 @@ const translations = {
     noAccount: "اکاؤنٹ نہیں ہے؟",
     registerHere: "یہاں رجسٹر کریں",
     pmdcVerified: "پی ایم ڈی سی سے تصدیق شدہ",
-    dataProtection: "پیشہ ورانہ ڈیٹا کا تحفظ",
-    language: "زبان"
+    dataProtection: "پیشہ ورانہ ڈیٹا کا تحفظ"
   },
   sd: {
     portalTitle: "ميڊيڪل پروفیشنل پورٽل",
@@ -84,8 +82,7 @@ const translations = {
     noAccount: "اڪائونٽ ناهي؟",
     registerHere: "هتي رجسٽر ٿيو",
     pmdcVerified: "پي ايم ڊي سي تصديق ٿيل",
-    dataProtection: "پيشيورانه ڊيٽا جو تحفظ",
-    language: "ٻولي"
+    dataProtection: "پيشيورانه ڊيٽا جو تحفظ"
   }
 };
 
@@ -93,7 +90,7 @@ const DoctorLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-  const { language, setLanguage } = useTranslation();
+  const { language } = useTranslation();
   const activeLang = translations[language] ? language : 'en';
   const t = translations[activeLang];
 
@@ -251,23 +248,6 @@ const DoctorLogin = () => {
 
       <div className="max-w-[450px] w-full z-10">
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
-          <div className="flex justify-center mb-4">
-            <div className="flex items-center gap-3 bg-white dark:bg-slate-800 p-2 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
-              <Languages className="w-4 h-4 text-[#38b6ff]" />
-              <div className="flex gap-2">
-                {['en', 'ur', 'sd'].map((l) => (
-                  <button
-                    key={l}
-                    onClick={() => setLanguage(l)}
-                    className={`text-[9px] font-black px-2 py-1 rounded-lg transition-all ${activeLang === l ? 'bg-[#38b6ff] text-white' : 'text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
-                  >
-                    {l.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
           <div className="text-center mb-10">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-[2rem] bg-white dark:bg-slate-800 shadow-xl mb-6 overflow-hidden p-1 border border-gray-50 dark:border-slate-700">
               <img src={logo} alt="DocLink" className="w-full h-full object-cover rounded-[1.8rem]" />
