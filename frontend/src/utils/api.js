@@ -1,4 +1,5 @@
 import { clearAuthStorage, getTokenRole } from './authStorage';
+import { ADMIN_PATH } from './config';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -9,6 +10,8 @@ const PUBLIC_AUTH_PATHS = [
     '/api/doctor/login',
     '/api/clinic/assistant/login',
     '/api/clinic/assistant/google-login',
+    `/api${ADMIN_PATH}/login`,
+    `/api${ADMIN_PATH}/signup`,
 ];
 
 /** Login page based on where the user is in the app — never use API URL paths */

@@ -26,7 +26,8 @@ const AdminLogin = () => {
     try {
       const data = await api(`/api${ADMIN_PATH}/login`, {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: { email, password },
+        skipAuth: true,
       });
 
 

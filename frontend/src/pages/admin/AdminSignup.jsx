@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, Sun, Moon } from 'lucide-react';
 import { useTheme } from "../../contexts/ThemeContext";
 import { ADMIN_PATH } from "../../utils/config";
+import api from "../../utils/api";
 
 const AdminSignup = () => {
   const [name, setName] = useState("");
@@ -24,34 +25,11 @@ const AdminSignup = () => {
     }
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const response = await fetch(`${API_URL}/api${ADMIN_PATH}/signup`, {
+      await api(`/api${ADMIN_PATH}/signup`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: 'include',
-        body: JSON.stringify({ name, email, password, secretKey }),
+        body: { name, email, password, secretKey },
+        skipAuth: true,
       });
-
-      let data;
-      try {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          data = await response.json();
-        } else {
-          const text = await response.text();
-          throw new Error(text || `Server returned an error (${response.status})`);
-        }
-      } catch (parseError) {
-        if (response.status === 0) {
-          throw new Error('Unable to connect to the server. Please ensure the backend is running.');
-        }
-        throw new Error(`Server error: ${response.status} ${response.statusText || 'Unknown error'}`);
-      }
-
-      if (!response.ok) {
-        const errorMessage = data?.message || data?.error || "Error creating admin account";
-        throw new Error(errorMessage);
-      }
 
       setMessage({ type: 'success', text: 'Admin account created successfully! Redirecting to login...' });
       setTimeout(() => {
