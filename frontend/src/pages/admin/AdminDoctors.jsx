@@ -8,7 +8,6 @@ import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 import api, { API_URL } from "../../utils/api";
 import { ADMIN_PATH } from "../../utils/config";
-import AdminActionMenu from "../../components/admin/AdminActionMenu";
 
 const AdminDoctors = () => {
   const [doctors, setDoctors] = useState([]);
@@ -28,8 +27,6 @@ const AdminDoctors = () => {
   const [deleteAdminCode, setDeleteAdminCode] = useState('');
   const [suspendingId, setSuspendingId] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [openActionMenuId, setOpenActionMenuId] = useState(null);
-  const actionMenuRef = useRef(null);
   const [editFormData, setEditFormData] = useState({
     name: '',
     email: '',
@@ -43,17 +40,6 @@ const AdminDoctors = () => {
     verificationStatus: ''
   });
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (actionMenuRef.current && !actionMenuRef.current.contains(event.target)) {
-        setOpenActionMenuId(null);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   // Check if user is authenticated as admin
   useEffect(() => {
@@ -531,71 +517,49 @@ const AdminDoctors = () => {
                           PKR {doctor.consultationFee || 500}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium align-middle">
-                          <div ref={openActionMenuId === doctor._id ? actionMenuRef : null} className="flex justify-end">
-                            <AdminActionMenu
-                              open={openActionMenuId === doctor._id}
-                              onToggle={() => setOpenActionMenuId((current) => current === doctor._id ? null : doctor._id)}
-                              label={`Open actions for ${doctor.name}`}
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(doctor)}
+                              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 transition-colors hover:border-[#38b6ff] hover:text-[#38b6ff] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                             >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenActionMenuId(null);
-                                  handleEdit(doctor);
-                                }}
-                                className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-slate-800"
-                              >
-                                <Edit className="h-4 w-4 text-[#38b6ff]" />
-                                Edit details
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenActionMenuId(null);
-                                  handleViewDetails(doctor._id);
-                                }}
-                                className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-slate-800"
-                              >
-                                <Eye className="h-4 w-4 text-blue-500" />
-                                Review profile
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenActionMenuId(null);
-                                  handleToggleSuspend(doctor);
-                                }}
-                                disabled={suspendingId === doctor._id}
-                                className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200 dark:hover:bg-slate-800"
-                              >
-                                {doctor.isSuspended ? <Shield className="h-4 w-4 text-[#7ed957]" /> : <ShieldOff className="h-4 w-4 text-amber-500" />}
-                                {suspendingId === doctor._id ? 'Updating status...' : doctor.isSuspended ? 'Unsuspend' : 'Suspend'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenActionMenuId(null);
-                                  handleToggleElite(doctor);
-                                }}
-                                className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-slate-800"
-                                title={doctor.isElite ? "Remove from Highly Recommended" : "Promote to Highly Recommended"}
-                              >
-                                <Award className="h-4 w-4 text-amber-500" />
-                                {doctor.isElite ? 'Remove Elite' : 'Promote to Elite'}
-                              </button>
-                              <div className="mx-2 my-2 h-px bg-gray-100 dark:bg-slate-800" />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenActionMenuId(null);
-                                  handleDelete(doctor._id, doctor.name);
-                                }}
-                                className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                                Delete doctor
-                              </button>
-                            </AdminActionMenu>
+                              <Edit className="h-4 w-4" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleViewDetails(doctor._id)}
+                              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 transition-colors hover:border-blue-500 hover:text-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            >
+                              <Eye className="h-4 w-4" />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSuspend(doctor)}
+                              disabled={suspendingId === doctor._id}
+                              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 transition-colors hover:border-amber-500 hover:text-amber-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                            >
+                              {doctor.isSuspended ? <Shield className="h-4 w-4 text-[#7ed957]" /> : <ShieldOff className="h-4 w-4 text-amber-500" />}
+                              {suspendingId === doctor._id ? 'Updating' : doctor.isSuspended ? 'Unsuspend' : 'Suspend'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleElite(doctor)}
+                              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 transition-colors hover:border-amber-500 hover:text-amber-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                              title={doctor.isElite ? "Remove from Highly Recommended" : "Promote to Highly Recommended"}
+                            >
+                              <Award className="h-4 w-4 text-amber-500" />
+                              {doctor.isElite ? 'Elite Off' : 'Elite On'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(doctor._id, doctor.name)}
+                              className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600 transition-colors hover:border-red-500 hover:text-red-500 dark:border-red-900/40 dark:bg-slate-800 dark:text-red-400"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Delete
+                            </button>
                           </div>
                         </td>
                       </tr>

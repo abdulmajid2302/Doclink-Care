@@ -20,11 +20,11 @@ const getLoginRedirect = (userRole) => {
 
     if (pathname.startsWith('/assistant')) return '/assistant/login';
     if (pathname.startsWith('/doctor')) return '/doctor/login';
-    if (pathname.startsWith('/admin')) return '/admin/login';
+    if (pathname.startsWith(ADMIN_PATH) || pathname.startsWith('/admin')) return `${ADMIN_PATH}/login`;
 
     if (userRole === 'assistant') return '/assistant/login';
     if (userRole === 'doctor') return '/doctor/login';
-    if (userRole === 'admin') return '/admin/login';
+    if (userRole === 'admin') return `${ADMIN_PATH}/login`;
 
     return '/patient/login';
 };
@@ -37,7 +37,7 @@ const isProtectedAppRoute = () => {
     if (pathname.startsWith('/assistant/') && pathname !== '/assistant/login') {
         return true;
     }
-    if (pathname.startsWith('/admin/') && !pathname.endsWith('/login') && !pathname.endsWith('/signup')) {
+    if ((pathname.startsWith(ADMIN_PATH) || pathname.startsWith('/admin/')) && !pathname.endsWith('/login') && !pathname.endsWith('/signup')) {
         return true;
     }
     return false;
