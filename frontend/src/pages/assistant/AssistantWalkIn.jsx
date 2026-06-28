@@ -115,10 +115,17 @@ const AssistantWalkIn = () => {
                 }
             });
             setResult(data);
-            toast.success(data.message, { id: loadingToast });
+            if (data.isExisting) {
+                toast.success(
+                    `✅ Existing patient "${data.data?.patient?.name}" found & booked at ${data.data?.appointment?.time}`,
+                    { id: loadingToast, duration: 5000 }
+                );
+            } else {
+                toast.success(data.message, { id: loadingToast, duration: 4000 });
+            }
             setStep(2);
         } catch (error) {
-            toast.error(error.message || 'Walk-in booking failed', { id: loadingToast });
+            toast.error(error.message || 'Walk-in booking failed', { id: loadingToast, duration: 5000 });
         } finally {
             setSubmitting(false);
         }
@@ -430,6 +437,22 @@ const AssistantWalkIn = () => {
                                 <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase">Walk-in Complete!</h2>
                                 <p className="text-gray-400 text-sm mt-2">{result.message}</p>
                             </div>
+
+                            {/* Existing patient alert banner */}
+                            {result.isExisting && (
+                                <div className="flex items-start gap-3 p-4 bg-[#38b6ff]/8 border border-[#38b6ff]/30 rounded-2xl text-left">
+                                    <div className="w-8 h-8 rounded-full bg-[#38b6ff]/15 flex items-center justify-center shrink-0 mt-0.5">
+                                        <AlertCircle className="w-4 h-4 text-[#38b6ff]" />
+                                    </div>
+                                    <div>
+                                        <p className="font-black text-[#38b6ff] text-sm uppercase tracking-wide">Existing Patient Found</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                            <span className="font-bold text-slate-700 dark:text-slate-200">{result.data?.patient?.name}</span> already has a DocLink account.
+                                            Their appointment has been booked and linked to their existing profile.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
 
                             <div className="bg-gray-50 dark:bg-slate-800 rounded-2xl p-5 text-left space-y-3">
                                 {[

@@ -1214,6 +1214,27 @@ const ensureClinicPatient = async ({ name, phone, email, gender, dateOfBirth, bl
 
     let existing = await findPatientByEmailOrPhone(email, phone);
 
+    // ── Broader phone fallback: cover all stored format variants ──────────────
+    if (!existing && normalizedPhone) {
+        const rawTrimmed = phone?.trim() || '';
+        // Build every plausible stored representation of this number
+        const phoneVariants = [...new Set([
+            normalizedPhone,
+            rawTrimmed,
+            rawTrimmed.replace(/^\+/, ''),          // strip leading +
+            rawTrimmed.replace(/^92/, '0'),          // +923xxx → 03xxx
+            rawTrimmed.replace(/^0/, '92'),          // 03xxx  → 923xxx
+            '0' + rawTrimmed.replace(/^0+/, ''),     // strip leading zeros then re-add one
+        ].filter(Boolean))];
+
+        existing = await Patient.findOne({
+            phone: { $in: phoneVariants },
+            isDeleted: { $ne: true }
+        });
+
+        console.log('[ensureClinicPatient] Broad phone search variants:', phoneVariants, '→ found:', !!existing);
+    }
+
     if (existing) {
         if (!existing.registeredByDoctor) {
             existing.registeredByDoctor = doctorId;
@@ -1247,20 +1268,52 @@ const ensureClinicPatient = async ({ name, phone, email, gender, dateOfBirth, bl
     }
 
     const tempPassword = generateTempPassword();
-    const patient = await Patient.create({
-        name: name.trim(),
-        email: patientEmail,
-        phone: normalizedPhone,
-        password: tempPassword,
-        gender: gender || undefined,
-        dateOfBirth: dateOfBirth || undefined,
-        bloodGroup: bloodGroup || undefined,
-        registeredByDoctor: doctorId,
-        registeredByAssistant: assistantId,
-        createdVia: 'clinic_assistant',
-        mustChangePassword: true,
-        role: 'patient'
-    });
+    let patient;
+    try {
+        patient = await Patient.create({
+            name: name.trim(),
+            email: patientEmail,
+            phone: normalizedPhone,
+            password: tempPassword,
+            gender: gender || undefined,
+            dateOfBirth: dateOfBirth || undefined,
+            bloodGroup: bloodGroup || undefined,
+            registeredByDoctor: doctorId,
+            registeredByAssistant: assistantId,
+            createdVia: 'clinic_assistant',
+            mustChangePassword: true,
+            role: 'patient'
+        });
+    } catch (createErr) {
+        // E11000: phone already exists — race condition or missed by lookup above.
+        // Recover gracefully: fetch the existing record and treat as existing patient.
+        if (createErr.code === 11000 && createErr.keyPattern?.phone) {
+            console.warn('[ensureClinicPatient] E11000 on phone — recovering by fetching existing patient:', normalizedPhone);
+            const recovered = await Patient.findOne({
+                phone: { $in: [normalizedPhone, phone?.trim()] },
+                isDeleted: { $ne: true }
+            });
+            if (recovered) {
+                mergePatientProfile(recovered, { name, gender, dateOfBirth, bloodGroup });
+                if (!recovered.registeredByDoctor) {
+                    recovered.registeredByDoctor = doctorId;
+                    if (assistantId) recovered.registeredByAssistant = assistantId;
+                }
+                await recovered.save();
+                return {
+                    patient: recovered,
+                    isExisting: true,
+                    tempPassword: null,
+                    whatsappLink: formatWhatsAppLink(
+                        recovered.phone || phone,
+                        `Assalam-o-Alaikum ${recovered.name}!\n\nYour appointment with Dr. ${doctor.name} at ${clinicName} is confirmed.\n\nSign in: ${FRONTEND_URL}/patient/login`
+                    )
+                };
+            }
+        }
+        // Any other error — rethrow
+        throw createErr;
+    }
 
     const whatsappMessage = buildWhatsAppMessage({
         patientName: patient.name,
@@ -1284,8 +1337,11 @@ const ensureClinicPatient = async ({ name, phone, email, gender, dateOfBirth, bl
 export const registerWalkInAndBook = async (req, res) => {
     try {
         const { name, phone, email, gender, dateOfBirth, bloodGroup, date, time, clinicId, notes } = req.body;
-        const doctorId = req.user.doctorId;
-        const assistantId = req.user._id;
+        console.log('[WALK-IN] Step 1 - Request received:', { name, phone, date, time, clinicId });
+
+        const doctorId = getLinkedDoctorId(req);
+        const assistantId = req.userRole === 'assistant' ? req.user._id : null;
+        console.log('[WALK-IN] Step 2 - doctorId:', doctorId, '| assistantId:', assistantId);
 
         if (!name || !phone) {
             return res.status(400).json({ success: false, message: 'Patient name and phone are required' });
@@ -1296,34 +1352,47 @@ export const registerWalkInAndBook = async (req, res) => {
         if (!validatePakPhone(phone)) {
             return res.status(400).json({ success: false, message: 'Please enter a valid Pakistani phone number (e.g. 03001234567)' });
         }
-
-        const doctor = await Doctor.findById(doctorId);
-        if (!doctor || !doctor.isApproved) {
-            return res.status(403).json({ success: false, message: 'Doctor not available' });
+        if (!doctorId) {
+            return res.status(400).json({ success: false, message: 'No linked doctor found for this account' });
         }
 
+        console.log('[WALK-IN] Step 3 - Looking up doctor...');
+        const doctor = await Doctor.findById(doctorId).select('name specialization clinics clinicName visitDuration consultationFee isApproved verificationStatus experience city timings');
+        if (!doctor) {
+            console.error('[WALK-IN] Doctor not found for id:', doctorId);
+            return res.status(404).json({ success: false, message: 'Doctor account not found' });
+        }
+        console.log('[WALK-IN] Step 3 - Doctor found:', doctor.name, '| approved:', doctor.isApproved, '| status:', doctor.verificationStatus, '| specialization:', doctor.specialization);
+        if (!doctor.isApproved || doctor.verificationStatus !== 'approved') {
+            return res.status(403).json({ success: false, message: 'Doctor account is not yet approved' });
+        }
+
+        console.log('[WALK-IN] Step 4 - Checking slot availability for date:', date, 'time:', time);
         const slotCheck = await findSlotAvailability(doctorId, date, time, clinicId ? { clinicId } : {});
+        console.log('[WALK-IN] Step 4 - Slot check result:', slotCheck.valid, slotCheck.message || '');
         if (!slotCheck.valid) {
             return res.status(400).json({ success: false, message: slotCheck.message });
         }
 
+        console.log('[WALK-IN] Step 5 - Ensuring patient record...');
         const { patient, isExisting, tempPassword, whatsappLink } = await ensureClinicPatient({
             name, phone, email, gender, dateOfBirth, bloodGroup, doctorId, assistantId, doctor
         });
+        console.log('[WALK-IN] Step 5 - Patient:', patient.name, '| isExisting:', isExisting);
 
         const { slot } = slotCheck;
         const appointmentDate = new Date(date);
         appointmentDate.setHours(0, 0, 0, 0);
 
-        const appointment = await Appointment.create({
+        const appointmentPayload = {
             patientId: patient._id,
             doctorId,
             patientName: patient.name,
             patientEmail: patient.email,
             patientPhone: patient.phone || '',
             doctorName: doctor.name,
-            specialization: doctor.specialization,
-            consultationFee: slot.consultationFee || doctor.consultationFee || 0,
+            specialization: doctor.specialization || 'General',
+            consultationFee: slot.consultationFee ?? doctor.consultationFee ?? 0,
             appointmentDate,
             appointmentTime: time,
             preferredDate: appointmentDate,
@@ -1335,7 +1404,11 @@ export const registerWalkInAndBook = async (req, res) => {
             confirmedAt: new Date(),
             notes: notes || 'Walk-in registered and booked at clinic desk',
             bookedVia: 'clinic_assistant'
-        });
+        };
+        console.log('[WALK-IN] Step 6 - Creating appointment with payload:', JSON.stringify(appointmentPayload));
+
+        const appointment = await Appointment.create(appointmentPayload);
+        console.log('[WALK-IN] Step 6 - Appointment created:', appointment._id);
 
         invalidateDoctorSlotCache(doctorId.toString());
         notifyPatientAppointment(patient, doctor, slot, date);
@@ -1349,7 +1422,7 @@ export const registerWalkInAndBook = async (req, res) => {
                 patient.name,
                 doctor.name,
                 doctor.experience || 0,
-                doctor.specialization || '',
+                doctor.specialization || 'General',
                 appointmentDate,
                 time
             ).catch(err => console.error('Failed to send appointment confirmation email:', err));
@@ -1387,7 +1460,13 @@ export const registerWalkInAndBook = async (req, res) => {
                 : whatsappLink
         });
     } catch (error) {
-        console.error('Walk-in register and book error:', error);
+        console.error('[WALK-IN] ❌ Error at walk-in booking:', error.name, error.message);
+        if (error.errors) {
+            // Mongoose validation error — log each field
+            Object.entries(error.errors).forEach(([field, err]) => {
+                console.error(`  [WALK-IN] Validation failed on field "${field}": ${err.message}`);
+            });
+        }
         if (error.status === 409) {
             return res.status(409).json({ success: false, message: 'Email is already in use. Please provide a different email.' });
         }
