@@ -219,43 +219,24 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   const handleAddressSelect = (id, data) => {
     console.log(`📍 Address selected for clinic ${id}:`, data);
 
-    const newCity = matchPakistaniCity(data.city ? String(data.city).trim() : '');
     const newAddress = data.address ? String(data.address).trim() : '';
     const newCoords = data.coordinates || null;
 
-    console.log(`Extracted values: city="${newCity}", address="${newAddress}"`);
+    console.log(`Extracted values: address="${newAddress}"`);
 
     const updated = clinics.map(clinic => {
       if (clinic.id === id) {
         const updatedClinic = {
           ...clinic,
           address: newAddress,
-          city: newCity || clinic.city || '', // Use new city or keep existing
           coordinates: newCoords
         };
 
         console.log(`✅ Updated clinic ${id} state:`, updatedClinic);
 
-        // CRITICAL: Update ALL DOM inputs IMMEDIATELY and SYNCHRONOUSLY
-        // This ensures FormData can read the values even if React state is async
+        // CRITICAL: Update DOM inputs for address/coordinates (city must be chosen from dropdown)
 
-        // 1. Update city input (visible)
-        const cityInput = document.querySelector(`input[name="clinic_${id}_city"]`);
-        if (cityInput) {
-          cityInput.value = updatedClinic.city;
-          cityInput.dispatchEvent(new Event('input', { bubbles: true }));
-          cityInput.dispatchEvent(new Event('change', { bubbles: true }));
-          console.log(`✅ Updated city input DOM: "${cityInput.value}"`);
-        }
-
-        // 2. Update city text input (hidden backup)
-        const cityTextInput = document.querySelector(`input[name="clinic_${id}_city_text"]`);
-        if (cityTextInput) {
-          cityTextInput.value = updatedClinic.city;
-          cityTextInput.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-
-        // 3. Update hidden address input
+        // 1. Update hidden address input
         const addressHiddenInput = document.querySelector(`input[name="clinic_${id}_address"][type="hidden"]`);
         if (addressHiddenInput) {
           addressHiddenInput.value = updatedClinic.address;
@@ -404,15 +385,10 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   const matched = matchPakistaniCity(value);
                   updateClinic(clinic.id, 'city', matched);
                   applySuggestedFee(clinic.id, matched);
-                  const cityTextInput = document.querySelector(`input[name="clinic_${clinic.id}_city_text"]`);
-                  if (cityTextInput) {
-                    cityTextInput.value = matched;
-                    cityTextInput.dispatchEvent(new Event('input', { bubbles: true }));
-                  }
                 }}
                 error={validationErrors?.[`clinic_${index}_city`]}
-                placeholder="Type city — e.g. Karachi"
-                hint="Type at least 2 letters, then pick from the list"
+                placeholder="Select city from dropdown"
+                hint="Open the dropdown and pick your city (type to filter the list)"
                 required
               />
               {clinic.city && !validationErrors?.[`clinic_${index}_city`] && (

@@ -16,8 +16,8 @@ const translations = {
     feePlaceholder: "2000",
     feeHint: "Numbers only · auto-suggested from city/location (you can adjust)",
     cityLabel: "City",
-    cityHint: "Type at least 2 letters, then select from the list",
-    cityPlaceholder: "Start typing — e.g. Lahore",
+    cityHint: "Open the dropdown and pick your city (type to filter the list)",
+    cityPlaceholder: "Select city from dropdown",
     citySuccess: "✓ City selected",
     locationLabel: "Clinic Location",
     locationHint: "(Search or click on the map to set location)",
@@ -32,8 +32,8 @@ const translations = {
     feePlaceholder: "2000",
     feeHint: "صرف نمبر · شہر/مقام سے خود تجویز (آپ تبدیل کر سکتے ہیں)",
     cityLabel: "شہر (City)",
-    cityHint: "کم از کم 2 حروف لکھیں، پھر فہرست سے منتخب کریں",
-    cityPlaceholder: "تلاش کریں — مثلاً لاہور",
+    cityHint: "ڈراپ ڈاؤن کھولیں اور شہر منتخب کریں (فہرست چھاننے کے لیے لکھیں)",
+    cityPlaceholder: "ڈراپ ڈاؤن سے شہر منتخب کریں",
     citySuccess: "✓ شہر منتخب ہو گیا",
     locationLabel: "کلینک کا مقام (Location)",
     locationHint: "(مقام سیٹ کرنے کے لیے نقشے پر تلاش کریں یا کلک کریں)",
@@ -48,8 +48,8 @@ const translations = {
     feePlaceholder: "2000",
     feeHint: "صرف انگ · شهر/جڳهه تان خود تجويز",
     cityLabel: "شهر (City)",
-    cityHint: "گهٽ ۾ گهٽ 2 اکر لکو، پوءِ فهرست مان چونڊيو",
-    cityPlaceholder: "ڳوليو — مثال ڪراچي",
+    cityHint: "ڊراپ ڊائون کوليو ۽ شهر چونڊيو (فهرست فلٽر ڪرڻ لاءِ لکو)",
+    cityPlaceholder: "ڊراپ ڊائون مان شهر چونڊيو",
     citySuccess: "✓ شهر چونڊجي ويو",
     locationLabel: "ڪلينيڪ جي جڳهه (Location)",
     locationHint: "(جڳهه سيٽ ڪرڻ لاءِ نقشي تي ڳوليو يا ڪلڪ ڪريو)",
@@ -107,20 +107,14 @@ const ClinicInformation = ({
   };
 
   const handleAddressSelect = (data) => {
-    const matchedCity = matchPakistaniCity(data.city);
     const updatedData = {
       ...data,
       address: data.address || '',
-      city: matchedCity || data.city || '',
+      city: city || '',
       coordinates: data.coordinates || null
     };
 
     setAddressData(updatedData);
-    if (updatedData.city) {
-      setCity(updatedData.city);
-      onCityChange?.(updatedData.city);
-      applySuggestedFee(updatedData.city, true);
-    }
     onAddressSelect?.(updatedData);
   };
 

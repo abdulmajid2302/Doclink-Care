@@ -39,9 +39,9 @@ export const isKnownPakistaniCity = (city) => {
     return PAKISTANI_CITIES.some((c) => c.toLowerCase() === matched.toLowerCase());
 };
 
-export const filterPakistaniCities = (query, limit = 20) => {
+export const filterPakistaniCities = (query, limit = 50) => {
     const q = String(query || '').trim().toLowerCase();
-    if (q.length < 2) return [];
+    if (!q) return PAKISTANI_CITIES.slice(0, limit);
 
     return PAKISTANI_CITIES.filter((city) => city.toLowerCase().includes(q)).slice(0, limit);
 };

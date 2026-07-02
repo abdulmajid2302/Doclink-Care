@@ -106,11 +106,6 @@ const DoctorSignup = () => {
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
     setAddressData(data);
-    if (data.city) {
-      const matched = matchPakistaniCity(data.city);
-      setSingleCity(matched);
-      setValidationErrors(prev => ({ ...prev, city: undefined }));
-    }
   };
 
   // Validate specific step
@@ -1597,10 +1592,6 @@ const DoctorSignup = () => {
               <ClinicInformation
                 onAddressSelect={(data) => {
                   handleAddressSelect(data);
-                  if (data.city) {
-                    const matched = matchPakistaniCity(data.city);
-                    setSingleCity(matched);
-                  }
                 }}
                 validationErrors={validationErrors}
                 visitDuration={singleVisitDuration}
