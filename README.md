@@ -31,6 +31,7 @@ DocLink helps patients find the right specialist, book appointments in real time
 - [Security & Compliance](#security--compliance)
 - [Internationalization & Accessibility](#internationalization--accessibility)
 - [Documentation](#documentation)
+- [Platform Workflow](#platform-workflow)
 - [Roadmap & Known Limitations](#roadmap--known-limitations)
 - [Support](#support)
 
@@ -481,10 +482,18 @@ DocLink treats healthcare trust as a first-class requirement:
 
 | Document | Description |
 |----------|-------------|
+| [docs/WORKFLOW.docx](docs/WORKFLOW.docx) | Platform workflow (Word document) |
+| [docs/WORKFLOW.md](docs/WORKFLOW.md) | Platform workflow (Markdown) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture, modules, and data flows |
 | [user_testing_scenarios.md](user_testing_scenarios.md) | End-to-end UAT scenarios |
 | [uat_guide.html](uat_guide.html) | Interactive UAT guide |
 | [frontend/README.md](frontend/README.md) | Frontend package notes |
+
+---
+
+## Platform Workflow
+
+How work flows through DocLink is documented in **[docs/WORKFLOW.docx](docs/WORKFLOW.docx)** (Word) and **[docs/WORKFLOW.md](docs/WORKFLOW.md)** (Markdown).
 
 ---
 
