@@ -8,6 +8,9 @@ import TimingsSection from '../../components/doctor/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { formatCnicDisplay, parseCnicDigits, isValidCnic } from '../../utils/cnicFormat';
+import { isValidConsultationFee } from '../../utils/consultationFee';
+import { matchPakistaniCity, isKnownPakistaniCity } from '../../utils/pakistaniCities';
 
 
 
@@ -33,6 +36,9 @@ const DoctorSignup = () => {
   const [phoneValue, setPhoneValue] = useState('');
   const [licenseFile, setLicenseFile] = useState(null);
   const [singleTimings, setSingleTimings] = useState({});
+  const [singleVisitDuration, setSingleVisitDuration] = useState(10);
+  const [singleCity, setSingleCity] = useState('');
+  const [singleConsultationFee, setSingleConsultationFee] = useState('');
   const [pmdcValidationStatus, setPmdcValidationStatus] = useState(null); // 'checking', 'valid', 'invalid'
 
   // Handle phone change with strict Pakistani format rules
@@ -91,30 +97,19 @@ const DoctorSignup = () => {
     }
   };
 
-  // Handle CNIC change with exactly 13 digits format rules
+  // Handle CNIC — digits only internally, dashed display (XXXXX-XXXXXXX-X)
   const handleCnicChange = (e) => {
-    const value = e.target.value;
-
-    // Only digits allowed, replace any dashes or spaces
-    const numericValue = value.replace(/\D/g, '');
-
-    // Set limit to 13 digits
-    if (numericValue.length <= 13) {
-      setCnicValue(numericValue);
-      setValidationErrors(prev => ({ ...prev, cnic: undefined }));
-    }
+    const digits = parseCnicDigits(e.target.value);
+    setCnicValue(digits);
+    setValidationErrors(prev => ({ ...prev, cnic: undefined }));
   };
   // Handle clinic address selection and auto-fill city
   const handleAddressSelect = (data) => {
     setAddressData(data);
-    // Auto-fill city field if city is available in address data
-    if (data.city && formRef.current) {
-      const cityField = formRef.current.querySelector('[name="city"]');
-      if (cityField) {
-        cityField.value = data.city;
-        // Clear any validation errors for city
-        setValidationErrors(prev => ({ ...prev, city: undefined }));
-      }
+    if (data.city) {
+      const matched = matchPakistaniCity(data.city);
+      setSingleCity(matched);
+      setValidationErrors(prev => ({ ...prev, city: undefined }));
     }
   };
 
@@ -173,12 +168,11 @@ const DoctorSignup = () => {
             errors.passcode = 'Passcode must be at least 6 characters';
           }
         } else {
-          const cnic = formData.get('cnic');
-          const cleanedCnic = cnicValue || (cnic ? cnic.replace(/\D/g, '') : '');
+          const cleanedCnic = cnicValue || parseCnicDigits(formData.get('cnic'));
           if (!cleanedCnic) {
             errors.cnic = 'CNIC number is required';
-          } else if (cleanedCnic.length !== 13) {
-            errors.cnic = 'CNIC must be exactly 13 digits';
+          } else if (!isValidCnic(cleanedCnic)) {
+            errors.cnic = 'CNIC must be exactly 13 digits (format: 42201-1234567-1)';
           }
         }
         // Pakistan phone validation - must be 11 digits starting with 0
@@ -264,11 +258,16 @@ const DoctorSignup = () => {
           if (!clinicName || clinicName.trim().length < 2) {
             errors.clinicName = 'Clinic/Hospital name is required';
           }
-          if (!consultationFee || parseFloat(consultationFee) <= 0) {
-            errors.consultationFee = 'Please enter a valid consultation fee';
+          if (!consultationFee || !isValidConsultationFee(consultationFee)) {
+            errors.consultationFee = 'Enter a valid fee (PKR 100 – 500,000, numbers only)';
           }
-          if (!city || city.trim().length < 2) {
-            errors.city = 'City is required';
+          const matchedCity = matchPakistaniCity(city);
+          if (!matchedCity || matchedCity.trim().length < 2 || !isKnownPakistaniCity(matchedCity)) {
+            errors.city = 'Select a valid Pakistani city from the list';
+          }
+          const visitDur = parseInt(formData.get('visitDuration') || singleVisitDuration, 10);
+          if (!visitDur || visitDur < 5 || visitDur > 120) {
+            errors.visitDuration = 'Session duration must be between 5 and 120 minutes';
           }
           if (!address || address.trim().length < 5) {
             errors.address = 'Please select a valid location on the map';
@@ -282,11 +281,16 @@ const DoctorSignup = () => {
               if (!clinic.clinicName || clinic.clinicName.trim().length < 2) {
                 errors[`clinic_${index}_name`] = 'Clinic name is required';
               }
-              if (!clinic.consultationFee || parseFloat(clinic.consultationFee) <= 0) {
-                errors[`clinic_${index}_fee`] = 'Enter valid fee';
+              if (!clinic.consultationFee || !isValidConsultationFee(clinic.consultationFee)) {
+                errors[`clinic_${index}_fee`] = 'Enter valid fee (PKR 100+, numbers only)';
               }
-              if (!clinic.city || clinic.city.trim().length < 2) {
-                errors[`clinic_${index}_city`] = 'City is required';
+              const clinicCity = matchPakistaniCity(clinic.city);
+              if (!clinicCity || clinicCity.trim().length < 2 || !isKnownPakistaniCity(clinicCity)) {
+                errors[`clinic_${index}_city`] = 'Select a valid city from the list';
+              }
+              const clinicVisitDur = parseInt(clinic.visitDuration, 10);
+              if (!clinicVisitDur || clinicVisitDur < 5 || clinicVisitDur > 120) {
+                errors[`clinic_${index}_duration`] = 'Session duration must be 5–120 minutes';
               }
               if (!clinic.address || clinic.address.trim().length < 5) {
                 errors[`clinic_${index}_address`] = 'Select location on map';
@@ -366,7 +370,7 @@ const DoctorSignup = () => {
 
           const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
           let query = `/api/doctor/validate?email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}`;
-          if (idType === 'cnic' && cnic) query += `&cnic=${encodeURIComponent(cnic)}`;
+          if (idType === 'cnic' && cnicValue) query += `&cnic=${encodeURIComponent(cnicValue)}`;
           if (idType === 'passcode' && passcode) query += `&passcode=${encodeURIComponent(passcode)}`;
 
           const data = await api(query);
@@ -555,8 +559,8 @@ const DoctorSignup = () => {
         }
 
         // Also check addressData as fallback
-        if (!cityValue && addressData.city) {
-          cityValue = String(addressData.city).trim();
+        if (!cityValue && (singleCity || addressData.city)) {
+          cityValue = String(singleCity || addressData.city).trim();
         }
 
         // Also check hidden input as another fallback
@@ -569,9 +573,9 @@ const DoctorSignup = () => {
 
         // Set city value - ensure it's properly set
         if (cityValue && cityValue.length >= 2) {
-          formData.set('city', cityValue);
+          formData.set('city', matchPakistaniCity(cityValue));
         } else {
-          formData.set('city', cityValue || ''); // Set even if empty, let backend validate
+          formData.set('city', cityValue || '');
         }
 
         console.log('City extraction debug:', {
@@ -597,12 +601,20 @@ const DoctorSignup = () => {
             consultationFeeValue = formDataFee;
           }
         }
+        if (!consultationFeeValue && singleConsultationFee) {
+          consultationFeeValue = singleConsultationFee;
+        }
 
         if (consultationFeeValue) {
           formData.set('consultationFee', consultationFeeValue);
         } else {
           formData.set('consultationFee', '');
         }
+
+        const visitDurationValue = singleVisitDuration
+          || parseInt(formRef.current.querySelector('[name="visitDuration"]')?.value, 10)
+          || 10;
+        formData.set('visitDuration', String(visitDurationValue));
 
         console.log('Consultation fee debug:', {
           feeFieldValue: feeField?.value,
@@ -673,6 +685,7 @@ const DoctorSignup = () => {
           const formatted = {
             clinicName: clinicName,
             consultationFee: consultationFee,
+            visitDuration: parseInt(clinic.visitDuration, 10) || 10,
             city: city,
             address: address,
             coordinates: coordinates,
@@ -1411,16 +1424,17 @@ const DoctorSignup = () => {
                       <input
                         type="text"
                         name="cnic"
-                        value={cnicValue}
-                        maxLength="13"
-                        className={`w-full px-4 py-3 rounded-lg border ${validationErrors.cnic ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                        placeholder="4220112345671"
+                        inputMode="numeric"
+                        value={formatCnicDisplay(cnicValue)}
+                        maxLength={15}
+                        className={`w-full px-4 py-3 rounded-lg border ${validationErrors.cnic ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 tracking-wider`}
+                        placeholder="42201-1234567-1"
                         onChange={handleCnicChange}
                       />
                       {validationErrors.cnic && (
                         <p className="mt-1 text-sm text-red-600">{validationErrors.cnic}</p>
                       )}
-                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">13 digits without dashes</p>
+                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">13 digits — dashes added automatically</p>
                     </div>
                   ) : (
                     <div>
@@ -1582,20 +1596,19 @@ const DoctorSignup = () => {
             {clinicType === 'single' ? (
               <ClinicInformation
                 onAddressSelect={(data) => {
-                  // Ensure addressData is always updated
                   handleAddressSelect(data);
-                  // Also update the city field directly in the form
-                  if (data.city && formRef.current) {
-                    const cityField = formRef.current.querySelector('[name="city"]');
-                    if (cityField) {
-                      cityField.value = data.city;
-                      // Trigger events to ensure form recognizes the change
-                      cityField.dispatchEvent(new Event('input', { bubbles: true }));
-                      cityField.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
+                  if (data.city) {
+                    const matched = matchPakistaniCity(data.city);
+                    setSingleCity(matched);
                   }
                 }}
                 validationErrors={validationErrors}
+                visitDuration={singleVisitDuration}
+                onVisitDurationChange={setSingleVisitDuration}
+                city={singleCity}
+                onCityChange={setSingleCity}
+                consultationFee={singleConsultationFee}
+                onConsultationFeeChange={setSingleConsultationFee}
               />
             ) : (
               <MultipleClinicsForm
@@ -1611,6 +1624,7 @@ const DoctorSignup = () => {
               <TimingsSection
                 initialTimings={singleTimings}
                 onTimingsChange={setSingleTimings}
+                visitDuration={singleVisitDuration}
               />
             )}
 

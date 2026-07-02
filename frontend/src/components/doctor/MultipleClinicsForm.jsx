@@ -3,61 +3,48 @@ import { Plus, Trash2, Building, MapPin, Clock, AlertTriangle } from 'lucide-rea
 import AddressPicker from '../patient/AddressPicker';
 import TimingsSection from '../doctor/TimingsSection';
 import CurrencyIcon from '../common/CurrencyIcon';
+import CitySelect from '../common/CitySelect';
+import { getSuggestedConsultationFee, sanitizeFeeInput } from '../../utils/consultationFee';
+import { matchPakistaniCity } from '../../utils/pakistaniCities';
 
+const defaultDayTimings = {
+  monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
+  tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
+  wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
+  thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
+  friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
+  saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: '' },
+  sunday: { start: '', end: '', isAvailable: false, slotLimit: '' }
+};
+
+const createEmptyClinic = (id) => ({
+  id,
+  clinicName: '',
+  consultationFee: '',
+  city: '',
+  address: '',
+  coordinates: null,
+  visitDuration: 10,
+  feeManuallyEdited: false,
+  timings: JSON.parse(JSON.stringify(defaultDayTimings))
+});
 const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   const [timingConflicts, setTimingConflicts] = useState([]);
-  const [clinics, setClinics] = useState([
-    {
-      id: 1,
-      clinicName: '',
-      consultationFee: '',
-      city: '',
-      address: '',
-      coordinates: null,
-      timings: {
-        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
-        sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
-      }
-    }
-  ]);
-
-  const addClinic = () => {
-    const newClinic = {
-      id: Date.now(),
-      clinicName: '',
-      consultationFee: '',
-      city: '',
-      address: '',
-      coordinates: null,
-      timings: {
-        monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: 30 },
-        saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: 30 },
-        sunday: { start: '', end: '', isAvailable: false, slotLimit: 30 }
-      }
-    };
-    setClinics([...clinics, newClinic]);
-    if (onClinicsChange) {
-      onClinicsChange([...clinics, newClinic]);
-    }
-  };
+  const [clinics, setClinics] = useState([createEmptyClinic(1)]);
 
   const removeClinic = (id) => {
     if (clinics.length > 1) {
       const updated = clinics.filter(clinic => clinic.id !== id);
       setClinics(updated);
-      if (onClinicsChange) {
-        onClinicsChange(updated);
-      }
+      onClinicsChange?.(updated);
     }
+  };
+
+  const addClinic = () => {
+    const newClinic = createEmptyClinic(Date.now());
+    const updated = [...clinics, newClinic];
+    setClinics(updated);
+    onClinicsChange?.(updated);
   };
 
   const updateClinic = (id, field, value) => {
@@ -116,6 +103,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
         id: clinic.id,
         clinicName: clinic.clinicName ? String(clinic.clinicName).trim() : '',
         consultationFee: clinic.consultationFee ? (parseFloat(clinic.consultationFee) || 0) : 0,
+        visitDuration: parseInt(clinic.visitDuration, 10) || 10,
         city: clinic.city ? String(clinic.city).trim() : '',
         address: clinic.address ? String(clinic.address).trim() : '',
         coordinates: clinic.coordinates || null,
@@ -123,6 +111,14 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
       })));
       hiddenInput.value = clinicsData;
     }
+  };
+
+  const applySuggestedFee = (clinicId, cityName, force = false) => {
+    const clinic = clinics.find((c) => c.id === clinicId);
+    if (!clinic || (clinic.feeManuallyEdited && !force)) return;
+    const matched = matchPakistaniCity(cityName);
+    if (!matched || matched.length < 2) return;
+    updateClinic(clinicId, 'consultationFee', String(getSuggestedConsultationFee(matched)));
   };
 
   const updateClinicTimings = (id, timings) => {
@@ -202,6 +198,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
         id: clinic.id,
         clinicName: clinic.clinicName ? String(clinic.clinicName).trim() : '',
         consultationFee: clinic.consultationFee ? (parseFloat(clinic.consultationFee) || 0) : 0,
+        visitDuration: parseInt(clinic.visitDuration, 10) || 10,
         city: clinic.city ? String(clinic.city).trim() : '',
         address: clinic.address ? String(clinic.address).trim() : '',
         coordinates: clinic.coordinates || null,
@@ -222,7 +219,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   const handleAddressSelect = (id, data) => {
     console.log(`📍 Address selected for clinic ${id}:`, data);
 
-    const newCity = data.city ? String(data.city).trim() : '';
+    const newCity = matchPakistaniCity(data.city ? String(data.city).trim() : '');
     const newAddress = data.address ? String(data.address).trim() : '';
     const newCoords = data.coordinates || null;
 
@@ -289,6 +286,9 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
     setClinics(updated);
     if (onClinicsChange) {
       onClinicsChange(updated);
+    }
+    if (newCity) {
+      setTimeout(() => applySuggestedFee(id, newCity, true), 0);
     }
   };
 
@@ -361,46 +361,29 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   <CurrencyIcon className="h-5 w-5 text-gray-400" />
                 </div>
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
                   name={`clinic_${clinic.id}_fee`}
                   value={clinic.consultationFee || ''}
                   onChange={(e) => {
-                    const value = e.target.value;
+                    const value = sanitizeFeeInput(e.target.value);
                     updateClinic(clinic.id, 'consultationFee', value);
-
-                    // CRITICAL: Also update the hidden fee_text input immediately
+                    updateClinic(clinic.id, 'feeManuallyEdited', true);
                     const feeTextInput = document.querySelector(`input[name="clinic_${clinic.id}_fee_text"]`);
                     if (feeTextInput) {
                       feeTextInput.value = value;
                       feeTextInput.dispatchEvent(new Event('input', { bubbles: true }));
                     }
-
-                    // Also update hidden clinicsData input
-                    setTimeout(() => {
-                      const hiddenInput = document.querySelector('input[name="clinicsData"]');
-                      if (hiddenInput) {
-                        const updated = clinics.map(c => c.id === clinic.id ? { ...c, consultationFee: value } : c);
-                        hiddenInput.value = JSON.stringify(updated.map(c => ({
-                          id: c.id,
-                          clinicName: c.clinicName ? String(c.clinicName).trim() : '',
-                          consultationFee: c.consultationFee ? (parseFloat(c.consultationFee) || 0) : 0,
-                          city: c.city ? String(c.city).trim() : '',
-                          address: c.address ? String(c.address).trim() : '',
-                          coordinates: c.coordinates || null,
-                          timings: c.timings || {}
-                        })));
-                      }
-                    }, 0);
                   }}
                   className={`pl-10 w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_fee`]
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
                     : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
                     } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
                   placeholder="2000"
-                  min="0"
                   required
                 />
               </div>
+              <p className="mt-1 text-xs text-gray-500">Numbers only · suggested from city/map (adjustable)</p>
               {validationErrors?.[`clinic_${index}_fee`] && (
                 <p className="mt-1 text-sm text-red-600 flex items-center">
                   <AlertTriangle className="w-4 h-4 mr-1" />
@@ -413,60 +396,48 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 City <span className="text-red-500">*</span>
-                <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">
-                  (Auto-filled when location is selected)
-                </span>
               </label>
-              <input
-                type="text"
+              <CitySelect
                 name={`clinic_${clinic.id}_city`}
                 value={clinic.city || ''}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  updateClinic(clinic.id, 'city', value);
-
-                  // CRITICAL: Also update the hidden city_text input immediately
+                onChange={(value) => {
+                  const matched = matchPakistaniCity(value);
+                  updateClinic(clinic.id, 'city', matched);
+                  applySuggestedFee(clinic.id, matched);
                   const cityTextInput = document.querySelector(`input[name="clinic_${clinic.id}_city_text"]`);
                   if (cityTextInput) {
-                    cityTextInput.value = value;
+                    cityTextInput.value = matched;
                     cityTextInput.dispatchEvent(new Event('input', { bubbles: true }));
                   }
-
-                  // Also update hidden clinicsData input
-                  setTimeout(() => {
-                    const hiddenInput = document.querySelector('input[name="clinicsData"]');
-                    if (hiddenInput) {
-                      const updated = clinics.map(c => c.id === clinic.id ? { ...c, city: value } : c);
-                      hiddenInput.value = JSON.stringify(updated.map(c => ({
-                        id: c.id,
-                        clinicName: c.clinicName ? String(c.clinicName).trim() : '',
-                        consultationFee: c.consultationFee ? (parseFloat(c.consultationFee) || 0) : 0,
-                        city: c.city ? String(c.city).trim() : '',
-                        address: c.address ? String(c.address).trim() : '',
-                        coordinates: c.coordinates || null,
-                        timings: c.timings || {}
-                      })));
-                    }
-                  }, 0);
                 }}
-                className={`w-full px-4 py-3 rounded-lg border ${validationErrors?.[`clinic_${index}_city`]
-                  ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
-                  : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
-                  } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
-                placeholder="Karachi"
+                error={validationErrors?.[`clinic_${index}_city`]}
+                placeholder="Type city — e.g. Karachi"
+                hint="Type at least 2 letters, then pick from the list"
                 required
               />
-              {validationErrors?.[`clinic_${index}_city`] && (
-                <p className="mt-1 text-sm text-red-600 flex items-center">
-                  <AlertTriangle className="w-4 h-4 mr-1" />
-                  {validationErrors[`clinic_${index}_city`]}
-                </p>
-              )}
               {clinic.city && !validationErrors?.[`clinic_${index}_city`] && (
-                <p className="mt-1 text-xs text-green-600">
-                  ✓ City auto-filled: {clinic.city}
-                </p>
+                <p className="mt-1 text-xs text-green-600">✓ City: {clinic.city}</p>
               )}
+            </div>
+
+            {/* Session duration */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Session per patient (min) <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="number"
+                  min="5"
+                  max="120"
+                  step="5"
+                  value={clinic.visitDuration || 10}
+                  onChange={(e) => updateClinic(clinic.id, 'visitDuration', Math.max(5, parseInt(e.target.value, 10) || 10))}
+                  className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] text-[#0f172a] dark:text-slate-200"
+                />
+              </div>
+              <p className="mt-1 text-xs text-gray-500">Slots auto-calculated from hours ÷ session time</p>
             </div>
 
             {/* Address Section */}
@@ -585,9 +556,10 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
             )}
             <div className="bg-gray-50 dark:bg-slate-800/50 rounded-lg p-4">
               <TimingsSection
-                key={`timings-${clinic.id}`}
+                key={`timings-${clinic.id}-${clinic.visitDuration}`}
                 clinicId={clinic.id}
                 initialTimings={clinic.timings}
+                visitDuration={clinic.visitDuration || 10}
                 onTimingsChange={(timings) => {
                   // Deep clone timings to ensure isolation between clinics
                   const isolatedTimings = JSON.parse(JSON.stringify(timings));
@@ -640,6 +612,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
           id: clinic.id,
           clinicName: clinic.clinicName ? String(clinic.clinicName).trim() : '',
           consultationFee: clinic.consultationFee ? (parseFloat(clinic.consultationFee) || 0) : 0,
+          visitDuration: parseInt(clinic.visitDuration, 10) || 10,
           city: clinic.city ? String(clinic.city).trim() : '',
           address: clinic.address ? String(clinic.address).trim() : '',
           coordinates: clinic.coordinates || null,

@@ -1,8 +1,11 @@
-import { useState, useRef, useEffect } from 'react';
-import { Building, MapPin, AlertCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Building, MapPin, AlertCircle, Clock } from 'lucide-react';
 import AddressPicker from '../patient/AddressPicker';
 import CurrencyIcon from '../common/CurrencyIcon';
+import CitySelect from '../common/CitySelect';
 import { useTranslation } from '../../contexts/TranslationContext';
+import { getSuggestedConsultationFee, sanitizeFeeInput, isValidConsultationFee } from '../../utils/consultationFee';
+import { matchPakistaniCity } from '../../utils/pakistaniCities';
 
 const translations = {
   en: {
@@ -11,12 +14,15 @@ const translations = {
     clinicNamePlaceholder: "City Hospital",
     feeLabel: "Consultation Fee (PKR)",
     feePlaceholder: "2000",
+    feeHint: "Numbers only · auto-suggested from city/location (you can adjust)",
     cityLabel: "City",
-    cityHint: "(Auto-filled when location is selected)",
-    cityPlaceholder: "Karachi",
-    citySuccess: "✓ City auto-filled from selected location",
+    cityHint: "Type at least 2 letters, then select from the list",
+    cityPlaceholder: "Start typing — e.g. Lahore",
+    citySuccess: "✓ City selected",
     locationLabel: "Clinic Location",
-    locationHint: "(Search or click on the map to set location)"
+    locationHint: "(Search or click on the map to set location)",
+    sessionLabel: "Session per patient (minutes)",
+    sessionHint: "Used to auto-calculate daily appointment slots"
   },
   ur: {
     title: "کلینک کی معلومات",
@@ -24,12 +30,15 @@ const translations = {
     clinicNamePlaceholder: "سٹی ہسپتال",
     feeLabel: "معائنہ فیس (PKR)",
     feePlaceholder: "2000",
+    feeHint: "صرف نمبر · شہر/مقام سے خود تجویز (آپ تبدیل کر سکتے ہیں)",
     cityLabel: "شہر (City)",
-    cityHint: "(مقام منتخب کرنے پر خود بخود بھر جائے گا)",
-    cityPlaceholder: "کراچی",
-    citySuccess: "✓ شہر منتخب مقام سے خود بخود بھر گیا ہے",
+    cityHint: "کم از کم 2 حروف لکھیں، پھر فہرست سے منتخب کریں",
+    cityPlaceholder: "تلاش کریں — مثلاً لاہور",
+    citySuccess: "✓ شہر منتخب ہو گیا",
     locationLabel: "کلینک کا مقام (Location)",
-    locationHint: "(مقام سیٹ کرنے کے لیے نقشے پر تلاش کریں یا کلک کریں)"
+    locationHint: "(مقام سیٹ کرنے کے لیے نقشے پر تلاش کریں یا کلک کریں)",
+    sessionLabel: "ہر مریض کے لیے سیشن (منٹ)",
+    sessionHint: "روزانہ سلاٹس خود شمار کرنے کے لیے"
   },
   sd: {
     title: "ڪلينيڪ جي معلومات",
@@ -37,50 +46,89 @@ const translations = {
     clinicNamePlaceholder: "سٽي اسپتال",
     feeLabel: "معائني جي فيس (PKR)",
     feePlaceholder: "2000",
+    feeHint: "صرف انگ · شهر/جڳهه تان خود تجويز",
     cityLabel: "شهر (City)",
-    cityHint: "(جڳهه چونڊڻ تي پاڻمرادو ڀرجي ويندو)",
-    cityPlaceholder: "ڪراچي",
-    citySuccess: "✓ شهر چونڊيل جڳهه تان پاڻمرادو ڀرجي ويو آهي",
+    cityHint: "گهٽ ۾ گهٽ 2 اکر لکو، پوءِ فهرست مان چونڊيو",
+    cityPlaceholder: "ڳوليو — مثال ڪراچي",
+    citySuccess: "✓ شهر چونڊجي ويو",
     locationLabel: "ڪلينيڪ جي جڳهه (Location)",
-    locationHint: "(جڳهه سيٽ ڪرڻ لاءِ نقشي تي ڳوليو يا ڪلڪ ڪريو)"
+    locationHint: "(جڳهه سيٽ ڪرڻ لاءِ نقشي تي ڳوليو يا ڪلڪ ڪريو)",
+    sessionLabel: "هر مريض لاءِ سيشن (منٽ)",
+    sessionHint: "روزاني سلاٽس خود ڳڻڻ لاءِ"
   }
 };
 
-const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
+const ClinicInformation = ({
+  onAddressSelect,
+  validationErrors,
+  visitDuration = 10,
+  onVisitDurationChange,
+  consultationFee: controlledFee,
+  onConsultationFeeChange,
+  city: controlledCity,
+  onCityChange,
+}) => {
   const { language } = useTranslation();
   const activeLang = translations[language] ? language : 'en';
   const t = translations[activeLang];
 
   const [addressData, setAddressData] = useState({});
-  const cityInputRef = useRef(null);
+  const [city, setCity] = useState(controlledCity || '');
+  const [consultationFee, setConsultationFee] = useState(controlledFee || '');
+  const [feeManuallyEdited, setFeeManuallyEdited] = useState(false);
+  const feeRef = useRef(null);
 
   useEffect(() => {
-    if (addressData.city && cityInputRef.current) {
-      cityInputRef.current.value = addressData.city;
-      const changeEvent = new Event('change', { bubbles: true });
-      cityInputRef.current.dispatchEvent(changeEvent);
-    }
-  }, [addressData.city]);
+    if (controlledCity !== undefined) setCity(controlledCity);
+  }, [controlledCity]);
+
+  useEffect(() => {
+    if (controlledFee !== undefined) setConsultationFee(controlledFee);
+  }, [controlledFee]);
+
+  const applySuggestedFee = (cityName, force = false) => {
+    if (feeManuallyEdited && !force) return;
+    const matched = matchPakistaniCity(cityName);
+    if (!matched || matched.length < 2) return;
+    const suggested = String(getSuggestedConsultationFee(matched));
+    setConsultationFee(suggested);
+    onConsultationFeeChange?.(suggested);
+    if (feeRef.current) feeRef.current.value = suggested;
+  };
+
+  const handleCityChange = (nextCity) => {
+    const matched = matchPakistaniCity(nextCity);
+    setCity(matched);
+    onCityChange?.(matched);
+    applySuggestedFee(matched);
+    const updatedData = { ...addressData, city: matched };
+    setAddressData(updatedData);
+    onAddressSelect?.(updatedData);
+  };
 
   const handleAddressSelect = (data) => {
+    const matchedCity = matchPakistaniCity(data.city);
     const updatedData = {
       ...data,
       address: data.address || '',
-      city: data.city || '',
+      city: matchedCity || data.city || '',
       coordinates: data.coordinates || null
     };
 
     setAddressData(updatedData);
-
-    if (updatedData.city && cityInputRef.current) {
-      cityInputRef.current.value = updatedData.city;
-      const inputEvent = new Event('input', { bubbles: true });
-      const changeEvent = new Event('change', { bubbles: true });
-      cityInputRef.current.dispatchEvent(inputEvent);
-      cityInputRef.current.dispatchEvent(changeEvent);
+    if (updatedData.city) {
+      setCity(updatedData.city);
+      onCityChange?.(updatedData.city);
+      applySuggestedFee(updatedData.city, true);
     }
+    onAddressSelect?.(updatedData);
+  };
 
-    if (onAddressSelect) onAddressSelect(updatedData);
+  const handleFeeChange = (e) => {
+    const sanitized = sanitizeFeeInput(e.target.value);
+    setConsultationFee(sanitized);
+    setFeeManuallyEdited(true);
+    onConsultationFeeChange?.(sanitized);
   };
 
   return (
@@ -93,10 +141,9 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Clinic Name */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-            {t.clinicNameLabel}
+            {t.clinicNameLabel} <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -105,13 +152,13 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
             <input
               type="text"
               name="clinicName"
+              required
               className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500"
               placeholder={t.clinicNamePlaceholder}
             />
           </div>
         </div>
 
-        {/* Consultation Fee */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             {t.feeLabel} <span className="text-red-500">*</span>
@@ -121,17 +168,21 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
               <CurrencyIcon className="h-5 w-5 text-gray-400" />
             </div>
             <input
-              type="number"
+              ref={feeRef}
+              type="text"
+              inputMode="numeric"
               name="consultationFee"
               required
+              value={consultationFee}
+              onChange={handleFeeChange}
               className={`pl-10 w-full px-4 py-3 rounded-lg border ${validationErrors?.consultationFee
                 ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
                 : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
                 } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
               placeholder={t.feePlaceholder}
-              min="0"
             />
           </div>
+          <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">{t.feeHint}</p>
           {validationErrors?.consultationFee && (
             <p className="mt-1 text-sm text-red-600 flex items-center">
               <AlertCircle className="w-4 h-4 mr-1" />
@@ -140,65 +191,69 @@ const ClinicInformation = ({ onAddressSelect, validationErrors }) => {
           )}
         </div>
 
-        {/* City */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             {t.cityLabel} <span className="text-red-500">*</span>
-            <span className="ml-2 text-xs font-normal text-gray-500">
-              {t.cityHint}
-            </span>
           </label>
-          <input
-            ref={cityInputRef}
-            type="text"
+          <CitySelect
             name="city"
-            required
-            defaultValue={addressData.city || ''}
-            onChange={(e) => {
-              const updatedData = { ...addressData, city: e.target.value };
-              setAddressData(updatedData);
-              if (onAddressSelect) onAddressSelect(updatedData);
-            }}
-            className={`w-full px-4 py-3 rounded-lg border ${validationErrors?.city
-              ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
-              : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
-              } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
+            value={city}
+            onChange={handleCityChange}
+            error={validationErrors?.city}
             placeholder={t.cityPlaceholder}
+            hint={t.cityHint}
+            required
           />
-          {validationErrors?.city && (
-            <p className="mt-1 text-sm text-red-600">{validationErrors.city}</p>
-          )}
-          {addressData.city && (
-            <p className="mt-1 text-xs text-green-600">
-              {t.citySuccess}
-            </p>
+          {city && !validationErrors?.city && (
+            <p className="mt-1 text-xs text-green-600">{t.citySuccess}: {city}</p>
           )}
         </div>
 
-        {/* Address Section */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
+            {t.sessionLabel} <span className="text-red-500">*</span>
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Clock className="h-5 w-5 text-gray-400" />
+            </div>
+            <input
+              type="number"
+              name="visitDuration"
+              min="5"
+              max="120"
+              step="5"
+              required
+              value={visitDuration}
+              onChange={(e) => {
+                const val = Math.max(5, parseInt(e.target.value, 10) || 10);
+                onVisitDurationChange?.(val);
+              }}
+              className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] focus:border-transparent text-[#0f172a] dark:text-slate-200 font-medium"
+            />
+          </div>
+          <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">{t.sessionHint}</p>
+        </div>
+
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
             {t.locationLabel} <span className="text-red-500">*</span>
-            <span className="ml-2 text-xs font-normal text-gray-500">
-              {t.locationHint}
-            </span>
+            <span className="ml-2 text-xs font-normal text-gray-500">{t.locationHint}</span>
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none z-10">
               <MapPin className="h-5 w-5 text-gray-400" />
             </div>
-
             <input type="hidden" name="address" value={addressData.address || ''} readOnly />
             <input type="hidden" name="coordinates" value={addressData.coordinates ? JSON.stringify(addressData.coordinates) : ''} readOnly />
-            <input type="hidden" name="addressData_city" value={addressData.city || ''} readOnly />
-
+            <input type="hidden" name="addressData_city" value={city || ''} readOnly />
             <div className="pl-10">
-              <AddressPicker
-                onAddressSelect={handleAddressSelect}
-                initialValue={addressData.address || ''}
-              />
+              <AddressPicker onAddressSelect={handleAddressSelect} initialValue={addressData.address || ''} />
             </div>
           </div>
+          {validationErrors?.address && (
+            <p className="mt-1 text-sm text-red-600">{validationErrors.address}</p>
+          )}
         </div>
       </div>
     </div>

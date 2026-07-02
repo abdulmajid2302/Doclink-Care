@@ -73,6 +73,29 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
     }
   }, [initialTimings]);
 
+  useEffect(() => {
+    setTimings((prev) => {
+      let changed = false;
+      const updated = { ...prev };
+      Object.keys(updated).forEach((day) => {
+        const dayData = updated[day];
+        if (dayData?.isAvailable && dayData.start && dayData.end) {
+          const autoSlots = calculateSlotsForDay(dayData.start, dayData.end, sessionDuration, '');
+          const nextLimit = autoSlots > 0 ? autoSlots : '';
+          if (dayData.slotLimit !== nextLimit) {
+            updated[day] = { ...dayData, slotLimit: nextLimit };
+            changed = true;
+          }
+        }
+      });
+      if (changed) {
+        onTimingsChange?.(updated);
+        return updated;
+      }
+      return prev;
+    });
+  }, [sessionDuration]);
+
   const weeklyTotal = useMemo(() =>
     Object.entries(timings).reduce((sum, [, t]) => {
       if (!t?.isAvailable) return sum;
@@ -96,18 +119,38 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
       ...timings,
       [day]: { ...timings[day], [field]: value }
     };
+
+    if ((field === 'start' || field === 'end') && updated[day]?.isAvailable) {
+      const dayData = updated[day];
+      if (dayData.start && dayData.end) {
+        const autoSlots = calculateSlotsForDay(dayData.start, dayData.end, sessionDuration, '');
+        updated[day] = {
+          ...dayData,
+          slotLimit: autoSlots > 0 ? autoSlots : ''
+        };
+      }
+    }
+
     setTimings(updated);
     onTimingsChange?.(updated);
   };
 
   const toggleDayAvailability = (day) => {
+    const willBeAvailable = !timings[day].isAvailable;
+    const start = willBeAvailable ? (timings[day].start || '09:00') : '';
+    const end = willBeAvailable ? (timings[day].end || '17:00') : '';
+    const autoSlots = willBeAvailable && start && end
+      ? calculateSlotsForDay(start, end, sessionDuration, '')
+      : '';
+
     const updated = {
       ...timings,
       [day]: {
         ...timings[day],
-        isAvailable: !timings[day].isAvailable,
-        start: !timings[day].isAvailable ? '09:00' : '',
-        end: !timings[day].isAvailable ? '17:00' : ''
+        isAvailable: willBeAvailable,
+        start,
+        end,
+        slotLimit: autoSlots > 0 ? autoSlots : ''
       }
     };
     setTimings(updated);
