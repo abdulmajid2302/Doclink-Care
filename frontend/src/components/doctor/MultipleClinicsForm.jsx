@@ -268,9 +268,6 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
     if (onClinicsChange) {
       onClinicsChange(updated);
     }
-    if (newCity) {
-      setTimeout(() => applySuggestedFee(id, newCity, true), 0);
-    }
   };
 
   // Ensure all inputs are properly connected to form
