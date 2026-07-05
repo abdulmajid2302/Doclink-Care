@@ -19,9 +19,12 @@ export const getTokenRole = (token) => {
     }
 };
 
+import { clearPatientPopupSession } from './patientPopupState';
+
 export const clearAuthStorage = () => {
     localStorage.removeItem('token');
     AUTH_DATA_KEYS.forEach((key) => localStorage.removeItem(key));
+    clearPatientPopupSession();
 };
 
 export const setAuthSession = (role, token, userData) => {

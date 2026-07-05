@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles, Star, Users } from 'lucide-react';
+import { User, LogIn, LogOut, ChevronDown, Calendar, Settings, Menu, X, Landmark, Search, Activity, Stethoscope, Sparkles, Star, Users, Home } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -23,6 +24,8 @@ const translations = {
     findDoctors: "Find Doctors",
     topDoctors: "Top Doctors",
     myProfile: "My Profile",
+    myAppointments: "My Appointments",
+    home: "Home",
     logout: "Logout",
     signIn: "Sign In",
     signUp: "Sign Up",
@@ -50,6 +53,8 @@ const translations = {
     findDoctors: "ڈاکٹرز تلاش کریں",
     topDoctors: "بہترین ڈاکٹرز",
     myProfile: "میری پروفائل",
+    myAppointments: "میری اپوائنٹمنٹس",
+    home: "ہوم",
     logout: "لاگ آؤٹ",
     signIn: "سائن ان کریں",
     signUp: "سائن اپ کریں",
@@ -77,6 +82,8 @@ const translations = {
     findDoctors: "ڊاڪٽر ڳوليو",
     topDoctors: "بهترين ڊاڪٽر",
     myProfile: "منهنجي پروفائل",
+    myAppointments: "منهنجون اپائنٽمينٽس",
+    home: "هوم",
     logout: "لاگ آئوٽ",
     signIn: "سائن ان",
     signUp: "سائن اپ",
@@ -132,6 +139,20 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMobileMenuOpen]);
+
   const handleLogoutWithConfirm = () => {
     setIsProfileOpen(false);
     setIsMobileMenuOpen(false);
@@ -184,7 +205,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   };
 
   return (
-    <nav className="bg-white dark:bg-slate-950 shadow-sm border-b border-gray-200 dark:border-slate-800 relative z-40 transition-colors duration-300 w-full max-w-full overflow-x-clip">
+    <nav className="bg-white dark:bg-slate-950 shadow-sm border-b border-gray-200 dark:border-slate-800 relative z-30 transition-colors duration-300 w-full max-w-full overflow-x-clip">
       <div className="max-w-[1920px] mx-auto px-3 sm:px-8 lg:px-12 w-full min-w-0">
         <div className="flex justify-between items-center h-14 sm:h-16 min-w-0 gap-1.5 sm:gap-2" dir="ltr">
           {/* Logo and Brand */}
@@ -432,151 +453,166 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
-      {
-        isLoggedIn && (
-          <>
-            {/* Overlay */}
-            <div
-              className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 transition-opacity duration-300 lg:hidden ${isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
-              onClick={() => setIsMobileMenuOpen(false)}
-            />
+      {isLoggedIn && isMobileMenuOpen && createPortal(
+        <>
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[9000] transition-opacity duration-300 lg:hidden"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
 
-            {/* Drawer */}
-            <div className={`fixed inset-y-0 ${isRTL ? 'right-0 local-font' : 'left-0'} w-72 bg-white dark:bg-slate-900 z-[60] transform transition-transform duration-300 ease-in-out lg:hidden ${isMobileMenuOpen ? 'translate-x-0' : isRTL ? 'translate-x-full' : '-translate-x-full'}`} dir={isRTL ? 'rtl' : 'ltr'}>
-              <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
-              <div className="flex flex-col h-full">
-                <div className={`p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>
-                  <div className={`flex items-center ${isRTL ? 'flex-row-reverse' : ''}`}>
-                    <img src={logo} alt="Logo" className={`w-8 h-8 rounded-lg ${isRTL ? 'ml-2' : 'mr-2'}`} />
-                    <span className="font-black text-[#7ed957] tracking-tight" dir="ltr">Doc<span className="text-[#38b6ff]">Link</span></span>
-                  </div>
-                  <button
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="p-2 text-gray-400 hover:text-gray-600 active:scale-90 transition-all"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+          <div
+            className={`fixed inset-y-0 ${isRTL ? 'right-0 local-font' : 'left-0'} w-[min(18rem,88vw)] max-w-sm bg-white dark:bg-slate-900 z-[9001] shadow-2xl transform transition-transform duration-300 ease-in-out lg:hidden translate-x-0 flex flex-col`}
+            dir={isRTL ? 'rtl' : 'ltr'}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.mainMenu}
+          >
+            <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
+            <div className="flex flex-col h-full min-h-0">
+              <div className={`p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                <div className={`flex items-center ${isRTL ? 'flex-row-reverse' : ''}`}>
+                  <img src={logo} alt="Logo" className={`w-8 h-8 rounded-lg ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                  <span className="font-black text-[#7ed957] tracking-tight" dir="ltr">Doc<span className="text-[#38b6ff]">Link</span></span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg active:scale-90 transition-all"
+                  aria-label="Close menu"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-                <div className="px-5 py-8 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-                  <div className={`flex items-center space-x-3 ${isRTL ? 'space-x-reverse' : ''}`}>
-                    <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden">
-                      {(profileImage && !profileImage.includes('dicebear')) ? (
-                        <img
-                          src={getProfileImageUrl(profileImage)}
-                          alt="Profile"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-blue-500/10 flex items-center justify-center">
-                          <User className="w-8 h-8 text-white" />
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight">{patientName || t.patient}</p>
-                      <div className={`flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
-                        <Activity className="w-3 h-3 text-emerald-500" />
-                        <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">{t.verifiedAccount}</p>
+              <div className="px-5 py-6 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+                <div className={`flex items-center space-x-3 ${isRTL ? 'space-x-reverse' : ''}`}>
+                  <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden shrink-0">
+                    {(profileImage && !profileImage.includes('dicebear')) ? (
+                      <img
+                        src={getProfileImageUrl(profileImage)}
+                        alt="Profile"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-blue-500/10 flex items-center justify-center">
+                        <User className="w-8 h-8 text-white" />
                       </div>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-black text-[#0f172a] dark:text-slate-100 text-lg tracking-tight truncate">{patientName || t.patient}</p>
+                    <div className={`flex items-center gap-1.5 mt-1 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-100 dark:border-emerald-500/20 w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
+                      <Activity className="w-3 h-3 text-emerald-500 shrink-0" />
+                      <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest leading-none">{t.verifiedAccount}</p>
                     </div>
                   </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
-                  <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.mainMenu}</p>
-                  <button
-                    onClick={() => { navigate('/patient#doctors'); setIsMobileMenuOpen(false); }}
-                    className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                  >
-                    <Search className="w-5 h-5" />
-                    <span>{t.ourDoctors}</span>
-                  </button>
-                  <button
-                    onClick={() => { navigate('/patient#top-rated'); setIsMobileMenuOpen(false); }}
-                    className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                  >
-                    <Star className="w-5 h-5 text-amber-500" />
-                    <span>{t.topRated}</span>
-                  </button>
-                  <button
-                    onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
-                    className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                  >
-                    <User className="w-5 h-5" />
-                    <span>{t.byProfile}</span>
-                  </button>
-
-                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
-
-                  {/*
-                  <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.healthVault}</p>
-                  <button
-                    onClick={() => { window.dispatchEvent(new Event('openLabVault')); setIsMobileMenuOpen(false); }}
-                    className={`w-full flex items-center space-x-4 px-4 py-3 bg-emerald-500/5 text-emerald-600 hover:bg-emerald-500/10 border border-emerald-500/10 rounded-xl transition-all font-black group ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                  >
-                    <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-                    <span>{t.healthVault}</span>
-                  </button>
-
-                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
-                  */}
-
-                  <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.smartAssistant}</p>
-                  <button
-                    onClick={() => { window.dispatchEvent(new Event('openHelpAI')); setIsMobileMenuOpen(false); }}
-                    className={`w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                  >
-                    <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-                    <span>{t.aiHelp}</span>
-                  </button>
-
-                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
-
-                  <button
-                    onClick={() => { navigate('/doctor/login'); setIsMobileMenuOpen(false); }}
-                    className={`w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                  >
-                    <Landmark className="w-5 h-5" />
-                    <span>{t.joinDoctor}</span>
-                  </button>
-
-                  <button
-                    onClick={() => { navigate('/assistant/login'); setIsMobileMenuOpen(false); }}
-                    className={`w-full flex items-center space-x-4 px-4 py-3 text-[#38b6ff] hover:bg-[#38b6ff]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                  >
-                    <Users className="w-5 h-5" />
-                    <span>{t.joinAssistant}</span>
-                  </button>
-
-                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
-                  <div className="px-4 py-3">
-                    <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 ${isRTL ? 'text-right' : ''}`}>Language / ٻولي</p>
-                    <LanguageSelector />
-                  </div>
-
-                  <div className="h-px bg-gray-100 dark:bg-slate-800 my-2"></div>
-                  <div className="px-4 py-3">
-                    <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 ${isRTL ? 'text-right' : ''}`}>{t.appearance}</p>
-                    <ThemeToggle className="w-full" />
-                  </div>
-                </div>
-
-                <div className="p-4 border-t border-gray-50 dark:border-slate-800">
-                  <button
-                    onClick={handleLogoutWithConfirm}
-                    className={`w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95 ${isRTL ? 'space-x-reverse' : ''}`}
-                  >
-                    <LogOut className="w-5 h-5" />
-                    <span>{t.logout}</span>
-                  </button>
                 </div>
               </div>
-            </div >
-          </>
-        )
-      }
+
+              <div className="flex-1 overflow-y-auto overscroll-contain py-6 px-4 space-y-2 min-h-0">
+                <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.mainMenu}</p>
+                <button
+                  type="button"
+                  onClick={() => { navigate('/patient'); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <Home className="w-5 h-5 shrink-0" />
+                  <span>{t.home}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { navigate('/patient#doctors'); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <Search className="w-5 h-5 shrink-0" />
+                  <span>{t.ourDoctors}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { navigate('/patient#top-rated'); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <Star className="w-5 h-5 text-amber-500 shrink-0" />
+                  <span>{t.topRated}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { navigate('/patient#appointments'); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <Calendar className="w-5 h-5 shrink-0" />
+                  <span>{t.myAppointments}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <User className="w-5 h-5 shrink-0" />
+                  <span>{t.byProfile}</span>
+                </button>
+
+                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
+
+                <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.smartAssistant}</p>
+                <button
+                  type="button"
+                  onClick={() => { window.dispatchEvent(new Event('openHelpAI')); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform shrink-0" />
+                  <span>{t.aiHelp}</span>
+                </button>
+
+                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
+
+                <button
+                  type="button"
+                  onClick={() => { navigate('/doctor/login'); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <Landmark className="w-5 h-5 shrink-0" />
+                  <span>{t.joinDoctor}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { navigate('/assistant/login'); setIsMobileMenuOpen(false); }}
+                  className={`w-full flex items-center space-x-4 px-4 py-3 text-[#38b6ff] hover:bg-[#38b6ff]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
+                >
+                  <Users className="w-5 h-5 shrink-0" />
+                  <span>{t.joinAssistant}</span>
+                </button>
+
+                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
+                <div className="px-4 py-3">
+                  <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 ${isRTL ? 'text-right' : ''}`}>Language / ٻولي</p>
+                  <LanguageSelector />
+                </div>
+
+                <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
+                <div className="px-4 py-3">
+                  <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 ${isRTL ? 'text-right' : ''}`}>{t.appearance}</p>
+                  <ThemeToggle className="w-full" />
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-gray-50 dark:border-slate-800 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <button
+                  type="button"
+                  onClick={handleLogoutWithConfirm}
+                  className={`w-full flex items-center justify-center space-x-2 py-4 bg-red-50 dark:bg-red-950/20 text-red-600 rounded-2xl font-bold transition-all active:scale-95 ${isRTL ? 'space-x-reverse' : ''}`}
+                >
+                  <LogOut className="w-5 h-5" />
+                  <span>{t.logout}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </>,
+        document.body
+      )}
     </nav >
   );
 };

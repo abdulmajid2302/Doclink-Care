@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -45,6 +45,14 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, doctorName }) => {
     const [comment, setComment] = useState('');
     const [hoveredRating, setHoveredRating] = useState(0);
 
+    useEffect(() => {
+        if (!isOpen) {
+            setRating(0);
+            setComment('');
+            setHoveredRating(0);
+        }
+    }, [isOpen]);
+
     if (!isOpen) return null;
 
     const handleSubmit = (e) => {
@@ -57,9 +65,9 @@ const FeedbackModal = ({ isOpen, onClose, onSubmit, doctorName }) => {
     };
 
     return (
-        <div className={`fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 ${isLocal ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className={`fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 ${isLocal ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'} onClick={onClose}>
             <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
-            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in duration-300 border border-transparent dark:border-slate-800">
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in duration-300 border border-transparent dark:border-slate-800" onClick={(e) => e.stopPropagation()}>
                 <div className="bg-gradient-to-br from-[#38b6ff] to-[#0084ff] p-8 text-white text-center relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
                     <button

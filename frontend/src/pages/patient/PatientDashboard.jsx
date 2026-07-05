@@ -40,6 +40,7 @@ import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 import LabAnalyzerModal from "../../components/patient/LabAnalyzerModal";
 import logo from '../../assets/logo.png';
 import toast from 'react-hot-toast';
+import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPopups';
 
 const translations = {
   en: {
@@ -303,14 +304,19 @@ const PatientDashboard = () => {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
-  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
-  const [feedbackAppointment, setFeedbackAppointment] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileInitialTab, setProfileInitialTab] = useState('overview');
 
-  // Auto receipt popup — fires when doctor accepts
-  const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
+  const {
+    feedbackAppointment,
+    showFeedbackModal,
+    autoReceiptAppointment,
+    setPopupBlockers,
+    handleFeedbackDismiss,
+    handleFeedbackSubmit,
+    handleReceiptClose,
+  } = usePatientAppointmentPopups(isLoggedIn);
 
   // Search States (Lifted from DoctorDiscovery)
   const [searchTerm, setSearchTerm] = useState("");
@@ -507,75 +513,10 @@ const PatientDashboard = () => {
     }
   }, [location.hash]);
 
-  // Check for feedback opportunities
+  // Block auto popups while user is in another modal
   useEffect(() => {
-    const checkFeedback = async () => {
-      if (!isLoggedIn) return;
-
-      try {
-        const result = await api('/api/patient/appointments');
-        const appointments = result.data;
-
-        const reviewedAppointments = JSON.parse(localStorage.getItem('reviewedAppointments') || '[]');
-        const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
-
-        const eligibleAppointment = appointments.find(apt => {
-          if (apt.status === 'completed' && !apt.isReviewed && !reviewedAppointments.includes(apt._id) && !ignoredAppointments.includes(apt._id)) {
-            return true;
-          }
-          return false;
-        });
-
-        if (eligibleAppointment) {
-          setFeedbackAppointment(eligibleAppointment);
-          setShowFeedbackModal(true);
-        }
-      } catch (error) {
-        console.error('Feedback check error:', error);
-      }
-    };
-
-    checkFeedback();
-    const interval = setInterval(checkFeedback, 60000);
-    return () => clearInterval(interval);
-  }, [isLoggedIn]);
-
-  // --- Auto-receipt: poll every 5s, fire popup when doctor confirms ---
-  useEffect(() => {
-    if (!isLoggedIn) return;
-
-    const checkNewlyConfirmed = async () => {
-      try {
-        const result = await api('/api/patient/appointments');
-        if (!result.success) return;
-
-        const shownReceipts = JSON.parse(localStorage.getItem('shownReceiptPopups') || '[]');
-        const newlyConfirmed = result.data.find(
-          apt => (apt.status === 'confirmed' || apt.status === 'completed') && !shownReceipts.includes(apt._id)
-        );
-
-        if (newlyConfirmed) {
-          // Mark as shown so it only pops once
-          shownReceipts.push(newlyConfirmed._id);
-          localStorage.setItem('shownReceiptPopups', JSON.stringify(shownReceipts));
-
-          // Update the appointments list and trigger the receipt modal
-          setMyAppointments(result.data);
-          setAutoReceiptAppointment(newlyConfirmed);
-        }
-      } catch {
-        // Silently fail — polling must never break the UI
-      }
-    };
-
-    const pollInterval = setInterval(() => {
-      // Don't interrupt the user if they are booking or viewing their profile
-      if (showBookingModal || showProfileModal || showFeedbackModal) return;
-      checkNewlyConfirmed();
-    }, 5000);
-    checkNewlyConfirmed(); // Call immediately on mount!
-    return () => clearInterval(pollInterval);
-  }, [isLoggedIn]);
+    setPopupBlockers(showBookingModal || showProfileModal || showAIModal);
+  }, [showBookingModal, showProfileModal, showAIModal, setPopupBlockers]);
 
   useEffect(() => {
     const handleOpenVault = () => setShowLabModal(true);
@@ -659,43 +600,11 @@ const PatientDashboard = () => {
     }
   };
 
-  const handleFeedbackDismiss = () => {
-    if (!feedbackAppointment) {
-      setShowFeedbackModal(false);
-      return;
-    }
-
-    // Instead of a scray browser alert, we'll just close it and mark as ignored for this session
-    // to respect the user's "close" action without being intrusive.
-    const ignoredAppointments = JSON.parse(localStorage.getItem('ignoredAppointments') || '[]');
-    if (!ignoredAppointments.includes(feedbackAppointment._id)) {
-      ignoredAppointments.push(feedbackAppointment._id);
-      localStorage.setItem('ignoredAppointments', JSON.stringify(ignoredAppointments));
-    }
-
-    setShowFeedbackModal(false);
-    setFeedbackAppointment(null);
-  };
-
-  const handleFeedbackSubmit = async (data) => {
+  const onFeedbackSubmit = async (data) => {
     try {
-      await api('/api/patient/appointments/review', {
-        method: 'POST',
-        body: JSON.stringify({
-          appointmentId: feedbackAppointment._id,
-          rating: data.rating,
-          comment: data.comment
-        }),
-      });
-
-      const reviewedAppointments = JSON.parse(localStorage.getItem('reviewedAppointments') || '[]');
-      reviewedAppointments.push(feedbackAppointment._id);
-      localStorage.setItem('reviewedAppointments', JSON.stringify(reviewedAppointments));
-
-      setShowFeedbackModal(false);
-      setFeedbackAppointment(null);
+      await handleFeedbackSubmit(data);
       toast.success('Thank you for your feedback!');
-      fetchAppointments(); // Refresh state to update "isReviewed" status
+      fetchAppointments();
     } catch (error) {
       console.error('Feedback submission error:', error);
       toast.error(error.message || 'Failed to submit feedback');
@@ -1583,7 +1492,7 @@ const PatientDashboard = () => {
         <FeedbackModal
           isOpen={showFeedbackModal}
           onClose={handleFeedbackDismiss}
-          onSubmit={handleFeedbackSubmit}
+          onSubmit={onFeedbackSubmit}
           doctorName={feedbackAppointment?.doctorName || 'Doctor'}
         />
 
@@ -1631,7 +1540,7 @@ const PatientDashboard = () => {
 
         <AppointmentReceipt
           isOpen={!!autoReceiptAppointment}
-          onClose={() => { setAutoReceiptAppointment(null); fetchAppointments(); }}
+          onClose={() => { handleReceiptClose(); fetchAppointments(); }}
           appointment={autoReceiptAppointment}
         />
       </div >
