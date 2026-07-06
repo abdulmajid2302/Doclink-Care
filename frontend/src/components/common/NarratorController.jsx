@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Volume2, VolumeX, ShieldCheck, Headphones, Loader2 } from 'lucide-react';
 import useTextToSpeech from '../../hooks/useTextToSpeech';
 import toast from 'react-hot-toast';
@@ -6,6 +7,8 @@ import toast from 'react-hot-toast';
 const NarratorController = () => {
     const { speak, stop, isPremiumLoading } = useTextToSpeech();
     const [isActive, setIsActive] = useState(false);
+    const location = useLocation();
+    const hasLeftSidebar = /^\/(doctor|assistant)(\/|$)/.test(location.pathname);
 
     useEffect(() => {
         if (!isActive) {
@@ -66,7 +69,7 @@ const NarratorController = () => {
     };
 
     return (
-        <div className="fixed bottom-4 left-4 z-[99999] flex flex-col items-start gap-3 pointer-events-none narrator-controller">
+        <div className={`fixed bottom-4 z-[99999] flex flex-col gap-3 pointer-events-none narrator-controller ${hasLeftSidebar ? 'right-4 items-end' : 'left-4 items-start'}`}>
             <button
                 onClick={toggleNarrator}
                 className={`pointer-events-auto p-2.5 sm:p-3 rounded-[1.5rem] shadow-xl shadow-blue-500/5 transition-all active:scale-95 group flex flex-col items-center gap-1 border border-slate-100 dark:border-slate-800 ${isActive

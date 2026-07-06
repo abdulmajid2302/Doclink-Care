@@ -105,6 +105,17 @@ const translations = {
     },
 };
 
+const DOCTOR_ROUTES = {
+    dashboard: '/doctor/home',
+    appointments: '/doctor/appointments',
+    patients: '/doctor/patients',
+    clinics: '/doctor/clinics',
+    clinicDesk: '/doctor/clinic-desk',
+    reviews: '/doctor/reviews',
+    profile: '/doctor/profile',
+    settings: '/doctor/settings',
+};
+
 const SidebarItem = ({ icon: Icon, label, active, onClick, language, isLocal }) => (
     <button
         onClick={onClick}
@@ -145,7 +156,11 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
         setIsSidebarOpen(false);
         setIsProfileOpen(false);
         setShowSearchResults(false);
-        onNavigate(page);
+        const route = DOCTOR_ROUTES[page];
+        if (route) {
+            navigate(route);
+        }
+        onNavigate?.(page);
     };
 
     const handleLogoutWithConfirm = () => {
@@ -285,7 +300,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         </div>
                     </div>
 
-                    <nav className={`flex-1 space-y-2 px-6 ${isLocal ? 'text-right' : 'text-left'}`}>
+                    <nav className={`flex-1 min-h-0 overflow-y-auto space-y-2 px-6 ${isLocal ? 'text-right' : 'text-left'}`}>
                         <p className={`text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest px-4 mb-3 ${isLocal ? 'text-right' : 'text-left'}`}>{t.mainMenu}</p>
                         <SidebarItem icon={Activity} label={t.dashboard} active={activePage === 'dashboard'} onClick={() => handleNavigate('dashboard')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Calendar} label={t.appointments} active={activePage === 'appointments'} onClick={() => handleNavigate('appointments')} language={language} isLocal={isLocal} />
@@ -312,7 +327,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         </div>
                     </nav>
 
-                    <div className="mt-auto border-t border-gray-50 dark:border-slate-800 pt-6 px-6 mb-6">
+                    <div className="shrink-0 mt-auto border-t border-gray-50 dark:border-slate-800 pt-6 px-6 pb-6">
                         <div className="flex items-center space-x-3 mb-6 p-3 rounded-2xl bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 group hover:bg-white dark:hover:bg-slate-700 hover:shadow-xl transition-all duration-500 cursor-pointer" onClick={() => handleNavigate('profile')}>
                             <DoctorAvatar doctor={doctor} size="md" />
                             <div className={`flex-1 min-w-0 ${isLocal ? 'text-right mr-3' : 'ml-3'}`}>
