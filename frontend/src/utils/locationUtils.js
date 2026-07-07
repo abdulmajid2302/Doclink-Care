@@ -245,7 +245,7 @@ export const requestGeolocation = (options = {}) => {
 
     return new Promise((resolve, reject) => {
         if (!navigator.geolocation) {
-            reject(new Error('unsupported'));
+            reject(Object.assign(new Error('unsupported'), { code: 0 }));
             return;
         }
 
@@ -255,13 +255,37 @@ export const requestGeolocation = (options = {}) => {
                 lng: pos.coords.longitude,
                 accuracy: pos.coords.accuracy,
             }),
-            (err) => reject(err),
+            (err) => reject(Object.assign(new Error(err.message || 'geolocation_failed'), { code: err.code })),
             { enableHighAccuracy, timeout, maximumAge }
         );
     });
 };
 
+const acquireGpsCoordinates = async ({ forceFresh = false } = {}) => {
+    const maximumAge = forceFresh ? 0 : 60000;
+
+    try {
+        return await requestGeolocation({
+            enableHighAccuracy: true,
+            timeout: 12000,
+            maximumAge,
+        });
+    } catch (firstError) {
+        if (firstError?.code === 1) throw firstError;
+
+        return requestGeolocation({
+            enableHighAccuracy: false,
+            timeout: 15000,
+            maximumAge: forceFresh ? 60000 : 300000,
+        });
+    }
+};
+
 export const resolveUserLocation = async ({ profileCity, forceGps = false } = {}) => {
+    if (forceGps) {
+        clearGeoBlocked();
+    }
+
     if (!forceGps) {
         const saved = getSavedLocation();
         if (saved?.lat && saved?.lng && saved?.city) {
@@ -282,11 +306,7 @@ export const resolveUserLocation = async ({ profileCity, forceGps = false } = {}
     }
 
     try {
-        const coords = await requestGeolocation({
-            enableHighAccuracy: true,
-            timeout: forceGps ? 15000 : 12000,
-            maximumAge: forceGps ? 0 : 60000,
-        });
+        const coords = await acquireGpsCoordinates({ forceFresh: forceGps });
 
         const city = await resolveCityFromCoordinates(coords.lat, coords.lng);
         saveLocation({ lat: coords.lat, lng: coords.lng, city });
@@ -299,8 +319,11 @@ export const resolveUserLocation = async ({ profileCity, forceGps = false } = {}
             status: 'found',
             source: 'gps',
         };
-    } catch {
-        markGeoBlocked();
+    } catch (error) {
+        if (error?.code === 1) {
+            markGeoBlocked();
+        }
+
         const city = getFallbackCity(profileCity);
         const coords = getCityCoords(city);
         return { ...coords, city, status: 'fallback', source: 'blocked' };

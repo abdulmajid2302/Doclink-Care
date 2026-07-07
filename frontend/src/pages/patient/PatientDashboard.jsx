@@ -348,15 +348,44 @@ const PatientDashboard = () => {
   const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
 
   const applyLocationResult = (result) => {
+    if (!result?.city) return;
+
     setUserCoords({ lat: result.lat, lng: result.lng });
     setUserCity(result.city);
-    setLocationStatus('found');
-    setHasConfirmedLocation(true);
+
+    const isTrustedLocation = result.status === 'found' && result.source !== 'blocked';
+    setLocationStatus(isTrustedLocation ? 'found' : 'fallback');
+    setHasConfirmedLocation(
+      isTrustedLocation && (result.source === 'gps' || result.source === 'cache')
+    );
+  };
+
+  const refreshLocation = async (forceGps = false) => {
+    setLocationStatus('detecting');
+    let profileCity = patient?.location || patientData?.city || userCity || '';
+    try {
+      const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
+      profileCity = profileCity || stored?.city || stored?.location || '';
+    } catch {
+      // ignore parse errors
+    }
+
+    const result = await resolveUserLocation({ profileCity, forceGps });
+    applyLocationResult(result);
+    return result;
+  };
+
+  const openAIModal = async () => {
+    setShowAIModal(true);
+    if (!hasConfirmedLocation || !userCity || locationStatus === 'fallback') {
+      await refreshLocation(!hasConfirmedLocation);
+    }
   };
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      setLocationStatus('detecting');
       let profileCity = '';
       try {
         const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
@@ -682,11 +711,8 @@ const PatientDashboard = () => {
     }
 
     const loadingId = toast.loading(t.locating);
-    const profileCity = patient?.location || patientData?.city || userCity || '';
-    const result = await resolveUserLocation({ profileCity, forceGps: true });
+    const result = await refreshLocation(true);
     toast.dismiss(loadingId);
-
-    applyLocationResult(result);
     setShowNearbyOnly(true);
 
     if (result.source === 'gps' || result.source === 'cache') {
@@ -1218,7 +1244,7 @@ const PatientDashboard = () => {
                 doctors={doctors}
                 loading={loading}
                 onBookAppointment={handleBookAppointment}
-                onShowAIModal={() => setShowAIModal(true)}
+                onShowAIModal={openAIModal}
                 onViewProfile={handleViewProfile}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}
@@ -1265,7 +1291,7 @@ const PatientDashboard = () => {
                 doctors={doctors}
                 loading={loading}
                 onBookAppointment={handleBookAppointment}
-                onShowAIModal={() => setShowAIModal(true)}
+                onShowAIModal={openAIModal}
                 onViewProfile={handleViewProfile}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}
@@ -1309,7 +1335,7 @@ const PatientDashboard = () => {
                 doctors={eliteDoctors}
                 loading={eliteLoading}
                 onBookAppointment={handleBookAppointment}
-                onShowAIModal={() => setShowAIModal(true)}
+                onShowAIModal={openAIModal}
                 onViewProfile={handleViewProfile}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}
@@ -1366,7 +1392,7 @@ const PatientDashboard = () => {
                   doctors={doctors}
                   loading={loading}
                   onBookAppointment={handleBookAppointment}
-                  onShowAIModal={() => setShowAIModal(true)}
+                  onShowAIModal={openAIModal}
                   onViewProfile={handleViewProfile}
                   searchTerm={searchTerm}
                   setSearchTerm={setSearchTerm}
@@ -1420,7 +1446,7 @@ const PatientDashboard = () => {
 
           {/* AI ASSISTANT BUTTON */}
           <button
-            onClick={() => setShowAIModal(true)}
+            onClick={openAIModal}
             className="flex items-center justify-center p-2.5 md:p-5 bg-[#38b6ff] rounded-xl md:rounded-3xl shadow-[0_12px_30px_rgba(56,182,255,0.35)] md:shadow-[0_20px_50px_rgba(56,182,255,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border-2 border-white/20 group relative"
             title="Open AI Assistant"
           >
@@ -1451,7 +1477,9 @@ const PatientDashboard = () => {
           isRTL={isRTL}
           userCity={userCity}
           locationStatus={locationStatus}
+          hasConfirmedLocation={hasConfirmedLocation}
           confirmLocation={confirmLocation}
+          onRequestLocation={refreshLocation}
           onBookDoctor={(doc) => {
             setShowAIModal(false);
             handleBookAppointment(doc);

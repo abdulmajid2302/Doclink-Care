@@ -8,6 +8,7 @@ import {
 import { toast } from 'react-hot-toast';
 import api, { API_URL } from '../../utils/api';
 import { useTranslation } from '../../contexts/TranslationContext';
+import CitySelect from '../common/CitySelect';
 
 const translations = {
     en: {
@@ -15,6 +16,10 @@ const translations = {
         aiInitial: "Assalam-o-Alaikum! How can I help you today?",
         detecting: "Detecting...",
         setLocation: "Set Location",
+        chooseCity: "Choose your city",
+        useMyLocation: "Use my location",
+        confirmLocation: "Confirm location",
+        locationPrompt: "Select your city so we can find nearby doctors accurately.",
         detectIn: "Detected in",
         risk: "Risk",
         healthGuidance: "Health Tip",
@@ -39,6 +44,10 @@ const translations = {
         aiInitial: "اسلام علیکم! میں آپ کی کیا مدد کر سکتا ہوں؟",
         detecting: "تلاش جاری ہے...",
         setLocation: "مقام منتخب کریں",
+        chooseCity: "اپنا شہر منتخب کریں",
+        useMyLocation: "میرا مقام استعمال کریں",
+        confirmLocation: "مقام کی تصدیق کریں",
+        locationPrompt: "قریبی ڈاکٹرز تلاش کرنے کے لیے اپنا شہر منتخب کریں۔",
         detectIn: "آپ کا مقام",
         risk: "خطرہ",
         healthGuidance: "صحت کے لیے مشورہ",
@@ -63,6 +72,10 @@ const translations = {
         aiInitial: "السلام عليڪم! مان اوهان جي ڪهڙي مدد ڪري سگهان ٿو؟",
         detecting: "ڳولا جاري آهي...",
         setLocation: "مقام چونڊيو",
+        chooseCity: "پنهنجو شهر چونڊيو",
+        useMyLocation: "منهنجو مقام استعمال ڪريو",
+        confirmLocation: "مقام جي تصديق ڪريو",
+        locationPrompt: "ويجها ڊاڪٽر ڳولڻ لاءِ پنهنجو شهر چونڊيو.",
         detectIn: "توهان جو مقام",
         risk: "خطرو",
         healthGuidance: "صحت لاءِ صلاح",
@@ -149,7 +162,18 @@ const TypingMessage = ({ message }) => {
     return <span>{displayedText}</span>;
 };
 
-const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userCity, locationStatus, confirmLocation, onBookDoctor }) => {
+const AIRecordModal = ({
+    isOpen,
+    onClose,
+    t: propT = {},
+    isRTL: propIsRTL,
+    userCity,
+    locationStatus,
+    hasConfirmedLocation = false,
+    confirmLocation,
+    onRequestLocation,
+    onBookDoctor,
+}) => {
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = { ...translations[activeLang], ...propT };
@@ -177,12 +201,13 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
     const [uploadedImage, setUploadedImage] = useState(null);
     const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
     const [showLocationModal, setShowLocationModal] = useState(false);
+    const [pendingCity, setPendingCity] = useState('');
+    const [isLocating, setIsLocating] = useState(false);
     const [activeFilter, setActiveFilter] = useState('all');
     const [recommendations, setRecommendations] = useState(null);
     const [showConfirmReset, setShowConfirmReset] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [isTranscribing, setIsTranscribing] = useState(false);
-    const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
     const [recordingDuration, setRecordingDuration] = useState(0);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [speakingIndex, setSpeakingIndex] = useState(null);
@@ -207,6 +232,49 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
             }
         };
     }, []);
+
+    useEffect(() => {
+        if (!isOpen) {
+            setShowLocationModal(false);
+            return;
+        }
+
+        setPendingCity(userCity || '');
+
+        if (!userCity || locationStatus === 'fallback' || !hasConfirmedLocation) {
+            setShowLocationModal(true);
+        }
+    }, [isOpen, userCity, locationStatus, hasConfirmedLocation]);
+
+    const handleDetectLocation = async () => {
+        if (!onRequestLocation) return;
+
+        setIsLocating(true);
+        try {
+            const result = await onRequestLocation(true);
+            if (result?.city) {
+                setPendingCity(result.city);
+                if (result.status === 'found' && result.source !== 'blocked') {
+                    setShowLocationModal(false);
+                }
+            }
+        } catch {
+            toast.error(t?.setLocation || 'Could not detect location. Please choose your city.');
+        } finally {
+            setIsLocating(false);
+        }
+    };
+
+    const handleConfirmCity = () => {
+        const city = pendingCity || userCity;
+        if (!city) {
+            toast.error(t?.chooseCity || 'Please select your city');
+            return;
+        }
+
+        confirmLocation?.(city);
+        setShowLocationModal(false);
+    };
 
     useEffect(() => {
         if (!isLoading && chatHistory.length > 1) {
@@ -605,7 +673,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
     if (!isOpen) return null;
 
     const canSubmit = description.trim() || uploadedImage;
-    const canFilterNearby = locationStatus === 'found' && userCity;
+    const canFilterNearby = Boolean(userCity) && locationStatus === 'found';
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden p-4">
@@ -623,15 +691,54 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
             )}
 
             {showLocationModal && (
-                <div className="absolute top-20 left-1/2 -translate-x-1/2 z-[250] w-[92%] animate-in slide-in-from-top-4 duration-500">
-                    <div className={`bg-slate-900 dark:bg-white p-3 rounded-2xl shadow-2xl border border-white/10 dark:border-slate-200 flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                        <div className="w-10 h-10 rounded-xl bg-[#38b6ff] flex items-center justify-center shrink-0"><MapPin className="w-5 h-5 text-white" /></div>
-                        <div className={`flex-1 min-w-0 ${isRTL ? 'text-right' : 'text-left'}`}>
-                            <p className="text-[10px] font-black text-white dark:text-slate-900 uppercase tracking-tight truncate">{t?.detectIn || 'Detected in'} <span className="text-[#38b6ff]">{userCity || '...'}</span>?</p>
+                <div className="absolute inset-0 z-[250] flex items-start justify-center p-4 pt-16 sm:pt-20 animate-in fade-in duration-300">
+                    <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => hasConfirmedLocation && setShowLocationModal(false)} aria-hidden="true" />
+                    <div className={`relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[1.75rem] shadow-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div className={`flex items-start justify-between gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <div className={`flex items-center gap-3 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                <div className="w-11 h-11 rounded-2xl bg-[#38b6ff] flex items-center justify-center shrink-0">
+                                    <MapPin className="w-5 h-5 text-white" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight">{t?.chooseCity || 'Choose your city'}</p>
+                                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-snug">{t?.locationPrompt || 'Select your city so we can find nearby doctors accurately.'}</p>
+                                </div>
+                            </div>
+                            {hasConfirmedLocation && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLocationModal(false)}
+                                    className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+                                    aria-label="Close location picker"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            )}
                         </div>
-                        <div className={`flex gap-1.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                            <button onClick={() => confirmLocation(userCity)} className="px-3 py-1.5 bg-[#38b6ff] text-white text-[9px] font-black uppercase rounded-lg active:scale-95">OK</button>
-                            <button onClick={() => setShowLocationModal(false)} className="p-1.5 bg-white/10 dark:bg-slate-100 text-white dark:text-slate-500 rounded-lg"><X className="w-4 h-4" /></button>
+
+                        <CitySelect
+                            value={pendingCity || userCity || ''}
+                            onChange={setPendingCity}
+                            placeholder={t?.chooseCity || 'Choose your city'}
+                        />
+
+                        <div className={`flex flex-col sm:flex-row gap-2.5 ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
+                            <button
+                                type="button"
+                                onClick={handleDetectLocation}
+                                disabled={isLocating || locationStatus === 'detecting'}
+                                className={`flex-1 py-3 px-4 rounded-xl border border-[#38b6ff]/30 text-[#38b6ff] bg-[#38b6ff]/5 font-black uppercase tracking-widest text-[10px] transition-all disabled:opacity-60 flex items-center justify-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}
+                            >
+                                {(isLocating || locationStatus === 'detecting') ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
+                                {t?.useMyLocation || 'Use my location'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleConfirmCity}
+                                className="flex-1 py-3 px-4 rounded-xl bg-[#38b6ff] text-white font-black uppercase tracking-widest text-[10px] shadow-lg shadow-blue-500/20"
+                            >
+                                {t?.confirmLocation || 'Confirm location'}
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -649,7 +756,7 @@ const AIRecordModal = ({ isOpen, onClose, t: propT = {}, isRTL: propIsRTL, userC
                             </h2>
                             <div className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                {locationStatus === 'detecting' ? (
+                                {locationStatus === 'detecting' || isLocating ? (
                                     <p className="text-[9px] sm:text-[10px] font-bold text-amber-500 uppercase tracking-widest flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> {t?.detecting || 'Detecting...'}</p>
                                 ) : (
                                     <button onClick={() => setShowLocationModal(true)} className="text-[9px] sm:text-[10px] font-bold text-emerald-500 uppercase tracking-widest hover:text-[#38b6ff] transition-colors">{userCity || t?.setLocation || 'Set Location'}</button>
