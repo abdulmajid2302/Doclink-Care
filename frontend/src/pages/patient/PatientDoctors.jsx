@@ -12,6 +12,7 @@ import Footer from "../../components/common/Footer";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../contexts/TranslationContext";
 import { resolveUserLocation } from "../../utils/locationUtils";
+import { doctorMatchesSearch, isLikelySpecialtySearch, getMatchingSpecialtyLabel } from "../../utils/doctorSearch";
 
 const specialtyDict = {
     ur: {
@@ -63,6 +64,8 @@ const translations = {
         geoNotSupported: "Geolocation not supported",
         pleaseLogin: "Please login to book",
         appointmentRequested: "Appointment requested!",
+        noResults: "No matching doctors found",
+        noDoctorsForSpecialty: "No doctors found for \"{specialty}\"",
         mapping: {
             'all specialties': 'Show All Doctors',
             'specialties': 'All Specialties',
@@ -97,6 +100,8 @@ const translations = {
         geoNotSupported: "لوکیشن سہولت دستیاب نہیں",
         pleaseLogin: "بکنگ کے لیے لاگ ان کریں",
         appointmentRequested: "درخواست بھیج دی گئی ہے!",
+        noResults: "کوئی ڈاکٹر نہیں ملا",
+        noDoctorsForSpecialty: "\"{specialty}\" کے لیے کوئی ڈاکٹر نہیں ملا",
         dr: "ڈاکٹر",
         pkr: "روپے",
         mapping: {
@@ -133,6 +138,8 @@ const translations = {
         geoNotSupported: "لوڪيشن سهولت دستياب ناهي",
         pleaseLogin: "بڪنگ لاءِ لاگ ان ڪريو",
         appointmentRequested: "درخواست موڪلي وئي آهي!",
+        noResults: "ڪو به ڊاڪٽر نه مليو",
+        noDoctorsForSpecialty: "\"{specialty}\" لاءِ ڪو به ڊاڪٽر نه مليو",
         dr: "ڊاڪٽر",
         pkr: "روپيه",
         mapping: {
@@ -395,13 +402,44 @@ const PatientDoctors = () => {
                             {showSuggestions && searchTerm.length >= 2 && (
                                 <div className={`absolute top-full left-0 right-0 mt-3 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[60]`}>
                                     <div className="p-2 max-h-[300px] overflow-y-auto">
-                                        {doctors.filter(d => d.name.toLowerCase().includes(searchTerm.toLowerCase())).slice(0, 8).map((doc, idx) => (
-                                            <button key={idx} onMouseDown={() => { setSearchTerm(doc.name); setShowSuggestions(false); handleViewProfile(doc); }}
-                                                className={`w-full flex items-center justify-between px-6 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-left ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{isUrdu ? '' : 'Dr.'} {doc.name.replace(/^Dr\.\s*/i, '')} {isUrdu ? 'ڈاکٹر' : ''}</span>
-                                                <Search className="w-3.5 h-3.5 text-slate-300" />
-                                            </button>
-                                        ))}
+                                        {(() => {
+                                            const query = searchTerm.trim();
+                                            const knownSpecialties = [...new Set(doctors.map(d => d.specialty || d.specialization).filter(Boolean))];
+                                            const results = doctors
+                                                .filter(d => doctorMatchesSearch(d, query).match)
+                                                .slice(0, 8);
+
+                                            if (results.length === 0) {
+                                                const specialtyLabel = isLikelySpecialtySearch(query, knownSpecialties)
+                                                    ? getMatchingSpecialtyLabel(query, knownSpecialties)
+                                                    : null;
+                                                return (
+                                                    <div className="px-6 py-8 text-center text-slate-400 font-bold text-xs">
+                                                        {specialtyLabel
+                                                            ? t.noDoctorsForSpecialty.replace('{specialty}', specialtyLabel)
+                                                            : t.noResults}
+                                                    </div>
+                                                );
+                                            }
+
+                                            return results.map((doc, idx) => (
+                                                <button
+                                                    key={doc._id || idx}
+                                                    onMouseDown={() => { setSearchTerm(query); setShowSuggestions(false); }}
+                                                    className={`w-full flex items-center justify-between px-6 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-left ${isRTL ? 'flex-row-reverse text-right' : ''}`}
+                                                >
+                                                    <div>
+                                                        <span className="text-sm font-bold text-slate-700 dark:text-slate-200 block">
+                                                            {isUrdu ? '' : 'Dr.'} {doc.name.replace(/^Dr\.\s*/i, '')} {isUrdu ? 'ڈاکٹر' : ''}
+                                                        </span>
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                                            {doc.specialty || doc.specialization}
+                                                        </span>
+                                                    </div>
+                                                    <Search className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                                                </button>
+                                            ));
+                                        })()}
                                     </div>
                                 </div>
                             )}

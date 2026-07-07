@@ -35,6 +35,7 @@ import Footer from "../../components/common/Footer";
 import AnnouncementBanner from "../../components/common/AnnouncementBanner";
 import { resolveUserLocation, saveLocation, getCityCoords } from "../../utils/locationUtils";
 import { matchPakistaniCity } from "../../utils/pakistaniCities";
+import { doctorMatchesSearch, isLikelySpecialtySearch, getMatchingSpecialtyLabel } from "../../utils/doctorSearch";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
@@ -69,6 +70,7 @@ const translations = {
     nearMe: "Near Me",
     dismiss: "Dismiss",
     noExperts: "No matching experts located",
+    noDoctorsForSpecialty: "No doctors found for \"{specialty}\"",
     category: "Category",
     eliteSpecialists: "Elite {search} Specialists",
     showingTopResults: "Showing top results for your search",
@@ -128,6 +130,7 @@ const translations = {
     nearMe: "میرے قریب",
     dismiss: "خارج کریں",
     noExperts: "کوئی ڈاکٹر نہیں ملا",
+    noDoctorsForSpecialty: "\"{specialty}\" کے لیے کوئی ڈاکٹر نہیں ملا",
     category: "زمرہ",
     eliteSpecialists: "بہترین {search} ڈاکٹرز",
     showingTopResults: "بہترین نتائج دکھائے جا رہے ہیں",
@@ -187,6 +190,7 @@ const translations = {
     nearMe: "منهنجي ويجهو",
     dismiss: "رد ڪريو",
     noExperts: "ڪو به ڊاڪٽر نه مليو",
+    noDoctorsForSpecialty: "\"{specialty}\" لاءِ ڪو به ڊاڪٽر نه مليو",
     category: "زمرو",
     eliteSpecialists: "بهترين {search} ڊاڪٽر",
     showingTopResults: "بهترين نتيجا ڏيکاريا پيا وڃن",
@@ -1160,19 +1164,35 @@ const PatientDashboard = () => {
                         </div>
                         <div className="p-3 max-h-[400px] overflow-y-auto">
                           {(() => {
-                            const query = searchTerm.toLowerCase().trim();
-                            const isGenericCheck = ['dr', 'doctor', 'spec'].some(s => query.includes(s));
-                            const results = doctors.filter(d =>
-                              isGenericCheck || d.name.toLowerCase().includes(query) || d.specialty?.toLowerCase().includes(query)
-                            ).slice(0, 6);
+                            const query = searchTerm.trim();
+                            const knownSpecialties = [...new Set(doctors.map(d => d.specialty || d.specialization).filter(Boolean))];
+                            const results = doctors
+                              .filter(d => doctorMatchesSearch(d, query).match)
+                              .slice(0, 6);
 
-                            if (results.length === 0) return <div className="p-10 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest">{t.noExperts}</div>;
+                            if (results.length === 0) {
+                              const specialtyLabel = isLikelySpecialtySearch(query, knownSpecialties)
+                                ? getMatchingSpecialtyLabel(query, knownSpecialties)
+                                : null;
+                              return (
+                                <div className="p-10 text-center text-slate-400 font-bold text-[10px] tracking-widest">
+                                  {specialtyLabel
+                                    ? t.noDoctorsForSpecialty.replace('{specialty}', specialtyLabel)
+                                    : t.noExperts}
+                                </div>
+                              );
+                            }
 
                             return results.map((doc, idx) => (
                               <button
                                 key={doc._id || idx}
                                 onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => { setShowSuggestions(false); setSearchTerm(doc.name); handleViewProfile(doc); }}
+                                onClick={() => {
+                                  setShowSuggestions(false);
+                                  setSearchTerm(query);
+                                  setCurrentView('doctors');
+                                  window.location.hash = 'doctors';
+                                }}
                                 className="w-full flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all text-left group"
                               >
                                 <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#38b6ff] font-bold">

@@ -13,6 +13,12 @@ import doctorConsultImage from "../../../assets/doctor_consult.png";
 import medicalJourneyImage from "../../../assets/medical_journey.png";
 import carePathwayBg from "../../../assets/care_pathway_bg.png";
 import carePathwayPortrait from "../../../assets/care_pathway_portrait.png";
+import {
+    doctorMatchesSearch,
+    isLikelySpecialtySearch,
+    getMatchingSpecialtyLabel,
+    matchesSpecialtyQuery,
+} from '../../../utils/doctorSearch';
 
 const specialtyDict = {
     // Urdu
@@ -127,6 +133,8 @@ const translations = {
         availableSpecialists: "Medical Directory",
         specializedProfessionalsFound: "Showing {count} verified experts",
         noMatchingExperts: "No matching professionals found",
+        noDoctorsForSpecialty: "No doctors found for \"{specialty}\"",
+        noDoctorsForSpecialtyHint: "Try a different specialty, check spelling, or browse all doctors below.",
         clearSearch: "Clear Filters",
         available: "Available",
         reviews: "Reviews",
@@ -166,6 +174,8 @@ const translations = {
         availableSpecialists: "دستیاب ماہرین",
         specializedProfessionalsFound: "دستیاب ہیں {count} تصدیق شدہ ماہرین",
         noMatchingExperts: "کوئی بھی ماہر نہیں ملا",
+        noDoctorsForSpecialty: "\"{specialty}\" کے لیے کوئی ڈاکٹر نہیں ملا",
+        noDoctorsForSpecialtyHint: "کوئی اور تخصص تلاش کریں، ہجے درست کریں، یا نیچے تمام ڈاکٹروں کو دیکھیں۔",
         clearSearch: "فلٹرز صاف کریں",
         available: "دستیاب",
         reviews: "تبصرے",
@@ -205,6 +215,8 @@ const translations = {
         availableSpecialists: "موجود ماهر",
         specializedProfessionalsFound: "موجود آهن {count} تصديق ٿيل ماهر",
         noMatchingExperts: "ڪو به ماهر نه مليو",
+        noDoctorsForSpecialty: "\"{specialty}\" لاءِ ڪو به ڊاڪٽر نه مليو",
+        noDoctorsForSpecialtyHint: "ٻيو تخصص ڳوليو، هجي درست ڪريو، يا هيٺ سڀ ڊاڪٽر ڏسو.",
         clearSearch: "فلٽر صاف ڪريو",
         available: "موجود",
         reviews: "ريويو",
@@ -282,89 +294,46 @@ const DoctorDiscovery = ({
         return d;
     });
 
-    const currentSpecialties = [t.allSpecialties, ...new Set(doctorsWithDistance.map(d => d.specialty).filter(Boolean))];
+    const currentSpecialties = [t.allSpecialties, ...new Set(doctorsWithDistance.map(d => d.specialty || d.specialization).filter(Boolean))];
+    const knownSpecialties = [...new Set(doctorsWithDistance.map(d => d.specialty || d.specialization).filter(Boolean))];
 
     const filtered = doctorsWithDistance.map(d => {
-        // 1. Specialty Filter
-        const docSpec = (d.specialty || d.specialization || '').toLowerCase();
+        // 1. Specialty dropdown filter (supports partial match)
+        const docSpec = d.specialty || d.specialization || '';
         const selectedSpec = (selectedSpecialty || 'all').toLowerCase();
-        if (selectedSpec !== 'all' && selectedSpec !== t.allSpecialties.toLowerCase() && docSpec !== selectedSpec) return null;
+        const allLabel = t.allSpecialties.toLowerCase();
+        if (
+            selectedSpec !== 'all' &&
+            selectedSpec !== allLabel &&
+            !matchesSpecialtyQuery(docSpec, selectedSpecialty)
+        ) {
+            return null;
+        }
 
         // 2. Location Filter
-        let locationMatch = true;
         if (showNearbyOnly && userCoords) {
             if (d.distance !== undefined) {
-                locationMatch = d.distance <= 3; // Enforce only doctors within 3 km range
+                if (d.distance > 3) return null;
             } else {
-                locationMatch = false;
+                return null;
             }
         }
-        if (!locationMatch) return null;
 
-        // 3. Search Term & Scoring
-        const query = searchTerm.toLowerCase().trim();
+        // 3. Search bar — name, specialty (partial), city, clinic
+        const query = searchTerm.trim();
         if (!query) return { ...d, _score: 1 };
 
-        let relevanceScore = 0;
-        const normalize = (str) => (str || '')
-            .toLowerCase()
-            .replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, "")
-            .replace(/0/g, 'o')
-            .replace(/1/g, 'i')
-            .replace(/5/g, 's')
-            .trim();
-
-        const queryWords = normalize(query).split(/\s+/).filter(Boolean);
-        if (queryWords.length === 0) return { ...d, _score: 1 };
-
-        const weightMap = [
-            { key: 'name', val: normalize(d.name), weight: 10 },
-            { key: 'specialty', val: normalize(d.specialty), weight: 8 },
-            { key: 'specialization', val: normalize(d.specialization), weight: 8 },
-            { key: 'bio', val: normalize(d.bio), weight: 5 },
-            { key: 'city', val: normalize(d.city), weight: 5 },
-            { key: 'clinicName', val: normalize(d.clinicName), weight: 4 },
-            { key: 'location', val: normalize(d.location), weight: 3 }
-        ];
-
-        const synonyms = ['dr', 'doctor', 'dactor', 'docter', 'doc', 'dctr', '?????'];
-        const searchBufferWords = [...weightMap.map(f => f.val), ...synonyms].join(' ').split(/\s+/);
-
-        const matchesAll = queryWords.every(qWord => {
-            let foundInField = false;
-            weightMap.forEach(field => {
-                if (!field.val) return;
-                if (field.val === qWord) {
-                    relevanceScore += field.weight * 50;
-                    foundInField = true;
-                }
-                else if (field.val.startsWith(qWord)) {
-                    relevanceScore += field.weight * 20;
-                    foundInField = true;
-                }
-                else if (field.val.includes(qWord)) {
-                    relevanceScore += field.weight * 5;
-                    foundInField = true;
-                }
-                else if (qWord.length >= 3) {
-                    let m = 0; let li = 0;
-                    for (let c of qWord) {
-                        let i = field.val.indexOf(c, li);
-                        if (i !== -1) { m++; li = i + 1; }
-                    }
-                    if (m / qWord.length >= 0.85) {
-                        relevanceScore += field.weight * 2;
-                        foundInField = true;
-                    }
-                }
-            });
-            return foundInField || searchBufferWords.some(w => w === qWord);
-        });
-
-        return matchesAll ? { ...d, _score: relevanceScore } : null;
+        const { match, score } = doctorMatchesSearch(d, query);
+        return match ? { ...d, _score: score } : null;
     })
         .filter(Boolean)
         .sort((a, b) => b._score - a._score);
+
+    const trimmedSearch = searchTerm.trim();
+    const specialtySearch = trimmedSearch.length >= 2 && isLikelySpecialtySearch(trimmedSearch, knownSpecialties);
+    const emptySpecialtyLabel = specialtySearch
+        ? getMatchingSpecialtyLabel(trimmedSearch, knownSpecialties)
+        : '';
 
     const eliteList = (eliteDoctors && eliteDoctors.length > 0)
         ? [...eliteDoctors].map(d => {
@@ -675,9 +644,23 @@ const DoctorDiscovery = ({
                     {loading ? (
                         Array(limitCount || 4).fill(0).map((_, i) => <DoctorCardSkeleton key={i} />)
                     ) : filtered.length === 0 ? (
-                        <div className="col-span-full py-16 sm:py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] sm:rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
-                            <p className="text-xl sm:text-2xl font-black text-slate-300 uppercase tracking-widest">{t.noMatchingExperts}</p>
-                            <button onClick={() => setSearchTerm('')} className="mt-4 px-6 sm:px-8 py-2.5 sm:py-3 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl font-black uppercase text-[10px] sm:text-[12px] shadow-sm">{t.clearSearch}</button>
+                        <div className="col-span-full py-16 sm:py-20 text-center bg-slate-50 dark:bg-slate-900/50 rounded-[3rem] sm:rounded-[4rem] border-2 border-dashed border-slate-200 dark:border-slate-800 px-6">
+                            <p className="text-xl sm:text-2xl font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                                {specialtySearch
+                                    ? t.noDoctorsForSpecialty.replace('{specialty}', emptySpecialtyLabel)
+                                    : t.noMatchingExperts}
+                            </p>
+                            {specialtySearch && (
+                                <p className="mt-3 text-sm font-medium text-slate-400 dark:text-slate-500 max-w-md mx-auto">
+                                    {t.noDoctorsForSpecialtyHint}
+                                </p>
+                            )}
+                            <button
+                                onClick={() => { setSearchTerm(''); setSelectedSpecialty(t.allSpecialties); }}
+                                className="mt-6 px-6 sm:px-8 py-2.5 sm:py-3 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-2xl font-black uppercase text-[10px] sm:text-[12px] shadow-sm"
+                            >
+                                {t.clearSearch}
+                            </button>
                         </div>
                     ) : (
                         filtered.map((doc) => (
