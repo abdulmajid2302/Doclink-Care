@@ -320,45 +320,45 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                 </div>
 
                 {loading ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 max-w-5xl mx-auto">
                         {Array(6).fill(0).map((_, i) => <AppointmentCardSkeleton key={i} />)}
                     </div>
                 ) : appointments.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 max-w-5xl mx-auto">
                         {appointments.map(app => (
-                            <div key={app._id} className="group relative bg-white dark:bg-slate-900 rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-md hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col">
+                            <div key={app._id} className="group relative w-full max-w-sm sm:max-w-none mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-500 overflow-hidden flex flex-col">
                                 {/* Card Header with Status */}
-                                <div className="p-6 pb-0 flex justify-between items-start">
-                                    <div className="space-y-1">
+                                <div className="p-4 pb-0 flex justify-between items-start gap-2">
+                                    <div className="space-y-1 min-w-0">
                                         <h3
                                             onClick={() => onViewProfile && onViewProfile(app.doctorId)}
-                                            className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase cursor-pointer hover:underline decoration-[#38b6ff] decoration-4 items-center gap-2"
+                                            className="text-base md:text-lg font-black text-slate-900 dark:text-slate-100 tracking-tight leading-tight group-hover:text-blue-600 transition-colors uppercase cursor-pointer hover:underline decoration-[#38b6ff] decoration-2 truncate"
                                         >
                                             {t.dr} {translateName(app.doctorName || app.doctorId?.name || '', activeLang)}
                                         </h3>
-                                        <div className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 px-3 py-1 rounded-lg">
-                                            <span className="text-blue-500 font-black text-[10px] tracking-widest uppercase">
+                                        <div className="inline-flex items-center gap-1.5 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded-md">
+                                            <span className="text-blue-500 font-black text-[9px] tracking-widest uppercase">
                                                 {translateSpecialty(app.specialization || app.doctorId?.specialty, activeLang)}
                                             </span>
                                         </div>
                                         {app.bookedVia === 'clinic_assistant' && (
-                                            <div className="inline-flex items-center gap-1.5 mt-2 bg-[#7ed957]/10 border border-[#7ed957]/30 px-2.5 py-1 rounded-lg">
-                                                <Stethoscope className="w-3 h-3 text-[#7ed957]" />
-                                                <span className="text-[#7ed957] font-black text-[9px] uppercase tracking-widest">{t.bookedAtClinic}</span>
+                                            <div className="inline-flex items-center gap-1 mt-1.5 bg-[#7ed957]/10 border border-[#7ed957]/30 px-2 py-0.5 rounded-md">
+                                                <Stethoscope className="w-2.5 h-2.5 text-[#7ed957]" />
+                                                <span className="text-[#7ed957] font-black text-[8px] uppercase tracking-widest">{t.bookedAtClinic}</span>
                                             </div>
                                         )}
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1.5 shrink-0">
                                         {(app.status === 'completed' || app.status === 'cancelled') && (
                                             <button
                                                 onClick={() => confirmDelete(app._id)}
-                                                className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-all"
+                                                className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-all"
                                                 title="Delete from history"
                                             >
-                                                <Trash2 className="w-4 h-4" />
+                                                <Trash2 className="w-3.5 h-3.5" />
                                             </button>
                                         )}
-                                        <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
+                                        <div className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest shadow-sm ring-1 ring-inset ${app.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 ring-emerald-200' :
                                             app.status === 'completed' ? 'bg-blue-50 text-blue-600 ring-blue-200' :
                                                 app.status === 'cancelled' ? 'bg-red-50 text-red-600 ring-red-200' : 'bg-yellow-50 text-yellow-600 ring-yellow-200'
                                             }`}>
@@ -371,27 +371,27 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                 </div>
 
                                 {/* Card Content */}
-                                <div className="p-6 space-y-4 flex-1">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm shrink-0">
-                                                <Calendar className="w-5 h-5" />
+                                <div className="p-4 space-y-3 flex-1">
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <div className="flex items-center gap-2.5 p-2.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700 min-w-0">
+                                            <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 flex items-center justify-center text-blue-500 shadow-sm shrink-0">
+                                                <Calendar className="w-4 h-4" />
                                             </div>
-                                            <div>
-                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t.date}</p>
-                                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                                                    {app.appointmentDate ? new Date(app.appointmentDate).toLocaleDateString(isLocal ? (isUrdu ? 'ur-PK' : 'sd-PK') : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) :
-                                                        app.preferredDate ? new Date(app.preferredDate).toLocaleDateString(isLocal ? (isUrdu ? 'ur-PK' : 'sd-PK') : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : t.pending}
+                                            <div className="min-w-0">
+                                                <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest leading-none mb-0.5">{t.date}</p>
+                                                <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-snug">
+                                                    {app.appointmentDate ? new Date(app.appointmentDate).toLocaleDateString(isLocal ? (isUrdu ? 'ur-PK' : 'sd-PK') : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) :
+                                                        app.preferredDate ? new Date(app.preferredDate).toLocaleDateString(isLocal ? (isUrdu ? 'ur-PK' : 'sd-PK') : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : t.pending}
                                                 </p>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-700">
-                                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center text-indigo-500 shadow-sm shrink-0">
-                                                <Clock className="w-5 h-5" />
+                                        <div className="flex items-center gap-2.5 p-2.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700 min-w-0">
+                                            <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-700 flex items-center justify-center text-indigo-500 shadow-sm shrink-0">
+                                                <Clock className="w-4 h-4" />
                                             </div>
-                                            <div>
-                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">{t.time}</p>
-                                                <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate" dir="ltr">
+                                            <div className="min-w-0">
+                                                <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest leading-none mb-0.5">{t.time}</p>
+                                                <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate" dir="ltr">
                                                     {formatDisplayTime(app.appointmentTime || app.preferredTime) || t.pending}
                                                 </p>
                                             </div>
@@ -399,13 +399,13 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                     </div>
 
                                     {(app.clinicName || app.city) && (
-                                        <div className="flex items-center gap-3 p-3 bg-[#38b6ff]/5 border border-[#38b6ff]/20 rounded-xl">
-                                            <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center text-[#38b6ff] shrink-0">
-                                                <Clock4 className="w-4 h-4" />
+                                        <div className="flex items-center gap-2.5 p-2.5 bg-[#38b6ff]/5 border border-[#38b6ff]/20 rounded-lg">
+                                            <div className="w-7 h-7 rounded-md bg-white dark:bg-slate-800 flex items-center justify-center text-[#38b6ff] shrink-0">
+                                                <Clock4 className="w-3.5 h-3.5" />
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">{t.clinicLocation}</p>
-                                                <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+                                                <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest">{t.clinicLocation}</p>
+                                                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
                                                     {app.clinicName}{app.city ? ` · ${app.city}` : ''}
                                                 </p>
                                             </div>
@@ -414,71 +414,71 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
 
                                     {/* â”€â”€â”€ PENDING: Awaiting doctor acceptance â”€â”€â”€ */}
                                     {app.status === 'pending' && (
-                                        <div className="space-y-3">
-                                            <div className="w-full p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 rounded-2xl flex items-center gap-3">
-                                                <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
-                                                <div className="flex-1">
-                                                    <p className="text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest">{t.awaitingAcceptance}</p>
-                                                    <p className="text-[10px] font-semibold text-amber-700/70 dark:text-amber-500/70 mt-0.5">{t.awaitingDetails}</p>
+                                        <div className="space-y-2">
+                                            <div className="w-full p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 rounded-xl flex items-center gap-2.5">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-[8px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-widest">{t.awaitingAcceptance}</p>
+                                                    <p className="text-[9px] font-semibold text-amber-700/70 dark:text-amber-500/70 mt-0.5 leading-snug">{t.awaitingDetails}</p>
                                                 </div>
                                             </div>
                                             <button
                                                 onClick={() => confirmCancel(app._id)}
                                                 disabled={cancellingId === app._id}
-                                                className={`w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${isRTL ? 'flex-row-reverse' : ''}`}
+                                                className={`w-full py-2 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl font-black uppercase tracking-widest text-[8px] transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 ${isRTL ? 'flex-row-reverse' : ''}`}
                                             >
-                                                <XCircle className="w-3.5 h-3.5 shrink-0" /> {t.cancelRequest}
+                                                <XCircle className="w-3 h-3 shrink-0" /> {t.cancelRequest}
                                             </button>
                                         </div>
                                     )}
 
                                     {/* â”€â”€â”€ CONFIRMED: Doctor accepted, receipt ready â”€â”€â”€ */}
                                     {app.status === 'confirmed' && (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center gap-2 text-[#38b6ff] bg-blue-50 dark:bg-blue-950/20 p-3 rounded-xl border border-blue-100 dark:border-blue-900/30">
-                                                <CheckCircle className="w-4 h-4 shrink-0" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">
+                                        <div className="space-y-2">
+                                            <div className="flex items-center gap-2 text-[#38b6ff] bg-blue-50 dark:bg-blue-950/20 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/30">
+                                                <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                                                <span className="text-[9px] font-black uppercase tracking-widest leading-snug">
                                                     {app.bookedVia === 'clinic_assistant' ? t.clinicConfirmed : t.acceptedReady}
                                                 </span>
                                             </div>
                                             <button
                                                 onClick={() => setViewingReceipt(app)}
-                                                className={`w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
+                                                className={`w-full py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-black uppercase tracking-widest text-[9px] shadow-md flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
                                             >
-                                                <FileText className="w-4 h-4 shrink-0" /> {t.viewOfficialReceipt}
+                                                <FileText className="w-3.5 h-3.5 shrink-0" /> {t.viewOfficialReceipt}
                                             </button>
                                             <button
                                                 onClick={() => confirmCancel(app._id)}
                                                 disabled={cancellingId === app._id}
-                                                className={`w-full py-3 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-2xl font-black uppercase tracking-widest text-[9px] transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${isRTL ? 'flex-row-reverse' : ''}`}
+                                                className={`w-full py-2 border border-red-300/50 text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl font-black uppercase tracking-widest text-[8px] transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 ${isRTL ? 'flex-row-reverse' : ''}`}
                                             >
-                                                <XCircle className="w-3.5 h-3.5 shrink-0" /> {t.cancelAppointment}
+                                                <XCircle className="w-3 h-3 shrink-0" /> {t.cancelAppointment}
                                             </button>
                                         </div>
                                     )}
 
                                     {/* â”€â”€â”€ COMPLETED: Appointment done, full records â”€â”€â”€ */}
                                     {app.status === 'completed' && (
-                                        <div className="space-y-3">
-                                            <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
-                                                <CheckCircle className="w-4 h-4 shrink-0" />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">
+                                        <div className="space-y-2">
+                                            <div className="flex items-center gap-2 text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 p-2.5 rounded-lg border border-emerald-100 dark:border-emerald-900/30">
+                                                <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+                                                <span className="text-[9px] font-black uppercase tracking-widest leading-snug">
                                                     {app.prescription ? t.medicalReportReady : t.sessionCompleted}
                                                 </span>
                                             </div>
-                                            <div className={`grid gap-3 ${app.prescription ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                                            <div className={`grid gap-2 ${app.prescription ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                                 <button
                                                     onClick={() => setViewingReceipt(app)}
-                                                    className={`py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
+                                                    className={`py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-black uppercase tracking-widest text-[8px] shadow-md flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
                                                 >
-                                                    <FileText className="w-3.5 h-3.5 shrink-0" /> {t.receipt}
+                                                    <FileText className="w-3 h-3 shrink-0" /> {t.receipt}
                                                 </button>
                                                 {app.prescription && (
                                                     <button
                                                         onClick={() => setViewingPrescription(app)}
-                                                        className={`py-4 bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-[9px] shadow-lg flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
+                                                        className={`py-2.5 bg-[#38b6ff] text-white rounded-xl font-black uppercase tracking-widest text-[8px] shadow-md flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-all ${isRTL ? 'flex-row-reverse' : ''}`}
                                                     >
-                                                        <Stethoscope className="w-3.5 h-3.5 shrink-0" /> {t.report}
+                                                        <Stethoscope className="w-3 h-3 shrink-0" /> {t.report}
                                                     </button>
                                                 )}
                                             </div>
@@ -487,15 +487,15 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
 
                                     {/* â”€â”€â”€ CANCELLED â”€â”€â”€ */}
                                     {app.status === 'cancelled' && (
-                                        <div className="flex items-center justify-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
-                                            <XCircle className="w-4 h-4 text-red-400 shrink-0" />
-                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{t.sessionTerminated}</span>
+                                        <div className="flex items-center justify-center gap-2 p-3 bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+                                            <XCircle className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t.sessionTerminated}</span>
                                         </div>
                                     )}
                                 </div>
 
                                 {/* Card Decoration */}
-                                <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-colors" />
+                                <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-colors" />
                             </div>
                         ))}
                     </div>

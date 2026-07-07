@@ -9,6 +9,7 @@ const NarratorController = () => {
     const [isActive, setIsActive] = useState(false);
     const location = useLocation();
     const hasLeftSidebar = /^\/(doctor|assistant)(\/|$)/.test(location.pathname);
+    const hasPatientBottomNav = /^\/patient(\/|$)/.test(location.pathname);
 
     useEffect(() => {
         if (!isActive) {
@@ -69,23 +70,29 @@ const NarratorController = () => {
     };
 
     return (
-        <div className={`fixed bottom-4 z-[99999] flex flex-col gap-3 pointer-events-none narrator-controller ${hasLeftSidebar ? 'right-4 items-end' : 'left-4 items-start'}`}>
+        <div
+            className={`fixed z-[99999] flex flex-col gap-2 pointer-events-none narrator-controller ${
+                hasPatientBottomNav
+                    ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-4'
+                    : 'bottom-4'
+            } ${hasLeftSidebar ? 'right-4 items-end' : 'left-4 items-start'}`}
+        >
             <button
                 onClick={toggleNarrator}
-                className={`pointer-events-auto p-2.5 sm:p-3 rounded-[1.5rem] shadow-xl shadow-blue-500/5 transition-all active:scale-95 group flex flex-col items-center gap-1 border border-slate-100 dark:border-slate-800 ${isActive
+                className={`pointer-events-auto px-1.5 py-1.5 sm:px-2 sm:py-2 rounded-xl shadow-lg shadow-blue-500/5 transition-all active:scale-95 group flex flex-col items-center gap-0.5 border border-slate-100 dark:border-slate-800 min-w-[3.25rem] ${isActive
                     ? 'bg-emerald-500 text-white animate-pulse'
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:border-[#38b6ff]/30'
                     }`}
                 title={isActive ? "Turn off Voice Guide" : "Turn on Voice Guide (Listen Mode)"}
             >
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform group-hover:scale-110 ${isActive ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800 text-[#38b6ff]'}`}>
-                    {isPremiumLoading ? <Loader2 size={14} className="animate-spin" /> : (isActive ? <Volume2 size={14} /> : <Headphones size={14} />)}
+                <div className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-transform group-hover:scale-110 ${isActive ? 'bg-white/20' : 'bg-slate-50 dark:bg-slate-800 text-[#38b6ff]'}`}>
+                    {isPremiumLoading ? <Loader2 size={11} className="animate-spin" /> : (isActive ? <Volume2 size={11} /> : <Headphones size={11} />)}
                 </div>
-                <div className="flex flex-col items-center text-center leading-none px-1">
-                    <span className="text-[6px] font-black uppercase tracking-[0.15em] opacity-40 mb-0.5">
+                <div className="flex flex-col items-center text-center leading-none px-0.5">
+                    <span className="text-[6px] font-black uppercase tracking-[0.12em] opacity-50 mb-0.5">
                         {isPremiumLoading ? 'Loading...' : 'Accessibility'}
                     </span>
-                    <span className="text-[8px] font-black uppercase tracking-tight whitespace-nowrap">Voice Guide</span>
+                    <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-tight whitespace-nowrap">Voice Guide</span>
                 </div>
             </button>
 

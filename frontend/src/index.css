@@ -579,6 +579,184 @@ html {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 
+/* Patient dashboard — mobile bottom tab bar (app-style navigation) */
+.patient-bottom-tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding:
+    0.3rem 0.5rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.06);
+}
+
+.dark .patient-bottom-tab-bar {
+  background: rgba(15, 23, 42, 0.96);
+  border-top-color: rgba(51, 65, 85, 0.9);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.patient-bottom-tab-bar__track {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 0.2rem;
+  border-radius: 0.875rem;
+  background: rgb(248 250 252);
+  border: 1px solid rgb(226 232 240);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.dark .patient-bottom-tab-bar__track {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgb(51 65 85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.patient-bottom-tab-bar__inner {
+  display: flex;
+  align-items: stretch;
+  gap: 0.2rem;
+  min-height: 2.5rem;
+}
+
+.patient-bottom-tab-bar__tab {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  padding: 0.2rem 0.15rem;
+  border-radius: 0.625rem;
+  border: 1px solid transparent;
+  background: transparent;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.patient-bottom-tab-bar__tab:active {
+  transform: scale(0.97);
+}
+
+.patient-bottom-tab-bar__tab.is-active {
+  background: #ffffff;
+  color: #38b6ff;
+  border-color: rgb(241 245 249);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.08),
+    0 4px 12px rgba(56, 182, 255, 0.08);
+}
+
+.dark .patient-bottom-tab-bar__tab.is-active {
+  background: rgb(51 65 85);
+  border-color: rgb(71 85 105);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.patient-bottom-tab-bar__tab.is-active.text-amber-500 {
+  color: #f59e0b;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.08),
+    0 4px 12px rgba(245, 158, 11, 0.12);
+}
+
+.patient-bottom-tab-bar__icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.patient-bottom-tab-bar__label {
+  font-size: 0.5rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.patient-main-with-tab-bar {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Patient mobile drawer — hamburger sidebar */
+.patient-mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.patient-mobile-drawer-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.patient-mobile-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9001;
+  width: min(18rem, 88vw);
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28);
+  transform: translate3d(-105%, 0, 0);
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.dark .patient-mobile-drawer {
+  background: rgb(15 23 42);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+}
+
+.patient-mobile-drawer.is-rtl {
+  left: auto;
+  right: 0;
+  transform: translate3d(105%, 0, 0);
+}
+
+.patient-mobile-drawer.is-open {
+  transform: translate3d(0, 0, 0);
+}
+
+@media (min-width: 1024px) {
+  .patient-mobile-drawer,
+  .patient-mobile-drawer-backdrop {
+    display: none !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .patient-main-with-tab-bar {
+    padding-bottom: 2rem;
+  }
+}
+
 .safe-top {
   padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
 }

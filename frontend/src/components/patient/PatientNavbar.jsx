@@ -105,9 +105,49 @@ const translations = {
 const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const navigate = useNavigate();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileMenuMounted, setIsMobileMenuMounted] = useState(false);
+  const [isMobileMenuVisible, setIsMobileMenuVisible] = useState(false);
   const [isMobileView, setIsMobileView] = useState(window.innerWidth < 640);
   const dropdownRef = useRef(null);
+  const mobileMenuOpenFramesRef = useRef({ frame1: 0, frame2: 0 });
+
+  const openMobileMenu = () => {
+    setIsMobileMenuVisible(false);
+    setIsMobileMenuMounted(true);
+  };
+
+  const closeMobileMenu = () => {
+    if (!isMobileMenuMounted) return;
+    setIsMobileMenuVisible(false);
+  };
+
+  const handleDrawerTransitionEnd = (event) => {
+    if (event.propertyName !== 'transform') return;
+    if (event.currentTarget !== event.target) return;
+    if (event.currentTarget.classList.contains('is-open')) return;
+    setIsMobileMenuMounted(false);
+  };
+
+  useEffect(() => {
+    if (!isMobileMenuMounted) return undefined;
+
+    mobileMenuOpenFramesRef.current.frame1 = requestAnimationFrame(() => {
+      mobileMenuOpenFramesRef.current.frame2 = requestAnimationFrame(() => {
+        setIsMobileMenuVisible(true);
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(mobileMenuOpenFramesRef.current.frame1);
+      cancelAnimationFrame(mobileMenuOpenFramesRef.current.frame2);
+    };
+  }, [isMobileMenuMounted]);
+
+  useEffect(() => {
+    if (!isMobileMenuMounted || isMobileMenuVisible) return undefined;
+    const fallbackTimer = window.setTimeout(() => setIsMobileMenuMounted(false), 400);
+    return () => clearTimeout(fallbackTimer);
+  }, [isMobileMenuMounted, isMobileMenuVisible]);
 
   const { language: lang } = useTranslation();
   const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
@@ -140,22 +180,22 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   }, []);
 
   useEffect(() => {
-    if (!isMobileMenuOpen) return undefined;
+    if (!isMobileMenuMounted) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+      if (e.key === 'Escape') closeMobileMenu();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isMobileMenuOpen]);
+  }, [isMobileMenuMounted]);
 
   const handleLogoutWithConfirm = () => {
     setIsProfileOpen(false);
-    setIsMobileMenuOpen(false);
+    closeMobileMenu();
 
     toast((toastInstance) => (
       <div className="flex flex-col gap-3 p-1 text-left" dir="ltr">
@@ -357,7 +397,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 {/* Mobile Menu Toggle */}
                 <button
-                  onClick={() => setIsMobileMenuOpen(true)}
+                  onClick={openMobileMenu}
                   className="lg:hidden p-2 text-gray-500 hover:bg-gray-50 rounded-lg transition-colors shrink-0"
                 >
                   <Menu className="w-6 h-6" />
@@ -453,16 +493,17 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
         </div>
       </div>
 
-      {isLoggedIn && isMobileMenuOpen && createPortal(
+      {isLoggedIn && isMobileMenuMounted && createPortal(
         <>
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[9000] transition-opacity duration-300 lg:hidden"
-            onClick={() => setIsMobileMenuOpen(false)}
+            className={`patient-mobile-drawer-backdrop lg:hidden ${isMobileMenuVisible ? 'is-open' : ''}`}
+            onClick={closeMobileMenu}
             aria-hidden="true"
           />
 
           <div
-            className={`fixed inset-y-0 ${isRTL ? 'right-0 local-font' : 'left-0'} w-[min(18rem,88vw)] max-w-sm bg-white dark:bg-slate-900 z-[9001] shadow-2xl transform transition-transform duration-300 ease-in-out lg:hidden translate-x-0 flex flex-col`}
+            className={`patient-mobile-drawer lg:hidden ${isRTL ? 'is-rtl local-font' : ''} ${isMobileMenuVisible ? 'is-open' : ''}`}
+            onTransitionEnd={handleDrawerTransitionEnd}
             dir={isRTL ? 'rtl' : 'ltr'}
             role="dialog"
             aria-modal="true"
@@ -477,7 +518,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  onClick={closeMobileMenu}
                   className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg active:scale-90 transition-all"
                   aria-label="Close menu"
                 >
@@ -514,7 +555,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.mainMenu}</p>
                 <button
                   type="button"
-                  onClick={() => { navigate('/patient'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient'); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Home className="w-5 h-5 shrink-0" />
@@ -522,7 +563,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { navigate('/patient#doctors'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient#doctors'); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Search className="w-5 h-5 shrink-0" />
@@ -530,7 +571,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { navigate('/patient#top-rated'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient#top-rated'); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Star className="w-5 h-5 text-amber-500 shrink-0" />
@@ -538,7 +579,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { navigate('/patient#appointments'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient#appointments'); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] dark:hover:bg-slate-800 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Calendar className="w-5 h-5 shrink-0" />
@@ -546,7 +587,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { navigate('/patient#profile'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/patient#profile'); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-gray-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 dark:hover:bg-slate-800 hover:text-[#38b6ff] rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <User className="w-5 h-5 shrink-0" />
@@ -558,7 +599,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 <p className={`text-[10px] font-black text-gray-400 uppercase tracking-widest px-4 mb-2 ${isRTL ? 'text-right' : ''}`}>{t.smartAssistant}</p>
                 <button
                   type="button"
-                  onClick={() => { window.dispatchEvent(new Event('openHelpAI')); setIsMobileMenuOpen(false); }}
+                  onClick={() => { window.dispatchEvent(new Event('openHelpAI')); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 bg-[#38b6ff]/5 text-[#38b6ff] hover:bg-[#38b6ff]/10 border border-[#38b6ff]/10 rounded-xl transition-all font-black group ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Sparkles className="w-5 h-5 group-hover:rotate-12 transition-transform shrink-0" />
@@ -569,7 +610,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 <button
                   type="button"
-                  onClick={() => { navigate('/doctor/login'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/doctor/login'); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Landmark className="w-5 h-5 shrink-0" />
@@ -578,7 +619,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 <button
                   type="button"
-                  onClick={() => { navigate('/assistant/login'); setIsMobileMenuOpen(false); }}
+                  onClick={() => { navigate('/assistant/login'); closeMobileMenu(); }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-[#38b6ff] hover:bg-[#38b6ff]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Users className="w-5 h-5 shrink-0" />

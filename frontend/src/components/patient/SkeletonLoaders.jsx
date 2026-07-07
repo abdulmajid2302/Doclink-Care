@@ -36,41 +36,41 @@ export const DoctorCardSkeleton = () => (
 );
 
 export const AppointmentCardSkeleton = () => (
-    <div className="group bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden flex flex-col animate-pulse">
+    <div className="group w-full max-w-sm sm:max-w-none mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col animate-pulse">
         {/* Card Header */}
-        <div className="p-8 pb-0 flex justify-between items-start">
+        <div className="p-4 pb-0 flex justify-between items-start">
             <div className="space-y-2 w-2/3">
-                <Skeleton className="h-6 w-full" variant="text" />
-                <Skeleton className="h-4 w-1/3" variant="text" />
+                <Skeleton className="h-5 w-full" variant="text" />
+                <Skeleton className="h-3 w-1/3" variant="text" />
             </div>
-            <Skeleton className="w-20 h-8 rounded-xl" variant="rect" />
+            <Skeleton className="w-16 h-6 rounded-lg" variant="rect" />
         </div>
 
         {/* Content Section */}
-        <div className="p-8 space-y-6">
-            <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800/50 space-y-2">
+        <div className="p-4 space-y-3">
+            <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-2.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50 space-y-1.5">
                     <Skeleton className="h-2 w-1/3" variant="text" />
-                    <Skeleton className="h-4 w-2/3" variant="text" />
+                    <Skeleton className="h-3 w-2/3" variant="text" />
                 </div>
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800/50 space-y-2">
+                <div className="p-2.5 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800/50 space-y-1.5">
                     <Skeleton className="h-2 w-1/3" variant="text" />
-                    <Skeleton className="h-4 w-2/3" variant="text" />
+                    <Skeleton className="h-3 w-2/3" variant="text" />
                 </div>
             </div>
 
-            <div className="p-4 bg-blue-50/50 dark:bg-blue-900/10 rounded-2xl border border-blue-100/50 dark:border-blue-900/20 flex items-center gap-3">
-                <Skeleton className="w-8 h-8 rounded-full" variant="circle" />
+            <div className="p-2.5 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg border border-blue-100/50 dark:border-blue-900/20 flex items-center gap-2.5">
+                <Skeleton className="w-7 h-7 rounded-full" variant="circle" />
                 <div className="space-y-1 flex-1">
-                    <Skeleton className="h-3 w-1/2" variant="text" />
+                    <Skeleton className="h-2.5 w-1/2" variant="text" />
                 </div>
             </div>
         </div>
 
         {/* Card Footer */}
-        <div className="mt-auto p-4 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex gap-3">
-            <Skeleton className="flex-1 h-12 rounded-xl" variant="rect" />
-            <Skeleton className="w-12 h-12 rounded-xl" variant="rect" />
+        <div className="mt-auto p-3 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+            <Skeleton className="flex-1 h-9 rounded-lg" variant="rect" />
+            <Skeleton className="w-9 h-9 rounded-lg" variant="rect" />
         </div>
     </div>
 );
