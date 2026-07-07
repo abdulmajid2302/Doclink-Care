@@ -505,7 +505,7 @@ const AssistantDashboardLayout = () => {
                     </main>
 
                     <div className="hidden xl:block">
-                        <Footer />
+                        <Footer role="assistant" />
                     </div>
 
                     {/* Mobile bottom bar — thumb-friendly */}

@@ -1,8 +1,68 @@
 ﻿import React from 'react';
-import { Mail, Phone, Facebook, Twitter, Instagram, Linkedin, Heart, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Mail, Linkedin, Instagram, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ADMIN_PATH } from '../../utils/config';
 import { useTranslation } from '../../contexts/TranslationContext';
+
+/** Add more social URLs here when available — only entries with `href` are shown as links */
+const SOCIAL_LINKS = [
+    {
+        Icon: Linkedin,
+        href: 'https://www.linkedin.com/in/doclink-health-care-platform-64b166407',
+        label: 'DocLink on LinkedIn',
+    },
+    {
+        Icon: Instagram,
+        href: 'https://www.instagram.com/doclink.life',
+        label: 'DocLink on Instagram',
+    },
+    // { Icon: Facebook, href: '', label: 'DocLink on Facebook' },
+    // { Icon: Twitter, href: '', label: 'DocLink on X' },
+];
+
+const FooterNavLink = ({ to, children, className }) => {
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    if (!to || to === '#') {
+        return <span className={`${className} opacity-50 cursor-not-allowed`}>{children}</span>;
+    }
+
+    if (to.startsWith('http://') || to.startsWith('https://')) {
+        return (
+            <a href={to} target="_blank" rel="noopener noreferrer" className={className}>
+                {children}
+            </a>
+        );
+    }
+
+    if (to.startsWith('mailto:')) {
+        return <a href={to} className={className}>{children}</a>;
+    }
+
+    const hashIndex = to.indexOf('#');
+    if (hashIndex !== -1) {
+        const pathname = to.slice(0, hashIndex) || '/';
+        const hash = to.slice(hashIndex + 1);
+
+        const handleClick = (e) => {
+            e.preventDefault();
+            if (location.pathname === pathname) {
+                window.location.hash = hash;
+            } else {
+                navigate(`${pathname}#${hash}`);
+            }
+        };
+
+        return (
+            <a href={to} onClick={handleClick} className={className}>
+                {children}
+            </a>
+        );
+    }
+
+    return <Link to={to} className={className}>{children}</Link>;
+};
 
 const translations = {
     en: {
@@ -12,6 +72,7 @@ const translations = {
         quickLinksDoctor: [
             { name: 'Practice Dashboard', link: '/doctor/home' },
             { name: 'Manage Appointments', link: '/doctor/appointments' },
+            { name: 'Clinic Desk', link: '/doctor/clinic-desk' },
             { name: 'Patient Directory', link: '/doctor/patients' },
             { name: 'Doctor Profile', link: '/doctor/profile' }
         ],
@@ -23,16 +84,23 @@ const translations = {
         ],
         quickLinksPatient: [
             { name: 'Find Doctors', link: '/patient#doctors' },
-            { name: 'Book Sessions', link: '/patient#doctors' },
+            { name: 'Book Sessions', link: '/patient#appointments' },
             { name: 'Appointment History', link: '/patient#appointments' },
             { name: 'Patient Profile', link: '/patient#profile' },
             { name: 'Doctor Portal', link: '/doctor/login' }
         ],
         quickLinksGuest: [
-            { name: 'Find a Doctor', link: '#' },
-            { name: 'Book Appointment', link: '#' },
-            { name: 'Our Services', link: '#' },
-            { name: 'Contact Support', link: '#' }
+            { name: 'Find a Doctor', link: '/patient#doctors' },
+            { name: 'Book Appointment', link: '/patient#appointments' },
+            { name: 'Help Center', link: '/help-center' },
+            { name: 'Doctor Portal', link: '/doctor/login' },
+        ],
+        quickLinksAssistant: [
+            { name: 'Assistant Dashboard', link: '/assistant/home' },
+            { name: 'Walk-in Desk', link: '/assistant/walk-in' },
+            { name: 'Fixed Slots', link: '/assistant/slots' },
+            { name: 'Appointments', link: '/assistant/appointments' },
+            { name: 'Patient Portal', link: '/patient' },
         ],
         portalTitleSuffix: 'Portal',
         quickLinksTitle: 'Quick Links',
@@ -50,6 +118,7 @@ const translations = {
         quickLinksDoctor: [
             { name: 'پریکٹس ڈیش بورڈ', link: '/doctor/home' },
             { name: 'اپوائنٹمنٹس کا انتظام', link: '/doctor/appointments' },
+            { name: 'کلینک ڈیسک', link: '/doctor/clinic-desk' },
             { name: 'مریضوں کی فہرست', link: '/doctor/patients' },
             { name: 'ڈاکٹر پروفائل', link: '/doctor/profile' }
         ],
@@ -61,16 +130,23 @@ const translations = {
         ],
         quickLinksPatient: [
             { name: 'ڈاکٹرز تلاش کریں', link: '/patient#doctors' },
-            { name: 'سیشن بک کریں', link: '/patient#doctors' },
+            { name: 'سیشن بک کریں', link: '/patient#appointments' },
             { name: 'اپوائنٹمنٹ کی تاریخ', link: '/patient#appointments' },
             { name: 'مریض کی پروفائل', link: '/patient#profile' },
             { name: 'ڈاکٹر پورٹل', link: '/doctor/login' }
         ],
         quickLinksGuest: [
-            { name: 'ڈاکٹر تلاش کریں', link: '#' },
-            { name: 'اپوائنٹمنٹ بک کریں', link: '#' },
-            { name: 'ہماری خدمات', link: '#' },
-            { name: 'سپورٹ سے رابطہ کریں', link: '#' }
+            { name: 'ڈاکٹر تلاش کریں', link: '/patient#doctors' },
+            { name: 'اپوائنٹمنٹ بک کریں', link: '/patient#appointments' },
+            { name: 'ہیلپ سینٹر', link: '/help-center' },
+            { name: 'ڈاکٹر پورٹل', link: '/doctor/login' },
+        ],
+        quickLinksAssistant: [
+            { name: 'اسسٹنٹ ڈیش بورڈ', link: '/assistant/home' },
+            { name: 'واک ان ڈیسک', link: '/assistant/walk-in' },
+            { name: 'فکسڈ سلاٹس', link: '/assistant/slots' },
+            { name: 'اپوائنٹمنٹس', link: '/assistant/appointments' },
+            { name: 'مریض پورٹل', link: '/patient' },
         ],
         portalTitleSuffix: 'پورٹل',
         quickLinksTitle: 'اہم لنکس',
@@ -88,6 +164,7 @@ const translations = {
         quickLinksDoctor: [
             { name: 'پريڪٽس ڊيش بورڊ', link: '/doctor/home' },
             { name: 'اپائنٽمينٽس جو انتظام', link: '/doctor/appointments' },
+            { name: 'ڪلينڪ ڊيسڪ', link: '/doctor/clinic-desk' },
             { name: 'مريضن جي فهرست', link: '/doctor/patients' },
             { name: 'ڊاڪٽر پروفائيل', link: '/doctor/profile' }
         ],
@@ -99,16 +176,23 @@ const translations = {
         ],
         quickLinksPatient: [
             { name: 'ڊاڪٽر ڳوليو', link: '/patient#doctors' },
-            { name: 'سيشن بڪ ڪريو', link: '/patient#doctors' },
+            { name: 'سيشن بڪ ڪريو', link: '/patient#appointments' },
             { name: 'اپائنٽمينٽ جي تاريخ', link: '/patient#appointments' },
             { name: 'مريض جي پروفائيل', link: '/patient#profile' },
             { name: 'ڊاڪٽر پورٽل', link: '/doctor/login' }
         ],
         quickLinksGuest: [
-            { name: 'ڊاڪٽر ڳوليو', link: '#' },
-            { name: 'اپائنٽمينٽ بڪ ڪريو', link: '#' },
-            { name: 'اسان جون خدمتون', link: '#' },
-            { name: 'سپورٽ سان رابطو ڪريو', link: '#' }
+            { name: 'ڊاڪٽر ڳوليو', link: '/patient#doctors' },
+            { name: 'اپائنٽمينٽ بڪ ڪريو', link: '/patient#appointments' },
+            { name: 'هيلپ سينٽر', link: '/help-center' },
+            { name: 'ڊاڪٽر پورٽل', link: '/doctor/login' },
+        ],
+        quickLinksAssistant: [
+            { name: 'اسسٽنٽ ڊيش بورڊ', link: '/assistant/home' },
+            { name: 'واک ان ڊيسڪ', link: '/assistant/walk-in' },
+            { name: 'فڪسڊ سلاٽس', link: '/assistant/slots' },
+            { name: 'اپائنٽمينٽس', link: '/assistant/appointments' },
+            { name: 'مريض پورٽل', link: '/patient' },
         ],
         portalTitleSuffix: 'پورٽل',
         quickLinksTitle: 'اهم لنڪس',
@@ -141,6 +225,7 @@ const Footer = ({ role }) => {
             case 'doctor': return t.quickLinksDoctor;
             case 'admin': return t.quickLinksAdmin;
             case 'patient': return t.quickLinksPatient;
+            case 'assistant': return t.quickLinksAssistant;
             default: return t.quickLinksGuest;
         }
     };
@@ -149,6 +234,7 @@ const Footer = ({ role }) => {
         switch (role) {
             case 'doctor': return t.brandDescDoctor;
             case 'admin': return t.brandDescAdmin;
+            case 'assistant': return t.brandDescPatient;
             case 'patient': return t.brandDescPatient;
             default: return t.brandDescPatient;
         }
@@ -165,6 +251,7 @@ const Footer = ({ role }) => {
             case 'doctor': return isUrdu ? 'ڈاکٹر پورٹل' : 'ڊاڪٽر پورٽل';
             case 'patient': return isUrdu ? 'مریض پورٹل' : 'مريض پورٽل';
             case 'admin': return isUrdu ? 'ایڈمن پورٹل' : 'ايڊمن پورٽل';
+            case 'assistant': return isUrdu ? 'اسسٹنٹ پورٹل' : 'اسسٽنٽ پورٽل';
             default: return r;
         }
     }
@@ -180,7 +267,7 @@ const Footer = ({ role }) => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
                     {/* Brand Section */}
                     <div className="space-y-6">
-                        <Link to="/" className="flex items-center space-x-2">
+                        <Link to="/" className={`flex items-center space-x-2 ${isLocal ? 'flex-row-reverse space-x-reverse' : ''}`}>
                             <span className="text-2xl font-black tracking-tight" dir="ltr">
                                 <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
                             </span>
@@ -189,10 +276,14 @@ const Footer = ({ role }) => {
                             {getBrandDesc()}
                         </p>
                         <div className="flex space-x-4">
-                            {[Facebook, Twitter, Instagram, Linkedin].map((Icon, index) => (
+                            {SOCIAL_LINKS.filter((item) => item.href).map(({ Icon, href, label }) => (
                                 <a
-                                    key={index}
-                                    href="#"
+                                    key={label}
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={label}
+                                    title={label}
                                     className={`p-2 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-[#38b6ff] hover:text-white dark:hover:bg-[#38b6ff] dark:hover:text-white transition-all duration-300 ${isLocal ? 'ml-4 mr-0' : ''}`}
                                 >
                                     <Icon size={18} />
@@ -209,9 +300,12 @@ const Footer = ({ role }) => {
                         <ul className="space-y-4">
                             {quickLinksList.map((item) => (
                                 <li key={item.name}>
-                                    <Link to={item.link} className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}>
+                                    <FooterNavLink
+                                        to={item.link}
+                                        className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}
+                                    >
                                         {item.name}
-                                    </Link>
+                                    </FooterNavLink>
                                 </li>
                             ))}
                         </ul>

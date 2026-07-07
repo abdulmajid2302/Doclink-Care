@@ -33,6 +33,8 @@ import AIRecordModal from "../../components/patient/AIRecordModal";
 import { useTranslation } from "../../contexts/TranslationContext";
 import Footer from "../../components/common/Footer";
 import AnnouncementBanner from "../../components/common/AnnouncementBanner";
+import { resolveUserLocation, saveLocation, getCityCoords } from "../../utils/locationUtils";
+import { matchPakistaniCity } from "../../utils/pakistaniCities";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
 import MyAppointments from "../../components/patient/dashboard/MyAppointments";
 import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
@@ -340,51 +342,42 @@ const PatientDashboard = () => {
   const isUpdating = useRef(false);
   const [doctorsLimit, setDoctorsLimit] = useState(15);
   const [userCity, setUserCity] = useState("");
-  const [locationStatus, setLocationStatus] = useState("idle"); // idle, detecting, found, error
+  const [locationStatus, setLocationStatus] = useState("idle"); // idle, found, fallback
   const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
 
-  // --- REVERSE GEOCODING (CITY DETECTION) ---
-  const detectCity = async (lat, lng) => {
-    try {
-      setLocationStatus('detecting');
-      // Using BigDataCloud or OpenStreetMap (Free, no key required for low volume)
-      const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
-      const data = await res.json();
-      const city = data.city || data.locality || data.principalSubdivision || "Unknown City";
-      setUserCity(city);
-      setLocationStatus('found');
-
-      // Auto-open location confirmation if not confirmed yet
-      if (!hasConfirmedLocation) {
-        // We'll let the AIRecordModal handle the confirmation UI if it's open
-      }
-    } catch (error) {
-      console.error('City Detection Error:', error);
-      setLocationStatus('error');
-    }
+  const applyLocationResult = (result) => {
+    setUserCoords({ lat: result.lat, lng: result.lng });
+    setUserCity(result.city);
+    setLocationStatus('found');
+    setHasConfirmedLocation(true);
   };
 
   useEffect(() => {
-    if (userCoords) {
-      detectCity(userCoords.lat, userCoords.lng);
-    } else {
-      // Try to get coords automatically on first load
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          setUserCoords(coords);
-          detectCity(coords.lat, coords.lng);
-        },
-        () => setLocationStatus('error'),
-        { enableHighAccuracy: true }
-      );
-    }
+    let cancelled = false;
+    (async () => {
+      let profileCity = '';
+      try {
+        const stored = JSON.parse(localStorage.getItem('patientData') || '{}');
+        profileCity = stored?.city || stored?.location || '';
+      } catch {
+        // ignore parse errors
+      }
+
+      const result = await resolveUserLocation({ profileCity });
+      if (!cancelled) applyLocationResult(result);
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   const confirmLocation = (city) => {
-    setUserCity(city);
+    const matched = matchPakistaniCity(city) || city;
+    const coords = getCityCoords(matched);
+    setUserCity(matched);
     setHasConfirmedLocation(true);
-    toast.success(`Location set to ${city}`);
+    setUserCoords(coords);
+    setLocationStatus('found');
+    saveLocation({ ...coords, city: matched });
+    toast.success(`Location set to ${matched}`);
   };
 
   useEffect(() => {
@@ -507,10 +500,16 @@ const PatientDashboard = () => {
 
   // Handle URL hash navigation (e.g., /patient#profile, /patient#appointments)
   useEffect(() => {
-    const hash = window.location.hash.replace('#', '');
-    if (hash === 'profile' || hash === 'appointments' || hash === 'doctors' || hash === 'top-rated') {
-      setCurrentView(hash);
-    }
+    const applyHashView = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (hash === 'profile' || hash === 'appointments' || hash === 'doctors' || hash === 'top-rated' || hash === 'home') {
+        setCurrentView(hash);
+      }
+    };
+
+    applyHashView();
+    window.addEventListener('hashchange', applyHashView);
+    return () => window.removeEventListener('hashchange', applyHashView);
   }, [location.hash]);
 
   // Block auto popups while user is in another modal
@@ -669,31 +668,24 @@ const PatientDashboard = () => {
     setDoctorsLimit(prev => prev + 10);
   };
 
-  const handleLocationClick = () => {
+  const handleLocationClick = async () => {
     if (showNearbyOnly) {
       setShowNearbyOnly(false);
+      return;
+    }
+
+    const loadingId = toast.loading(t.locating);
+    const profileCity = patient?.location || patientData?.city || userCity || '';
+    const result = await resolveUserLocation({ profileCity, forceGps: true });
+    toast.dismiss(loadingId);
+
+    applyLocationResult(result);
+    setShowNearbyOnly(true);
+
+    if (result.source === 'gps' || result.source === 'cache') {
+      toast.success(t.nearbyFound);
     } else {
-      if (!navigator.geolocation) {
-        toast.error("Geolocation is not supported");
-        return;
-      }
-      const loadingId = toast.loading(t.locating);
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setUserCoords({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude
-          });
-          setShowNearbyOnly(true);
-          toast.dismiss(loadingId);
-          toast.success(t.nearbyFound);
-        },
-        () => {
-          toast.dismiss(loadingId);
-          toast.error(t.locationDenied);
-        },
-        { enableHighAccuracy: true }
-      );
+      toast.success(`Showing doctors near ${result.city}`);
     }
   };
 

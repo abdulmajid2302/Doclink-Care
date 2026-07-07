@@ -11,6 +11,7 @@ import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 import Footer from "../../components/common/Footer";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../contexts/TranslationContext";
+import { resolveUserLocation } from "../../utils/locationUtils";
 
 const specialtyDict = {
     ur: {
@@ -195,31 +196,26 @@ const PatientDoctors = () => {
 
     useEffect(() => {
         fetchDoctors();
-        // Auto-detect user city for AI modal
-        if (navigator.geolocation) {
-            setLocationStatus('detecting');
-            navigator.geolocation.getCurrentPosition(
-                async (pos) => {
-                    try {
-                        const { latitude, longitude } = pos.coords;
-                        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
-                        const data = await res.json();
-                        const city = data.address?.city || data.address?.town || data.address?.village || data.address?.county || null;
-                        setUserCity(city);
-                        setLocationStatus('found');
-                    } catch {
-                        setLocationStatus('denied');
-                    }
-                },
-                () => setLocationStatus('denied'),
-                { enableHighAccuracy: false, timeout: 8000 }
-            );
-        }
+
+        let cancelled = false;
+        (async () => {
+            const profileCity = patientData?.city || patientData?.location || '';
+            const result = await resolveUserLocation({ profileCity });
+            if (!cancelled) {
+                setUserCoords({ lat: result.lat, lng: result.lng });
+                setUserCity(result.city);
+                setLocationStatus('found');
+            }
+        })();
+
         const handleClickOutside = (e) => {
             if (specialtyRef.current && !specialtyRef.current.contains(e.target)) setIsSpecialtyOpen(false);
         };
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        return () => {
+            cancelled = true;
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
     }, []);
 
     const fetchDoctors = async () => {
@@ -290,15 +286,27 @@ const PatientDoctors = () => {
         } catch (err) { toast.error(err.message); throw err; }
     };
 
-    const handleLocationClick = () => {
-        if (showNearbyOnly) { setShowNearbyOnly(false); return; }
-        if (!navigator.geolocation) { toast.error(t.geoNotSupported); return; }
+    const handleLocationClick = async () => {
+        if (showNearbyOnly) {
+            setShowNearbyOnly(false);
+            return;
+        }
+
         const id = toast.loading(t.locating);
-        navigator.geolocation.getCurrentPosition(
-            (pos) => { setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setShowNearbyOnly(true); toast.dismiss(id); toast.success(t.nearbyFound); },
-            () => { toast.dismiss(id); toast.error(t.locationDenied); },
-            { enableHighAccuracy: true }
-        );
+        const profileCity = patientData?.city || patientData?.location || userCity || '';
+        const result = await resolveUserLocation({ profileCity, forceGps: true });
+        toast.dismiss(id);
+
+        setUserCoords({ lat: result.lat, lng: result.lng });
+        setUserCity(result.city);
+        setLocationStatus('found');
+        setShowNearbyOnly(true);
+
+        if (result.source === 'gps' || result.source === 'cache') {
+            toast.success(t.nearbyFound);
+        } else {
+            toast.success(`Showing doctors near ${result.city}`);
+        }
     };
 
     return (
