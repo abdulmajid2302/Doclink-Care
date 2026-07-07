@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     UserPlus, Users, Trash2, ToggleLeft, ToggleRight, Copy,
@@ -39,6 +39,14 @@ const DoctorClinicDesk = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [newCredentials, setNewCredentials] = useState(null);
     const [refreshing, setRefreshing] = useState(false);
+    const addAssistantFormRef = useRef(null);
+
+    const openAddAssistant = () => {
+        setActiveTab('assistants');
+        setTimeout(() => {
+            addAssistantFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+    };
 
     const handleNavigate = (page) => {
         const routes = {
@@ -168,13 +176,19 @@ const DoctorClinicDesk = () => {
                             Manage your clinic operations, staff, and appointments
                         </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <button
                             onClick={handleRefresh}
                             className={`flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl text-xs font-black uppercase tracking-widest hover:border-[#38b6ff] transition-all ${refreshing ? 'opacity-70' : ''}`}
                         >
                             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                             Refresh
+                        </button>
+                        <button
+                            onClick={openAddAssistant}
+                            className="flex items-center gap-2 px-4 py-2.5 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all shadow-lg shadow-[#7ed957]/20"
+                        >
+                            <UserPlus className="w-4 h-4" /> Add Assistant
                         </button>
                         <button
                             onClick={() => navigate('/doctor/clinics')}
@@ -247,7 +261,13 @@ const DoctorClinicDesk = () => {
                                     {window.location.origin}/assistant/login
                                 </code>
                             </div>
-                            <div className="flex gap-2 relative z-10 shrink-0">
+                            <div className="flex flex-wrap gap-2 relative z-10 shrink-0">
+                                <button
+                                    onClick={openAddAssistant}
+                                    className="flex items-center gap-2 px-4 py-2.5 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
+                                >
+                                    <UserPlus className="w-4 h-4" /> Add Assistant
+                                </button>
                                 <button
                                     onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/assistant/login`); toast.success('Link copied!'); }}
                                     className="flex items-center gap-2 px-4 py-2.5 bg-white/10 border border-white/20 rounded-xl text-xs font-black uppercase tracking-widest text-white hover:bg-white/20 transition-all"
@@ -266,15 +286,16 @@ const DoctorClinicDesk = () => {
                         </div>
 
                         {/* Quick Actions */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             {[
+                                { label: 'Add Assistant', desc: 'Create clinic staff login', icon: UserPlus, color: '#7ed957', action: openAddAssistant },
                                 { label: 'View All Appointments', desc: 'Manage your full appointment list', icon: Calendar, color: '#38b6ff', route: '/doctor/appointments' },
                                 { label: 'Patient Records', desc: 'Browse your clinic patients', icon: Users, color: '#7ed957', route: '/doctor/patients' },
                                 { label: 'Manage Clinics & Slots', desc: 'Set schedule, times, and locations', icon: LayoutGrid, color: '#8b5cf6', route: '/doctor/clinics' },
-                            ].map(({ label, desc, icon: Icon, color, route }) => (
+                            ].map(({ label, desc, icon: Icon, color, route, action }) => (
                                 <button
                                     key={label}
-                                    onClick={() => navigate(route)}
+                                    onClick={() => action ? action() : navigate(route)}
                                     className="group flex items-center gap-4 p-5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl hover:shadow-md hover:border-current transition-all text-left"
                                     style={{ '--hover-color': color }}
                                 >
@@ -368,7 +389,7 @@ const DoctorClinicDesk = () => {
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
                         {/* Create Assistant Form */}
-                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-slate-800">
+                        <div ref={addAssistantFormRef} className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-slate-800">
                             <div className="flex items-center gap-3 mb-6">
                                 <div className="w-12 h-12 bg-[#7ed957]/10 rounded-2xl flex items-center justify-center">
                                     <UserPlus className="w-6 h-6 text-[#7ed957]" />
@@ -504,7 +525,14 @@ const DoctorClinicDesk = () => {
                                     <div className="text-center py-12 text-gray-400">
                                         <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
                                         <p className="text-sm font-bold">No assistants yet</p>
-                                        <p className="text-xs mt-1">Create one using the form</p>
+                                        <p className="text-xs mt-1">Add clinic staff so they can manage walk-ins and bookings</p>
+                                        <button
+                                            type="button"
+                                            onClick={openAddAssistant}
+                                            className="mt-4 inline-flex items-center gap-2 px-5 py-3 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
+                                        >
+                                            <UserPlus className="w-4 h-4" /> Add Assistant
+                                        </button>
                                     </div>
                                 ) : assistants.map(a => (
                                     <div key={a._id} className="p-4 bg-gray-50 dark:bg-slate-800/50 rounded-2xl border border-gray-100 dark:border-slate-700 flex items-center gap-3 hover:bg-gray-100/50 dark:hover:bg-slate-800 transition-all">
