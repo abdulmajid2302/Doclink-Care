@@ -42,7 +42,7 @@ const PK_CITY_COORDS = {
     Mirpur: { lat: 33.1478, lng: 73.7519 },
     Muzaffarabad: { lat: 34.37, lng: 73.4711 },
     Gilgit: { lat: 35.9208, lng: 74.3144 },
-    Dera Ghazi Khan: { lat: 30.0561, lng: 70.6348 },
+    'Dera Ghazi Khan': { lat: 30.0561, lng: 70.6348 },
     Kohat: { lat: 33.5869, lng: 71.4422 },
     Bannu: { lat: 32.9864, lng: 70.6047 },
 };
