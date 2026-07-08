@@ -1291,7 +1291,6 @@ const PatientDashboard = () => {
                 doctors={doctors}
                 loading={loading}
                 onBookAppointment={handleBookAppointment}
-                onShowAIModal={openAIModal}
                 onViewProfile={handleViewProfile}
                 searchTerm={searchTerm}
                 setSearchTerm={setSearchTerm}
@@ -1301,6 +1300,7 @@ const PatientDashboard = () => {
                 setShowNearbyOnly={setShowNearbyOnly}
                 userCoords={userCoords}
                 setUserCoords={setUserCoords}
+                hideHero={true}
                 limitCount={doctorsLimit}
                 onShowMoreDoctors={handleLoadMoreDoctors}
                 eliteDoctors={eliteDoctors}
@@ -1444,7 +1444,8 @@ const PatientDashboard = () => {
             <ArrowUp className="w-3.5 h-3.5 md:w-6 md:h-6 text-slate-400 group-hover:text-[#38b6ff] group-hover:-translate-y-1 transition-all" />
           </button>
 
-          {/* AI ASSISTANT BUTTON */}
+          {/* AI ASSISTANT BUTTON — hidden on Doctors tab */}
+          {currentView !== 'doctors' && (
           <button
             onClick={openAIModal}
             className="flex items-center justify-center p-2.5 md:p-5 bg-[#38b6ff] rounded-xl md:rounded-3xl shadow-[0_12px_30px_rgba(56,182,255,0.35)] md:shadow-[0_20px_50px_rgba(56,182,255,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border-2 border-white/20 group relative"
@@ -1460,6 +1461,7 @@ const PatientDashboard = () => {
               AI Health Analysis
             </span>
           </button>
+          )}
         </div>
 
         {/* GLOBAL MODALS */}

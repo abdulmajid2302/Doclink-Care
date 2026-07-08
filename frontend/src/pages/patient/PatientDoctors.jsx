@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../utils/api";
-import { Search, Navigation, ChevronDown, ArrowLeft, ChevronRight, Sparkles } from "lucide-react";
+import { Search, Navigation, ChevronDown, ArrowLeft, ChevronRight } from "lucide-react";
 import PatientNavbar from "../../components/patient/PatientNavbar";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
 import BookingModal from "../../components/patient/BookingModal";
 import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
-import AIRecordModal from "../../components/patient/AIRecordModal";
 import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 import Footer from "../../components/common/Footer";
 import toast from "react-hot-toast";
 import { useTranslation } from "../../contexts/TranslationContext";
-import { resolveUserLocation, saveLocation, getCityCoords } from "../../utils/locationUtils";
-import { matchPakistaniCity } from "../../utils/pakistaniCities";
+import { resolveUserLocation } from "../../utils/locationUtils";
 import { doctorMatchesSearch, isLikelySpecialtySearch, getMatchingSpecialtyLabel } from "../../utils/doctorSearch";
 
 const specialtyDict = {
@@ -194,49 +192,14 @@ const PatientDoctors = () => {
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [showProfileModal, setShowProfileModal] = useState(false);
     const [profileDoctor, setProfileDoctor] = useState(null);
-    const [showAIModal, setShowAIModal] = useState(false);
     const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
     const [profileLoading, setProfileLoading] = useState(false);
-    const [userCity, setUserCity] = useState(null);
-    const [locationStatus, setLocationStatus] = useState('idle'); // idle | detecting | found | fallback
-    const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
-
-    const applyLocationResult = (result) => {
-        if (!result?.city) return;
-
-        setUserCoords({ lat: result.lat, lng: result.lng });
-        setUserCity(result.city);
-
-        const isTrustedLocation = result.status === 'found' && result.source !== 'blocked';
-        setLocationStatus(isTrustedLocation ? 'found' : 'fallback');
-        setHasConfirmedLocation(
-            isTrustedLocation && (result.source === 'gps' || result.source === 'cache')
-        );
-    };
 
     const refreshLocation = async (forceGps = false) => {
-        setLocationStatus('detecting');
-        const profileCity = patientData?.city || patientData?.location || userCity || '';
+        const profileCity = patientData?.city || patientData?.location || '';
         const result = await resolveUserLocation({ profileCity, forceGps });
-        applyLocationResult(result);
+        setUserCoords({ lat: result.lat, lng: result.lng });
         return result;
-    };
-
-    const openAIModal = async () => {
-        setShowAIModal(true);
-        if (!hasConfirmedLocation || !userCity || locationStatus === 'fallback') {
-            await refreshLocation(!hasConfirmedLocation);
-        }
-    };
-
-    const confirmLocation = (city) => {
-        const matched = matchPakistaniCity(city) || city;
-        const coords = getCityCoords(matched);
-        setUserCity(matched);
-        setUserCoords(coords);
-        setLocationStatus('found');
-        setHasConfirmedLocation(true);
-        saveLocation({ ...coords, city: matched });
     };
 
     const specialtiesList = ["All Specialties", ...new Set(doctors.map(d => d.specialty).filter(Boolean))];
@@ -247,9 +210,10 @@ const PatientDoctors = () => {
         let cancelled = false;
         (async () => {
             const profileCity = patientData?.city || patientData?.location || '';
-            setLocationStatus('detecting');
             const result = await resolveUserLocation({ profileCity });
-            if (!cancelled) applyLocationResult(result);
+            if (!cancelled) {
+                setUserCoords({ lat: result.lat, lng: result.lng });
+            }
         })();
 
         const handleClickOutside = (e) => {
@@ -381,13 +345,6 @@ const PatientDoctors = () => {
                                 </p>
                             </div>
                         </div>
-                        <button
-                            onClick={openAIModal}
-                            className="flex items-center gap-2 bg-[#38b6ff]/10 text-[#38b6ff] px-4 py-2 rounded-xl text-[9px] md:text-[10px] font-black uppercase tracking-widest border border-[#38b6ff]/20 hover:bg-[#38b6ff] hover:text-white transition-all"
-                        >
-                            <Sparkles className="w-3.5 h-3.5" />
-                            {t.aiMatch}
-                        </button>
                     </div>
 
                     {/* Search + Filter Row */}
@@ -491,7 +448,6 @@ const PatientDoctors = () => {
                     doctors={doctors}
                     loading={loading}
                     onBookAppointment={handleBookAppointment}
-                    onShowAIModal={openAIModal}
                     onViewProfile={handleViewProfile}
                     searchTerm={searchTerm}
                     setSearchTerm={setSearchTerm}
@@ -501,6 +457,7 @@ const PatientDoctors = () => {
                     setShowNearbyOnly={setShowNearbyOnly}
                     userCoords={userCoords}
                     setUserCoords={setUserCoords}
+                    hideHero={true}
                 />
             </main>
 
@@ -514,18 +471,6 @@ const PatientDoctors = () => {
                 doctor={profileDoctor}
                 loading={profileLoading}
                 onBook={() => { if (profileDoctor) { setShowProfileModal(false); handleBookAppointment(profileDoctor.id || profileDoctor._id); } }}
-            />
-            <AIRecordModal 
-                isOpen={showAIModal} 
-                onClose={() => setShowAIModal(false)} 
-                onBookDoctor={(doc) => { setShowAIModal(false); handleBookAppointment(doc); }} 
-                t={t}
-                isRTL={isRTL}
-                userCity={userCity}
-                locationStatus={locationStatus}
-                hasConfirmedLocation={hasConfirmedLocation}
-                confirmLocation={confirmLocation}
-                onRequestLocation={refreshLocation}
             />
             <AppointmentReceipt isOpen={!!autoReceiptAppointment} onClose={() => setAutoReceiptAppointment(null)} appointment={autoReceiptAppointment} />
         </div>
