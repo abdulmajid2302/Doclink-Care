@@ -74,7 +74,7 @@ const looksTechnical = (text) => {
     if (!trimmed) return true;
 
     // Code-like snippets, API dumps, JSON error bodies
-    if (/[{}\[\]<>]|\.js:|\.jsx:|undefined|null exception|"type":|"param":|"code":/i.test(trimmed)) return true;
+    if (/[{}[\]<>]|\.js:|\.jsx:|undefined|null exception|"type":|"param":|"code":/i.test(trimmed)) return true;
 
     // AI / developer jargon
     if (/openai|gpt-?\d|max_tokens|completion_tokens|prompt_tokens|chat\.completions/i.test(trimmed)) return true;
