@@ -23,6 +23,11 @@ const TECHNICAL_PATTERNS = [
     { test: /typeerror|referenceerror|syntaxerror/i, message: DEFAULT_ERROR },
     { test: /\/api\//i, message: DEFAULT_ERROR },
     { test: /stack trace|at \w+\./i, message: DEFAULT_ERROR },
+    // OpenAI / GPT / API errors — never show to users
+    { test: /openai|gpt-?\d|chat\.completions|max_tokens|completion_tokens|prompt_tokens|token type|model_not_found|insufficient_quota|invalid_api_key|OPENAI_MODEL|\.env/i, message: 'AI assistant is temporarily unavailable. Please try again later.' },
+    { test: /context_length|maximum context|token limit|too many tokens/i, message: 'Your message is too long. Please shorten it and try again.' },
+    { test: /rate.?limit|too many requests|429/i, message: 'AI is busy right now. Please wait a moment and try again.' },
+    { test: /ai took too long|timed out/i, message: 'AI took too long to respond. Please try again.' },
 ];
 
 /** Known backend messages that are already clear for users */
@@ -54,6 +59,13 @@ const FRIENDLY_EXACT = new Set([
     'otp sent to your email!',
     'logged out successfully',
     'pdf downloaded successfully',
+    'ai assistant is temporarily unavailable. please try again later.',
+    'ai took too long to respond. please try again.',
+    'ai is busy right now. please wait a moment and try again.',
+    'your message is too long. please shorten it and try again.',
+    'could not understand audio. please speak clearly.',
+    'speech generation failed. please try again.',
+    'please describe your symptoms.',
 ]);
 
 const looksTechnical = (text) => {
@@ -61,14 +73,17 @@ const looksTechnical = (text) => {
     const trimmed = text.trim();
     if (!trimmed) return true;
 
-    // Very long messages are usually stack traces or debug output
-    if (trimmed.length > 180) return true;
+    // Code-like snippets, API dumps, JSON error bodies
+    if (/[{}\[\]<>]|\.js:|\.jsx:|undefined|null exception|"type":|"param":|"code":/i.test(trimmed)) return true;
 
-    // Code-like snippets
-    if (/[{}\[\]<>]|\.js:|\.jsx:|undefined|null exception/i.test(trimmed)) return true;
+    // AI / developer jargon
+    if (/openai|gpt-?\d|max_tokens|completion_tokens|prompt_tokens|chat\.completions/i.test(trimmed)) return true;
 
     // Developer-style prefixes
     if (/^(error:|failed:|format error:|invalid start:)/i.test(trimmed)) return true;
+
+    // Toast messages should stay short — long text is almost always a raw API dump
+    if (trimmed.length > 120) return true;
 
     return false;
 };
@@ -143,6 +158,9 @@ export const TOAST = {
     requiredFields: 'Please fill in all required fields.',
     selectFileFirst: 'Please select a file first.',
     aiUnavailable: 'AI assistant is temporarily unavailable. Please try again later.',
+    aiBusy: 'AI is busy right now. Please wait a moment and try again.',
+    aiTimeout: 'AI took too long to respond. Please try again.',
+    aiMessageTooLong: 'Your message is too long. Please shorten it and try again.',
     pdfFailed: 'Could not download PDF. Please use the Print option instead.',
 };
 

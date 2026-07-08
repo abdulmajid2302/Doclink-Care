@@ -377,8 +377,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
             }
         } catch (error) {
             console.error("ANALYSIS ERROR:", error);
-            const msg = getErrorMessage(error, 'Analysis failed. Please check your connection and try again.');
-            toast.error(msg, { duration: 6000 });
+            toast.error(getErrorMessage(error, 'Analysis failed. Please try again with a clearer image.'), { duration: 4000 });
         } finally {
             setAnalyzing(false);
         }

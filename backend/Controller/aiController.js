@@ -492,12 +492,7 @@ IMPORTANT: Output ONLY the JSON object. No extra text, no markdown. The response
             return res.json({ success: true, data: analysis });
         } catch (geminiError) {
             console.error("❌ Both OpenAI and Gemini failed:", geminiError?.message);
-            const clientMessage = openAiError?.message?.includes('insufficient_quota')
-                ? "OpenAI quota exceeded. Please top up your credits."
-                : openAiError?.message?.includes('invalid_api_key')
-                    ? "Invalid OpenAI API key."
-                    : openAiError?.message || "Analysis failed. Please try again with a clearer image.";
-            return res.status(500).json({ success: false, message: clientMessage });
+            return res.status(500).json({ success: false, message: getAIErrorMessage(openAiError) });
         }
     }
 };

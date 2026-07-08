@@ -102,11 +102,11 @@ const HelpAIModal = ({ isOpen, onClose }) => {
             if (data.success) {
                 setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: data.reply }] }]);
             } else {
-                toast.error(getErrorMessage(data, TOAST.aiUnavailable));
+                toast.error(getErrorMessage(data, TOAST.aiUnavailable), { duration: 4000 });
             }
         } catch (error) {
             console.error("AI Error:", error);
-            toast.error(getErrorMessage(error, TOAST.aiUnavailable));
+            toast.error(getErrorMessage(error, TOAST.aiUnavailable), { duration: 5000 });
         } finally {
             setIsLoading(false);
         }
