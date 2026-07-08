@@ -404,7 +404,7 @@ const AIRecordModal = ({
                 toast.error(getErrorMessage(res, TOAST.aiUnavailable), { duration: 4000 });
             }
         } catch (error) {
-            toast.error(getErrorMessage(error, TOAST.aiUnavailable), { duration: 5000 });
+            toast.error(getErrorMessage(error, TOAST.aiUnavailable), { duration: 4000 });
         } finally {
             setIsLoading(false);
         }

@@ -106,7 +106,7 @@ const HelpAIModal = ({ isOpen, onClose }) => {
             }
         } catch (error) {
             console.error("AI Error:", error);
-            toast.error(getErrorMessage(error, TOAST.aiUnavailable), { duration: 5000 });
+            toast.error(getErrorMessage(error, TOAST.aiUnavailable), { duration: 4000 });
         } finally {
             setIsLoading(false);
         }
