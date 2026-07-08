@@ -44,8 +44,24 @@ const isProtectedAppRoute = () => {
     return false;
 };
 
+const PUBLIC_PASSWORD_RECOVERY_PATHS = [
+    '/api/patient/find-account',
+    '/api/patient/send-otp',
+    '/api/patient/verify-otp',
+    '/api/patient/reset-password',
+    '/api/doctor/find-account',
+    '/api/doctor/send-otp',
+    '/api/doctor/verify-otp',
+    '/api/doctor/reset-password',
+    '/api/clinic/assistant/find-account',
+    '/api/clinic/assistant/send-otp',
+    '/api/clinic/assistant/verify-otp',
+    '/api/clinic/assistant/reset-password',
+];
+
 const isPublicApiPath = (path) => {
     if (PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p))) return true;
+    if (PUBLIC_PASSWORD_RECOVERY_PATHS.some((p) => path.startsWith(p))) return true;
     if (path.startsWith('/api/doctor/approved')) return true;
     if (path.startsWith('/api/doctor/top-rated')) return true;
     if (path.startsWith('/api/doctor/check-status')) return true;
@@ -113,8 +129,9 @@ const api = async (endpoint, options = {}) => {
         }
 
         const isPublicAuth = PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p));
+        const isPasswordRecovery = PUBLIC_PASSWORD_RECOVERY_PATHS.some((p) => path.startsWith(p));
 
-        if ((response.status === 401 || (response.status === 403 && (data.deleted || data.suspended))) && !isPublicAuth) {
+        if ((response.status === 401 || (response.status === 403 && (data.deleted || data.suspended))) && !isPublicAuth && !isPasswordRecovery) {
             const userRole = getTokenRole(token);
             clearAuthStorage();
 
