@@ -4,6 +4,7 @@ import { useTranslation } from '../../contexts/TranslationContext';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import toast from 'react-hot-toast';
+import { TOAST } from '../../utils/toastMessages';
 
 const translations = {
     en: {
@@ -185,7 +186,7 @@ const PrescriptionView = ({ isOpen, onClose, appointment, doctor }) => {
             toast.success('PDF Downloaded Successfully');
         } catch (error) {
             console.error('PDF Error:', error);
-            toast.error('Failed to generate PDF. Please use the Print option.');
+            toast.error(TOAST.pdfFailed);
         }
     };
 

@@ -4,6 +4,7 @@ import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout
 import TimingsSection from '../../components/doctor/TimingsSection';
 import { MapPin, Plus, Edit2, Trash2, Save, X, Building2, Clock, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import CurrencyIcon from '../../components/common/CurrencyIcon';
 import AddressPicker from '../../components/patient/AddressPicker';
@@ -199,7 +200,7 @@ const ManageClinics = () => {
                 setDoctor(result.data);
                 setClinics(result.data.clinics || []);
             } else {
-                toast.error(result.message || t.failedLoad);
+                toast.error(getErrorMessage(result, t.failedLoad));
             }
         } catch (error) {
             console.error('Fetch clinics error:', error);
@@ -210,7 +211,7 @@ const ManageClinics = () => {
             if (isAuthError) {
                 console.warn('Authentication failure during clinic load.');
             } else {
-                toast.error(error.message || t.failedLoad);
+                toast.error(getErrorMessage(error, t.failedLoad));
             }
         } finally {
             setLoading(false);
@@ -282,12 +283,12 @@ const ManageClinics = () => {
 
             if (result.success) {
                 setDeleteOtpSent(true);
-                toast.success(result.message);
+                toast.success(getSuccessMessage(result.message, 'Verification code sent successfully!'));
             } else {
-                toast.error(result.message || t.failedVerification);
+                toast.error(getErrorMessage(result, t.failedVerification));
             }
         } catch (error) {
-            toast.error(error.message || t.failedOtp);
+            toast.error(getErrorMessage(error, t.failedOtp));
         } finally {
             setIsDeleting(false);
         }
@@ -314,10 +315,10 @@ const ManageClinics = () => {
                 setClinics(result.clinics || []);
                 setShowDeleteModal(false);
             } else {
-                toast.error(result.message || 'Invalid OTP');
+                toast.error(getErrorMessage(result, TOAST.otpInvalid));
             }
         } catch (error) {
-            toast.error(error.message || 'Deletion failed');
+            toast.error(getErrorMessage(error, TOAST.deleteFailed));
         } finally {
             setIsDeleting(false);
         }
@@ -352,7 +353,7 @@ const ManageClinics = () => {
                 setShowAddModal(false);
                 toast.success(editingClinic !== null ? t.clinicUpdated : t.clinicAdded);
             } else {
-                toast.error(result.message || t.failedSave);
+                toast.error(getErrorMessage(result, t.failedSave));
             }
         } catch (error) {
             console.error('Save clinic error:', error);
@@ -363,7 +364,7 @@ const ManageClinics = () => {
             if (isAuthError) {
                 console.warn('Authentication failure during clinic save.');
             } else {
-                toast.error(error.message || t.failedSave);
+                toast.error(getErrorMessage(error, t.failedSave));
             }
         } finally {
             setSaving(false);

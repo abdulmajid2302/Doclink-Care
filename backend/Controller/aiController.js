@@ -293,6 +293,12 @@ Disease Data: ${JSON.stringify(retrievedDiseases)}
 Platform Info: ${JSON.stringify(generalMedicalKnowledge)}
 Available Specialists: ${JSON.stringify(doctorContext)}
 
+If the user asks HOW TO BOOK an appointment on DocLink (e.g. "how do I book?", "booking kaise karein?", "appointment kaise book hoti hai?"):
+• Set isClarificationNeeded: false
+• Use Platform Info above to answer with clear steps: sign in → find a doctor → open profile → Book Appointment → pick clinic, date & slot → confirm → view in My Appointments
+• Keep recommendations empty unless they also need a doctor for a health issue
+• Do NOT ask medical clarification questions for pure booking/how-to questions
+
 ════════════════════════════════════════════════════
 STRICT OUTPUT — Always return valid JSON only, no extra text:
 ════════════════════════════════════════════════════
@@ -572,6 +578,7 @@ Language and Script Rules (CRITICAL FOR USER SATISFACTION):
 • If the user's preferred language is Sindhi or they write in Sindhi script, respond in Sindhi script.
 • NEVER mix scripts. Match the input script (Latin alphabet vs. Arabic script) exactly.
 • Tone: Extremely polite, friendly, helpful. Keep your replies concise (under 3-4 sentences if possible).
+• If the user asks how to book an appointment (in English, Urdu, Roman Urdu, or Sindhi), explain the steps clearly using the Booking Appointments section above: sign in → find a doctor → open profile → Book Appointment → pick clinic, date & slot → confirm → check My Appointments.
         `.trim();
 
         const messages = [{ role: "system", content: systemPrompt }];

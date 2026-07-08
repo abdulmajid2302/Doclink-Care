@@ -9,6 +9,7 @@ import { AssistantPageLoader } from '../../components/assistant/AssistantDashboa
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
 
 const STEPS = ['Patient Details', 'Select Slot', 'Confirm'];
 
@@ -58,7 +59,7 @@ const AssistantWalkIn = () => {
             setSelectedDayIndex(0);
             setSelectedSlot(null);
         } catch {
-            toast.error('Failed to load fixed slots');
+            toast.error(TOAST.loadFailed);
         }
     };
 
@@ -86,11 +87,11 @@ const AssistantWalkIn = () => {
 
     const validateStep = () => {
         if (step === 0) {
-            if (form.name.trim().length < 2) { toast.error('Enter patient full name (min 2 chars)'); return false; }
-            if (form.phone.length !== 11) { toast.error('Enter valid 11-digit phone (e.g. 03XXXXXXXXX)'); return false; }
+            if (form.name.trim().length < 2) { toast.error(TOAST.enterFullName); return false; }
+            if (form.phone.length !== 11) { toast.error(TOAST.enterValidPhone); return false; }
         }
         if (step === 1) {
-            if (!selectedSlot || !selectedDay) { toast.error('Please select an available slot'); return false; }
+            if (!selectedSlot || !selectedDay) { toast.error(TOAST.selectSlot); return false; }
         }
         return true;
     };
@@ -121,11 +122,11 @@ const AssistantWalkIn = () => {
                     { id: loadingToast, duration: 5000 }
                 );
             } else {
-                toast.success(data.message, { id: loadingToast, duration: 4000 });
+                toast.success(getSuccessMessage(data.message, 'Walk-in appointment booked successfully!'), { id: loadingToast, duration: 4000 });
             }
             setStep(2);
         } catch (error) {
-            toast.error(error.message || 'Walk-in booking failed', { id: loadingToast, duration: 5000 });
+            toast.error(getErrorMessage(error, TOAST.bookingFailed), { id: loadingToast, duration: 5000 });
         } finally {
             setSubmitting(false);
         }

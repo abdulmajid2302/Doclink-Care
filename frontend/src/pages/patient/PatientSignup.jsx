@@ -4,6 +4,7 @@ import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, Shie
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -41,16 +42,16 @@ const PatientSignup = () => {
     const { name, value } = e.target;
     if (name === 'phone') {
       if (value.includes('+')) {
-        toast.error('Format Error: Use local format (03XXXXXXXXX) instead of +92');
+        toast.error(TOAST.phoneUseLocalFormat);
         return;
       }
       if (value.startsWith('92')) {
-        toast.error('Format Error: Do not start with 92. Use the 11-digit format starting with 0');
+        toast.error(TOAST.phoneNoCountryCode);
         return;
       }
       const numericValue = value.replace(/\D/g, '');
       if (numericValue.length > 0 && numericValue[0] !== '0') {
-        toast.error('Invalid Start: Phone number must start with 0');
+        toast.error(TOAST.phoneMustStartWithZero);
         return;
       }
       setFormData(prev => ({ ...prev, [name]: numericValue }));
@@ -120,7 +121,7 @@ const PatientSignup = () => {
         else if (error.message.includes('phone')) toast.error('Phone number is already in use', { id: loadingToast });
         else toast.error('User already exists with these details', { id: loadingToast });
       } else {
-        toast.error(error.message || 'Registration failed', { id: loadingToast });
+        toast.error(getErrorMessage(error, TOAST.registrationFailed), { id: loadingToast });
       }
     } finally {
       setLoading(false);

@@ -9,6 +9,7 @@ import { AssistantPageLoader } from '../../components/assistant/AssistantDashboa
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 
 const AssistantSlotDesk = () => {
     const navigate = useNavigate();
@@ -44,7 +45,7 @@ const AssistantSlotDesk = () => {
             setSelectedDayIndex(0);
             setBookingSlot(null);
         } catch {
-            toast.error('Failed to refresh slots');
+            toast.error(TOAST.loadFailed);
         }
     };
 
@@ -77,7 +78,7 @@ const AssistantSlotDesk = () => {
 
     const handleBookSlot = async () => {
         if (!selectedPatientId || !bookingSlot || !selectedDay) {
-            toast.error('Select a patient and a slot');
+            toast.error("Please select a patient and an appointment slot.");
             return;
         }
         setSubmitting(true);
@@ -97,7 +98,7 @@ const AssistantSlotDesk = () => {
             setPatientSearch('');
             loadAll();
         } catch (error) {
-            toast.error(error.message || 'Booking failed');
+            toast.error(getErrorMessage(error, TOAST.bookingFailed));
         } finally {
             setSubmitting(false);
         }

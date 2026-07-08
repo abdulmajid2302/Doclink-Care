@@ -4,6 +4,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, Building2, User } from 'lucide-rea
 import logo from '../../assets/logo.png';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import { useAuth } from '../../contexts/AuthContext';
 import { getTokenRole } from '../../utils/authStorage';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
@@ -16,6 +17,14 @@ const AssistantLogin = () => {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
+        const authError = sessionStorage.getItem('authError');
+        if (authError) {
+            sessionStorage.removeItem('authError');
+            toast.error(getErrorMessage(authError, TOAST.sessionExpired), { duration: 6000, icon: '🚫' });
+        }
+    }, []);
+
+    useEffect(() => {
         const token = localStorage.getItem('token');
         if (token && getTokenRole(token) === 'assistant') {
             navigate('/assistant/home');
@@ -25,7 +34,7 @@ const AssistantLogin = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.email || !formData.password) {
-            toast.error('Please enter your credentials');
+            toast.error('Please enter your email and password.');
             return;
         }
         setLoading(true);
@@ -42,20 +51,20 @@ const AssistantLogin = () => {
             });
 
             if (!data.token) {
-                toast.error('Login failed: no session token received', { id: loadingToast });
+                toast.error(TOAST.signInFailed, { id: loadingToast });
                 return;
             }
 
             const saved = login(data, 'assistant');
             if (!saved) {
-                toast.error('Login failed: could not save session', { id: loadingToast });
+                toast.error(TOAST.signInFailed, { id: loadingToast });
                 return;
             }
 
             toast.success(`Welcome back, ${data.data?.name}!`, { id: loadingToast });
             navigate('/assistant/home');
         } catch (error) {
-            toast.error(error.message || 'Invalid credentials. Please try again.', { id: loadingToast });
+            toast.error(getErrorMessage(error, 'Invalid email or password. Please try again.'), { id: loadingToast });
         } finally {
             setLoading(false);
         }

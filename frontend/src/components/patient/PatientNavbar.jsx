@@ -40,7 +40,7 @@ const translations = {
     healthVault: "Health Vault",
     logoutConfirm: "Do you really want to logout,",
     cancel: "Cancel",
-    sessionTerminated: "Session Terminated"
+    sessionTerminated: "Logged out successfully"
   },
   ur: {
     joinDoctor: "ڈاکٹر کے طور پر شامل ہوں",
@@ -69,7 +69,7 @@ const translations = {
     healthVault: "صحت والٹ",
     logoutConfirm: "کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں،",
     cancel: "منسوخ کریں",
-    sessionTerminated: "سیشن ختم ہو گیا"
+    sessionTerminated: "کامیابی سے لاگ آؤٹ ہو گیا"
   },
   sd: {
     joinDoctor: "ڊاڪٽر طور شامل ٿيو",
@@ -98,7 +98,7 @@ const translations = {
     healthVault: "صحت والٽ",
     logoutConfirm: "ڇا توهان واقعي لاگ آئوٽ ڪرڻ چاهيو ٿا،",
     cancel: "رد ڪريو",
-    sessionTerminated: "سيشن ختم ٿي ويو"
+    sessionTerminated: "ڪاميابيءَ سان لاگ آئوٽ ٿي ويو"
   }
 };
 

@@ -7,6 +7,7 @@ import {
 import { useTranslation } from '../../contexts/TranslationContext';
 import api, { API_URL } from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import * as pdfjsLib from 'pdfjs-dist';
 
 // Point PDF.js to its worker (bundled version)
@@ -307,7 +308,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
 
     const runAnalysis = async () => {
         if (!file || !preview) {
-            toast.error("Please select a file first.");
+            toast.error(TOAST.selectFileFirst);
             return;
         }
 
@@ -376,7 +377,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
             }
         } catch (error) {
             console.error("ANALYSIS ERROR:", error);
-            const msg = error?.message || error?.data?.message || "Analysis failed. Check your connection and try again.";
+            const msg = getErrorMessage(error, 'Analysis failed. Please check your connection and try again.');
             toast.error(msg, { duration: 6000 });
         } finally {
             setAnalyzing(false);

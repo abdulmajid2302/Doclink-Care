@@ -5,6 +5,7 @@ import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout
 import DoctorAvatar from '../../components/doctor/DoctorAvatar';
 import { User, Save, Loader2, Camera, Trash2, X, Check, ShieldCheck, AlertCircle, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import { compressImage } from '../../utils/imageCompression';
 
@@ -106,7 +107,7 @@ const ProfileSettings = () => {
                 });
             }
         } catch (error) {
-            toast.error('Failed to load profile');
+            toast.error(TOAST.loadFailed);
         } finally {
             setLoading(false);
         }
@@ -139,11 +140,11 @@ const ProfileSettings = () => {
                 setTimer(120);
                 toast.success(`OTP sent to your ${verificationMethod}`);
             } else {
-                toast.error(result.message || 'Failed to send OTP');
+                toast.error(getErrorMessage(result, TOAST.otpSendFailed));
             }
         } catch (error) {
             const errorMsg = error.data?.message || error.message || 'Failed to send OTP';
-            toast.error(errorMsg);
+            toast.error(getErrorMessage(errorMsg, TOAST.otpSendFailed));
 
             if (error.status === 429 && error.data?.message) {
                 const match = error.data.message.match(/wait (\d+) seconds/i);
@@ -182,10 +183,10 @@ const ProfileSettings = () => {
                 // Automatically proceed with save after verification
                 performSubmit();
             } else {
-                toast.error(result.message || 'Invalid OTP');
+                toast.error(getErrorMessage(result, TOAST.otpInvalid));
             }
         } catch (error) {
-            toast.error('Verification failed');
+            toast.error(TOAST.otpInvalid);
         } finally {
             setVerifying(false);
         }
@@ -271,7 +272,7 @@ const ProfileSettings = () => {
                 // Update local storage if needed
                 localStorage.setItem('doctorData', JSON.stringify(result.data));
             } else {
-                toast.error(result.message || 'Failed to update profile');
+                toast.error(getErrorMessage(result, TOAST.saveFailed));
             }
         } catch (error) {
             console.error('Update error:', error);
@@ -279,7 +280,7 @@ const ProfileSettings = () => {
             if (error.data && error.data.fieldErrors) {
                 setFieldErrors(error.data.fieldErrors);
             }
-            toast.error(error.message || 'Network error. Please try again.');
+            toast.error(getErrorMessage(error, TOAST.saveFailed));
         } finally {
             setSaving(false);
         }
@@ -367,12 +368,12 @@ const ProfileSettings = () => {
                 proceedWithPreview(compressedFile, e.target.result);
             };
             reader.onerror = () => {
-                toast.error('Failed to read file');
+                toast.error('Could not read the image file. Please try another photo.');
             };
             reader.readAsDataURL(compressedFile);
         } catch (error) {
             console.error('Compression error:', error);
-            toast.error('Failed to process image');
+            toast.error('Could not process the image. Please try a different photo.');
         }
     };
 
@@ -412,11 +413,11 @@ const ProfileSettings = () => {
                 // Refetch complete profile to ensure all data is fresh
                 await fetchProfile();
             } else {
-                toast.error(result.message || 'Failed to upload image');
+                toast.error(getErrorMessage(result, 'Could not upload profile image. Please try again.'));
             }
         } catch (error) {
             console.error('Upload error details:', error);
-            toast.error(error.message || 'Network error. Please try again.');
+            toast.error(getErrorMessage(error, TOAST.saveFailed));
         } finally {
             setUploading(false);
             // Reset file input
@@ -480,10 +481,10 @@ const ProfileSettings = () => {
                 const updatedDoc = { ...doctor, profileImage: null };
                 localStorage.setItem('doctorData', JSON.stringify(updatedDoc));
             } else {
-                toast.error(result.message || 'Failed to delete image');
+                toast.error(getErrorMessage(result, 'Could not remove profile image. Please try again.'));
             }
         } catch (error) {
-            toast.error('Network error. Please try again.');
+            toast.error(TOAST.saveFailed);
         } finally {
             setUploading(false);
         }

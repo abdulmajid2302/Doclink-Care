@@ -4,6 +4,7 @@ import { Mail, Phone, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, CheckCircle2, 
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../utils/toastMessages';
 
 const ForgotPassword = () => {
     const navigate = useNavigate();
@@ -47,7 +48,7 @@ const ForgotPassword = () => {
             toast.success('Account verified! OTP sent to your email.', { id: loadingToast });
             setStep(2);
         } catch (error) {
-            toast.error(error.message || 'Account not found', { id: loadingToast });
+            toast.error(getErrorMessage(error, 'No account found with this email. Please check and try again.'), { id: loadingToast });
         } finally {
             setLoading(false);
         }
@@ -66,7 +67,7 @@ const ForgotPassword = () => {
             toast.success('OTP sent to your email!', { id: loadingToast });
             setStep(3);
         } catch (error) {
-            toast.error(error.message || 'Failed to send OTP', { id: loadingToast });
+            toast.error(getErrorMessage(error, 'Could not send verification code. Please try again.'), { id: loadingToast });
         } finally {
             setLoading(false);
         }
@@ -93,7 +94,7 @@ const ForgotPassword = () => {
             toast.success('Identity verified!', { id: loadingToast });
             setStep(3);
         } catch (error) {
-            toast.error(error.message || 'Invalid or expired OTP', { id: loadingToast });
+            toast.error(getErrorMessage(error, 'The code is incorrect or has expired. Please try again.'), { id: loadingToast });
         } finally {
             setLoading(false);
         }
@@ -122,7 +123,7 @@ const ForgotPassword = () => {
             toast.success('Password updated successfully!', { id: loadingToast });
             setTimeout(() => navigate('/patient/login'), 2000);
         } catch (error) {
-            toast.error(error.message || 'Reset failed', { id: loadingToast });
+            toast.error(getErrorMessage(error, 'Could not reset your password. Please try again.'), { id: loadingToast });
         } finally {
             setLoading(false);
         }

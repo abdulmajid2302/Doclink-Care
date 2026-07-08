@@ -4,6 +4,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import Footer from "../../components/common/Footer";
 import { Star, Trash2, Search, Users, Stethoscope, MessageSquare, Filter } from "lucide-react";
 import toast from "react-hot-toast";
+import { TOAST } from "../../utils/toastMessages";
 import api from "../../utils/api";
 import { ADMIN_PATH } from "../../utils/config";
 
@@ -42,7 +43,7 @@ const AdminReviews = () => {
             const res = await api(`/api${ADMIN_PATH}/reviews`);
             if (res.success) setReviews(res.data);
         } catch (err) {
-            toast.error("Failed to load reviews");
+            toast.error(TOAST.loadFailed);
         } finally {
             setLoading(false);
         }
@@ -66,7 +67,7 @@ const AdminReviews = () => {
             toast.success("Review removed");
             setReviews(prev => prev.filter(r => r._id !== id));
         } catch {
-            toast.error("Failed to delete review");
+            toast.error(TOAST.deleteFailed);
         }
     };
 

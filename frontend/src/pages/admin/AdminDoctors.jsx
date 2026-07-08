@@ -4,6 +4,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Filter, UserCheck, UserX, Clock, FileDown, Edit, Save, X, Shield, ShieldOff, Award } from "lucide-react";
 import DoctorAvatar from "../../components/doctor/DoctorAvatar";
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 import api, { API_URL } from "../../utils/api";
@@ -142,7 +143,7 @@ const AdminDoctors = () => {
       toast.success(`Doctor ${doctor.name} ${action}ed successfully`);
       fetchDoctors();
     } catch (error) {
-      toast.error(error.message || `Failed to modify doctor status`);
+      toast.error(getErrorMessage(error, 'Could not update doctor status. Please try again.'));
     } finally {
       setSuspendingId(null);
     }
@@ -160,7 +161,7 @@ const AdminDoctors = () => {
       toast.success(`Doctor ${doctor.name} ${action} Highly Recommended`);
       fetchDoctors();
     } catch (error) {
-      toast.error(error.message || `Failed to update Elite status`);
+      toast.error(getErrorMessage(error, 'Could not update Highly Recommended status. Please try again.'));
     }
   };
 
@@ -289,7 +290,7 @@ const AdminDoctors = () => {
       setShowEditModal(false);
       fetchDoctors();
     } catch (error) {
-      toast.error(error.message || 'Update failed');
+      toast.error(getErrorMessage(error, TOAST.updateFailed));
     }
   };
 

@@ -2,6 +2,7 @@ import { useRef, useState, useCallback, useEffect } from 'react';
 import { GoogleMap, useJsApiLoader, Autocomplete, Marker, InfoWindow } from '@react-google-maps/api';
 import { MapPin, Target, Layers, Navigation, HelpCircle, CheckCircle2, Loader2, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 
 const libraries = ['places', 'marker'];
 const mapContainerStyle = {
@@ -66,7 +67,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     if (autocomplete !== null) {
       const place = autocomplete.getPlace();
       if (!place.geometry || !place.geometry.location) {
-        toast.error("No details available for input: '" + place.name + "'");
+        toast.error(TOAST.locationNotFound);
         return;
       }
 
@@ -168,7 +169,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
 
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported');
+      toast.error(TOAST.locationUnsupported);
       return;
     }
 
@@ -193,7 +194,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
       },
       (error) => {
         setIsMapLoading(false);
-        toast.error("Error getting location: " + error.message);
+        toast.error(TOAST.locationDenied);
       }
     );
   };

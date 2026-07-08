@@ -11,6 +11,7 @@ import PrescriptionView from '../../components/doctor/PrescriptionView';
 import { downloadPrescription } from '../../utils/prescriptionPDF';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { TOAST } from '../../utils/toastMessages';
 import { TableSkeleton } from '../../components/patient/SkeletonLoaders';
 import PatientDetailsModal from '../../components/doctor/PatientDetailsModal';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -322,7 +323,7 @@ const DoctorAppointments = () => {
             }
         } catch (error) {
             console.error('Failed to update status:', error);
-            toast.error('Failed to update appointment');
+            toast.error(TOAST.updateFailed);
         }
     };
 

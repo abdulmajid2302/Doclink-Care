@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import AdminNavbar from "../../components/admin/AdminNavbar";
 import { CheckCircle, XCircle, Eye, Trash2, Search, Users, ShieldOff, Shield, Edit, Save, X } from "lucide-react";
 import toast from 'react-hot-toast';
+import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
 import Footer from "../../components/common/Footer";
 import { TableSkeleton } from "../../components/patient/SkeletonLoaders";
 import { ADMIN_PATH } from "../../utils/config";
@@ -115,7 +116,7 @@ const AdminPatients = () => {
       setShowEditModal(false);
       fetchPatients();
     } catch (error) {
-      toast.error(error.message || 'Update failed');
+      toast.error(getErrorMessage(error, TOAST.updateFailed));
     }
   };
 
@@ -127,13 +128,13 @@ const AdminPatients = () => {
         body: JSON.stringify({ reason: patient.isSuspended ? '' : 'Suspended by admin' })
       });
       if (data.success) {
-        toast.success(data.message);
+        toast.success(getSuccessMessage(data.message, 'Patient updated successfully!'));
         fetchPatients();
       } else {
-        toast.error(data.message || 'Failed to update');
+        toast.error(getErrorMessage(data, TOAST.updateFailed));
       }
     } catch (error) {
-      toast.error('Failed to update suspension status');
+      toast.error(TOAST.updateFailed);
     } finally {
       setSuspendingId(null);
     }

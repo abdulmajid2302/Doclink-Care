@@ -109,6 +109,7 @@ const translateSpecialty = (spec, activeLang) => {
     return specialtyDict[`${activeLang}_${lower}`] || spec;
 };
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../../utils/toastMessages';
 import AppointmentReceipt from '../AppointmentReceipt';
 
 const translations = {
@@ -252,7 +253,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                 toast.success(t.cancelSuccess, { duration: 2000 });
                 if (onRefresh) onRefresh();
             } else {
-                toast.error(result.message || t.cancelFail);
+                toast.error(getErrorMessage(result, t.cancelFail));
             }
         } catch (error) {
             toast.error(t.networkError);
@@ -271,7 +272,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                 toast.success(t.deleteSuccess, { duration: 2000 });
                 if (onRefresh) onRefresh();
             } else {
-                toast.error(result.message || t.deleteFail);
+                toast.error(getErrorMessage(result, t.deleteFail));
             }
         } catch (error) {
             toast.error(t.networkError);

@@ -19,6 +19,7 @@ import {
     CreditCard
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -152,13 +153,13 @@ const DoctorProfile = () => {
             if (result.success) {
                 setDoctor(result.data);
             } else {
-                toast.error(result.message || 'Failed to load profile');
+                toast.error(getErrorMessage(result, TOAST.loadFailed));
             }
         } catch (error) {
             console.error('Profile fetch error:', error);
             // 401/403 errors are handled by api utility (auto logout)
             if (!error.message.includes('Unauthorized')) {
-                toast.error(error.message || 'Network error. Please try again.');
+                toast.error(getErrorMessage(error, TOAST.loadFailed));
             }
         } finally {
             setLoading(false);
@@ -189,10 +190,10 @@ const DoctorProfile = () => {
                 setReviews(prev => prev.filter(r => r._id !== reviewId));
                 // Update doctor rating count locally if needed, but fetchProfile updates master data
             } else {
-                toast.error(result.message || 'Failed to delete review');
+                toast.error(getErrorMessage(result, TOAST.deleteFailed));
             }
         } catch (error) {
-            toast.error('Failed to delete review');
+            toast.error(TOAST.deleteFailed);
         }
     };
 

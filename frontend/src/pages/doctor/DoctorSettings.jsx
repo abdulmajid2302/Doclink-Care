@@ -20,6 +20,7 @@ import {
     ArrowLeft
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
 
@@ -188,7 +189,7 @@ const DoctorSettings = () => {
                     }
                 }
             } else {
-                toast.error(result.message || 'Failed to load profile');
+                toast.error(getErrorMessage(result, TOAST.loadFailed));
             }
         } catch (error) {
             console.error('Settings fetch error:', error);
@@ -263,11 +264,11 @@ const DoctorSettings = () => {
                 toast.success(t.privacyUpdated);
             } else {
                 setSettings(settings);
-                toast.error(result.message || t.failedUpdate);
+                toast.error(getErrorMessage(result, t.failedUpdate));
             }
         } catch (error) {
             setSettings(settings);
-            toast.error('Failed to sync privacy settings');
+            toast.error(TOAST.saveFailed);
         }
     };
 
@@ -298,10 +299,10 @@ const DoctorSettings = () => {
                 toast.success('Password changed successfully');
                 setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
             } else {
-                toast.error(result.message || 'Failed to change password');
+                toast.error(getErrorMessage(result, 'Could not change password. Please try again.'));
             }
         } catch (error) {
-            toast.error(error.message || 'Failed to change password');
+            toast.error(getErrorMessage(error, 'Could not change password. Please try again.'));
         } finally {
             setSaving(false);
         }

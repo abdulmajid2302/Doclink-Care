@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import { Mail, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, Eye, EyeOff, Building2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const translations = {
@@ -159,7 +160,7 @@ const AssistantForgotPassword = () => {
             toast.success(t.errors.accountLocated);
             setStep(2);
         } catch (error) {
-            toast.error(error.message || t.errors.accountNotFound);
+            toast.error(getErrorMessage(error, t.errors.accountNotFound));
         } finally {
             setLoading(false);
         }
@@ -186,7 +187,7 @@ const AssistantForgotPassword = () => {
                 setStep(3);
             }
         } catch (error) {
-            toast.error(error.message || t.errors.otpInvalid);
+            toast.error(getErrorMessage(error, t.errors.otpInvalid));
         } finally {
             setLoading(false);
         }
@@ -216,7 +217,7 @@ const AssistantForgotPassword = () => {
                 navigate('/assistant/login');
             }
         } catch (error) {
-            toast.error(error.message || t.errors.resetFailed);
+            toast.error(getErrorMessage(error, t.errors.resetFailed));
         } finally {
             setLoading(false);
         }

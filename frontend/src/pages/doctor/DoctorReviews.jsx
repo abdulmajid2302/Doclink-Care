@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Star, MessageSquare, Filter, User, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { TOAST } from "../../utils/toastMessages";
 import api from "../../utils/api";
 import DoctorDashboardLayout from "../../components/doctor/DoctorDashboardLayout";
 
@@ -42,7 +43,7 @@ const DoctorReviews = () => {
                 setReviews(reviewsRes.data);
             }
         } catch (err) {
-            toast.error("Failed to load data");
+            toast.error(TOAST.loadFailed);
         } finally {
             setLoading(false);
         }

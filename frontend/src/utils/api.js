@@ -104,32 +104,35 @@ const api = async (endpoint, options = {}) => {
                 data = JSON.parse(text);
             } catch (e) {
                 console.error('Failed to parse JSON response. Content:', text);
-                throw new Error(text === '[object Object]'
-                    ? 'Server returned an invalid object string. Check backend logs.'
-                    : `Invalid JSON response: ${text.substring(0, 100)}`);
+                throw new Error('Something went wrong. Please try again.');
             }
         } else {
             const text = await response.text();
             console.error('Non-JSON response received:', text.substring(0, 200));
-            throw new Error('Server returned an unexpected response format');
+            throw new Error('Something went wrong. Please try again.');
         }
 
         const isPublicAuth = PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p));
 
-        if (response.status === 401 && !isPublicAuth) {
+        if ((response.status === 401 || (response.status === 403 && (data.deleted || data.suspended))) && !isPublicAuth) {
             const userRole = getTokenRole(token);
             clearAuthStorage();
 
-            if (data.deleted) {
-                sessionStorage.setItem('authError', data.message || 'Your account has been permanently removed by an administrator.');
+            if (token && isProtectedAppRoute()) {
+                if (data.deleted) {
+                    sessionStorage.setItem('authError', data.message || 'Your account has been permanently removed by an administrator.');
+                } else if (data.suspended) {
+                    sessionStorage.setItem('authError', data.message || 'Your account has been suspended. Please contact support.');
+                } else {
+                    sessionStorage.setItem('authError', data.message || 'Your session has expired. Please sign in again.');
+                }
             }
 
-            // Only redirect when user was on a protected portal page — never hijack /patient browsing
             if (token && isProtectedAppRoute()) {
                 window.location.href = getLoginRedirect(userRole);
             }
 
-            const error = new Error(data.message || 'Unauthorized');
+            const error = new Error(data.message || 'Please sign in to continue.');
             error.field = data.field;
             error.data = data;
             error.status = response.status;
@@ -137,7 +140,7 @@ const api = async (endpoint, options = {}) => {
         }
 
         if ((response.status === 401 || response.status === 403) && isPublicAuth) {
-            const error = new Error(data.message || 'Invalid credentials');
+            const error = new Error(data.message || 'Invalid email or password.');
             error.field = data.field;
             error.data = data;
             error.status = response.status;
@@ -145,7 +148,7 @@ const api = async (endpoint, options = {}) => {
         }
 
         if (!response.ok) {
-            const error = new Error(data.message || 'Something went wrong');
+            const error = new Error(data.message || 'Something went wrong. Please try again.');
             error.data = data;
             error.field = data.field;
             error.status = response.status;

@@ -5,6 +5,7 @@ import api from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { getStoredAuth } from '../../utils/authStorage';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import logo from '../../assets/logo.png';
 import { useTranslation } from '../../contexts/TranslationContext';
 
@@ -113,7 +114,7 @@ const DoctorLogin = () => {
   useEffect(() => {
     const errorMsg = sessionStorage.getItem('authError');
     if (errorMsg) {
-      toast.error(errorMsg, { duration: 6000 });
+      toast.error(getErrorMessage(errorMsg, TOAST.sessionExpired), { duration: 6000 });
       sessionStorage.removeItem('authError');
     }
   }, []);
@@ -197,7 +198,7 @@ const DoctorLogin = () => {
           });
         }
       } else {
-        toast.error(data.message || t.loginFailed, { id: loadingToast });
+        toast.error(getErrorMessage(data, t.loginFailed), { id: loadingToast });
         setErrors({ email: t.invalidCredentials, password: t.invalidCredentials });
       }
     } catch (err) {
@@ -223,7 +224,7 @@ const DoctorLogin = () => {
           return;
         }
       }
-      toast.error(err.message || t.loginFailed, { id: loadingToast });
+      toast.error(getErrorMessage(err, t.loginFailed), { id: loadingToast });
 
       const field = err.field;
       if (field === 'password') {

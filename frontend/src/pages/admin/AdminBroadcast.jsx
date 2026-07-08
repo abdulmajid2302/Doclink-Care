@@ -4,6 +4,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import Footer from "../../components/common/Footer";
 import { Megaphone, Trash2, Plus, X, Users, Stethoscope, Globe, Info, AlertTriangle, CheckCircle2, AlertCircle, Zap } from "lucide-react";
 import toast from "react-hot-toast";
+import { getErrorMessage, TOAST } from "../../utils/toastMessages";
 import api from "../../utils/api";
 import { ADMIN_PATH } from "../../utils/config";
 
@@ -42,7 +43,7 @@ const AdminBroadcast = () => {
             const res = await api(`/api${ADMIN_PATH}/announcements`);
             if (res.success) setAnnouncements(res.data);
         } catch (err) {
-            toast.error("Failed to load announcements");
+            toast.error(TOAST.loadFailed);
         } finally {
             setLoading(false);
         }
@@ -66,7 +67,7 @@ const AdminBroadcast = () => {
                 fetchAnnouncements();
             }
         } catch (err) {
-            toast.error(err.message || "Failed to publish");
+            toast.error(getErrorMessage(err, 'Could not publish announcement. Please try again.'));
         } finally {
             setSubmitting(false);
         }
@@ -90,7 +91,7 @@ const AdminBroadcast = () => {
             toast.success("Deleted");
             setAnnouncements(prev => prev.filter(a => a._id !== id));
         } catch {
-            toast.error("Failed to delete");
+            toast.error(TOAST.deleteFailed);
         }
     };
 

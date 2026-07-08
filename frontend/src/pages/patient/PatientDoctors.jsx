@@ -9,6 +9,7 @@ import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
 import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 import Footer from "../../components/common/Footer";
 import toast from "react-hot-toast";
+import { getErrorMessage } from "../../utils/toastMessages";
 import { useTranslation } from "../../contexts/TranslationContext";
 import { resolveUserLocation } from "../../utils/locationUtils";
 import { doctorMatchesSearch, isLikelySpecialtySearch, getMatchingSpecialtyLabel } from "../../utils/doctorSearch";
@@ -291,7 +292,7 @@ const PatientDoctors = () => {
             });
             toast.success(t.appointmentRequested);
             setShowBookingModal(false);
-        } catch (err) { toast.error(err.message); throw err; }
+        } catch (err) { toast.error(getErrorMessage(err, 'Something went wrong. Please try again.')); throw err; }
     };
 
     const handleLocationClick = async () => {

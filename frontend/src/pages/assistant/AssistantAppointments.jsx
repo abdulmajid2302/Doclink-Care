@@ -9,6 +9,7 @@ import { AssistantPageLoader } from '../../components/assistant/AssistantDashboa
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import PrescriptionModal from '../../components/doctor/PrescriptionModal';
 import PrescriptionView from '../../components/doctor/PrescriptionView';
 import { downloadPrescription } from '../../utils/prescriptionPDF';
@@ -168,7 +169,7 @@ const AssistantAppointments = () => {
             }
             loadData();
         } catch (error) {
-            toast.error(error.message || 'Update failed');
+            toast.error(getErrorMessage(error, TOAST.updateFailed));
         } finally {
             setUpdating(null);
         }

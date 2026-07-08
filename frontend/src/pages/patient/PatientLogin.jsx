@@ -4,6 +4,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity } from 'lucide-react';
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -28,7 +29,7 @@ const PatientLogin = () => {
     const authError = sessionStorage.getItem('authError');
     if (authError) {
       sessionStorage.removeItem('authError');
-      toast.error(authError, { duration: 6000, icon: '🚫' });
+      toast.error(getErrorMessage(authError, 'Your session has expired. Please sign in again.'), { duration: 6000, icon: '🚫' });
     }
   }, []);
 
@@ -98,7 +99,7 @@ const PatientLogin = () => {
       }, 800);
 
     } catch (error) {
-      toast.error(error.message || 'Login failed', { id: loadingToast });
+      toast.error(getErrorMessage(error, 'Sign-in failed. Please check your email and password.'), { id: loadingToast });
       const field = error.field;
       if (field === 'password') {
         setErrors(prev => ({ ...prev, password: error.message }));

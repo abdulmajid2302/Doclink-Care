@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../utils/toastMessages';
 import api from '../../utils/api';
 
 const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoint = '/api/patient/google-login', role = 'Patient' }) => {
@@ -31,12 +32,12 @@ const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoin
             toast.success(`Welcome, ${data.data?.name || role}!`, { id: loadingToast });
             onSuccess?.(data);
         } catch (error) {
-            toast.error(error.message || 'Google sign-in failed', { id: loadingToast });
+            toast.error(getErrorMessage(error, 'Google sign-in failed. Please try again.'), { id: loadingToast });
         }
     };
 
     const handleError = () => {
-        toast.error('Google sign-in was cancelled or failed');
+        toast.error('Google sign-in was cancelled. Please try again.');
     };
 
     return (

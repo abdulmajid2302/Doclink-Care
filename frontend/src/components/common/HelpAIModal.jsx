@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, Sparkles, MessageCircle, Bot, User, Loader2, Globe, Languages } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const translations = {
@@ -101,11 +102,11 @@ const HelpAIModal = ({ isOpen, onClose }) => {
             if (data.success) {
                 setChatHistory(prev => [...prev, { role: 'model', parts: [{ text: data.reply }] }]);
             } else {
-                toast.error(data.message || "AI service error. Please try again.");
+                toast.error(getErrorMessage(data, TOAST.aiUnavailable));
             }
         } catch (error) {
             console.error("AI Error:", error);
-            toast.error(error.message || "Failed to connect to AI assistant.");
+            toast.error(getErrorMessage(error, TOAST.aiUnavailable));
         } finally {
             setIsLoading(false);
         }

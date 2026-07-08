@@ -10,6 +10,7 @@ import {
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
 
 const TABS = [
     { key: 'overview', label: 'Overview', icon: Activity },
@@ -78,7 +79,7 @@ const DoctorClinicDesk = () => {
                 setTodayQueue(todayApts);
             }
         } catch (error) {
-            toast.error('Failed to load clinic desk');
+            toast.error(TOAST.loadFailed);
         } finally {
             setLoading(false);
         }
@@ -112,7 +113,7 @@ const DoctorClinicDesk = () => {
             loadData();
             setActiveTab('assistants');
         } catch (error) {
-            toast.error(error.message || 'Failed to create assistant', { id: loadingToast });
+            toast.error(getErrorMessage(error, 'Could not create assistant account. Please try again.'), { id: loadingToast });
         } finally {
             setCreating(false);
         }
@@ -121,10 +122,10 @@ const DoctorClinicDesk = () => {
     const handleToggle = async (id) => {
         try {
             const res = await api(`/api/clinic/assistants/${id}/toggle`, { method: 'PUT' });
-            toast.success(res.message);
+            toast.success(getSuccessMessage(res.message, 'Assistant updated successfully!'));
             loadData();
         } catch (error) {
-            toast.error(error.message || 'Failed to update assistant');
+            toast.error(getErrorMessage(error, TOAST.updateFailed));
         }
     };
 
@@ -135,7 +136,7 @@ const DoctorClinicDesk = () => {
             toast.success('Assistant removed');
             loadData();
         } catch (error) {
-            toast.error(error.message || 'Failed to remove assistant');
+            toast.error(getErrorMessage(error, 'Could not remove assistant. Please try again.'));
         }
     };
 

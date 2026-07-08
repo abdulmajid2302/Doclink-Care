@@ -4,6 +4,7 @@ import AdminNavbar from "../../components/admin/AdminNavbar";
 import Footer from "../../components/common/Footer";
 import { TrendingUp, Users, Stethoscope, Calendar, Activity, BarChart2, PieChart, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
+import { TOAST } from "../../utils/toastMessages";
 import api from "../../utils/api";
 import { ADMIN_PATH } from "../../utils/config";
 
@@ -114,7 +115,7 @@ const AdminAnalytics = () => {
             const res = await api(`/api${ADMIN_PATH}/analytics`);
             if (res.success) setAnalyticsData(res.data);
         } catch (err) {
-            toast.error("Failed to load analytics");
+            toast.error(TOAST.loadFailed);
         } finally {
             setLoading(false);
         }

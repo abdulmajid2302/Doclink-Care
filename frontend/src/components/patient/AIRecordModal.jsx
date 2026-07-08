@@ -6,6 +6,7 @@ import {
     Volume2, VolumeX
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api, { API_URL } from '../../utils/api';
 import { useTranslation } from '../../contexts/TranslationContext';
 import CitySelect from '../common/CitySelect';
@@ -326,7 +327,7 @@ const AIRecordModal = ({
             setUploadedImage({ file, preview: URL.createObjectURL(file), base64: compressedBase64, mimeType: 'image/jpeg' });
         } catch {
             toast.dismiss('img-load');
-            toast.error('Image processing failed. Please try again.');
+            toast.error('Image could not be processed. Please try another photo.');
         }
     };
 
@@ -400,10 +401,10 @@ const AIRecordModal = ({
                 }
                 setUploadedImage(null);
             } else {
-                toast.error(res.message || 'AI service unavailable');
+                toast.error(getErrorMessage(res, TOAST.aiUnavailable));
             }
         } catch (error) {
-            toast.error(error.message || 'Failed to connect to AI');
+            toast.error(getErrorMessage(error, TOAST.aiUnavailable));
         } finally {
             setIsLoading(false);
         }
@@ -529,7 +530,7 @@ const AIRecordModal = ({
             }
         } catch (error) {
             console.error('Transcription error:', error);
-            toast.error(isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Failed to transcribe audio.');
+            toast.error(isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Could not understand your voice. Please try again.');
             setIsTranscribing(false);
         }
     };

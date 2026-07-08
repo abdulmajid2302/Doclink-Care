@@ -2,6 +2,7 @@ import { XCircle, X, FileText, Activity, Eye, Trash2, CalendarClock, MoreVertica
 import { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import PatientDetailsModal from './PatientDetailsModal';
 import PrescriptionModal from './PrescriptionModal';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -169,7 +170,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                 if (onRefresh) onRefresh();
             }
         } catch (error) {
-            toast.error(error.message || 'Failed to update appointment');
+            toast.error(getErrorMessage(error, TOAST.updateFailed));
             console.error('Action error:', error);
         } finally {
             setLoading(prev => ({ ...prev, [appointmentId]: false }));
@@ -256,7 +257,7 @@ const RecentAppointments = ({ appointments, onRefresh, onViewPrescription, docto
                                     if (onRefresh) onRefresh();
                                 }
                             } catch (error) {
-                                toast.error('Failed to remove activity');
+                                toast.error(TOAST.deleteFailed);
                             }
                         }}
                         className="px-5 py-2.5 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-xl shadow-red-200 uppercase tracking-widest"

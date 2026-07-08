@@ -5,6 +5,7 @@ import { useTranslation } from '../../../contexts/TranslationContext';
 import api, { API_URL } from '../../../utils/api';
 import { compressImage } from '../../../utils/imageCompression';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../../utils/toastMessages';
 
 const PatientProfileTab = ({ patient, setPatient, patientData }) => {
     const PAKISTANI_CITIES = [
@@ -200,7 +201,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 setOtpSent(true);
                 toast.success(t.verificationSent);
             } else {
-                toast.error(result.message || t.failSendCode);
+                toast.error(getErrorMessage(result, t.failSendCode));
             }
         } catch (error) {
             toast.error(t.failSendCode);
@@ -232,7 +233,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 toast.success(t.identityVerified);
                 performUpdate();
             } else {
-                toast.error(result.message || t.invalidCode);
+                toast.error(getErrorMessage(result, t.invalidCode));
             }
         } catch (error) {
             toast.error(t.verifyFail);
@@ -306,7 +307,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                 toast.success(t.profileSaved);
             }
         } catch (err) {
-            toast.error(err.message || t.failUpdateProfile);
+            toast.error(getErrorMessage(err, t.failUpdateProfile));
         } finally {
             setSaving(false);
         }
@@ -538,7 +539,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                             setShowPreviewModal(false);
                                             toast.success(t.photoUpdated);
                                         }
-                                    } catch (err) { toast.error(err.message); }
+                                    } catch (err) { toast.error(getErrorMessage(err, t.failUpdateProfile)); }
                                     setUploading(false);
                                 }}
                                 className="flex-[2] py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-[2rem] font-black text-[11px] uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20"

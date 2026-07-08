@@ -16,8 +16,9 @@ let combinedKnowledge = {
     sections: [
         {
             id: "booking",
-            title: "Booking Appointments",
-            info: "Users can book appointments by searching for a doctor and clicking 'Book Appointment'. They can choose preferred dates and times."
+            title: "How to Book an Appointment on DocLink",
+            info: "To book an appointment on DocLink: (1) Sign in or create a free patient account. (2) Find a doctor using Search, Top Rated, Near Me, or AI MediGenius. (3) Open the doctor's profile and tap Book Appointment. (4) Choose the clinic (if they have more than one), pick an available date and time slot, then confirm. (5) Your booking appears under My Appointments on the patient dashboard. Attend on the scheduled date; you can leave a review after your visit.",
+            keywords: ["book", "booking", "appointment", "schedule", "slot", "reserve", "how to book", "book doctor", "appointment kaise", "booking karein", "doctor book", "time slot"]
         },
         {
             id: "payments",
@@ -25,7 +26,16 @@ let combinedKnowledge = {
             info: "DocLink supports JazzCash, EasyPaisa, and all major Credit/Debit cards. Consultation fees vary by doctor."
         }
     ],
-    faqs: [],
+    faqs: [
+        {
+            question: "How do I book an appointment on DocLink?",
+            answer: "Sign in to your patient account, find a doctor (search, Near Me, or AI MediGenius), open their profile, tap Book Appointment, select a clinic and available slot, then confirm. Your appointment will show in My Appointments."
+        },
+        {
+            question: "Appointment kaise book karein / booking kaise hoti hai?",
+            answer: "Pehle patient account se sign in karein. Doctor search karein ya AI se recommendation lein. Doctor ki profile khol kar Book Appointment par click karein, clinic aur available date/time slot choose karein, phir confirm karein. Booking My Appointments mein dikhegi."
+        }
+    ],
     // Medical Mapping: Helps the AI connect "Diagnosis" (from RAG) to "Specialization" (from Doctor List)
     medicalMap: {
         "Heart Disease": "Cardiology",

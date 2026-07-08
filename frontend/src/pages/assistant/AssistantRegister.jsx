@@ -6,6 +6,7 @@ import {
 import AssistantDashboardLayout from '../../components/assistant/AssistantDashboardLayout';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
 
 const AssistantRegister = () => {
     const navigate = useNavigate();
@@ -25,7 +26,7 @@ const AssistantRegister = () => {
         if (name === 'phone') {
             const numeric = value.replace(/\D/g, '');
             if (numeric.length > 0 && numeric[0] !== '0') {
-                toast.error('Phone must start with 0');
+                toast.error(TOAST.phoneMustStartWithZero);
                 return;
             }
             setForm(prev => ({ ...prev, phone: numeric.slice(0, 11) }));
@@ -36,8 +37,8 @@ const AssistantRegister = () => {
 
     const handleRegister = async (e) => {
         e.preventDefault();
-        if (form.name.trim().length < 2) return toast.error('Enter patient full name');
-        if (form.phone.length !== 11) return toast.error('Enter valid 11-digit phone');
+        if (form.name.trim().length < 2) return toast.error(TOAST.enterFullName);
+        if (form.phone.length !== 11) return toast.error(TOAST.enterValidPhone);
 
         setSubmitting(true);
         const loadingToast = toast.loading('Registering patient...');
@@ -47,10 +48,10 @@ const AssistantRegister = () => {
                 body: form
             });
             setLastRegistered(data);
-            toast.success(data.message, { id: loadingToast });
+            toast.success(getSuccessMessage(data.message, 'Patient registered successfully!'), { id: loadingToast });
             setForm({ name: '', phone: '', email: '', gender: '', dateOfBirth: '' });
         } catch (error) {
-            toast.error(error.message || 'Registration failed', { id: loadingToast });
+            toast.error(getErrorMessage(error, TOAST.registrationFailed), { id: loadingToast });
         } finally {
             setSubmitting(false);
         }

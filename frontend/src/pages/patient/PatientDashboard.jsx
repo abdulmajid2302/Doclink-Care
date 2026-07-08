@@ -44,6 +44,7 @@ import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 import LabAnalyzerModal from "../../components/patient/LabAnalyzerModal";
 import logo from '../../assets/logo.png';
 import toast from 'react-hot-toast';
+import { getErrorMessage } from '../../utils/toastMessages';
 import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPopups';
 
 const translations = {
@@ -637,13 +638,13 @@ const PatientDashboard = () => {
       fetchAppointments();
     } catch (error) {
       console.error('Feedback submission error:', error);
-      toast.error(error.message || 'Failed to submit feedback');
+      toast.error(getErrorMessage(error, 'Could not submit your feedback. Please try again.'));
     }
   };
 
   const handleBookAppointment = async (doctorOrId) => {
     if (!isLoggedIn) {
-      toast.error('Please login to book an appointment');
+      toast.error('Please sign in to book an appointment.');
       navigate('/patient/login');
       return;
     }

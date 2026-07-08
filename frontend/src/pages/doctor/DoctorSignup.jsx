@@ -8,6 +8,7 @@ import TimingsSection from '../../components/doctor/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import { formatCnicDisplay, parseCnicDigits, isValidCnic } from '../../utils/cnicFormat';
 import { isValidConsultationFee } from '../../utils/consultationFee';
 import { matchPakistaniCity, isKnownPakistaniCity } from '../../utils/pakistaniCities';
@@ -47,19 +48,19 @@ const DoctorSignup = () => {
 
     // 1. Block + or +92
     if (value.includes('+')) {
-      toast.error('Format Error: Use local format (03XXXXXXXXX) instead of +92');
+      toast.error(TOAST.phoneUseLocalFormat);
       return;
     }
     // 2. Block 92 at start
     if (value.startsWith('92')) {
-      toast.error('Format Error: Do not start with 92. Use the 11-digit format starting with 0');
+      toast.error(TOAST.phoneNoCountryCode);
       return;
     }
     // 3. Only digits allowed
     const numericValue = value.replace(/\D/g, '');
     // 4. Force leading zero
     if (numericValue.length > 0 && numericValue[0] !== '0') {
-      toast.error('Invalid Start: Phone number must start with 0');
+      toast.error(TOAST.phoneMustStartWithZero);
       // If they type '3' instead of '03', don't set the value
       return;
     }
@@ -777,7 +778,7 @@ const DoctorSignup = () => {
 
         // Handle specific network errors if any
         if (!data) {
-          toast.error(err.message || 'Network error. Please try again.');
+          toast.error(getErrorMessage(err, TOAST.saveFailed));
           setLoading(false);
           return;
         }
@@ -958,7 +959,7 @@ const DoctorSignup = () => {
         // Provide more specific error messages
         if (errorMessage.includes('network') || errorMessage.includes('fetch') || errorMessage.includes('Unable to connect') || errorMessage.includes('backend server')) {
           errorMessage = 'Network error. Please try again.';
-          toast.error(errorMessage);
+          toast.error(getErrorMessage(errorMessage, TOAST.registrationFailed));
         } else if (errorMessage.includes('already exists')) {
           // Keep the specific error message from backend (it's already detailed)
           // Don't override it with a generic message
