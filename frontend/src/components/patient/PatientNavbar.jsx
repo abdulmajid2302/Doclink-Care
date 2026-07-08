@@ -284,14 +284,6 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                     <span className="hidden xs:inline tracking-tighter">{t.joinDoctor}</span>
                     <span className="xs:hidden">{t.doctorShort}</span>
                   </button>
-                  <button
-                    onClick={() => navigate('/assistant/login')}
-                    className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0 mr-0 sm:mr-2 lg:mr-8"
-                  >
-                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform shrink-0" />
-                    <span className="hidden xs:inline tracking-tighter">{t.joinAssistant}</span>
-                    <span className="xs:hidden">{t.assistantShort}</span>
-                  </button>
                 </div>
 
                 {/* Navigation Items - Perfectly Right Aligned */}
@@ -417,14 +409,6 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                   </button>
 
                   <button
-                    onClick={() => navigate('/assistant/login')}
-                    className="flex px-3 py-2 text-sm font-black text-[#38b6ff] border-2 border-[#38b6ff]/20 hover:border-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all items-center gap-2 group"
-                  >
-                    <Users className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                    <span>{t.joinAssistant}</span>
-                  </button>
-
-                  <button
                     onClick={() => navigate('/patient/login')}
                     className="px-4 py-2 text-sm font-bold text-gray-700 hover:text-[#38b6ff] transition-colors dark:text-slate-300 whitespace-nowrap"
                   >
@@ -475,14 +459,6 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                       >
                         <Stethoscope className="w-4 h-4" />
                         <span>{t.joinDoctor}</span>
-                      </button>
-
-                      <button
-                        onClick={() => { navigate('/assistant/login'); setIsProfileOpen(false); }}
-                        className={`w-full flex items-center gap-3 px-5 py-3 text-[#38b6ff] hover:bg-[#38b6ff]/5 transition-all font-bold text-sm ${isRTL ? 'flex-row-reverse justify-end' : ''}`}
-                      >
-                        <Users className="w-4 h-4" />
-                        <span>{t.joinAssistant}</span>
                       </button>
                     </div>
                   )}
@@ -615,15 +591,6 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 >
                   <Landmark className="w-5 h-5 shrink-0" />
                   <span>{t.joinDoctor}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => { navigate('/assistant/login'); closeMobileMenu(); }}
-                  className={`w-full flex items-center space-x-4 px-4 py-3 text-[#38b6ff] hover:bg-[#38b6ff]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
-                >
-                  <Users className="w-5 h-5 shrink-0" />
-                  <span>{t.joinAssistant}</span>
                 </button>
 
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />
