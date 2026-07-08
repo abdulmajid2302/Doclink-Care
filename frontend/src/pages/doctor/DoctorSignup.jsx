@@ -12,6 +12,7 @@ import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import { formatCnicDisplay, parseCnicDigits, isValidCnic } from '../../utils/cnicFormat';
 import { isValidConsultationFee } from '../../utils/consultationFee';
 import { matchPakistaniCity, isKnownPakistaniCity } from '../../utils/pakistaniCities';
+import { stripDoctorPrefix, formatDoctorName, getDoctorNameError } from '../../utils/doctorName';
 
 
 
@@ -68,9 +69,9 @@ const DoctorSignup = () => {
     setPhoneValue(numericValue);
     setValidationErrors(prev => ({ ...prev, phone: undefined }));
   };
-  // Handle name change
+  // Handle name change — strip Dr/DR prefixes; app adds Dr. automatically on save
   const handleNameChange = (e) => {
-    const value = e.target.value;
+    const value = stripDoctorPrefix(e.target.value);
     setDoctorName(value);
     setValidationErrors(prev => ({ ...prev, name: undefined }));
   };
@@ -129,8 +130,9 @@ const DoctorSignup = () => {
         const gender = formData.get('gender');
         const dob = formData.get('dob');
 
-        if (!name || name.trim().length < 2) {
-          errors.name = 'Full name must be at least 2 characters';
+        const nameError = getDoctorNameError(name);
+        if (nameError) {
+          errors.name = nameError;
         }
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -522,6 +524,18 @@ const DoctorSignup = () => {
       if (rawPhone) {
         formData.set('phone', rawPhone.trim());
       }
+
+      // Doctor name: strip any Dr prefix user typed, store as "Dr. {name}"
+      const rawName = doctorName || formData.get('name');
+      const nameError = getDoctorNameError(rawName);
+      if (nameError) {
+        setValidationErrors(prev => ({ ...prev, name: nameError }));
+        setFormError(nameError);
+        setLoading(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      formData.set('name', formatDoctorName(rawName));
 
 
       // Clean PMDC number
@@ -1020,7 +1034,7 @@ const DoctorSignup = () => {
           if (name === 'cnic') setCnicValue(value);
           if (name === 'passcode') setPasscodeValue(value);
           if (name === 'email') setEmailValue(value);
-          if (name === 'name') setDoctorName(value);
+          if (name === 'name') setDoctorName(stripDoctorPrefix(value));
           if (name === 'phone') setPhoneValue(value);
         });
       }
@@ -1359,9 +1373,13 @@ const DoctorSignup = () => {
                     value={doctorName}
                     required
                     className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                    placeholder="Dr. John Smith"
+                    placeholder="e.g. Ahmed Khan"
                     onChange={handleNameChange}
                   />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
+                    Enter your name without &quot;Dr.&quot; — we add it automatically
+                    {doctorName.trim() ? ` (saved as ${formatDoctorName(doctorName)})` : ''}.
+                  </p>
                   {validationErrors.name && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.name}</p>
                   )}

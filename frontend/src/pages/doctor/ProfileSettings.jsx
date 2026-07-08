@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import { compressImage } from '../../utils/imageCompression';
+import { stripDoctorPrefix, formatDoctorName, getDoctorNameError } from '../../utils/doctorName';
 
 
 const specializations = [
@@ -92,7 +93,7 @@ const ProfileSettings = () => {
             if (result.success) {
                 setDoctor(result.data);
                 setFormData({
-                    name: result.data.name || '',
+                    name: stripDoctorPrefix(result.data.name || ''),
                     email: result.data.email || '',
                     phone: result.data.phone || '',
                     dob: result.data.dob ? new Date(result.data.dob).toISOString().split('T')[0] : '',
@@ -115,7 +116,8 @@ const ProfileSettings = () => {
 
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+        const nextValue = name === 'name' ? stripDoctorPrefix(value) : (type === 'checkbox' ? checked : value);
+        setFormData(prev => ({ ...prev, [name]: nextValue }));
 
         // Clear error when user changes value
         if (fieldErrors[name]) {
@@ -257,11 +259,20 @@ const ProfileSettings = () => {
             return;
         }
 
+        const nameError = getDoctorNameError(formData.name);
+        if (nameError) {
+            setFieldErrors(prev => ({ ...prev, name: nameError }));
+            setSaving(false);
+            toast.error(nameError);
+            return;
+        }
+
         try {
             const result = await api('/api/doctor/profile', {
                 method: 'PUT',
                 body: JSON.stringify({
                     ...formData,
+                    name: formatDoctorName(formData.name),
                     phone: formData.phone.startsWith('+92') ? formData.phone : '+92' + formData.phone
                 })
             });
@@ -590,8 +601,12 @@ const ProfileSettings = () => {
                                             name="name"
                                             value={formData.name}
                                             onChange={handleInputChange}
+                                            placeholder="e.g. Ahmed Khan"
                                             className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
                                         />
+                                        <p className="text-xs text-gray-500 dark:text-slate-400">
+                                            Without &quot;Dr.&quot; — saved as {formData.name.trim() ? formatDoctorName(formData.name) : 'Dr. Your Name'}
+                                        </p>
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">

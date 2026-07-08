@@ -3,12 +3,15 @@
  * Validates name, email, phone, password
  */
 
+import { getDoctorNameError } from '../doctorName.js';
+
 export const validatePersonalDetails = (data) => {
   const errors = {};
 
-  // Name validation
-  if (!data.name || typeof data.name !== 'string' || data.name.trim().length < 2) {
-    errors.name = 'Full name must be at least 2 characters';
+  // Name validation (title stripped — actual name required)
+  const nameError = getDoctorNameError(data.name);
+  if (nameError) {
+    errors.name = nameError;
   }
 
   // Email validation

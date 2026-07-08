@@ -12,6 +12,7 @@ import { validateProfessionalDetails } from '../utils/validation/professionalDet
 import { validateSingleClinic, validateMultipleClinics } from '../utils/validation/clinicValidator.js';
 import { processSingleClinic, processMultipleClinics } from '../utils/processors/clinicProcessor.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
+import { formatDoctorName } from '../utils/doctorName.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
@@ -502,7 +503,7 @@ export const signup = async (req, res) => {
     });
 
     const doctor = new Doctor({
-      name: name.trim(),
+      name: formatDoctorName(name),
       email: email.toLowerCase().trim(),
       phone: phone.trim(),
       idType: idType || 'cnic',
@@ -962,7 +963,7 @@ export const updateProfile = async (req, res) => {
     // --------------------------------
 
     // Update basic info - apply trimming and sanitization
-    if (name) doctor.name = name.trim();
+    if (name) doctor.name = formatDoctorName(name);
     if (email) doctor.email = email.toLowerCase().trim();
     if (phone) doctor.phone = (phone || '').toString().trim().replace(/\s/g, ''); // Normalize phone
     if (cnic) doctor.cnic = (cnic || '').toString().replace(/\D/g, ''); // Extract 13 digits
