@@ -516,74 +516,131 @@ export const transcribeAudio = async (req, res) => {
         const preferredLanguage = (req.body?.preferredLanguage || 'en').toString();
         const liveHint = (req.body?.liveTranscript || '').toString().trim();
 
-        // ─────────────────────────────────────────────────────────────────
-        // STEP 1 — Whisper: accurate speech → text (keep original language)
-        // ─────────────────────────────────────────────────────────────────
-        const medicalPrompt =
-            "Patient describing medical symptoms clearly. Common terms: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling. بخار، کھانسی، سردرد، کان درد، پیٹ درد، سینے کا درد، متلی، الٹی، کمزوری.";
+        const hasArabicScript = (text) => /[\u0600-\u06FF]/.test(text || '');
+        const looksRomanUrdu = (text) => {
+            if (!text || hasArabicScript(text)) return false;
+            return /\b(hai|hain|mujhe|mujh|aap|kya|kia|mein|main|nahi|nahin|dard|bukhar|bukhaar|pet|sar|seene|takleef|bimari|doctor|kab|se|bohot|zyada|thoda)\b/i.test(text);
+        };
 
-        const transcriptionResponse = await openai.audio.transcriptions.create({
+        // Prefer Urdu for this Pakistan medical app when UI is Urdu/Sindhi,
+        // or when live text already shows Urdu / Roman Urdu.
+        let whisperLanguage;
+        if (preferredLanguage === 'ur' || preferredLanguage === 'sd' || hasArabicScript(liveHint)) {
+            whisperLanguage = 'ur';
+        } else if (looksRomanUrdu(liveHint)) {
+            // Keep auto-detect but bias prompt toward Roman Urdu (Latin letters)
+            whisperLanguage = undefined;
+        } else if (preferredLanguage === 'en') {
+            // Do NOT force English — patients often speak Urdu with English UI
+            whisperLanguage = undefined;
+        }
+
+        // ─────────────────────────────────────────────────────────────────
+        // STEP 1 — Whisper: keep ORIGINAL spoken language (never translate)
+        // ─────────────────────────────────────────────────────────────────
+        const urduPrompt =
+            "مریض اپنی طبی علامات بیان کر رہا ہے۔ یہ اردو میں نقل تحریر ہے۔ انگریزی میں ترجمہ نہ کریں۔ عام الفاظ: بخار، کھانسی، سردرد، کان درد، پیٹ درد، سینے کا درد، متلی، الٹی، کمزوری، شوگر، بلڈ پریشر، گلے کی خراش، جلدی، کمر درد، سانس پھولنا۔";
+        const romanUrduPrompt =
+            "Patient bol raha hai Roman Urdu mein (Latin letters). Transcribe in Roman Urdu only. English mein translate mat karo. Common words: bukhar, khansi, sar dard, kan dard, pet dard, seene ka dard, matli, ulti, kamzori, sugar, blood pressure, gale ki kharash, jild, kamar dard, saans phoolna.";
+        const englishPrompt =
+            "Patient describing medical symptoms in English. Transcribe in English only if they spoke English. If they spoke Urdu, write Urdu (script or Roman) — never translate Urdu speech into English. Common terms: fever, cough, headache, ear pain, stomach ache, chest pain.";
+        const bilingualPrompt =
+            "Multilingual medical dictation for Pakistan. Transcribe in the SAME language the patient spoke. NEVER translate to English. If Urdu speech → Urdu script. If Roman Urdu → Roman Urdu Latin letters. If English → English. Words: بخار، کھانسی، سردرد، پیٹ درد / bukhar, khansi, sar dard, pet dard / fever, cough, headache.";
+
+        const medicalPrompt = preferredLanguage === 'ur' || hasArabicScript(liveHint)
+            ? urduPrompt
+            : looksRomanUrdu(liveHint)
+                ? romanUrduPrompt
+                : preferredLanguage === 'sd'
+                    ? urduPrompt
+                    : bilingualPrompt;
+
+        const transcriptionParams = {
             file: fs.createReadStream(filePath),
             model: "whisper-1",
             prompt: medicalPrompt,
             temperature: 0,
             response_format: "verbose_json"
-        });
+        };
+        if (whisperLanguage) {
+            transcriptionParams.language = whisperLanguage;
+        }
+
+        const transcriptionResponse = await openai.audio.transcriptions.create(transcriptionParams);
 
         const rawText = (transcriptionResponse.text || '').trim();
         const detectedLang = transcriptionResponse.language || 'und';
 
-        console.log(`[Whisper Transcription] Language: ${detectedLang} | Text: ${rawText.substring(0, 80)}...`);
+        console.log(`[Whisper Transcription] preferred=${preferredLanguage} forced=${whisperLanguage || 'auto'} detected=${detectedLang} | ${rawText.substring(0, 80)}...`);
 
-        const sourceText = rawText || liveHint;
+        // Prefer Whisper raw; use live only as fallback. If live is English-only but Whisper has Urdu, keep Whisper.
+        let sourceText = rawText || liveHint;
+        if (rawText && liveHint) {
+            const liveIsEnglishOnly = !hasArabicScript(liveHint) && !looksRomanUrdu(liveHint);
+            const whisperIsLocal = hasArabicScript(rawText) || looksRomanUrdu(rawText) || detectedLang === 'ur' || detectedLang === 'sd';
+            if (liveIsEnglishOnly && whisperIsLocal) {
+                sourceText = rawText;
+            }
+        }
+
         if (!sourceText) {
             return res.status(422).json({ success: false, message: "Could not understand audio. Please speak clearly." });
         }
 
         // ─────────────────────────────────────────────────────────────────
-        // STEP 2 — GPT polish: turn spoken words into clear, structured text
-        // (same idea as ChatGPT/Claude dictation cleanup — meaning unchanged)
+        // STEP 2 — Light cleanup only: readable, SAME language, NEVER translate
         // ─────────────────────────────────────────────────────────────────
         let polishedText = sourceText;
         try {
+            const scriptHint = hasArabicScript(sourceText)
+                ? 'Source is URDU SCRIPT — output MUST stay Urdu script. Latin/English output is forbidden.'
+                : looksRomanUrdu(sourceText)
+                    ? 'Source is ROMAN URDU — output MUST stay Roman Urdu (Latin letters). Do not convert to English or Urdu script.'
+                    : detectedLang === 'ur'
+                        ? 'Whisper detected Urdu — keep Urdu (script). Do not translate to English.'
+                        : 'Keep whatever language/script the source uses. Never translate to English.';
+
             const polish = await openai.chat.completions.create({
                 model: OPENAI_FAST_MODEL || OPENAI_MODEL,
-                temperature: 0.15,
+                temperature: 0,
                 max_tokens: 500,
                 messages: [
                     {
                         role: "system",
-                        content: `You clean patient voice dictation for a medical chat input box (like ChatGPT dictation polish).
+                        content: `You are a faithful speech-to-text cleaner for a chat INPUT BOX (not a translator, not a medical advisor).
 
-RULES:
-1. Keep the SAME language and script as the input.
-   - Urdu/Arabic script → keep Urdu script
-   - Roman Urdu (Latin letters with Urdu words) → keep Roman Urdu
-   - English → keep English
-   - Sindhi script → keep Sindhi
-2. Make the text clear, natural, and well-structured: proper sentences, punctuation, and order.
-3. Remove filler only (um, uh, hmm, اا، ام، یعنی repeated stutters). Do NOT remove medical details.
-4. Fix obvious speech-to-text mistakes for medical words when context is clear (e.g. "bukhaar"/"بخار", "sar dard", "pet dard").
-5. Do NOT add new symptoms, advice, diagnosis, or questions.
-6. Do NOT translate.
-7. Do NOT wrap in quotes or add labels.
-8. Return ONLY the cleaned patient message text.
-9. App UI language hint (do not force translation): ${preferredLanguage}.
-10. Whisper language hint: ${detectedLang}.`
+CRITICAL: NEVER translate. If the patient spoke Urdu, the output must be Urdu. English-only output when the source is Urdu is a FAILURE.
+
+${scriptHint}
+
+Your job: write EXACTLY what the patient said, clearly readable.
+
+STRICT RULES:
+1. Keep the SAME language and script. Never translate Urdu/Roman Urdu/Sindhi into English.
+2. Keep the SAME meaning and the SAME order of ideas from start to end.
+3. You may ONLY: punctuation, fix obvious STT spelling of the same word, remove filler (um, uh, hmm, اا، ام), join broken fragments.
+4. You must NOT: translate, reorder, summarize, add symptoms/advice/questions, or "improve" medical wording.
+5. Return ONLY the cleaned patient text. No quotes, no labels.
+6. UI language is only a hint and must NOT cause translation: ${preferredLanguage}.
+7. Whisper language hint: ${detectedLang}.`
                     },
                     {
                         role: "user",
                         content: liveHint && rawText && liveHint !== rawText
-                            ? `Whisper transcript:\n${rawText}\n\nLive browser transcript (may help):\n${liveHint}\n\nReturn one clean, structured patient message.`
-                            : sourceText
+                            ? `Primary transcript (Whisper — trust this for language):\n${rawText}\n\nSecondary live transcript (browser — ignore if it wrongly used English):\n${liveHint}\n\nWrite what the patient said clearly. Same language. Same order. No translation.`
+                            : `Transcript:\n${sourceText}\n\nWrite what the patient said clearly. Same language. Same order. No translation.`
                     }
                 ]
             });
 
             const cleaned = (polish.choices?.[0]?.message?.content || '').trim();
             if (cleaned) {
-                // Strip accidental wrapping quotes
-                polishedText = cleaned.replace(/^["'«»]+|["'«»]+$/g, '').trim() || sourceText;
+                const candidate = cleaned.replace(/^["'«»]+|["'«»]+$/g, '').trim() || sourceText;
+                // Guard: if source was Urdu/Roman Urdu but polish became plain English, keep source
+                const sourceLocal = hasArabicScript(sourceText) || looksRomanUrdu(sourceText) || detectedLang === 'ur';
+                const candidateEnglishOnly = !hasArabicScript(candidate) && !looksRomanUrdu(candidate)
+                    && /^[\x00-\x7F\s.,!?'"\-0-9]+$/.test(candidate);
+                polishedText = (sourceLocal && candidateEnglishOnly) ? sourceText : candidate;
             }
         } catch (polishError) {
             console.error("Transcript polish failed, using raw Whisper text:", polishError.message || polishError);

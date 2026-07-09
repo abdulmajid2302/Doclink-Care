@@ -30,8 +30,9 @@ const translations = {
         howFeeling: "How are you feeling?",
         listening: "Listening… speak now",
         stopListening: "Done",
-        refiningVoice: "Making your words clear & structured…",
-        voiceReady: "Ready — review and send",
+        refiningVoice: "Writing your words in the box…",
+        voiceReady: "Check your message, then tap Send",
+        editThenSend: "Edit if needed, then tap Send to ask AI",
         findNearby: "Find Nearby Doctors",
         specialistsIn: "Specialists in",
         wholePakistan: "Whole Pakistan",
@@ -62,8 +63,9 @@ const translations = {
         howFeeling: "آپ کیسا محسوس کر رہے ہیں؟",
         listening: "سن رہا ہے… بولیں",
         stopListening: "مکمل",
-        refiningVoice: "آپ کی بات صاف اور درست کی جا رہی ہے…",
-        voiceReady: "تیار — چیک کر کے بھیجیں",
+        refiningVoice: "آپ کی بات باکس میں لکھی جا رہی ہے…",
+        voiceReady: "پیغام چیک کریں، پھر بھیجیں دبائیں",
+        editThenSend: "ضرورت ہو تو درست کریں، پھر بھیجیں دبا کر AI سے پوچھیں",
         findNearby: "قریبی ڈاکٹرز تلاش کریں",
         specialistsIn: "میں ماہرین",
         wholePakistan: "پورے پاکستان میں",
@@ -94,8 +96,9 @@ const translations = {
         howFeeling: "توهان ڪيئن محسوس ڪري رهيا آهيو؟",
         listening: "ٻڌي رهيو آهي… ڳالهايو",
         stopListening: "ٿي ويو",
-        refiningVoice: "توهان جي ڳالهه صاف ۽ درست ڪئي پئي وڃي…",
-        voiceReady: "تيار — چيڪ ڪري موڪليو",
+        refiningVoice: "توهان جي ڳالهه باڪس ۾ لکي پئي وڃي…",
+        voiceReady: "پيغام چيڪ ڪريو، پوءِ موڪليو دٻايو",
+        editThenSend: "جي ضرورت هجي ته درست ڪريو، پوءِ موڪليو دٻائي AI کان پڇو",
         findNearby: "ويجها ڊاڪٽر ڳوليو",
         specialistsIn: "۾ ماهر",
         wholePakistan: "سڄي پاڪستان ۾",
@@ -223,6 +226,7 @@ const AIRecordModal = ({
     const [isTranscribing, setIsTranscribing] = useState(false);
     const [recordingDuration, setRecordingDuration] = useState(0);
     const [liveInterim, setLiveInterim] = useState('');
+    const [voiceDraftReady, setVoiceDraftReady] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [speakingIndex, setSpeakingIndex] = useState(null);
 
@@ -271,9 +275,12 @@ const AIRecordModal = ({
     const applyLiveTranscript = (finalPart, interimPart = '') => {
         const base = baseTextBeforeVoiceRef.current.trim();
         const spokenFinal = (finalPart || '').replace(/\s+/g, ' ').trim();
-        const next = [base, spokenFinal].filter(Boolean).join(base && spokenFinal ? ' ' : '');
+        const interim = (interimPart || '').replace(/\s+/g, ' ').trim();
+        // Show finals + interim together in the input so the user sees words immediately
+        const spokenVisible = [spokenFinal, interim].filter(Boolean).join(spokenFinal && interim ? ' ' : '');
+        const next = [base, spokenVisible].filter(Boolean).join(base && spokenVisible ? ' ' : '');
         setDescription(next);
-        setLiveInterim((interimPart || '').replace(/\s+/g, ' ').trim());
+        setLiveInterim(interim);
     };
 
     useEffect(() => {
@@ -427,6 +434,7 @@ const AIRecordModal = ({
         const newHistory = [...chatHistory, { role: 'user', content: currentDesc, image: uploadedImage?.preview }];
         setChatHistory(newHistory);
         setDescription(''); // Clear input after sending
+        setVoiceDraftReady(false);
 
         try {
             const res = await api('/api/patient/ai-recommend', {
@@ -487,6 +495,7 @@ const AIRecordModal = ({
         setRecommendations(null);
         setDescription('');
         setUploadedImage(null);
+        setVoiceDraftReady(false);
         setShowConfirmReset(false);
     };
 
@@ -503,11 +512,10 @@ const AIRecordModal = ({
             baseTextBeforeVoiceRef.current = descriptionRef.current.trim();
             finalLiveTranscriptRef.current = '';
             setLiveInterim('');
+            setVoiceDraftReady(false);
 
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
-                    sampleRate: 48000,
-                    sampleSize: 16,
                     channelCount: 1,
                     echoCancellation: true,
                     noiseSuppression: true,
@@ -521,83 +529,128 @@ const AIRecordModal = ({
                 'audio/webm;codecs=opus',
                 'audio/ogg;codecs=opus',
                 'audio/webm',
+                'audio/mp4',
             ];
-            const supportedMime = mimeTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
+            const supportedMime = mimeTypes.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
 
-            const mediaRecorder = new MediaRecorder(stream, {
-                ...(supportedMime ? { mimeType: supportedMime } : {}),
-                audioBitsPerSecond: 128000,
-            });
-            mediaRecorderRef.current = mediaRecorder;
+            if (window.MediaRecorder) {
+                const mediaRecorder = new MediaRecorder(stream, {
+                    ...(supportedMime ? { mimeType: supportedMime } : {}),
+                    audioBitsPerSecond: 128000,
+                });
+                mediaRecorderRef.current = mediaRecorder;
 
-            mediaRecorder.ondataavailable = (event) => {
-                if (event.data.size > 0) {
-                    audioChunksRef.current.push(event.data);
-                }
-            };
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunksRef.current.push(event.data);
+                    }
+                };
 
-            mediaRecorder.onstop = async () => {
-                const mimeType = mediaRecorder.mimeType || 'audio/webm';
-                const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
-                audioChunksRef.current = [];
-                await uploadAndTranscribe(audioBlob, mimeType);
-            };
+                mediaRecorder.onstop = async () => {
+                    stream.getTracks().forEach(track => track.stop());
+                    const mimeType = mediaRecorder.mimeType || supportedMime || 'audio/webm';
+                    const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+                    audioChunksRef.current = [];
+                    await uploadAndTranscribe(audioBlob, mimeType);
+                };
 
-            // Live dictation into the input (ChatGPT/Claude style) via Web Speech API
+                mediaRecorder.start(250);
+            } else {
+                mediaRecorderRef.current = null;
+            }
+
+            // Live dictation: Web Speech API writes into the input while speaking
             const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (SpeechRecognitionAPI) {
+                const langCandidates = activeLang === 'en'
+                    ? ['ur-PK', 'ur', 'en-PK', 'en-US', 'hi-IN']
+                    : ['ur-PK', 'ur', 'hi-IN', 'en-PK', 'en-US'];
+                let langIndex = 0;
+
                 const recognition = new SpeechRecognitionAPI();
                 recognition.continuous = true;
                 recognition.interimResults = true;
                 recognition.maxAlternatives = 1;
-                // Prefer browser locale for natural dictation; fall back by app language
-                recognition.lang =
-                    activeLang === 'ur' ? 'ur-PK'
-                    : activeLang === 'sd' ? (navigator.language?.startsWith('sd') ? navigator.language : 'en-PK')
-                    : (navigator.language || 'en-US');
+                recognition.lang = langCandidates[langIndex];
 
                 recognition.onresult = (event) => {
                     let interim = '';
-                    let finals = finalLiveTranscriptRef.current;
-                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                    let sessionFinals = '';
+                    for (let i = 0; i < event.results.length; i++) {
                         const result = event.results[i];
-                        const piece = result[0]?.transcript || '';
-                        if (result.isFinal) {
-                            finals = `${finals} ${piece}`.replace(/\s+/g, ' ').trim();
-                        } else {
-                            interim += piece;
-                        }
+                        const piece = (result[0]?.transcript || '').trim();
+                        if (!piece) continue;
+                        if (result.isFinal) sessionFinals = `${sessionFinals} ${piece}`.trim();
+                        else interim = `${interim} ${piece}`.trim();
                     }
-                    finalLiveTranscriptRef.current = finals;
-                    applyLiveTranscript(finals, interim.trim());
+
+                    // If recognition restarted, event.results resets — keep earlier committed text
+                    const prev = finalLiveTranscriptRef.current.trim();
+                    let merged = sessionFinals;
+                    if (prev && sessionFinals && !sessionFinals.includes(prev) && !prev.includes(sessionFinals)) {
+                        merged = `${prev} ${sessionFinals}`.replace(/\s+/g, ' ').trim();
+                    } else if (prev && !sessionFinals) {
+                        merged = prev;
+                    } else if (sessionFinals) {
+                        merged = sessionFinals;
+                    } else {
+                        merged = prev;
+                    }
+
+                    finalLiveTranscriptRef.current = merged;
+                    applyLiveTranscript(merged, interim);
                 };
 
                 recognition.onerror = (event) => {
-                    if (event.error === 'not-allowed') {
+                    const err = event.error;
+                    if (err === 'not-allowed') {
                         toast.error('Microphone permission denied. Please allow microphone access.');
+                        return;
                     }
-                    // no-speech / aborted are normal — Whisper still polishes on stop
+                    if (err === 'language-not-supported' || err === 'service-not-allowed') {
+                        langIndex += 1;
+                        if (langIndex < langCandidates.length) {
+                            try {
+                                recognition.lang = langCandidates[langIndex];
+                                recognition.start();
+                            } catch { /* ignore */ }
+                        }
+                        return;
+                    }
+                    // no-speech / aborted / network — keep trying via onend restart
                 };
 
                 recognition.onend = () => {
-                    // Keep listening while MediaRecorder is still active
-                    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-                        try { recognition.start(); } catch { /* ignore */ }
+                    const stillRecording = mediaRecorderRef.current
+                        ? mediaRecorderRef.current.state === 'recording'
+                        : Boolean(recognitionRef.current);
+                    if (stillRecording && recognitionRef.current === recognition) {
+                        try {
+                            recognition.start();
+                        } catch { /* ignore */ }
                     }
                 };
 
                 recognitionRef.current = recognition;
                 try {
                     recognition.start();
-                } catch {
-                    // Some browsers throw if already started
+                } catch (startErr) {
+                    console.warn('SpeechRecognition start failed, will rely on Whisper after Done:', startErr);
                 }
+            } else {
+                toast((isRTL
+                    ? 'لائیو ٹائپنگ اس براؤزر میں نہیں چلتی — بولیں، Done دبائیں، پھر باکس میں متن آئے گا۔'
+                    : 'Live typing is limited in this browser — speak, tap Done, then text will appear in the box.'),
+                    { icon: '🎤', duration: 3500 });
             }
 
-            mediaRecorder.start(250);
             setIsRecording(true);
             setRecordingDuration(0);
-            textareaRef.current?.focus();
+            // Seed input so user sees the box is active
+            if (!descriptionRef.current.trim()) {
+                setDescription(baseTextBeforeVoiceRef.current);
+            }
+            requestAnimationFrame(() => textareaRef.current?.focus());
 
             recordingIntervalRef.current = setInterval(() => {
                 setRecordingDuration(prev => prev + 1);
@@ -618,10 +671,38 @@ const AIRecordModal = ({
     const stopRecording = () => {
         stopLiveRecognition();
         setLiveInterim('');
-        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-            mediaRecorderRef.current.stop();
-            mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+
+        // Keep whatever live text we already have visible immediately
+        const liveSoFar = finalLiveTranscriptRef.current.trim();
+        if (liveSoFar) {
+            const base = baseTextBeforeVoiceRef.current.trim();
+            const next = [base, liveSoFar].filter(Boolean).join(base && liveSoFar ? ' ' : '');
+            setDescription(next);
         }
+
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            try {
+                mediaRecorderRef.current.stop();
+            } catch {
+                mediaRecorderRef.current.stream?.getTracks?.().forEach(track => track.stop());
+                // No MediaRecorder stop callback — still try Whisper path if chunks exist
+                const chunks = audioChunksRef.current;
+                if (chunks.length) {
+                    const blob = new Blob(chunks, { type: 'audio/webm' });
+                    audioChunksRef.current = [];
+                    uploadAndTranscribe(blob, 'audio/webm');
+                } else if (liveSoFar) {
+                    setVoiceDraftReady(true);
+                }
+            }
+        } else if (liveSoFar) {
+            // Speech-only mode (no MediaRecorder)
+            setVoiceDraftReady(true);
+            toast.success(t?.voiceReady || 'Check your message, then tap Send');
+        } else {
+            toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
+        }
+
         if (recordingIntervalRef.current) {
             clearInterval(recordingIntervalRef.current);
             recordingIntervalRef.current = null;
@@ -634,11 +715,42 @@ const AIRecordModal = ({
         const base = baseTextBeforeVoiceRef.current.trim();
         const hasUsableAudio = audioBlob && audioBlob.size > 1200;
 
-        // If we already have live text and audio is tiny, keep live text and skip Whisper
+        const putDraftInInput = (spoken) => {
+            const next = [base, spoken].filter(Boolean).join(base && spoken ? ' ' : '');
+            setDescription(next);
+            setLiveInterim('');
+            finalLiveTranscriptRef.current = spoken;
+            setVoiceDraftReady(Boolean(next.trim()));
+            toast.success(t?.voiceReady || 'Check your message, then tap Send');
+            requestAnimationFrame(() => {
+                resizeTextarea();
+                const el = textareaRef.current;
+                if (el) {
+                    el.focus();
+                    const len = el.value.length;
+                    try { el.setSelectionRange(len, len); } catch { /* ignore */ }
+                }
+            });
+        };
+
+        const pickBestTranscript = (whisperText, live) => {
+            const whisper = (whisperText || '').trim();
+            const liveT = (live || '').trim();
+            if (!whisper) return liveT;
+            if (!liveT) return whisper;
+            const hasArabic = (s) => /[\u0600-\u06FF]/.test(s);
+            const romanUrdu = (s) => /\b(hai|hain|mujhe|aap|kya|kia|mein|main|dard|bukhar|pet|sar|takleef)\b/i.test(s);
+            // If Whisper kept Urdu but live browser forced English, always prefer Whisper
+            if ((hasArabic(whisper) || romanUrdu(whisper)) && !hasArabic(liveT) && !romanUrdu(liveT)) {
+                return whisper;
+            }
+            return whisper;
+        };
+
+        // Tiny audio: keep whatever live dictation already wrote — never auto-send
         if (!hasUsableAudio) {
             if (liveText) {
-                applyLiveTranscript(liveText, '');
-                toast.success(t?.voiceReady || 'Ready — review and send');
+                putDraftInInput(liveText);
             } else {
                 toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
             }
@@ -661,30 +773,18 @@ const AIRecordModal = ({
                 body: formData
             });
 
-            if (res.success && res.text) {
-                const polished = res.text.trim();
-                // Prefer structured polish when available; otherwise keep live dictation
-                const spoken = polished || liveText;
-                const next = [base, spoken].filter(Boolean).join(base && spoken ? ' ' : '');
-                setDescription(next);
-                setLiveInterim('');
-                finalLiveTranscriptRef.current = spoken;
-                toast.success(t?.voiceReady || 'Ready — review and send');
-                requestAnimationFrame(() => {
-                    resizeTextarea();
-                    textareaRef.current?.focus();
-                });
+            if (res.success && (res.text || liveText)) {
+                // Prefer server text (Urdu-aware Whisper). Never auto-send — user taps Send.
+                putDraftInInput(pickBestTranscript(res.text, liveText) || liveText);
             } else if (liveText) {
-                applyLiveTranscript(liveText, '');
-                toast.success(t?.voiceReady || 'Ready — review and send');
+                putDraftInInput(liveText);
             } else {
                 toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
             }
         } catch (error) {
             console.error('Transcription error:', error);
             if (liveText) {
-                applyLiveTranscript(liveText, '');
-                toast.success(t?.voiceReady || 'Ready — review and send');
+                putDraftInInput(liveText);
             } else {
                 toast.error(isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Could not understand your voice. Please try again.');
             }
@@ -1081,7 +1181,7 @@ const AIRecordModal = ({
                         {isTranscribing ? (
                             <div className={`flex items-center justify-center gap-3 py-3.5 text-slate-500 dark:text-slate-400 font-black text-[10px] sm:text-[11px] uppercase tracking-widest ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <Loader2 className="w-5 h-5 animate-spin text-[#38b6ff]" />
-                                <span>{t?.refiningVoice || (isRTL ? 'آپ کی بات صاف اور درست کی جا رہی ہے…' : 'Making your words clear & structured…')}</span>
+                                <span>{t?.refiningVoice || (isRTL ? 'آپ کی بات باکس میں لکھی جا رہی ہے…' : 'Writing your words in the box…')}</span>
                             </div>
                         ) : (
                             <>
@@ -1112,12 +1212,12 @@ const AIRecordModal = ({
                                             ref={textareaRef}
                                             className={`w-full max-h-[140px] min-h-[44px] py-2.5 sm:py-3.5 px-2 sm:px-3 bg-transparent text-slate-800 dark:text-slate-100 text-sm font-bold placeholder:text-slate-500 focus:outline-none resize-none ${isRTL ? 'text-right' : ''} ${isRecording ? 'caret-red-500' : ''}`}
                                             placeholder={isRecording ? (t?.listening || 'Listening… speak now') : (recommendations ? (t?.askMore || 'Ask more...') : (t?.howFeeling || 'How are you feeling?'))}
-                                            value={isRecording && liveInterim
-                                                ? [description, liveInterim].filter(Boolean).join(description ? ' ' : '')
-                                                : description}
+                                            value={description}
                                             onChange={(e) => {
                                                 if (isRecording) return;
-                                                setDescription(e.target.value);
+                                                const val = e.target.value;
+                                                setDescription(val);
+                                                if (!val.trim()) setVoiceDraftReady(false);
                                             }}
                                             onKeyDown={(e) => {
                                                 if (isRecording) return;
@@ -1132,6 +1232,12 @@ const AIRecordModal = ({
                                         {isRecording && (
                                             <p className={`px-2 pb-1 text-[10px] font-black uppercase tracking-widest text-red-400 ${isRTL ? 'text-right' : ''}`}>
                                                 {t?.listening || 'Listening… speak now'} · {recordingDuration}s
+                                                {description.trim() ? '' : (isRTL ? ' — بولیں' : ' — speak now')}
+                                            </p>
+                                        )}
+                                        {!isRecording && voiceDraftReady && description.trim() && (
+                                            <p className={`px-2 pb-1 text-[10px] font-bold text-[#38b6ff] ${isRTL ? 'text-right' : ''}`}>
+                                                {t?.editThenSend || 'Edit if needed, then tap Send to ask AI'}
                                             </p>
                                         )}
                                     </div>
