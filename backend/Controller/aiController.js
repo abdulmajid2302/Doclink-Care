@@ -513,35 +513,110 @@ export const transcribeAudio = async (req, res) => {
         }
 
         const openai = getOpenAIClient();
+        const preferredLanguage = (req.body?.preferredLanguage || 'en').toString();
 
-        // Force Urdu for Pakistan patients — auto-detect often picks Persian/English and garbles speech
+        // STEP 1 — Capture EVERY spoken word (auto-detect language)
         const transcriptionResponse = await openai.audio.transcriptions.create({
             file: fs.createReadStream(filePath),
             model: "whisper-1",
-            language: "ur",
-            prompt: "مریض اپنی علامات اردو میں بتا رہا ہے۔ پوری بات حرف بہ حرف لکھیں۔ ترجمہ نہ کریں۔ بخار، کھانسی، سردرد، کان درد، پیٹ درد، سینے کا درد، کمر درد، متلی، الٹی، کمزوری، شوگر، بلڈ پریشر۔",
+            prompt: "Patient describing medical symptoms in Urdu, English, or mixed speech. Transcribe every word completely and accurately in the SAME language/script spoken. Do not translate. Do not summarize. Common terms: fever, cough, headache, ear pain, بخار، کھانسی، سردرد، کان درد، پیٹ درد، سینے کا درد، کمر درد، پیسے، دوست۔",
             temperature: 0,
-            response_format: "text"
+            response_format: "verbose_json"
         });
 
-        // response_format "text" returns a string; verbose_json returns an object
-        const rawText = (typeof transcriptionResponse === 'string'
-            ? transcriptionResponse
-            : (transcriptionResponse?.text || '')
-        ).trim();
+        const originalText = (transcriptionResponse?.text || '').trim();
+        const detectedLanguage = transcriptionResponse?.language || 'und';
 
-        console.log(`[Whisper Transcription] forced=ur | ${rawText.substring(0, 120)}...`);
+        console.log(`[Whisper Transcription] detected=${detectedLanguage} preferred=${preferredLanguage} | ${originalText.substring(0, 120)}...`);
 
-        if (!rawText) {
+        if (!originalText) {
             return res.status(422).json({ success: false, message: "Could not understand audio. Please speak clearly." });
         }
 
-        // Return Whisper text as-is into the chat input — no rewrite/polish that drops words
+        const hasArabicScript = /[\u0600-\u06FF]/.test(originalText);
+        const looksRomanUrdu = !hasArabicScript && /\b(hai|hain|mujhe|mujh|aap|kya|kia|mein|main|nahi|nahin|dard|bukhar|pet|sar|paisay|paise|dost|karo|karna|chahiye|kyun|kyon|mera|meri|uska|uski)\b/i.test(originalText);
+        const detectedIsUrduFamily = /^(ur|sd|hi|fa|ps)/i.test(detectedLanguage) || detectedLanguage === 'urdu' || detectedLanguage === 'hindi' || detectedLanguage === 'persian';
+
+        // Decide OUTPUT script from what the user actually spoke — NOT from app UI language.
+        // A short English greeting ("hello", "please") must NOT force the whole message into English.
+        let outputMode = 'english';
+        if (hasArabicScript || (detectedIsUrduFamily && !looksRomanUrdu)) {
+            outputMode = 'urdu_script';
+        } else if (looksRomanUrdu || (detectedIsUrduFamily && looksRomanUrdu)) {
+            outputMode = 'roman_urdu';
+        } else if (detectedIsUrduFamily) {
+            // Whisper heard Urdu-family speech but wrote Latin letters → keep Roman Urdu, never force English
+            outputMode = 'roman_urdu';
+        }
+
+        const outputInstruction =
+            outputMode === 'urdu_script'
+                ? 'Write the FULL message in Urdu Arabic script (اردو). Do NOT translate to English.'
+                : outputMode === 'roman_urdu'
+                    ? 'Write the FULL message in Roman Urdu (Urdu words in Latin letters, e.g. "mera dost mujhe paise nahi de raha"). Do NOT translate to English.'
+                    : 'Write the FULL message in clear English.';
+
+        // STEP 2 — Clear, complete text in the SAME language the user spoke
+        let displayText = originalText;
+        try {
+            const polish = await openai.chat.completions.create({
+                model: OPENAI_FAST_MODEL || OPENAI_MODEL,
+                temperature: 0,
+                max_tokens: 800,
+                messages: [
+                    {
+                        role: "system",
+                        content: `You clean patient voice transcripts for a medical chat INPUT BOX.
+
+CRITICAL LANGUAGE RULE:
+${outputInstruction}
+- Match the language the patient SPOKE.
+- If they spoke Urdu (even after saying hello/please in English), the whole message must stay Urdu / Roman Urdu — NEVER convert the Urdu part to English.
+- App UI language is irrelevant. Do not force English just because the app is in English.
+
+OTHER RULES:
+1. Keep EVERY detail they said (names, money, symptoms, duration, etc.).
+2. Do NOT add advice, diagnosis, or questions.
+3. Do NOT summarize away details.
+4. Fix punctuation/clarity only.
+5. Return ONLY the final patient message. No labels, no quotes.`
+                    },
+                    {
+                        role: "user",
+                        content: `Detected speech language: ${detectedLanguage}\nRequired output mode: ${outputMode}\n\nFull transcript:\n${originalText}`
+                    }
+                ]
+            });
+
+            const cleaned = (polish.choices?.[0]?.message?.content || '').trim()
+                .replace(/^["'«»]+|["'«»]+$/g, '')
+                .trim();
+
+            if (cleaned && cleaned.length >= Math.max(8, Math.floor(originalText.length * 0.45))) {
+                // Guard: if we required Urdu/Roman Urdu but polish became plain English, keep original
+                const polishHasArabic = /[\u0600-\u06FF]/.test(cleaned);
+                const polishRomanUrdu = /\b(hai|hain|mujhe|aap|kya|mein|main|dard|nahi|paise|dost|karo)\b/i.test(cleaned);
+                const polishEnglishOnly = !polishHasArabic && !polishRomanUrdu
+                    && /^[\x00-\x7F\s.,!?'"\-0-9]+$/.test(cleaned);
+
+                if ((outputMode === 'urdu_script' || outputMode === 'roman_urdu') && polishEnglishOnly) {
+                    displayText = originalText;
+                } else {
+                    displayText = cleaned;
+                }
+            }
+        } catch (polishError) {
+            console.error("Transcript polish failed, using raw Whisper text:", polishError.message || polishError);
+            displayText = originalText;
+        }
+
         return res.json({
             success: true,
-            text: rawText,
-            rawText,
-            detectedLanguage: 'ur'
+            text: displayText,
+            rawText: originalText,
+            detectedLanguage,
+            outputMode,
+            preferredLanguage
         });
 
     } catch (error) {

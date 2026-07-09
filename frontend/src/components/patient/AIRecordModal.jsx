@@ -30,8 +30,8 @@ const translations = {
         howFeeling: "How are you feeling?",
         listening: "Listening… speak now",
         stopListening: "Done",
-        refiningVoice: "Writing everything you said…",
-        voiceReady: "Check your message, then tap Send",
+        refiningVoice: "Understanding every word…",
+        voiceReady: "Written in the box — check then Send",
         editThenSend: "Edit if needed, then tap Send to ask AI",
         findNearby: "Find Nearby Doctors",
         specialistsIn: "Specialists in",
@@ -63,8 +63,8 @@ const translations = {
         howFeeling: "آپ کیسا محسوس کر رہے ہیں؟",
         listening: "سن رہا ہے… بولیں",
         stopListening: "مکمل",
-        refiningVoice: "آپ کی پوری بات لکھی جا رہی ہے…",
-        voiceReady: "پیغام چیک کریں، پھر بھیجیں دبائیں",
+        refiningVoice: "ہر لفظ سمجھا جا رہا ہے…",
+        voiceReady: "باکس میں لکھ دیا — چیک کر کے بھیجیں",
         editThenSend: "ضرورت ہو تو درست کریں، پھر بھیجیں دبا کر AI سے پوچھیں",
         findNearby: "قریبی ڈاکٹرز تلاش کریں",
         specialistsIn: "میں ماہرین",
@@ -96,8 +96,8 @@ const translations = {
         howFeeling: "توهان ڪيئن محسوس ڪري رهيا آهيو؟",
         listening: "ٻڌي رهيو آهي… ڳالهايو",
         stopListening: "ٿي ويو",
-        refiningVoice: "توهان جي پوري ڳالهه لکي پئي وڃي…",
-        voiceReady: "پيغام چيڪ ڪريو، پوءِ موڪليو دٻايو",
+        refiningVoice: "هر لفظ سمجهيو پيو وڃي…",
+        voiceReady: "باڪس ۾ لکي ڇڏيو — چيڪ ڪري موڪليو",
         editThenSend: "جي ضرورت هجي ته درست ڪريو، پوءِ موڪليو دٻائي AI کان پڇو",
         findNearby: "ويجها ڊاڪٽر ڳوليو",
         specialistsIn: "۾ ماهر",
@@ -243,6 +243,7 @@ const AIRecordModal = ({
     const finalLiveTranscriptRef = useRef('');
     const descriptionRef = useRef('');
     const isRecordingRef = useRef(false);
+    const uploadAndTranscribeRef = useRef(null);
 
     useEffect(() => {
         descriptionRef.current = description;
@@ -504,11 +505,80 @@ const AIRecordModal = ({
         setShowConfirmReset(false);
     };
 
+    const writeToInput = (spoken) => {
+        const clean = String(spoken || '').trim();
+        if (!clean) return false;
+        const base = String(baseTextBeforeVoiceRef.current || '').trim();
+        // If spoken already includes base, do not duplicate
+        const next = base && clean.startsWith(base) ? clean : [base, clean].filter(Boolean).join(base && clean ? ' ' : '');
+        descriptionRef.current = next;
+        setDescription(next);
+        setLiveInterim('');
+        setVoiceDraftReady(true);
+        finalLiveTranscriptRef.current = clean;
+        const el = textareaRef.current;
+        if (el) {
+            el.value = next;
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+            try {
+                el.focus();
+                el.setSelectionRange(next.length, next.length);
+            } catch { /* ignore */ }
+        }
+        console.log('[Voice] Wrote to input:', next);
+        return true;
+    };
+
+    const uploadAndTranscribe = async (audioBlob, mimeType) => {
+        if (!audioBlob || audioBlob.size < 400) {
+            toast.error(isRTL ? 'آواز بہت چھوٹی ہے۔ دوبارہ بولیں۔' : 'Recording too short. Please speak again.');
+            return;
+        }
+
+        setIsTranscribing(true);
+        toast.loading(t?.refiningVoice || (isRTL ? 'ہر لفظ سمجھا جا رہا ہے…' : 'Understanding every word…'), { id: 'voice-tx' });
+
+        try {
+            const formData = new FormData();
+            const mt = mimeType || audioBlob.type || 'audio/webm';
+            const ext = mt.includes('ogg') ? '.ogg' : (mt.includes('mp4') || mt.includes('m4a') ? '.m4a' : '.webm');
+            formData.append('audio', audioBlob, 'symptom-voice' + ext);
+            formData.append('preferredLanguage', activeLang || 'en');
+
+            // Direct fetch — avoid any wrapper issues putting text into the box
+            const baseUrl = (API_URL || 'http://localhost:5000').replace(/\/$/, '');
+            const response = await fetch(baseUrl + '/api/patient/ai/transcribe', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include',
+            });
+            const data = await response.json().catch(() => ({}));
+            console.log('[Voice] API response:', response.status, data);
+
+            // Prefer clear translated/display text; fall back to raw transcript
+            const fullText = String(data?.text || data?.rawText || data?.data?.text || '').trim();
+
+            if (response.ok && data?.success && fullText) {
+                writeToInput(fullText);
+                toast.success(isRTL ? 'باکس میں لکھ دیا — چیک کر کے بھیجیں' : 'Written in the box — check then Send', { id: 'voice-tx', duration: 4000 });
+            } else {
+                toast.error(data?.message || (isRTL ? 'آواز سمجھ نہیں آئی۔' : 'Could not understand audio.'), { id: 'voice-tx' });
+            }
+        } catch (error) {
+            console.error('Transcription error:', error);
+            toast.error(isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Voice transcription failed.', { id: 'voice-tx' });
+        } finally {
+            setIsTranscribing(false);
+        }
+    };
+
+    // Keep stable ref so MediaRecorder onstop always calls latest function
+    uploadAndTranscribeRef.current = uploadAndTranscribe;
+
     const startRecording = async () => {
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-            toast.error(isRTL
-                ? 'وائس ریکارڈنگ اس براؤزر میں نہیں چلتی۔ Chrome یا Edge استعمال کریں۔'
-                : 'Voice recording needs Chrome or Edge.');
+            toast.error(isRTL ? 'Chrome یا Edge استعمال کریں۔' : 'Please use Chrome or Edge.');
             return;
         }
 
@@ -516,7 +586,7 @@ const AIRecordModal = ({
             stopSpeech();
             stopLiveRecognition();
 
-            baseTextBeforeVoiceRef.current = descriptionRef.current.trim();
+            baseTextBeforeVoiceRef.current = String(descriptionRef.current || '').trim();
             finalLiveTranscriptRef.current = '';
             audioChunksRef.current = [];
             setLiveInterim('');
@@ -524,20 +594,10 @@ const AIRecordModal = ({
             setIsTranscribing(false);
 
             const stream = await navigator.mediaDevices.getUserMedia({
-                audio: {
-                    channelCount: 1,
-                    echoCancellation: true,
-                    noiseSuppression: true,
-                    autoGainControl: true,
-                }
+                audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
             });
 
-            const mimeTypes = [
-                'audio/webm;codecs=opus',
-                'audio/webm',
-                'audio/ogg;codecs=opus',
-                'audio/mp4',
-            ];
+            const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
             const supportedMime = mimeTypes.find((t) => MediaRecorder.isTypeSupported(t)) || '';
             const mediaRecorder = new MediaRecorder(stream, {
                 ...(supportedMime ? { mimeType: supportedMime } : {}),
@@ -546,24 +606,22 @@ const AIRecordModal = ({
             mediaRecorderRef.current = mediaRecorder;
 
             mediaRecorder.ondataavailable = (event) => {
-                if (event.data?.size > 0) audioChunksRef.current.push(event.data);
-            };
-
-            mediaRecorder.onerror = (event) => {
-                console.error('MediaRecorder error:', event.error);
-                toast.error(isRTL ? 'ریکارڈنگ میں خرابی۔' : 'Recording failed. Please try again.');
+                if (event.data && event.data.size > 0) {
+                    audioChunksRef.current.push(event.data);
+                }
             };
 
             mediaRecorder.onstop = async () => {
-                try { stream.getTracks().forEach((track) => track.stop()); } catch { /* ignore */ }
+                try { stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
                 const mimeType = mediaRecorder.mimeType || supportedMime || 'audio/webm';
-                const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+                const chunks = audioChunksRef.current.slice();
                 audioChunksRef.current = [];
-                await uploadAndTranscribe(audioBlob, mimeType);
+                const audioBlob = new Blob(chunks, { type: mimeType });
+                console.log('[Voice] Recording stopped. bytes=', audioBlob.size);
+                await uploadAndTranscribeRef.current(audioBlob, mimeType);
             };
 
-            // Request data often so short recordings still get chunks
-            mediaRecorder.start(200);
+            mediaRecorder.start(250);
 
             setIsRecording(true);
             isRecordingRef.current = true;
@@ -572,30 +630,26 @@ const AIRecordModal = ({
             recordingIntervalRef.current = setInterval(() => {
                 setRecordingDuration((prev) => prev + 1);
             }, 1000);
-            requestAnimationFrame(() => textareaRef.current?.focus());
-            toast.success(isRTL ? 'بولیں… ختم پر Done دبائیں' : 'Speak now… tap Done when finished', { duration: 2500 });
+
+            toast.success(isRTL ? 'بولیں، پھر Done دبائیں — متن باکس میں آئے گا' : 'Speak, then tap Done — text will appear in the box', { duration: 3000 });
         } catch (error) {
             console.error('Microphone error:', error);
-            stopLiveRecognition();
             isRecordingRef.current = false;
             setIsRecording(false);
             if (recordingIntervalRef.current) {
                 clearInterval(recordingIntervalRef.current);
                 recordingIntervalRef.current = null;
             }
-            if (error.name === 'NotAllowedError') {
-                toast.error('Microphone permission denied. Please allow microphone access.');
-            } else {
-                toast.error(isRTL ? 'مائیکروفون شروع نہیں ہو سکا۔' : 'Could not start microphone. Please try again.');
-            }
+            toast.error(error?.name === 'NotAllowedError'
+                ? 'Microphone permission denied.'
+                : (isRTL ? 'مائیکروفون شروع نہیں ہو سکا۔' : 'Could not start microphone.'));
         }
     };
 
     const stopRecording = () => {
         isRecordingRef.current = false;
-        setLiveInterim('');
         stopLiveRecognition();
-
+        setLiveInterim('');
         if (recordingIntervalRef.current) {
             clearInterval(recordingIntervalRef.current);
             recordingIntervalRef.current = null;
@@ -605,76 +659,16 @@ const AIRecordModal = ({
         const recorder = mediaRecorderRef.current;
         if (recorder && recorder.state === 'recording') {
             try {
-                // Flush final chunk before stop
                 try { recorder.requestData(); } catch { /* ignore */ }
                 recorder.stop();
             } catch (err) {
                 console.warn('MediaRecorder stop failed:', err);
-                toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
+                toast.error(isRTL ? 'ریکارڈنگ بند نہیں ہوئی۔' : 'Could not stop recording.');
             }
         } else {
-            toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
+            toast.error(isRTL ? 'ریکارڈنگ نہیں ملی۔ دوبارہ کوشش کریں۔' : 'No recording found. Please try again.');
         }
     };
-
-    const uploadAndTranscribe = async (audioBlob, mimeType) => {
-        const base = baseTextBeforeVoiceRef.current.trim();
-
-        const putDraftInInput = (spoken) => {
-            const clean = (spoken || '').trim();
-            if (!clean) return false;
-            const next = [base, clean].filter(Boolean).join(base && clean ? ' ' : '');
-            setDescription(next);
-            setLiveInterim('');
-            finalLiveTranscriptRef.current = clean;
-            setVoiceDraftReady(true);
-            toast.success(t?.voiceReady || 'Check your message, then tap Send');
-            requestAnimationFrame(() => {
-                resizeTextarea();
-                const el = textareaRef.current;
-                if (el) {
-                    el.focus();
-                    const len = el.value.length;
-                    try { el.setSelectionRange(len, len); } catch { /* ignore */ }
-                }
-            });
-            return true;
-        };
-
-        if (!audioBlob || audioBlob.size < 400) {
-            toast.error(isRTL ? 'آواز بہت چھوٹی ہے۔ دوبارہ بولیں۔' : 'Recording too short. Please speak again.');
-            return;
-        }
-
-        setIsTranscribing(true);
-        const formData = new FormData();
-        const ext = (mimeType || 'audio/webm').includes('ogg') ? '.ogg'
-            : (mimeType || '').includes('mp4') || (mimeType || '').includes('m4a') ? '.m4a'
-            : '.webm';
-        formData.append('audio', audioBlob, `symptom-voice${ext}`);
-        formData.append('preferredLanguage', 'ur');
-
-        try {
-            const res = await api('/api/patient/ai/transcribe', {
-                method: 'POST',
-                skipAuth: true,
-                body: formData
-            });
-
-            const fullText = (res?.text || res?.rawText || '').trim();
-            if (res?.success && fullText) {
-                putDraftInInput(fullText);
-            } else {
-                toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
-            }
-        } catch (error) {
-            console.error('Transcription error:', error);
-            toast.error(getErrorMessage(error, isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Could not understand your voice. Please try again.'));
-        } finally {
-            setIsTranscribing(false);
-        }
-    };
-
 
     const speakText = async (text, index) => {
         if (isSpeaking && speakingIndex === index) {
