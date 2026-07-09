@@ -823,8 +823,29 @@ const AIRecordModal = ({
                                                         </div>
                                                     </div>
 
-                                                    {msg.analysis.message && <p className="text-sm font-bold text-[#38b6ff] mb-2">{msg.analysis.message}</p>}
-                                                    <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">{msg.analysis.explanation}</p>
+                                                    {(() => {
+                                                        const opening = (msg.analysis.message || '').trim();
+                                                        const body = (msg.analysis.explanation || '').trim();
+                                                        const hasDoctors = msg.analysis.recommendedDoctors?.length > 0;
+                                                        const hasTip = Boolean(msg.analysis.recommendedAction?.trim());
+                                                        const hasSpecialist = Boolean(msg.analysis.doctorType?.trim());
+                                                        // Only show the blue opening line when it adds something new —
+                                                        // e.g. full analysis with tip/doctors. Never repeat the same text twice.
+                                                        const openingIsUnique = opening && body && opening !== body && !body.startsWith(opening);
+                                                        const showOpening = openingIsUnique && (hasDoctors || hasTip || hasSpecialist || body.length > opening.length + 40);
+                                                        return (
+                                                            <>
+                                                                {showOpening && (
+                                                                    <p className="text-sm font-bold text-[#38b6ff] mb-2">{opening}</p>
+                                                                )}
+                                                                {(body || (!showOpening && opening)) && (
+                                                                    <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
+                                                                        {body || opening}
+                                                                    </p>
+                                                                )}
+                                                            </>
+                                                        );
+                                                    })()}
 
                                                     {msg.analysis.doctorType && (
                                                         <div className={`flex items-center gap-3 p-4 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/60 rounded-2xl ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
@@ -897,98 +918,105 @@ const AIRecordModal = ({
                 </div>
 
                 {/* Footer Input Area */}
-                <div className="p-5 sm:p-8 pt-6 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 sticky bottom-0 z-30">
-                    <div className={`relative flex items-end gap-3 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus-within:border-[#38b6ff] rounded-[1.8rem] p-2.5 transition-all shadow-inner ${isRTL ? 'flex-row-reverse' : ''}`}>
+                <div className="p-4 sm:p-8 pt-5 sm:pt-6 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 sticky bottom-0 z-30">
+                    <div className={`relative flex flex-col gap-2 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus-within:border-[#38b6ff] rounded-[1.8rem] p-2.5 sm:p-3 transition-all shadow-inner`}>
                         {isRecording ? (
-                            <div className="flex-1 flex items-center justify-between px-5 py-3.5 bg-red-50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 animate-pulse">
-                                <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    <span className="relative flex h-3 w-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-5 sm:py-3.5 bg-red-50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 animate-pulse">
+                                <div className={`flex items-center gap-2 sm:gap-3 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <span className="relative flex h-3 w-3 shrink-0">
                                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                                         <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
                                     </span>
-                                    <span className="text-[11px] font-black text-red-650 dark:text-red-400 uppercase tracking-widest">
-                                        {isRTL ? `ریکارڈنگ جاری ہے... (${recordingDuration} سیکنڈ)` : `Recording Voice... (${recordingDuration}s)`}
+                                    <span className="text-[10px] sm:text-[11px] font-black text-red-650 dark:text-red-400 uppercase tracking-widest truncate">
+                                        {isRTL ? `ریکارڈنگ... (${recordingDuration} سیکنڈ)` : `Recording... (${recordingDuration}s)`}
                                     </span>
                                 </div>
                                 <button
                                     onClick={stopRecording}
-                                    className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black text-[9px] uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 shrink-0"
+                                    className="px-3 sm:px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black text-[9px] uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 shrink-0"
                                 >
-                                    {isRTL ? 'روکیں اور تبدیل کریں' : 'Stop & Transcribe'}
+                                    {isRTL ? 'روکیں' : 'Stop & Transcribe'}
                                 </button>
                             </div>
                         ) : isTranscribing ? (
-                            <div className={`flex-1 flex items-center justify-center gap-3 py-3.5 text-slate-500 dark:text-slate-400 font-black text-[11px] uppercase tracking-widest ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <div className={`flex items-center justify-center gap-3 py-3.5 text-slate-500 dark:text-slate-400 font-black text-[10px] sm:text-[11px] uppercase tracking-widest ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <Loader2 className="w-5 h-5 animate-spin text-[#38b6ff]" />
                                 <span>{isRTL ? 'آواز کو تحریر میں تبدیل کیا جا رہا ہے...' : 'Converting speech to text...'}</span>
                             </div>
                         ) : (
                             <>
-                                {!uploadedImage && (
-                                    <div className="flex items-center gap-1">
-                                        {/* Gallery upload */}
-                                        <label
-                                            htmlFor="symptom-image-input"
-                                            className="p-3 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20"
-                                            title="Upload image for AI analysis"
-                                        >
-                                            <ImagePlus className="w-5 h-5" />
-                                            <input id="symptom-image-input" ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
-                                        </label>
-                                        {/* Camera capture (mobile) */}
-                                        <label
-                                            htmlFor="symptom-camera-input"
-                                            className="p-3 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20 sm:hidden"
-                                            title="Take photo for AI analysis"
-                                        >
-                                            <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                            <input id="symptom-camera-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageSelect} />
-                                        </label>
-                                    </div>
-                                )}
-                                {uploadedImage && (
-                                    <div className="relative shrink-0 group">
-                                        <div
-                                            className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#38b6ff] cursor-pointer shadow-md hover:shadow-lg transition-all"
-                                            onClick={() => setImagePreviewOpen(true)}
-                                            title="Click to preview image"
-                                        >
-                                            <img src={uploadedImage.preview} className="w-full h-full object-cover" alt="Symptom" />
+                                {/* Text row: optional image preview + textarea */}
+                                <div className={`flex items-end gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    {uploadedImage && (
+                                        <div className="relative shrink-0 group">
+                                            <div
+                                                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-[#38b6ff] cursor-pointer shadow-md hover:shadow-lg transition-all"
+                                                onClick={() => setImagePreviewOpen(true)}
+                                                title="Click to preview image"
+                                            >
+                                                <img src={uploadedImage.preview} className="w-full h-full object-cover" alt="Symptom" />
+                                            </div>
+                                            {/* AI analysis badge */}
+                                            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#38b6ff] text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap shadow">
+                                                AI Ready
+                                            </div>
+                                            <button
+                                                onClick={removeImage}
+                                                className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
+                                            >
+                                                <X className="w-3 h-3" />
+                                            </button>
                                         </div>
-                                        {/* AI analysis badge */}
-                                        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#38b6ff] text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap shadow">
-                                            AI Ready
-                                        </div>
-                                        <button
-                                            onClick={removeImage}
-                                            className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
-                                        >
-                                            <X className="w-3 h-3" />
-                                        </button>
+                                    )}
+                                    <div className="flex-1 min-w-0"><textarea className={`w-full max-h-[140px] min-h-[44px] py-2.5 sm:py-3.5 px-2 sm:px-3 bg-transparent text-slate-800 dark:text-slate-100 text-sm font-bold placeholder:text-slate-500 focus:outline-none resize-none ${isRTL ? 'text-right' : ''}`} placeholder={recommendations ? (t?.askMore || 'Ask more...') : (t?.howFeeling || 'How are you feeling?')} value={description} onChange={(e) => setDescription(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleFindDoctor(); } }} style={{ height: '44px' }} /></div>
+                                </div>
+
+                                {/* Toolbar row: uploads on one side, mic/send on the other */}
+                                <div className={`flex items-center justify-between border-t border-slate-200/70 dark:border-slate-700/60 pt-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <div className={`flex items-center gap-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        {!uploadedImage && (
+                                            <>
+                                                {/* Gallery upload */}
+                                                <label
+                                                    htmlFor="symptom-image-input"
+                                                    className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20"
+                                                    title="Upload image for AI analysis"
+                                                >
+                                                    <ImagePlus className="w-5 h-5" />
+                                                    <input id="symptom-image-input" ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
+                                                </label>
+                                                {/* Camera capture (mobile) */}
+                                                <label
+                                                    htmlFor="symptom-camera-input"
+                                                    className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20 sm:hidden"
+                                                    title="Take photo for AI analysis"
+                                                >
+                                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                                    <input id="symptom-camera-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageSelect} />
+                                                </label>
+                                            </>
+                                        )}
                                     </div>
-                                )}
-                                <div className="flex-1"><textarea className={`w-full max-h-[140px] min-h-[48px] py-3.5 px-3 bg-transparent text-slate-800 dark:text-slate-100 text-sm font-bold placeholder:text-slate-500 focus:outline-none resize-none ${isRTL ? 'text-right' : ''}`} placeholder={recommendations ? (t?.askMore || 'Ask more...') : (t?.howFeeling || 'How are you feeling?')} value={description} onChange={(e) => setDescription(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleFindDoctor(); } }} style={{ height: '48px' }} /></div>
+                                    <div className={`flex items-center gap-1.5 sm:gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        <button onClick={toggleRecording} className="p-2.5 sm:p-3 rounded-2xl text-slate-500 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-all" title="Record voice"><Mic className="w-5 h-5 sm:w-6 sm:h-6" /></button>
+                                        <button onClick={() => handleFindDoctor()} disabled={isLoading || (!description.trim() && !uploadedImage)} className={`p-2.5 sm:p-3 rounded-2xl transition-all ${description.trim() || uploadedImage || isLoading ? 'bg-[#38b6ff] text-white shadow-xl hover:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 cursor-not-allowed'}`}>{isLoading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : <ArrowRight className={`w-5 h-5 sm:w-6 sm:h-6 ${isRTL ? 'rotate-180' : ''}`} />}</button>
+                                    </div>
+                                </div>
                             </>
-                        )}
-                        {!isRecording && !isTranscribing && (
-                            <div className="flex gap-2">
-                                <button onClick={toggleRecording} className="p-3.5 rounded-2xl text-slate-500 hover:text-[#38b6ff] transition-all"><Mic className="w-6 h-6" /></button>
-                                <button onClick={() => handleFindDoctor()} disabled={isLoading || (!description.trim() && !uploadedImage)} className={`p-3.5 rounded-2xl transition-all ${description.trim() || uploadedImage || isLoading ? 'bg-[#38b6ff] text-white shadow-xl hover:bg-blue-500' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}`}>{isLoading ? <Loader2 className="w-6 h-6 animate-spin" /> : <ArrowRight className={`w-6 h-6 ${isRTL ? 'rotate-180' : ''}`} />}</button>
-                            </div>
                         )}
                     </div>
                     {!recommendations && (
-                        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in duration-500">
-                            <button onClick={() => handleFindDoctor('nearest')} disabled={isLoading || !canSubmit} className={`py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-3 sm:col-span-2 ${canSubmit && !isLoading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] border border-blue-100 dark:border-blue-800 hover:bg-blue-100 transition-colors' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none border border-slate-100 dark:border-slate-800'} ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <Navigation className="w-4 h-4" /> {t?.findNearby || 'Find Nearby Doctors'}
+                        <div className="mt-3 sm:mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 animate-in fade-in duration-500">
+                            <button onClick={() => handleFindDoctor('nearest')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 sm:col-span-2 ${canSubmit && !isLoading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] border border-blue-100 dark:border-blue-800 hover:bg-blue-100 transition-colors' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none border border-slate-100 dark:border-slate-800'} ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                <Navigation className="w-4 h-4 shrink-0" /> {t?.findNearby || 'Find Nearby Doctors'}
                             </button>
                             {canFilterNearby && (
-                                <button onClick={() => handleFindDoctor('city')} disabled={isLoading || !canSubmit} className={`py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-3 ${canSubmit && !isLoading ? 'bg-white dark:bg-slate-800 text-[#38b6ff] border border-[#38b6ff]/30 shadow-md hover:shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'}`}>
-                                    <MapPin className="w-4 h-4" /> {t?.specialistsIn || 'Specialists in'} {userCity}
+                                <button onClick={() => handleFindDoctor('city')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 ${canSubmit && !isLoading ? 'bg-white dark:bg-slate-800 text-[#38b6ff] border border-[#38b6ff]/30 shadow-md hover:shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'} ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <MapPin className="w-4 h-4 shrink-0" /> {t?.specialistsIn || 'Specialists in'} {userCity}
                                 </button>
                             )}
-                            <button onClick={() => handleFindDoctor('all')} disabled={isLoading || !canSubmit} className={`py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-3 ${canSubmit && !isLoading ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:brightness-110 shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'} ${!canFilterNearby ? 'sm:col-span-2' : ''}`}>
-                                <Globe className="w-4 h-4" /> {t?.wholePakistan || 'Whole Pakistan'}
+                            <button onClick={() => handleFindDoctor('all')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 ${canSubmit && !isLoading ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:brightness-110 shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'} ${!canFilterNearby ? 'sm:col-span-2' : ''} ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                <Globe className="w-4 h-4 shrink-0" /> {t?.wholePakistan || 'Whole Pakistan'}
                             </button>
                         </div>
                     )}
