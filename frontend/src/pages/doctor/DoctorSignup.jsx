@@ -69,11 +69,17 @@ const DoctorSignup = () => {
     setPhoneValue(numericValue);
     setValidationErrors(prev => ({ ...prev, phone: undefined }));
   };
-  // Handle name change — strip Dr/DR prefixes; app adds Dr. automatically on save
+  // Allow free typing (names like Drain/Drake). Strip title only on blur/save.
   const handleNameChange = (e) => {
-    const value = stripDoctorPrefix(e.target.value);
-    setDoctorName(value);
+    setDoctorName(e.target.value);
     setValidationErrors(prev => ({ ...prev, name: undefined }));
+  };
+
+  const handleNameBlur = () => {
+    const cleaned = stripDoctorPrefix(doctorName);
+    if (cleaned !== doctorName.trim()) {
+      setDoctorName(cleaned);
+    }
   };
 
   // Real-time PMDC validation on blur
@@ -1385,6 +1391,7 @@ const DoctorSignup = () => {
                     className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
                     placeholder="e.g. Ahmed Khan"
                     onChange={handleNameChange}
+                    onBlur={handleNameBlur}
                   />
                   <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                     Enter your name without &quot;Dr.&quot; — we add it automatically

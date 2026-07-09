@@ -116,7 +116,8 @@ const ProfileSettings = () => {
 
     const handleInputChange = (e) => {
         const { name, value, type, checked } = e.target;
-        const nextValue = name === 'name' ? stripDoctorPrefix(value) : (type === 'checkbox' ? checked : value);
+        // Don't strip "Dr" while typing — names like Drain/Drake need those letters
+        const nextValue = type === 'checkbox' ? checked : value;
         setFormData(prev => ({ ...prev, [name]: nextValue }));
 
         // Clear error when user changes value
@@ -127,6 +128,14 @@ const ProfileSettings = () => {
                 return updated;
             });
         }
+    };
+
+    const handleNameBlur = () => {
+        setFormData(prev => {
+            const cleaned = stripDoctorPrefix(prev.name || '');
+            if (cleaned === (prev.name || '').trim()) return prev;
+            return { ...prev, name: cleaned };
+        });
     };
 
     const handleSendOTP = async () => {
@@ -601,6 +610,7 @@ const ProfileSettings = () => {
                                             name="name"
                                             value={formData.name}
                                             onChange={handleInputChange}
+                                            onBlur={handleNameBlur}
                                             placeholder="e.g. Ahmed Khan"
                                             className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
                                         />

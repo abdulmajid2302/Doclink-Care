@@ -4,20 +4,25 @@
  */
 
 /**
- * Remove title prefixes only: "Dr ", "Dr.", "Doctor ".
- * Does NOT strip names that merely start with those letters (e.g. Drake, Drew).
+ * Remove title prefixes only when clearly a title:
+ * - "Dr " / "Dr." / "Doctor " before another word
+ * - Exact "Dr" / "Dr." / "Doctor" alone (no real name)
+ * Never touches names like Drain, Drake, Drew.
  */
 export const stripDoctorPrefix = (name) => {
     if (!name || typeof name !== 'string') return '';
     let cleaned = name.trim();
+
+    // Exact title only (no name after it)
+    if (/^(?:dr\.?|doctor)$/i.test(cleaned)) return '';
+
     let previous;
     do {
         previous = cleaned;
-        // Title must be followed by "." and/or whitespace — never eat "Drake"
+        // Require space or period after Dr so "Drain" is never matched
         cleaned = cleaned.replace(/^(?:doctor\s+|dr\.\s*|dr\s+)/i, '').trim();
     } while (cleaned !== previous);
-    // Typed only the title with no real name
-    if (/^(?:dr\.?|doctor)$/i.test(cleaned)) return '';
+
     return cleaned;
 };
 
