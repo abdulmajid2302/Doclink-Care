@@ -23,6 +23,7 @@ import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
 import { useTranslation } from '../../contexts/TranslationContext';
+import { getEnabledBlocks } from '../../components/doctor/TimingsSection';
 
 const translations = {
     en: {
@@ -409,13 +410,17 @@ const DoctorProfile = () => {
                                             return (
                                                 <div key={day} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                                                     <span className="font-bold text-gray-900 dark:text-gray-100 capitalize">{t.days[day]}</span>
-                                                    {timing.isAvailable ? (
-                                                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                                                            {timing.start} - {timing.end}
-                                                        </span>
-                                                    ) : (
-                                                        <span className="text-sm text-red-500">{t.closed}</span>
-                                                    )}
+                                                    {(() => {
+                                                        const blocks = getEnabledBlocks(timing);
+                                                        if (!blocks.length) {
+                                                            return <span className="text-sm text-red-500">{t.closed}</span>;
+                                                        }
+                                                        return (
+                                                            <span className="text-sm text-gray-600 dark:text-gray-400 text-right">
+                                                                {blocks.map((b) => `${b.start}–${b.end}`).join(' · ')}
+                                                            </span>
+                                                        );
+                                                    })()}
                                                 </div>
                                             );
                                         })}

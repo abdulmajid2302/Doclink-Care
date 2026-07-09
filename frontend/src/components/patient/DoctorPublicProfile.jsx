@@ -8,6 +8,7 @@ import {
 import api from '../../utils/api';
 import DoctorAvatar from '../doctor/DoctorAvatar';
 import { useTranslation } from '../../contexts/TranslationContext';
+import { getEnabledBlocks } from '../doctor/TimingsSection';
 
 const specialtyDict = {
     // Urdu
@@ -644,22 +645,25 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
 
                                                 return ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => {
                                                     const timing = timings[day] || timings[day.charAt(0).toUpperCase() + day.slice(1)];
-                                                    const isOpen = timing && (timing.isAvailable === true || timing.isAvailable === 'true');
+                                                    const blocks = getEnabledBlocks(timing);
+                                                    const isOpen = blocks.length > 0;
 
                                                     const formatTime = (time) => {
                                                         if (!time || typeof time !== 'string') return '';
                                                         const [h, m] = time.split(':');
                                                         const hour = parseInt(h);
-                                                        const ampm = hour >= 12 ? (isRTL ? 'Ø´Ø§Ù…' : 'PM') : (isRTL ? 'ØµØ¨Ø­' : 'AM');
+                                                        const ampm = hour >= 12 ? (isRTL ? 'شام' : 'PM') : (isRTL ? 'صبح' : 'AM');
                                                         const hour12 = hour % 12 || 12;
                                                         return `${hour12}:${m} ${ampm}`;
                                                     };
 
                                                     return (
-                                                        <div key={day} className={`flex justify-between items-center px-4 md:px-6 py-3 md:py-4 rounded-xl border-2 transition-all ${isRTL ? 'flex-row-reverse' : ''} ${isOpen ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-100 dark:border-slate-800' : 'bg-red-50/50 dark:bg-red-950/10 border-red-50 dark:border-red-900/20 opacity-60'}`}>
-                                                            <span className={`font-black uppercase tracking-widest text-[9px] md:text-[10px] ${isOpen ? 'text-slate-900 dark:text-slate-100' : 'text-red-500'}`}>{t.days[day]}</span>
-                                                            <span className={`text-xs font-black italic ${isOpen ? 'text-blue-600 dark:text-blue-400' : 'text-red-400'}`} dir="ltr">
-                                                                {isOpen ? `${formatTime(timing.start)} - ${formatTime(timing.end)}` : t.closed}
+                                                        <div key={day} className={`flex justify-between items-center gap-3 px-4 md:px-6 py-3 md:py-4 rounded-xl border-2 transition-all ${isRTL ? 'flex-row-reverse' : ''} ${isOpen ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-100 dark:border-slate-800' : 'bg-red-50/50 dark:bg-red-950/10 border-red-50 dark:border-red-900/20 opacity-60'}`}>
+                                                            <span className={`font-black uppercase tracking-widest text-[9px] md:text-[10px] shrink-0 ${isOpen ? 'text-slate-900 dark:text-slate-100' : 'text-red-500'}`}>{t.days[day]}</span>
+                                                            <span className={`text-xs font-black italic text-right ${isOpen ? 'text-blue-600 dark:text-blue-400' : 'text-red-400'}`} dir="ltr">
+                                                                {isOpen
+                                                                    ? blocks.map((b) => `${formatTime(b.start)} - ${formatTime(b.end)}`).join(' · ')
+                                                                    : t.closed}
                                                             </span>
                                                         </div>
                                                     );

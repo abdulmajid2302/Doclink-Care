@@ -1,20 +1,76 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Building, MapPin, Clock, AlertTriangle } from 'lucide-react';
 import AddressPicker from '../patient/AddressPicker';
-import TimingsSection from '../doctor/TimingsSection';
+import TimingsSection, { getEnabledBlocks } from '../doctor/TimingsSection';
 import CurrencyIcon from '../common/CurrencyIcon';
 import CitySelect from '../common/CitySelect';
 import { getSuggestedConsultationFee, sanitizeFeeInput } from '../../utils/consultationFee';
 import { matchPakistaniCity } from '../../utils/pakistaniCities';
 
+const emptyBlock = (enabled, start = '', end = '') => ({
+  enabled,
+  start: enabled ? start : '',
+  end: enabled ? end : '',
+  slotLimit: ''
+});
+
 const defaultDayTimings = {
-  monday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
-  tuesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
-  wednesday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
-  thursday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
-  friday: { start: '09:00', end: '17:00', isAvailable: true, slotLimit: '' },
-  saturday: { start: '10:00', end: '14:00', isAvailable: true, slotLimit: '' },
-  sunday: { start: '', end: '', isAvailable: false, slotLimit: '' }
+  monday: {
+    start: '09:00', end: '12:00', isAvailable: true, slotLimit: '',
+    blocks: {
+      morning: emptyBlock(true, '09:00', '12:00'),
+      evening: emptyBlock(false),
+      night: emptyBlock(false)
+    }
+  },
+  tuesday: {
+    start: '09:00', end: '12:00', isAvailable: true, slotLimit: '',
+    blocks: {
+      morning: emptyBlock(true, '09:00', '12:00'),
+      evening: emptyBlock(false),
+      night: emptyBlock(false)
+    }
+  },
+  wednesday: {
+    start: '09:00', end: '12:00', isAvailable: true, slotLimit: '',
+    blocks: {
+      morning: emptyBlock(true, '09:00', '12:00'),
+      evening: emptyBlock(false),
+      night: emptyBlock(false)
+    }
+  },
+  thursday: {
+    start: '09:00', end: '12:00', isAvailable: true, slotLimit: '',
+    blocks: {
+      morning: emptyBlock(true, '09:00', '12:00'),
+      evening: emptyBlock(false),
+      night: emptyBlock(false)
+    }
+  },
+  friday: {
+    start: '09:00', end: '12:00', isAvailable: true, slotLimit: '',
+    blocks: {
+      morning: emptyBlock(true, '09:00', '12:00'),
+      evening: emptyBlock(false),
+      night: emptyBlock(false)
+    }
+  },
+  saturday: {
+    start: '10:00', end: '14:00', isAvailable: true, slotLimit: '',
+    blocks: {
+      morning: emptyBlock(true, '10:00', '14:00'),
+      evening: emptyBlock(false),
+      night: emptyBlock(false)
+    }
+  },
+  sunday: {
+    start: '', end: '', isAvailable: false, slotLimit: '',
+    blocks: {
+      morning: emptyBlock(false),
+      evening: emptyBlock(false),
+      night: emptyBlock(false)
+    }
+  }
 };
 
 const createEmptyClinic = (id) => ({
@@ -140,45 +196,48 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
   const checkTimingConflicts = (clinicsToCheck) => {
     const conflicts = [];
     const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const toMins = (t) => {
+      if (!t) return null;
+      const [h, m] = t.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    };
+    const overlap = (a, b) => {
+      const aS = toMins(a.start);
+      const aE = toMins(a.end);
+      const bS = toMins(b.start);
+      const bE = toMins(b.end);
+      if ([aS, aE, bS, bE].some((n) => n === null)) return false;
+      return !(aE <= bS || aS >= bE);
+    };
 
     clinicsToCheck.forEach((clinic, index) => {
       if (!clinic.timings) return;
 
       clinicsToCheck.forEach((otherClinic, otherIndex) => {
-        if (index !== otherIndex && otherClinic.timings) {
-          days.forEach(day => {
-            const thisTiming = clinic.timings[day];
-            const otherTiming = otherClinic.timings[day];
+        if (index >= otherIndex || !otherClinic.timings) return;
+        days.forEach((day) => {
+          const thisBlocks = getEnabledBlocks(clinic.timings[day]);
+          const otherBlocks = getEnabledBlocks(otherClinic.timings[day]);
+          if (!thisBlocks.length || !otherBlocks.length) return;
 
-            if (thisTiming?.isAvailable && otherTiming?.isAvailable) {
-              const thisStart = thisTiming.start ? thisTiming.start.split(':').map(Number) : null;
-              const thisEnd = thisTiming.end ? thisTiming.end.split(':').map(Number) : null;
-              const otherStart = otherTiming.start ? otherTiming.start.split(':').map(Number) : null;
-              const otherEnd = otherTiming.end ? otherTiming.end.split(':').map(Number) : null;
-
-              if (thisStart && thisEnd && otherStart && otherEnd) {
-                const thisStartMinutes = thisStart[0] * 60 + thisStart[1];
-                const thisEndMinutes = thisEnd[0] * 60 + thisEnd[1];
-                const otherStartMinutes = otherStart[0] * 60 + otherStart[1];
-                const otherEndMinutes = otherEnd[0] * 60 + otherEnd[1];
-
-                // Check for overlap
-                if (!(thisEndMinutes <= otherStartMinutes || thisStartMinutes >= otherEndMinutes)) {
-                  const conflictKey = `${index}_${otherIndex}_${day}`;
-                  if (!conflicts.find(c => c.key === conflictKey)) {
-                    conflicts.push({
-                      key: conflictKey,
-                      clinic1: index + 1,
-                      clinic2: otherIndex + 1,
-                      day: day.charAt(0).toUpperCase() + day.slice(1),
-                      message: `Clinic ${index + 1} and Clinic ${otherIndex + 1} have overlapping schedules on ${day.charAt(0).toUpperCase() + day.slice(1)}`
-                    });
-                  }
+          for (const w1 of thisBlocks) {
+            for (const w2 of otherBlocks) {
+              if (overlap(w1, w2)) {
+                const conflictKey = `${index}_${otherIndex}_${day}`;
+                if (!conflicts.find((c) => c.key === conflictKey)) {
+                  conflicts.push({
+                    key: conflictKey,
+                    clinic1: index + 1,
+                    clinic2: otherIndex + 1,
+                    day: day.charAt(0).toUpperCase() + day.slice(1),
+                    message: `Clinic ${index + 1} and Clinic ${otherIndex + 1} have overlapping schedules on ${day.charAt(0).toUpperCase() + day.slice(1)}`
+                  });
                 }
               }
             }
-          });
-        }
+          }
+        });
       });
     });
 

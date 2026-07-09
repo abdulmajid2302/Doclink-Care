@@ -4,7 +4,7 @@ import ProfessionalDetails from '../../components/doctor/ProfessionalDetails';
 import ClinicInformation from '../../components/doctor/ClinicInformation';
 import ClinicSelection from '../../components/doctor/ClinicSelection';
 import MultipleClinicsForm from '../../components/doctor/MultipleClinicsForm';
-import TimingsSection from '../../components/doctor/TimingsSection';
+import TimingsSection, { getEnabledBlocks } from '../../components/doctor/TimingsSection';
 import { AlertCircle, CheckCircle, ChevronRight, ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -295,27 +295,37 @@ const DoctorSignup = () => {
               }
             });
 
-            // Check for timing conflicts if multiple clinics
+            // Check for timing conflicts if multiple clinics (across morning/evening/night blocks)
             const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+            const toMins = (t) => {
+              if (!t) return null;
+              const [h, m] = String(t).split(':').map(Number);
+              if (Number.isNaN(h) || Number.isNaN(m)) return null;
+              return h * 60 + m;
+            };
+            const windowsOverlap = (a, b) => {
+              const aS = toMins(a.start);
+              const aE = toMins(a.end);
+              const bS = toMins(b.start);
+              const bE = toMins(b.end);
+              if ([aS, aE, bS, bE].some((n) => n === null)) return false;
+              return !(aE <= bS || aS >= bE);
+            };
+
             multipleClinics.forEach((clinic, i) => {
               multipleClinics.forEach((otherClinic, j) => {
-                if (i < j) { // Only check each pair once
+                if (i < j) {
                   days.forEach(day => {
-                    const t1 = clinic.timings?.[day];
-                    const t2 = otherClinic.timings?.[day];
-                    if (t1?.isAvailable && t2?.isAvailable) {
-                      const s1 = (t1.start || "00:00").split(':').map(Number);
-                      const e1 = (t1.end || "00:00").split(':').map(Number);
-                      const s2 = (t2.start || "00:00").split(':').map(Number);
-                      const e2 = (t2.end || "00:00").split(':').map(Number);
+                    const blocks1 = getEnabledBlocks(clinic.timings?.[day]);
+                    const blocks2 = getEnabledBlocks(otherClinic.timings?.[day]);
+                    if (!blocks1.length || !blocks2.length) return;
 
-                      const start1 = s1[0] * 60 + s1[1];
-                      const end1 = e1[0] * 60 + e1[1];
-                      const start2 = s2[0] * 60 + s2[1];
-                      const end2 = e2[0] * 60 + e2[1];
-
-                      if (!(end1 <= start2 || start1 >= end2)) {
-                        errors[`timing_conflict_${i}_${j}`] = `Schedule overlap on ${day} between clinic ${i + 1} and ${j + 1}`;
+                    for (const w1 of blocks1) {
+                      for (const w2 of blocks2) {
+                        if (windowsOverlap(w1, w2)) {
+                          errors[`timing_conflict_${i}_${j}`] = `Schedule overlap on ${day} between clinic ${i + 1} and ${j + 1}`;
+                          return;
+                        }
                       }
                     }
                   });

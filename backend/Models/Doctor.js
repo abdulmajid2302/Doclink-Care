@@ -26,14 +26,20 @@ const normalizeTimings = (t) => {
 
   // Ensure all days are present with at least defaults
   const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const blockKeys = ['morning', 'evening', 'night'];
+  const emptyBlocks = () => ({
+    morning: { enabled: false, start: '', end: '', slotLimit: '' },
+    evening: { enabled: false, start: '', end: '', slotLimit: '' },
+    night: { enabled: false, start: '', end: '', slotLimit: '' }
+  });
   const defaults = {
-    monday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-    tuesday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-    wednesday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-    thursday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-    friday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-    saturday: { start: '', end: '', isAvailable: false, slotLimit: 1 },
-    sunday: { start: '', end: '', isAvailable: false, slotLimit: 1 }
+    monday: { start: '', end: '', isAvailable: false, slotLimit: 1, blocks: emptyBlocks() },
+    tuesday: { start: '', end: '', isAvailable: false, slotLimit: 1, blocks: emptyBlocks() },
+    wednesday: { start: '', end: '', isAvailable: false, slotLimit: 1, blocks: emptyBlocks() },
+    thursday: { start: '', end: '', isAvailable: false, slotLimit: 1, blocks: emptyBlocks() },
+    friday: { start: '', end: '', isAvailable: false, slotLimit: 1, blocks: emptyBlocks() },
+    saturday: { start: '', end: '', isAvailable: false, slotLimit: 1, blocks: emptyBlocks() },
+    sunday: { start: '', end: '', isAvailable: false, slotLimit: 1, blocks: emptyBlocks() }
   };
 
   days.forEach(day => {
@@ -42,7 +48,7 @@ const normalizeTimings = (t) => {
     const dayKey = parsed[day] ? day : (parsed[capitalizedDay] ? capitalizedDay : null);
 
     if (!dayKey || !parsed[dayKey] || typeof parsed[dayKey] !== 'object') {
-      parsed[day] = { ...defaults[day] };
+      parsed[day] = { ...defaults[day], blocks: emptyBlocks() };
     } else {
       // Ensure all required fields exist in existing day object
       const timing = parsed[dayKey];
@@ -51,6 +57,29 @@ const normalizeTimings = (t) => {
       if (!timing.hasOwnProperty('isAvailable')) timing.isAvailable = false;
       if (!timing.hasOwnProperty('slotLimit') || timing.slotLimit === '' || timing.slotLimit === null) {
         timing.slotLimit = 1;
+      }
+
+      if (!timing.blocks || typeof timing.blocks !== 'object') {
+        timing.blocks = {
+          morning: {
+            enabled: Boolean(timing.isAvailable && timing.start && timing.end),
+            start: timing.start || '',
+            end: timing.end || '',
+            slotLimit: timing.slotLimit ?? ''
+          },
+          evening: { enabled: false, start: '', end: '', slotLimit: '' },
+          night: { enabled: false, start: '', end: '', slotLimit: '' }
+        };
+      } else {
+        blockKeys.forEach((key) => {
+          const b = timing.blocks[key] || {};
+          timing.blocks[key] = {
+            enabled: b.enabled === true || b.enabled === 'true',
+            start: b.start || '',
+            end: b.end || '',
+            slotLimit: b.slotLimit !== undefined && b.slotLimit !== null ? b.slotLimit : ''
+          };
+        });
       }
 
       // If we used a capitalized key, maybe normalize it to lowercase

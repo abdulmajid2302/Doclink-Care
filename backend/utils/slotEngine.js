@@ -3,12 +3,67 @@ import Appointment from '../Models/Appointment.js';
 
 const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const BLOCK_KEYS = ['morning', 'evening', 'night'];
 
 export const SESSION_DURATION_OPTIONS = [5, 10, 15, 20, 30];
 
 const defaultDayTiming = () => ({
-    start: '', end: '', isAvailable: false, slotLimit: ''
+    start: '', end: '', isAvailable: false, slotLimit: '',
+    blocks: {
+        morning: { enabled: false, start: '', end: '', slotLimit: '' },
+        evening: { enabled: false, start: '', end: '', slotLimit: '' },
+        night: { enabled: false, start: '', end: '', slotLimit: '' }
+    }
 });
+
+export const timeToMinutes = (timeStr) => {
+    if (!timeStr || typeof timeStr !== 'string') return null;
+    const trimmed = timeStr.trim();
+    const amPm = trimmed.match(/(\d+):(\d+)\s*(am|pm)/i);
+    if (amPm) {
+        let h = parseInt(amPm[1], 10);
+        const m = parseInt(amPm[2], 10);
+        if (amPm[3].toLowerCase() === 'pm' && h < 12) h += 12;
+        if (amPm[3].toLowerCase() === 'am' && h === 12) h = 0;
+        return h * 60 + m;
+    }
+    const parts = trimmed.split(':');
+    if (parts.length < 2) return null;
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (Number.isNaN(h) || Number.isNaN(m)) return null;
+    return h * 60 + m;
+};
+
+/** Enabled windows for a day — supports blocks + legacy start/end */
+export const getEnabledBlocks = (dayTiming) => {
+    if (!dayTiming) return [];
+    const isAvailable = dayTiming.isAvailable === true || dayTiming.isAvailable === 'true' || dayTiming.isAvailable === 1;
+    if (!isAvailable) return [];
+
+    const blocks = dayTiming.blocks;
+    if (blocks && typeof blocks === 'object') {
+        const enabled = BLOCK_KEYS.map((key) => {
+            const b = blocks[key];
+            if (!b || !(b.enabled === true || b.enabled === 'true')) return null;
+            if (!b.start || !b.end) return null;
+            const startMins = timeToMinutes(b.start);
+            const endMins = timeToMinutes(b.end);
+            if (startMins === null || endMins === null || endMins <= startMins) return null;
+            return { key, start: b.start, end: b.end, slotLimit: b.slotLimit ?? '' };
+        }).filter(Boolean);
+        if (enabled.length) return enabled;
+    }
+
+    if (dayTiming.start && dayTiming.end) {
+        const startMins = timeToMinutes(dayTiming.start);
+        const endMins = timeToMinutes(dayTiming.end);
+        if (startMins !== null && endMins !== null && endMins > startMins) {
+            return [{ key: 'full', start: dayTiming.start, end: dayTiming.end, slotLimit: dayTiming.slotLimit ?? '' }];
+        }
+    }
+    return [];
+};
 
 export const normalizeTimings = (t) => {
     if (!t) return {};
@@ -35,35 +90,41 @@ export const normalizeTimings = (t) => {
         if (!dayKey || !parsed[dayKey] || typeof parsed[dayKey] !== 'object') {
             parsed[day] = { ...defaults[day] };
         } else {
-            const timing = parsed[dayKey];
+            const timing = { ...parsed[dayKey] };
             if (timing.start === undefined || timing.start === null) timing.start = '';
             if (timing.end === undefined || timing.end === null) timing.end = '';
             if (timing.isAvailable === undefined || timing.isAvailable === null) timing.isAvailable = false;
             if (timing.slotLimit === undefined || timing.slotLimit === null) timing.slotLimit = '';
+
+            // Normalize / migrate blocks
+            if (!timing.blocks || typeof timing.blocks !== 'object') {
+                timing.blocks = {
+                    morning: {
+                        enabled: Boolean(timing.isAvailable && timing.start && timing.end),
+                        start: timing.start || '',
+                        end: timing.end || '',
+                        slotLimit: timing.slotLimit ?? ''
+                    },
+                    evening: { enabled: false, start: '', end: '', slotLimit: '' },
+                    night: { enabled: false, start: '', end: '', slotLimit: '' }
+                };
+            } else {
+                BLOCK_KEYS.forEach((key) => {
+                    const b = timing.blocks[key] || {};
+                    timing.blocks[key] = {
+                        enabled: b.enabled === true || b.enabled === 'true',
+                        start: b.start || '',
+                        end: b.end || '',
+                        slotLimit: b.slotLimit !== undefined && b.slotLimit !== null ? b.slotLimit : ''
+                    };
+                });
+            }
+
             parsed[day] = timing;
             if (dayKey === capitalizedDay) delete parsed[capitalizedDay];
         }
     });
     return parsed;
-};
-
-export const timeToMinutes = (timeStr) => {
-    if (!timeStr || typeof timeStr !== 'string') return null;
-    const trimmed = timeStr.trim();
-    const amPm = trimmed.match(/(\d+):(\d+)\s*(am|pm)/i);
-    if (amPm) {
-        let h = parseInt(amPm[1], 10);
-        const m = parseInt(amPm[2], 10);
-        if (amPm[3].toLowerCase() === 'pm' && h < 12) h += 12;
-        if (amPm[3].toLowerCase() === 'am' && h === 12) h = 0;
-        return h * 60 + m;
-    }
-    const parts = trimmed.split(':');
-    if (parts.length < 2) return null;
-    const h = parseInt(parts[0], 10);
-    const m = parseInt(parts[1], 10);
-    if (Number.isNaN(h) || Number.isNaN(m)) return null;
-    return h * 60 + m;
 };
 
 /** Auto slots from window ÷ session duration; optional daily cap via slotLimit */
@@ -80,6 +141,13 @@ export const calculateSlotsForDay = (start, end, visitDuration, dailyCap = '') =
         return Math.min(autoCount, cap);
     }
     return autoCount;
+};
+
+export const calculateSlotsForDayTiming = (dayTiming, visitDuration) => {
+    return getEnabledBlocks(dayTiming).reduce(
+        (sum, b) => sum + calculateSlotsForDay(b.start, b.end, visitDuration, b.slotLimit),
+        0
+    );
 };
 
 const parseTime = (timeStr, baseDate) => {
@@ -146,15 +214,17 @@ export const getDoctorTimingConfigs = (doctor) => {
 const buildScheduleDays = (timings, visitDuration) =>
     WEEK_DAYS.map(day => {
         const timing = timings[day] || defaultDayTiming();
-        const isAvailable = timing.isAvailable === true || timing.isAvailable === 'true' || timing.isAvailable === 1;
+        const blocks = getEnabledBlocks(timing);
+        const isAvailable = blocks.length > 0;
         const slotsPerDay = isAvailable
-            ? calculateSlotsForDay(timing.start, timing.end, visitDuration, timing.slotLimit)
+            ? calculateSlotsForDayTiming(timing, visitDuration)
             : 0;
         return {
             day,
             label: day.charAt(0).toUpperCase() + day.slice(1),
-            start: timing.start || '—',
-            end: timing.end || '—',
+            start: blocks[0]?.start || timing.start || '—',
+            end: blocks[blocks.length - 1]?.end || timing.end || '—',
+            blocks: blocks.map(b => ({ key: b.key, start: b.start, end: b.end, slotLimit: b.slotLimit })),
             dailyCap: timing.slotLimit !== '' && timing.slotLimit != null ? parseInt(timing.slotLimit, 10) || null : null,
             slotsPerDay,
             isAvailable,
@@ -266,65 +336,71 @@ export const generateDoctorSlots = async (doctorId, daysAhead = 14, options = {}
             const dayTiming = config.timings[dayName] || config.timings[dayName.charAt(0).toUpperCase() + dayName.slice(1)];
             if (!dayTiming || !(dayTiming.isAvailable === true || dayTiming.isAvailable === 'true')) return;
 
-            const startMins = timeToMinutes(dayTiming.start);
-            const endMins = timeToMinutes(dayTiming.end);
-            if (startMins === null || endMins === null || endMins <= startMins) return;
-
             const visitDuration = config.visitDuration || 10;
-            const maxSlots = calculateSlotsForDay(dayTiming.start, dayTiming.end, visitDuration, dayTiming.slotLimit);
             const slotCapacity = 1;
             const configClinicId = config._id?.toString() || 'primary';
+            const blocks = getEnabledBlocks(dayTiming);
+            if (!blocks.length) return;
 
-            let cursor = new Date(currentDate);
-            cursor.setHours(Math.floor(startMins / 60), startMins % 60, 0, 0);
+            blocks.forEach((block) => {
+                const startMins = timeToMinutes(block.start);
+                const endMins = timeToMinutes(block.end);
+                if (startMins === null || endMins === null || endMins <= startMins) return;
 
-            const endBoundary = new Date(currentDate);
-            endBoundary.setHours(Math.floor(endMins / 60), endMins % 60, 0, 0);
+                const maxSlots = calculateSlotsForDay(block.start, block.end, visitDuration, block.slotLimit);
 
-            let slotsGeneratedCount = 0;
-            while (
-                slotsGeneratedCount < maxSlots &&
-                cursor.getTime() + visitDuration * 60000 <= endBoundary.getTime()
-            ) {
-                const time24 = cursor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
-                const displayTime = cursor.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-                const slotKey = `${configClinicId}-${time24}`;
+                let cursor = new Date(currentDate);
+                cursor.setHours(Math.floor(startMins / 60), startMins % 60, 0, 0);
 
-                const slotStart = new Date(cursor);
-                const slotEnd = new Date(cursor);
-                slotEnd.setMinutes(slotEnd.getMinutes() + visitDuration);
+                const endBoundary = new Date(currentDate);
+                endBoundary.setHours(Math.floor(endMins / 60), endMins % 60, 0, 0);
 
-                const appointmentsForThisDate = appointmentMap[dateStr] || [];
-                const intersecting = appointmentsForThisDate.filter(app =>
-                    slotStart.getTime() < app.end && slotEnd.getTime() > app.start &&
-                    (!app.clinicName || !config.clinicName || app.clinicName === config.clinicName)
-                );
+                let slotsGeneratedCount = 0;
+                while (
+                    slotsGeneratedCount < maxSlots &&
+                    cursor.getTime() + visitDuration * 60000 <= endBoundary.getTime()
+                ) {
+                    const time24 = cursor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+                    const displayTime = cursor.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                    const slotKey = `${configClinicId}-${time24}`;
 
-                const isBooked = intersecting.length >= slotCapacity;
-                const now = new Date();
-                const isPast = currentDate.toDateString() === now.toDateString() && cursor < now;
+                    const slotStart = new Date(cursor);
+                    const slotEnd = new Date(cursor);
+                    slotEnd.setMinutes(slotEnd.getMinutes() + visitDuration);
 
-                if (!isPast && !usedTimesForDay.has(slotKey)) {
-                    daySlots.isAvailable = true;
-                    daySlots.slots.push({
-                        time: time24,
-                        displayTime,
-                        clinicId: configClinicId,
-                        clinicName: config.clinicName,
-                        city: config.city,
-                        isBooked,
-                        bookedCount: intersecting.length,
-                        maxLimit: slotCapacity,
-                        duration: visitDuration,
-                        consultationFee: config.consultationFee
-                    });
-                    usedTimesForDay.add(slotKey);
+                    const appointmentsForThisDate = appointmentMap[dateStr] || [];
+                    const intersecting = appointmentsForThisDate.filter(app =>
+                        slotStart.getTime() < app.end && slotEnd.getTime() > app.start &&
+                        (!app.clinicName || !config.clinicName || app.clinicName === config.clinicName)
+                    );
+
+                    const isBooked = intersecting.length >= slotCapacity;
+                    const now = new Date();
+                    const isPast = currentDate.toDateString() === now.toDateString() && cursor < now;
+
+                    if (!isPast && !usedTimesForDay.has(slotKey)) {
+                        daySlots.isAvailable = true;
+                        daySlots.slots.push({
+                            time: time24,
+                            displayTime,
+                            clinicId: configClinicId,
+                            clinicName: config.clinicName,
+                            city: config.city,
+                            session: block.key,
+                            isBooked,
+                            bookedCount: intersecting.length,
+                            maxLimit: slotCapacity,
+                            duration: visitDuration,
+                            consultationFee: config.consultationFee
+                        });
+                        usedTimesForDay.add(slotKey);
+                    }
+
+                    cursor.setMinutes(cursor.getMinutes() + visitDuration);
+                    slotsGeneratedCount++;
+                    if (slotsGeneratedCount > 500) break;
                 }
-
-                cursor.setMinutes(cursor.getMinutes() + visitDuration);
-                slotsGeneratedCount++;
-                if (slotsGeneratedCount > 500) break;
-            }
+            });
         });
 
         daySlots.slots.sort((a, b) => a.time.localeCompare(b.time) || a.clinicName.localeCompare(b.clinicName));
