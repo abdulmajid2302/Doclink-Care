@@ -522,18 +522,16 @@ export const transcribeAudio = async (req, res) => {
             return /\b(hai|hain|mujhe|mujh|aap|kya|kia|mein|main|nahi|nahin|dard|bukhar|bukhaar|pet|sar|seene|takleef|bimari|doctor|kab|se|bohot|zyada|thoda)\b/i.test(text);
         };
 
-        // Prefer Urdu for this Pakistan medical app when UI is Urdu/Sindhi,
-        // or when live text already shows Urdu / Roman Urdu.
-        let whisperLanguage;
-        if (preferredLanguage === 'ur' || preferredLanguage === 'sd' || hasArabicScript(liveHint)) {
-            whisperLanguage = 'ur';
-        } else if (looksRomanUrdu(liveHint)) {
-            // Keep auto-detect but bias prompt toward Roman Urdu (Latin letters)
-            whisperLanguage = undefined;
-        } else if (preferredLanguage === 'en') {
-            // Do NOT force English — patients often speak Urdu with English UI
-            whisperLanguage = undefined;
-        }
+        // Pakistan medical app: patients almost always speak Urdu.
+        // Force Urdu so Whisper does not mis-detect Persian/English and drop words.
+        // Only skip forcing when live hint is clearly plain English (no Urdu markers).
+        const liveLooksPlainEnglish = liveHint
+            && !hasArabicScript(liveHint)
+            && !looksRomanUrdu(liveHint)
+            && /^[\x00-\x7F\s.,!?'"\-0-9]+$/.test(liveHint)
+            && /\b(the|and|have|pain|fever|my|is|am|i)\b/i.test(liveHint);
+
+        let whisperLanguage = liveLooksPlainEnglish ? undefined : 'ur';
 
         // ─────────────────────────────────────────────────────────────────
         // STEP 1 — Whisper: keep ORIGINAL spoken language (never translate)
@@ -547,13 +545,11 @@ export const transcribeAudio = async (req, res) => {
         const bilingualPrompt =
             "Multilingual medical dictation for Pakistan. Transcribe in the SAME language the patient spoke. NEVER translate to English. If Urdu speech → Urdu script. If Roman Urdu → Roman Urdu Latin letters. If English → English. Words: بخار، کھانسی، سردرد، پیٹ درد / bukhar, khansi, sar dard, pet dard / fever, cough, headache.";
 
-        const medicalPrompt = preferredLanguage === 'ur' || hasArabicScript(liveHint)
-            ? urduPrompt
+        const medicalPrompt = liveLooksPlainEnglish
+            ? englishPrompt
             : looksRomanUrdu(liveHint)
                 ? romanUrduPrompt
-                : preferredLanguage === 'sd'
-                    ? urduPrompt
-                    : bilingualPrompt;
+                : urduPrompt;
 
         const transcriptionParams = {
             file: fs.createReadStream(filePath),
@@ -637,10 +633,12 @@ STRICT RULES:
             if (cleaned) {
                 const candidate = cleaned.replace(/^["'«»]+|["'«»]+$/g, '').trim() || sourceText;
                 // Guard: if source was Urdu/Roman Urdu but polish became plain English, keep source
-                const sourceLocal = hasArabicScript(sourceText) || looksRomanUrdu(sourceText) || detectedLang === 'ur';
+                const sourceLocal = hasArabicScript(sourceText) || looksRomanUrdu(sourceText) || detectedLang === 'ur' || detectedLang === 'urdu';
                 const candidateEnglishOnly = !hasArabicScript(candidate) && !looksRomanUrdu(candidate)
                     && /^[\x00-\x7F\s.,!?'"\-0-9]+$/.test(candidate);
-                polishedText = (sourceLocal && candidateEnglishOnly) ? sourceText : candidate;
+                // Never accept a polish that drops a lot of content — keep fuller Whisper text
+                const tooShort = candidate.length < Math.max(12, Math.floor(sourceText.length * 0.6));
+                polishedText = (sourceLocal && candidateEnglishOnly) || tooShort ? sourceText : candidate;
             }
         } catch (polishError) {
             console.error("Transcript polish failed, using raw Whisper text:", polishError.message || polishError);
