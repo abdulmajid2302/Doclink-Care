@@ -18,21 +18,29 @@ const storage = multer.diskStorage({
     },
     filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, 'audio-' + uniqueSuffix + path.extname(file.originalname || '.webm'));
+        const ext = path.extname(file.originalname || '') || '.webm';
+        cb(null, 'audio-' + uniqueSuffix + ext);
     }
 });
 
 const uploadAudio = multer({
     storage: storage,
     limits: {
-        fileSize: 10 * 1024 * 1024 // 10MB limit
+        fileSize: 25 * 1024 * 1024 // 25MB — longer voice notes
     },
     fileFilter: (req, file, cb) => {
-        const allowedTypes = ['audio/webm', 'audio/wav', 'audio/mp3', 'audio/mpeg', 'audio/ogg', 'audio/m4a'];
-        if (allowedTypes.includes(file.mimetype)) {
+        const mime = (file.mimetype || '').toLowerCase();
+        const name = (file.originalname || '').toLowerCase();
+        const allowed =
+            mime.startsWith('audio/') ||
+            mime === 'video/webm' || // Chrome sometimes labels webm audio this way
+            mime === 'application/octet-stream' ||
+            /\.(webm|wav|mp3|mpeg|ogg|m4a|mp4|aac|flac)$/i.test(name);
+
+        if (allowed) {
             cb(null, true);
         } else {
-            cb(new Error('Invalid audio format. Please provide webm, wav, mp3, m4a or ogg.'));
+            cb(new Error(`Invalid audio format (${mime || 'unknown'}). Please provide webm, wav, mp3, m4a or ogg.`));
         }
     }
 });
