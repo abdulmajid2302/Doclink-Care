@@ -513,15 +513,14 @@ export const transcribeAudio = async (req, res) => {
         }
 
         const openai = getOpenAIClient();
+        const preferredLanguage = (req.body?.preferredLanguage || 'en').toString();
+        const liveHint = (req.body?.liveTranscript || '').toString().trim();
 
         // ─────────────────────────────────────────────────────────────────
-        // TRANSCRIBE (preserve original language): Use transcriptions.create
-        // so Urdu, Sindhi, or any other spoken language is returned as-is.
-        // Using translations.create would force English output, which breaks
-        // multilingual support.
+        // STEP 1 — Whisper: accurate speech → text (keep original language)
         // ─────────────────────────────────────────────────────────────────
         const medicalPrompt =
-            "Patient describing medical symptoms. Common terms: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling. بخار، کھانسی، سردرد، کان درد، پیٹ درد، سینے کا درد.";
+            "Patient describing medical symptoms clearly. Common terms: fever, cough, headache, ear pain, stomach ache, chest pain, dizziness, nausea, vomiting, diarrhea, diabetes, blood pressure, sore throat, skin rash, back pain, joint pain, shortness of breath, weakness, swelling. بخار، کھانسی، سردرد، کان درد، پیٹ درد، سینے کا درد، متلی، الٹی، کمزوری.";
 
         const transcriptionResponse = await openai.audio.transcriptions.create({
             file: fs.createReadStream(filePath),
@@ -531,16 +530,72 @@ export const transcribeAudio = async (req, res) => {
             response_format: "verbose_json"
         });
 
-        const transcribedText = (transcriptionResponse.text || '').trim();
+        const rawText = (transcriptionResponse.text || '').trim();
         const detectedLang = transcriptionResponse.language || 'und';
 
-        console.log(`[Whisper Transcription] Language: ${detectedLang} | Text: ${transcribedText.substring(0, 80)}...`);
+        console.log(`[Whisper Transcription] Language: ${detectedLang} | Text: ${rawText.substring(0, 80)}...`);
 
-        if (!transcribedText) {
+        const sourceText = rawText || liveHint;
+        if (!sourceText) {
             return res.status(422).json({ success: false, message: "Could not understand audio. Please speak clearly." });
         }
 
-        return res.json({ success: true, text: transcribedText, detectedLanguage: detectedLang });
+        // ─────────────────────────────────────────────────────────────────
+        // STEP 2 — GPT polish: turn spoken words into clear, structured text
+        // (same idea as ChatGPT/Claude dictation cleanup — meaning unchanged)
+        // ─────────────────────────────────────────────────────────────────
+        let polishedText = sourceText;
+        try {
+            const polish = await openai.chat.completions.create({
+                model: OPENAI_FAST_MODEL || OPENAI_MODEL,
+                temperature: 0.15,
+                max_tokens: 500,
+                messages: [
+                    {
+                        role: "system",
+                        content: `You clean patient voice dictation for a medical chat input box (like ChatGPT dictation polish).
+
+RULES:
+1. Keep the SAME language and script as the input.
+   - Urdu/Arabic script → keep Urdu script
+   - Roman Urdu (Latin letters with Urdu words) → keep Roman Urdu
+   - English → keep English
+   - Sindhi script → keep Sindhi
+2. Make the text clear, natural, and well-structured: proper sentences, punctuation, and order.
+3. Remove filler only (um, uh, hmm, اا، ام، یعنی repeated stutters). Do NOT remove medical details.
+4. Fix obvious speech-to-text mistakes for medical words when context is clear (e.g. "bukhaar"/"بخار", "sar dard", "pet dard").
+5. Do NOT add new symptoms, advice, diagnosis, or questions.
+6. Do NOT translate.
+7. Do NOT wrap in quotes or add labels.
+8. Return ONLY the cleaned patient message text.
+9. App UI language hint (do not force translation): ${preferredLanguage}.
+10. Whisper language hint: ${detectedLang}.`
+                    },
+                    {
+                        role: "user",
+                        content: liveHint && rawText && liveHint !== rawText
+                            ? `Whisper transcript:\n${rawText}\n\nLive browser transcript (may help):\n${liveHint}\n\nReturn one clean, structured patient message.`
+                            : sourceText
+                    }
+                ]
+            });
+
+            const cleaned = (polish.choices?.[0]?.message?.content || '').trim();
+            if (cleaned) {
+                // Strip accidental wrapping quotes
+                polishedText = cleaned.replace(/^["'«»]+|["'«»]+$/g, '').trim() || sourceText;
+            }
+        } catch (polishError) {
+            console.error("Transcript polish failed, using raw Whisper text:", polishError.message || polishError);
+            polishedText = sourceText;
+        }
+
+        return res.json({
+            success: true,
+            text: polishedText,
+            rawText: rawText || null,
+            detectedLanguage: detectedLang
+        });
 
     } catch (error) {
         console.error("Transcription failed:", error.message || error);

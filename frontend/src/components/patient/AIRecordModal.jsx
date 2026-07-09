@@ -28,6 +28,10 @@ const translations = {
         recommendedDoctors: "Recommended Doctors",
         askMore: "Ask more...",
         howFeeling: "How are you feeling?",
+        listening: "Listening… speak now",
+        stopListening: "Done",
+        refiningVoice: "Making your words clear & structured…",
+        voiceReady: "Ready — review and send",
         findNearby: "Find Nearby Doctors",
         specialistsIn: "Specialists in",
         wholePakistan: "Whole Pakistan",
@@ -56,6 +60,10 @@ const translations = {
         recommendedDoctors: "تجویز کردہ ڈاکٹرز",
         askMore: "مزید سوالات پوچھیں...",
         howFeeling: "آپ کیسا محسوس کر رہے ہیں؟",
+        listening: "سن رہا ہے… بولیں",
+        stopListening: "مکمل",
+        refiningVoice: "آپ کی بات صاف اور درست کی جا رہی ہے…",
+        voiceReady: "تیار — چیک کر کے بھیجیں",
         findNearby: "قریبی ڈاکٹرز تلاش کریں",
         specialistsIn: "میں ماہرین",
         wholePakistan: "پورے پاکستان میں",
@@ -84,6 +92,10 @@ const translations = {
         recommendedDoctors: "تجويز ڪيل ڊاڪٽر",
         askMore: "وڌيڪ سوال پڇو...",
         howFeeling: "توهان ڪيئن محسوس ڪري رهيا آهيو؟",
+        listening: "ٻڌي رهيو آهي… ڳالهايو",
+        stopListening: "ٿي ويو",
+        refiningVoice: "توهان جي ڳالهه صاف ۽ درست ڪئي پئي وڃي…",
+        voiceReady: "تيار — چيڪ ڪري موڪليو",
         findNearby: "ويجها ڊاڪٽر ڳوليو",
         specialistsIn: "۾ ماهر",
         wholePakistan: "سڄي پاڪستان ۾",
@@ -210,22 +222,66 @@ const AIRecordModal = ({
     const [isRecording, setIsRecording] = useState(false);
     const [isTranscribing, setIsTranscribing] = useState(false);
     const [recordingDuration, setRecordingDuration] = useState(0);
+    const [liveInterim, setLiveInterim] = useState('');
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [speakingIndex, setSpeakingIndex] = useState(null);
 
     const chatEndRef = useRef(null);
     const fileInputRef = useRef(null);
+    const textareaRef = useRef(null);
     const lastMessageRef = useRef(null);
     const mediaRecorderRef = useRef(null);
     const audioChunksRef = useRef([]);
     const recordingIntervalRef = useRef(null);
     const ttsAudioRef = useRef(null);
+    const recognitionRef = useRef(null);
+    const baseTextBeforeVoiceRef = useRef('');
+    const finalLiveTranscriptRef = useRef('');
+    const descriptionRef = useRef('');
+
+    useEffect(() => {
+        descriptionRef.current = description;
+    }, [description]);
+
+    const resizeTextarea = () => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+    };
+
+    useEffect(() => {
+        resizeTextarea();
+    }, [description, liveInterim, isRecording]);
+
+    const stopLiveRecognition = () => {
+        const recognition = recognitionRef.current;
+        if (!recognition) return;
+        try {
+            recognition.onresult = null;
+            recognition.onerror = null;
+            recognition.onend = null;
+            recognition.stop();
+        } catch {
+            // ignore
+        }
+        recognitionRef.current = null;
+    };
+
+    const applyLiveTranscript = (finalPart, interimPart = '') => {
+        const base = baseTextBeforeVoiceRef.current.trim();
+        const spokenFinal = (finalPart || '').replace(/\s+/g, ' ').trim();
+        const next = [base, spokenFinal].filter(Boolean).join(base && spokenFinal ? ' ' : '');
+        setDescription(next);
+        setLiveInterim((interimPart || '').replace(/\s+/g, ' ').trim());
+    };
 
     useEffect(() => {
         return () => {
             if (recordingIntervalRef.current) clearInterval(recordingIntervalRef.current);
+            stopLiveRecognition();
             if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-                mediaRecorderRef.current.stop();
+                try { mediaRecorderRef.current.stop(); } catch { /* ignore */ }
             }
             if (ttsAudioRef.current) {
                 ttsAudioRef.current.pause();
@@ -237,6 +293,21 @@ const AIRecordModal = ({
     useEffect(() => {
         if (!isOpen) {
             setShowLocationModal(false);
+            stopLiveRecognition();
+            if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+                try {
+                    mediaRecorderRef.current.onstop = null;
+                    mediaRecorderRef.current.stop();
+                    mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+                } catch { /* ignore */ }
+            }
+            if (recordingIntervalRef.current) {
+                clearInterval(recordingIntervalRef.current);
+                recordingIntervalRef.current = null;
+            }
+            setIsRecording(false);
+            setIsTranscribing(false);
+            setLiveInterim('');
             return;
         }
 
@@ -426,35 +497,39 @@ const AIRecordModal = ({
         }
 
         try {
-            // ── High-quality audio constraints for clearest voice capture ──
+            stopSpeech();
+            stopLiveRecognition();
+
+            baseTextBeforeVoiceRef.current = descriptionRef.current.trim();
+            finalLiveTranscriptRef.current = '';
+            setLiveInterim('');
+
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: {
-                    sampleRate: 48000,          // High sample rate for clarity
-                    sampleSize: 16,             // 16-bit audio
-                    channelCount: 1,            // Mono — best for speech recognition
-                    echoCancellation: true,     // Remove echo from speakers
-                    noiseSuppression: true,     // Remove background noise
-                    autoGainControl: true,      // Normalize volume automatically
+                    sampleRate: 48000,
+                    sampleSize: 16,
+                    channelCount: 1,
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
                 }
             });
 
             audioChunksRef.current = [];
 
-            // ── Pick the best available codec for voice quality ──
             const mimeTypes = [
-                'audio/webm;codecs=opus',  // Best: Opus codec in WebM
-                'audio/ogg;codecs=opus',   // Good alternative
-                'audio/webm',              // Fallback
+                'audio/webm;codecs=opus',
+                'audio/ogg;codecs=opus',
+                'audio/webm',
             ];
             const supportedMime = mimeTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
 
             const mediaRecorder = new MediaRecorder(stream, {
                 ...(supportedMime ? { mimeType: supportedMime } : {}),
-                audioBitsPerSecond: 128000,  // 128 kbps for clear voice
+                audioBitsPerSecond: 128000,
             });
             mediaRecorderRef.current = mediaRecorder;
 
-            // Collect audio data every 250ms for smoother chunks
             mediaRecorder.ondataavailable = (event) => {
                 if (event.data.size > 0) {
                     audioChunksRef.current.push(event.data);
@@ -465,19 +540,71 @@ const AIRecordModal = ({
                 const mimeType = mediaRecorder.mimeType || 'audio/webm';
                 const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
                 audioChunksRef.current = [];
-                // Pass the detected MIME type and user language for accurate transcription
                 await uploadAndTranscribe(audioBlob, mimeType);
             };
 
-            mediaRecorder.start(250); // Collect data every 250ms
+            // Live dictation into the input (ChatGPT/Claude style) via Web Speech API
+            const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (SpeechRecognitionAPI) {
+                const recognition = new SpeechRecognitionAPI();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.maxAlternatives = 1;
+                // Prefer browser locale for natural dictation; fall back by app language
+                recognition.lang =
+                    activeLang === 'ur' ? 'ur-PK'
+                    : activeLang === 'sd' ? (navigator.language?.startsWith('sd') ? navigator.language : 'en-PK')
+                    : (navigator.language || 'en-US');
+
+                recognition.onresult = (event) => {
+                    let interim = '';
+                    let finals = finalLiveTranscriptRef.current;
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const result = event.results[i];
+                        const piece = result[0]?.transcript || '';
+                        if (result.isFinal) {
+                            finals = `${finals} ${piece}`.replace(/\s+/g, ' ').trim();
+                        } else {
+                            interim += piece;
+                        }
+                    }
+                    finalLiveTranscriptRef.current = finals;
+                    applyLiveTranscript(finals, interim.trim());
+                };
+
+                recognition.onerror = (event) => {
+                    if (event.error === 'not-allowed') {
+                        toast.error('Microphone permission denied. Please allow microphone access.');
+                    }
+                    // no-speech / aborted are normal — Whisper still polishes on stop
+                };
+
+                recognition.onend = () => {
+                    // Keep listening while MediaRecorder is still active
+                    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+                        try { recognition.start(); } catch { /* ignore */ }
+                    }
+                };
+
+                recognitionRef.current = recognition;
+                try {
+                    recognition.start();
+                } catch {
+                    // Some browsers throw if already started
+                }
+            }
+
+            mediaRecorder.start(250);
             setIsRecording(true);
             setRecordingDuration(0);
+            textareaRef.current?.focus();
 
             recordingIntervalRef.current = setInterval(() => {
                 setRecordingDuration(prev => prev + 1);
             }, 1000);
         } catch (error) {
             console.error('Microphone error:', error);
+            stopLiveRecognition();
             if (error.name === 'NotAllowedError') {
                 toast.error('Microphone permission denied. Please allow microphone access in your browser settings.');
             } else if (error.name === 'NotFoundError') {
@@ -489,6 +616,8 @@ const AIRecordModal = ({
     };
 
     const stopRecording = () => {
+        stopLiveRecognition();
+        setLiveInterim('');
         if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
             mediaRecorderRef.current.stop();
             mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
@@ -501,14 +630,29 @@ const AIRecordModal = ({
     };
 
     const uploadAndTranscribe = async (audioBlob, mimeType) => {
+        const liveText = finalLiveTranscriptRef.current.trim();
+        const base = baseTextBeforeVoiceRef.current.trim();
+        const hasUsableAudio = audioBlob && audioBlob.size > 1200;
+
+        // If we already have live text and audio is tiny, keep live text and skip Whisper
+        if (!hasUsableAudio) {
+            if (liveText) {
+                applyLiveTranscript(liveText, '');
+                toast.success(t?.voiceReady || 'Ready — review and send');
+            } else {
+                toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
+            }
+            return;
+        }
+
         setIsTranscribing(true);
         const formData = new FormData();
-
-        // Use proper file extension based on mime type for Whisper
         const ext = (mimeType || 'audio/webm').includes('ogg') ? '.ogg'
             : (mimeType || '').includes('mp4') || (mimeType || '').includes('m4a') ? '.m4a'
             : '.webm';
         formData.append('audio', audioBlob, `symptom-voice${ext}`);
+        formData.append('preferredLanguage', activeLang);
+        if (liveText) formData.append('liveTranscript', liveText);
 
         try {
             const res = await api('/api/patient/ai/transcribe', {
@@ -518,19 +662,33 @@ const AIRecordModal = ({
             });
 
             if (res.success && res.text) {
-                const transcribedText = res.text.trim();
-                // ── Auto-submit to AI immediately after voice transcription ──
-                // User spoke → text is transcribed → send directly to AI
-                // No need to press send button after speaking
-                setIsTranscribing(false);
-                await handleFindDoctor(activeFilter, transcribedText);
+                const polished = res.text.trim();
+                // Prefer structured polish when available; otherwise keep live dictation
+                const spoken = polished || liveText;
+                const next = [base, spoken].filter(Boolean).join(base && spoken ? ' ' : '');
+                setDescription(next);
+                setLiveInterim('');
+                finalLiveTranscriptRef.current = spoken;
+                toast.success(t?.voiceReady || 'Ready — review and send');
+                requestAnimationFrame(() => {
+                    resizeTextarea();
+                    textareaRef.current?.focus();
+                });
+            } else if (liveText) {
+                applyLiveTranscript(liveText, '');
+                toast.success(t?.voiceReady || 'Ready — review and send');
             } else {
                 toast.error(isRTL ? 'آواز سمجھ نہیں آئی، دوبارہ کوشش کریں۔' : 'Could not understand audio. Please speak clearly and try again.');
-                setIsTranscribing(false);
             }
         } catch (error) {
             console.error('Transcription error:', error);
-            toast.error(isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Could not understand your voice. Please try again.');
+            if (liveText) {
+                applyLiveTranscript(liveText, '');
+                toast.success(t?.voiceReady || 'Ready — review and send');
+            } else {
+                toast.error(isRTL ? 'آواز تبدیل نہیں ہو سکی۔' : 'Could not understand your voice. Please try again.');
+            }
+        } finally {
             setIsTranscribing(false);
         }
     };
@@ -919,33 +1077,15 @@ const AIRecordModal = ({
 
                 {/* Footer Input Area */}
                 <div className="p-4 sm:p-8 pt-5 sm:pt-6 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 sticky bottom-0 z-30">
-                    <div className={`relative flex flex-col gap-2 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus-within:border-[#38b6ff] rounded-[1.8rem] p-2.5 sm:p-3 transition-all shadow-inner`}>
-                        {isRecording ? (
-                            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-5 sm:py-3.5 bg-red-50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 animate-pulse">
-                                <div className={`flex items-center gap-2 sm:gap-3 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    <span className="relative flex h-3 w-3 shrink-0">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                        <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                                    </span>
-                                    <span className="text-[10px] sm:text-[11px] font-black text-red-650 dark:text-red-400 uppercase tracking-widest truncate">
-                                        {isRTL ? `ریکارڈنگ... (${recordingDuration} سیکنڈ)` : `Recording... (${recordingDuration}s)`}
-                                    </span>
-                                </div>
-                                <button
-                                    onClick={stopRecording}
-                                    className="px-3 sm:px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black text-[9px] uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 shrink-0"
-                                >
-                                    {isRTL ? 'روکیں' : 'Stop & Transcribe'}
-                                </button>
-                            </div>
-                        ) : isTranscribing ? (
+                    <div className={`relative flex flex-col gap-2 bg-slate-50 dark:bg-slate-900 border-2 ${isRecording ? 'border-red-400 dark:border-red-500' : 'border-slate-200 dark:border-slate-700 focus-within:border-[#38b6ff]'} rounded-[1.8rem] p-2.5 sm:p-3 transition-all shadow-inner`}>
+                        {isTranscribing ? (
                             <div className={`flex items-center justify-center gap-3 py-3.5 text-slate-500 dark:text-slate-400 font-black text-[10px] sm:text-[11px] uppercase tracking-widest ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <Loader2 className="w-5 h-5 animate-spin text-[#38b6ff]" />
-                                <span>{isRTL ? 'آواز کو تحریر میں تبدیل کیا جا رہا ہے...' : 'Converting speech to text...'}</span>
+                                <span>{t?.refiningVoice || (isRTL ? 'آپ کی بات صاف اور درست کی جا رہی ہے…' : 'Making your words clear & structured…')}</span>
                             </div>
                         ) : (
                             <>
-                                {/* Text row: optional image preview + textarea */}
+                                {/* Text row: optional image preview + textarea (stays visible while dictating) */}
                                 <div className={`flex items-end gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     {uploadedImage && (
                                         <div className="relative shrink-0 group">
@@ -956,7 +1096,6 @@ const AIRecordModal = ({
                                             >
                                                 <img src={uploadedImage.preview} className="w-full h-full object-cover" alt="Symptom" />
                                             </div>
-                                            {/* AI analysis badge */}
                                             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#38b6ff] text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap shadow">
                                                 AI Ready
                                             </div>
@@ -968,38 +1107,98 @@ const AIRecordModal = ({
                                             </button>
                                         </div>
                                     )}
-                                    <div className="flex-1 min-w-0"><textarea className={`w-full max-h-[140px] min-h-[44px] py-2.5 sm:py-3.5 px-2 sm:px-3 bg-transparent text-slate-800 dark:text-slate-100 text-sm font-bold placeholder:text-slate-500 focus:outline-none resize-none ${isRTL ? 'text-right' : ''}`} placeholder={recommendations ? (t?.askMore || 'Ask more...') : (t?.howFeeling || 'How are you feeling?')} value={description} onChange={(e) => setDescription(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleFindDoctor(); } }} style={{ height: '44px' }} /></div>
+                                    <div className="flex-1 min-w-0">
+                                        <textarea
+                                            ref={textareaRef}
+                                            className={`w-full max-h-[140px] min-h-[44px] py-2.5 sm:py-3.5 px-2 sm:px-3 bg-transparent text-slate-800 dark:text-slate-100 text-sm font-bold placeholder:text-slate-500 focus:outline-none resize-none ${isRTL ? 'text-right' : ''} ${isRecording ? 'caret-red-500' : ''}`}
+                                            placeholder={isRecording ? (t?.listening || 'Listening… speak now') : (recommendations ? (t?.askMore || 'Ask more...') : (t?.howFeeling || 'How are you feeling?'))}
+                                            value={isRecording && liveInterim
+                                                ? [description, liveInterim].filter(Boolean).join(description ? ' ' : '')
+                                                : description}
+                                            onChange={(e) => {
+                                                if (isRecording) return;
+                                                setDescription(e.target.value);
+                                            }}
+                                            onKeyDown={(e) => {
+                                                if (isRecording) return;
+                                                if (e.key === 'Enter' && !e.shiftKey) {
+                                                    e.preventDefault();
+                                                    handleFindDoctor();
+                                                }
+                                            }}
+                                            readOnly={isRecording}
+                                            rows={1}
+                                        />
+                                        {isRecording && (
+                                            <p className={`px-2 pb-1 text-[10px] font-black uppercase tracking-widest text-red-400 ${isRTL ? 'text-right' : ''}`}>
+                                                {t?.listening || 'Listening… speak now'} · {recordingDuration}s
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
 
-                                {/* Toolbar row: uploads on one side, mic/send on the other */}
+                                {/* Toolbar row */}
                                 <div className={`flex items-center justify-between border-t border-slate-200/70 dark:border-slate-700/60 pt-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    <div className={`flex items-center gap-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        {!uploadedImage && (
-                                            <>
-                                                {/* Gallery upload */}
-                                                <label
-                                                    htmlFor="symptom-image-input"
-                                                    className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20"
-                                                    title="Upload image for AI analysis"
-                                                >
-                                                    <ImagePlus className="w-5 h-5" />
-                                                    <input id="symptom-image-input" ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
-                                                </label>
-                                                {/* Camera capture (mobile) */}
-                                                <label
-                                                    htmlFor="symptom-camera-input"
-                                                    className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20 sm:hidden"
-                                                    title="Take photo for AI analysis"
-                                                >
-                                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                                    <input id="symptom-camera-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageSelect} />
-                                                </label>
-                                            </>
+                                    <div className={`flex items-center gap-1 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        {isRecording ? (
+                                            <div className={`flex items-center gap-2 px-2 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                                                </span>
+                                                <span className="text-[10px] font-black text-red-500 uppercase tracking-widest">
+                                                    Live
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            !uploadedImage && (
+                                                <>
+                                                    <label
+                                                        htmlFor="symptom-image-input"
+                                                        className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20"
+                                                        title="Upload image for AI analysis"
+                                                    >
+                                                        <ImagePlus className="w-5 h-5" />
+                                                        <input id="symptom-image-input" ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
+                                                    </label>
+                                                    <label
+                                                        htmlFor="symptom-camera-input"
+                                                        className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20 sm:hidden"
+                                                        title="Take photo for AI analysis"
+                                                    >
+                                                        <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                                                        <input id="symptom-camera-input" type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageSelect} />
+                                                    </label>
+                                                </>
+                                            )
                                         )}
                                     </div>
                                     <div className={`flex items-center gap-1.5 sm:gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        <button onClick={toggleRecording} className="p-2.5 sm:p-3 rounded-2xl text-slate-500 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-all" title="Record voice"><Mic className="w-5 h-5 sm:w-6 sm:h-6" /></button>
-                                        <button onClick={() => handleFindDoctor()} disabled={isLoading || (!description.trim() && !uploadedImage)} className={`p-2.5 sm:p-3 rounded-2xl transition-all ${description.trim() || uploadedImage || isLoading ? 'bg-[#38b6ff] text-white shadow-xl hover:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 cursor-not-allowed'}`}>{isLoading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : <ArrowRight className={`w-5 h-5 sm:w-6 sm:h-6 ${isRTL ? 'rotate-180' : ''}`} />}</button>
+                                        {isRecording ? (
+                                            <button
+                                                onClick={stopRecording}
+                                                className="px-3 sm:px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black text-[9px] uppercase tracking-wider rounded-xl shadow-md transition-all active:scale-95 shrink-0"
+                                            >
+                                                {t?.stopListening || 'Done'}
+                                            </button>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    onClick={toggleRecording}
+                                                    className="p-2.5 sm:p-3 rounded-2xl text-slate-500 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-all"
+                                                    title="Dictate into input"
+                                                >
+                                                    <Mic className="w-5 h-5 sm:w-6 sm:h-6" />
+                                                </button>
+                                                <button
+                                                    onClick={() => handleFindDoctor()}
+                                                    disabled={isLoading || (!description.trim() && !uploadedImage)}
+                                                    className={`p-2.5 sm:p-3 rounded-2xl transition-all ${description.trim() || uploadedImage || isLoading ? 'bg-[#38b6ff] text-white shadow-xl hover:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 cursor-not-allowed'}`}
+                                                >
+                                                    {isLoading ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : <ArrowRight className={`w-5 h-5 sm:w-6 sm:h-6 ${isRTL ? 'rotate-180' : ''}`} />}
+                                                </button>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
                             </>
