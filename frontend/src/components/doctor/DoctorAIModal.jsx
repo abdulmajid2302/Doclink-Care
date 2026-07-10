@@ -14,9 +14,9 @@ const copy = {
     practiceHint: 'Patients, slots, clinics & what needs action',
     learnHint: 'Study topics with PubMed & web sources',
     welcomePractice:
-      'I am your Practice AI. I can tell you remaining slots, today’s patients, and pending work. If you want to change your hours, I will guide you to Clinics → Timings (I do not book slots for you).',
+      'I know your DocLink practice — profile, clinics, timings, remaining slots, appointments, and patients. Ask anything about your clinic. Off-topic or admin questions will be declined. For medical study, use Learning mode.',
     welcomeLearn:
-      'I am your Learning AI. Ask a medical topic to study — I will summarize and attach trusted source links when available.',
+      'I am your Learning AI. Ask a medical topic to study — I will summarize and attach trusted source links when available. Off-topic or admin questions will be declined. For your clinic data, use Practice mode.',
     placeholderPractice: 'e.g. How many slots left today? How do I update timings?',
     placeholderLearn: 'Ask a medical topic to study…',
     powered: 'DocLink Doctor AI · For clinical support & learning',
@@ -34,7 +34,7 @@ const copy = {
     practiceHint: 'مریض، سلاٹس، کلینک اور باقی کام',
     learnHint: 'PubMed اور ویب ذرائع سے سیکھیں',
     welcomePractice:
-      'میں آپ کا پریکٹس اے آئی ہوں۔ باقی سلاٹس، آج کے مریض، اور پینڈنگ کام بتا سکتا ہوں۔ اوقات بدلنے کے لیے کلینکس → ٹائمنگز کی رہنمائی کروں گا (میں سلاٹ بک نہیں کرتا)۔',
+      'میں آپ کی ڈاک لنک پریکٹس جانتا ہوں — پروفائل، کلینکس، ٹائمنگز، باقی سلاٹس، اپائنٹمنٹس۔ کلینک سے متعلق کچھ بھی پوچھیں۔ غیر متعلق یا ایڈمن سوالات مسترد ہوں گے۔ طبی مطالعہ کے لیے لرننگ موڈ استعمال کریں۔',
     welcomeLearn:
       'میں آپ کا لرننگ اے آئی ہوں۔ کوئی طبی موضوع پوچھیں — خلاصہ اور ذرائع کے لنکس دوں گا۔',
     placeholderPractice: 'مثلاً آج کتنے سلاٹس باقی؟ ٹائمنگ کیسے بدلیں؟',
@@ -54,7 +54,7 @@ const copy = {
     practiceHint: 'مريض، سلاٽس، ڪلينڪ ۽ باقي ڪم',
     learnHint: 'PubMed ۽ ويب ذريعن سان سکو',
     welcomePractice:
-      'مان اوهان جو پريڪٽس اي آئي آهيان. باقي سلاٽس، اڄ جا مريض، ۽ پينڊنگ ڪم ٻڌائي سگهان ٿو. وقت بدلائڻ لاءِ ڪلينڪس → ٽائمنگ گائيڊ ڪندس (مان سلاٽ بڪ نه ٿو ڪريان).',
+      'مان اوهان جي ڊاڪ لنڪ پريڪٽس ڄاڻان ٿو — پروفائل، ڪلينڪس، ٽائمنگ، باقي سلاٽس، اپائنٽمينٽس. ڪلينڪ بابت ڪجهه به پڇو. غير لاڳاپيل يا ايڊمن سوال رد ٿيندا. طبي مطالعي لاءِ لرننگ موڊ استعمال ڪريو.',
     welcomeLearn:
       'مان اوهان جو لرننگ اي آئي آهيان. ڪو طبي موضوع پڇو — خلاصو ۽ ذريعن جا لنڪ ڏيندس.',
     placeholderPractice: 'مثال: اڄ ڪيترا سلاٽس باقي؟ ٽائمنگ ڪيئن بدلائي؟',
