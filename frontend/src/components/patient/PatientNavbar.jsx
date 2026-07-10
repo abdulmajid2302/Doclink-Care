@@ -6,7 +6,7 @@ import ThemeToggle from '../common/ThemeToggle';
 import LanguageSelector from '../common/LanguageSelector';
 import { useTranslation } from '../../contexts/TranslationContext';
 import api from '../../utils/api';
-import { clearAuthStorage } from '../../utils/authStorage';
+import { clearAuthStorage, getStoredAuth } from '../../utils/authStorage';
 import toast from 'react-hot-toast';
 
 import logo from '../../assets/logo.png';
@@ -16,6 +16,7 @@ const translations = {
   en: {
     joinDoctor: "Join as Doctor",
     doctorShort: "Doctor?",
+    doctorDashboard: "Doctor Dashboard",
     joinAssistant: "As Assistant",
     assistantShort: "Staff?",
     ourDoctors: "Our Doctors",
@@ -45,6 +46,7 @@ const translations = {
   ur: {
     joinDoctor: "ڈاکٹر کے طور پر شامل ہوں",
     doctorShort: "ڈاکٹر؟",
+    doctorDashboard: "ڈاکٹر ڈیش بورڈ",
     joinAssistant: "اسسٹنٹ کے طور پر",
     assistantShort: "اسسٹنٹ؟",
     ourDoctors: "ہمارے ڈاکٹرز",
@@ -74,6 +76,7 @@ const translations = {
   sd: {
     joinDoctor: "ڊاڪٽر طور شامل ٿيو",
     doctorShort: "ڊاڪٽر؟",
+    doctorDashboard: "ڊاڪٽر ڊيش بورڊ",
     joinAssistant: "اسسٽنٽ طور",
     assistantShort: "اسسٽنٽ؟",
     ourDoctors: "اسان جا ڊاڪٽر",
@@ -110,6 +113,8 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const [isMobileView, setIsMobileView] = useState(window.innerWidth < 640);
   const dropdownRef = useRef(null);
   const mobileMenuOpenFramesRef = useRef({ frame1: 0, frame2: 0 });
+  const authRole = getStoredAuth().role;
+  const isDoctorSession = authRole === 'doctor';
 
   const openMobileMenu = () => {
     setIsMobileMenuVisible(false);
@@ -274,16 +279,26 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 {/* Theme Toggle */}
                 {/* <ThemeToggle className="hidden md:flex" /> */}
 
-                {/* Doctor/Staff links — drawer until large screens */}
+                {/* Doctor portal link — hide "Join as Doctor" for already-logged-in doctors */}
                 <div className={`hidden lg:flex items-center gap-1.5 sm:gap-3 shrink min-w-0 ${isRTL ? 'space-x-4 space-x-reverse' : ''}`}>
-                  <button
-                    onClick={() => navigate('/doctor/login')}
-                    className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0"
-                  >
-                    <Stethoscope className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform shrink-0" />
-                    <span className="hidden xs:inline tracking-tighter">{t.joinDoctor}</span>
-                    <span className="xs:hidden">{t.doctorShort}</span>
-                  </button>
+                  {isDoctorSession ? (
+                    <button
+                      onClick={() => navigate('/doctor/home')}
+                      className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0"
+                    >
+                      <Stethoscope className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform shrink-0" />
+                      <span className="tracking-tighter">{t.doctorDashboard}</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => navigate('/doctor/login')}
+                      className="flex px-2 sm:px-4 py-2 sm:py-2.5 text-[9px] sm:text-[10px] md:text-sm font-black text-[#7ed957] border-2 border-[#7ed957]/20 hover:border-[#7ed957] hover:bg-[#7ed957]/5 rounded-xl transition-all items-center gap-1 sm:gap-1.5 md:gap-2 group shrink-0"
+                    >
+                      <Stethoscope className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:scale-110 transition-transform shrink-0" />
+                      <span className="hidden xs:inline tracking-tighter">{t.joinDoctor}</span>
+                      <span className="xs:hidden">{t.doctorShort}</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* Navigation Items - Perfectly Right Aligned */}
@@ -586,11 +601,14 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
 
                 <button
                   type="button"
-                  onClick={() => { navigate('/doctor/login'); closeMobileMenu(); }}
+                  onClick={() => {
+                    navigate(isDoctorSession ? '/doctor/home' : '/doctor/login');
+                    closeMobileMenu();
+                  }}
                   className={`w-full flex items-center space-x-4 px-4 py-3 text-[#7ed957] hover:bg-[#7ed957]/10 rounded-xl transition-all font-bold ${isRTL ? 'space-x-reverse justify-end' : ''}`}
                 >
                   <Landmark className="w-5 h-5 shrink-0" />
-                  <span>{t.joinDoctor}</span>
+                  <span>{isDoctorSession ? t.doctorDashboard : t.joinDoctor}</span>
                 </button>
 
                 <div className="h-px bg-gray-100 dark:bg-slate-800 my-2" />

@@ -74,7 +74,8 @@ const translations = {
             { name: 'Manage Appointments', link: '/doctor/appointments' },
             { name: 'Clinic Desk', link: '/doctor/clinic-desk' },
             { name: 'Patient Directory', link: '/doctor/patients' },
-            { name: 'Doctor Profile', link: '/doctor/profile' }
+            { name: 'Doctor Profile', link: '/doctor/profile' },
+            { name: 'Patient Dashboard', link: '/patient' }
         ],
         quickLinksAdmin: [
             { name: 'System Overview', link: `${ADMIN_PATH}/dashboard` },
@@ -120,7 +121,8 @@ const translations = {
             { name: 'اپوائنٹمنٹس کا انتظام', link: '/doctor/appointments' },
             { name: 'کلینک ڈیسک', link: '/doctor/clinic-desk' },
             { name: 'مریضوں کی فہرست', link: '/doctor/patients' },
-            { name: 'ڈاکٹر پروفائل', link: '/doctor/profile' }
+            { name: 'ڈاکٹر پروفائل', link: '/doctor/profile' },
+            { name: 'مریض ڈیش بورڈ', link: '/patient' }
         ],
         quickLinksAdmin: [
             { name: 'سسٹم کا جائزہ', link: `${ADMIN_PATH}/dashboard` },
@@ -166,7 +168,8 @@ const translations = {
             { name: 'اپائنٽمينٽس جو انتظام', link: '/doctor/appointments' },
             { name: 'ڪلينڪ ڊيسڪ', link: '/doctor/clinic-desk' },
             { name: 'مريضن جي فهرست', link: '/doctor/patients' },
-            { name: 'ڊاڪٽر پروفائيل', link: '/doctor/profile' }
+            { name: 'ڊاڪٽر پروفائيل', link: '/doctor/profile' },
+            { name: 'مريض ڊيش بورڊ', link: '/patient' }
         ],
         quickLinksAdmin: [
             { name: 'سسٽم جو جائزو', link: `${ADMIN_PATH}/dashboard` },

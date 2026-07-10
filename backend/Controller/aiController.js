@@ -329,13 +329,11 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
             ...(history || []).map(msg => ({ role: msg.role === 'user' ? 'user' : 'assistant', content: msg.content })),
             { role: "user", content: description || "Analyze symptoms" }
         ];
-
         if (imageBase64) {
             const lastMsg = messages[messages.length - 1];
             const patientText = typeof lastMsg.content === 'string' && lastMsg.content.trim()
                 ? lastMsg.content
                 : '';
-
             // Build a rich image analysis instruction that combines visual analysis + patient text
             const imageInstruction = patientText
                 ? `The patient shared a medical image AND wrote: "${patientText}". First, carefully analyze the image visually — describe all visible signs, skin conditions, wounds, discoloration, swelling, or any abnormality you see. Then combine your visual findings with what the patient described to give a complete, accurate medical assessment. Use MODE E (Medical Image Analysis) for this response.`
