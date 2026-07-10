@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { X, Send, Sparkles, Bot, User, Loader2, BookOpen, Stethoscope, ExternalLink, Building2 } from 'lucide-react';
+import { X, Send, Sparkles, Bot, User, Loader2, BookOpen, Stethoscope, ExternalLink } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
@@ -11,8 +10,6 @@ const copy = {
     title: 'Doctor AI',
     practice: 'My Practice',
     learn: 'Learning',
-    practiceHint: 'Patients, slots, clinics & what needs action',
-    learnHint: 'Study topics with PubMed & web sources',
     welcomePractice:
       'I know your DocLink practice — profile, clinics, timings, remaining slots, appointments, and patients. Ask anything about your clinic. Off-topic or admin questions will be declined. For medical study, use Learning mode.',
     welcomeLearn:
@@ -24,15 +21,12 @@ const copy = {
     send: 'Send',
     online: 'Online',
     thinking: 'Thinking…',
-    fabLabel: 'Doctor AI',
-    openClinics: 'Open Clinics & Timings'
+    fabLabel: 'Doctor AI'
   },
   ur: {
     title: 'ڈاکٹر اے آئی',
     practice: 'میری پریکٹس',
     learn: 'سیکھیں',
-    practiceHint: 'مریض، سلاٹس، کلینک اور باقی کام',
-    learnHint: 'PubMed اور ویب ذرائع سے سیکھیں',
     welcomePractice:
       'میں آپ کی ڈاک لنک پریکٹس جانتا ہوں — پروفائل، کلینکس، ٹائمنگز، باقی سلاٹس، اپائنٹمنٹس۔ کلینک سے متعلق کچھ بھی پوچھیں۔ غیر متعلق یا ایڈمن سوالات مسترد ہوں گے۔ طبی مطالعہ کے لیے لرننگ موڈ استعمال کریں۔',
     welcomeLearn:
@@ -44,15 +38,12 @@ const copy = {
     send: 'بھیجیں',
     online: 'آن لائن',
     thinking: 'سوچ رہا ہے…',
-    fabLabel: 'ڈاکٹر اے آئی',
-    openClinics: 'کلینکس اور ٹائمنگز کھولیں'
+    fabLabel: 'ڈاکٹر اے آئی'
   },
   sd: {
     title: 'ڊاڪٽر اي آئي',
     practice: 'منهنجي پريڪٽس',
     learn: 'سکيو',
-    practiceHint: 'مريض، سلاٽس، ڪلينڪ ۽ باقي ڪم',
-    learnHint: 'PubMed ۽ ويب ذريعن سان سکو',
     welcomePractice:
       'مان اوهان جي ڊاڪ لنڪ پريڪٽس ڄاڻان ٿو — پروفائل، ڪلينڪس، ٽائمنگ، باقي سلاٽس، اپائنٽمينٽس. ڪلينڪ بابت ڪجهه به پڇو. غير لاڳاپيل يا ايڊمن سوال رد ٿيندا. طبي مطالعي لاءِ لرننگ موڊ استعمال ڪريو.',
     welcomeLearn:
@@ -64,13 +55,11 @@ const copy = {
     send: 'موڪليو',
     online: 'آن لائن',
     thinking: 'سوچي رهيو آهي…',
-    fabLabel: 'ڊاڪٽر اي آئي',
-    openClinics: 'ڪلينڪس ۽ ٽائمنگ کوليو'
+    fabLabel: 'ڊاڪٽر اي آئي'
   }
 };
 
 const DoctorAIModal = () => {
-  const navigate = useNavigate();
   const { language: lang } = useTranslation();
   const activeLang = lang === 'ur' || lang === 'sd' ? lang : 'en';
   const t = copy[activeLang];
@@ -81,7 +70,6 @@ const DoctorAIModal = () => {
   const [message, setMessage] = useState('');
   const [chatHistory, setChatHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [integrations, setIntegrations] = useState(null);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -96,11 +84,6 @@ const DoctorAIModal = () => {
   useEffect(() => {
     if (!isOpen) return;
     setChatHistory([{ role: 'model', parts: [{ text: welcomeFor(mode) }], sources: [] }]);
-    api('/api/doctor/ai/status')
-      .then((res) => {
-        if (res?.success) setIntegrations(res.data);
-      })
-      .catch(() => {});
     const tmr = setTimeout(() => inputRef.current?.focus(), 200);
     return () => clearTimeout(tmr);
   }, [isOpen]);
@@ -156,12 +139,6 @@ const DoctorAIModal = () => {
             snapshot: data.snapshot
           }
         ]);
-        if (data.integrations) {
-          setIntegrations((prev) => ({
-            ...(prev || {}),
-            learning: data.integrations
-          }));
-        }
       } else {
         toast.error(getErrorMessage(data, TOAST.aiUnavailable));
       }
@@ -184,11 +161,6 @@ const DoctorAIModal = () => {
           activeLang === 'ur' ? 'ہائی بلڈ پریشر علاج خلاصہ' : 'Hypertension treatment summary',
           'Antibiotic stewardship basics'
         ];
-
-  const goToClinics = () => {
-    setIsOpen(false);
-    navigate('/doctor/clinics');
-  };
 
   return (
     <>
@@ -242,9 +214,7 @@ const DoctorAIModal = () => {
                     <h3 className="text-base sm:text-xl font-black tracking-tight truncate">{t.title}</h3>
                     <div className={`flex items-center gap-2 mt-0.5 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
-                      <p className="text-[11px] sm:text-xs text-slate-300 font-semibold truncate">
-                        {mode === 'practice' ? t.practiceHint : t.learnHint}
-                      </p>
+                      <p className="text-[11px] sm:text-xs text-slate-300 font-semibold">{t.online}</p>
                     </div>
                   </div>
                 </div>
@@ -286,20 +256,6 @@ const DoctorAIModal = () => {
                 </button>
               </div>
             </div>
-
-            {mode === 'learn' && integrations?.learning && (
-              <div className="px-4 sm:px-6 py-2.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 flex gap-3 sm:gap-4 flex-wrap bg-slate-50/80 dark:bg-slate-800/40">
-                <span className={integrations.learning.openai ? 'text-emerald-600' : 'text-slate-400'}>
-                  OpenAI {integrations.learning.openai ? '· ON' : '· OFF'}
-                </span>
-                <span className={integrations.learning.tavily ? 'text-emerald-600' : 'text-slate-400'}>
-                  Tavily {integrations.learning.tavily ? '· ON' : '· OFF'}
-                </span>
-                <span className={integrations.learning.pubmed ? 'text-emerald-600' : 'text-slate-400'}>
-                  PubMed {integrations.learning.pubmed ? '· ON' : '· OFF'}
-                </span>
-              </div>
-            )}
 
             {/* Messages */}
             <div
@@ -367,18 +323,6 @@ const DoctorAIModal = () => {
 
             {/* Quick prompts + composer */}
             <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              {mode === 'practice' && (
-                <div className="px-4 sm:px-6 pt-3">
-                  <button
-                    type="button"
-                    onClick={goToClinics}
-                    className={`w-full flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-black bg-[#7ed957]/15 text-[#3d8b1f] dark:text-[#7ed957] border border-[#7ed957]/30 hover:bg-[#7ed957]/25 transition-colors ${isRTL ? 'flex-row-reverse' : ''}`}
-                  >
-                    <Building2 className="w-4 h-4" />
-                    {t.openClinics}
-                  </button>
-                </div>
-              )}
               <div className="px-4 sm:px-6 pt-3 flex gap-2 overflow-x-auto no-scrollbar">
                 {quickPrompts.map((q) => (
                   <button
