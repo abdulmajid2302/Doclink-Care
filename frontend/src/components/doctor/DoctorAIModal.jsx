@@ -161,21 +161,23 @@ const DoctorAIModal = () => {
 
   return (
     <>
-      {/* Floating launcher — only on doctor pages via layout mount */}
+      {/* Float above Voice Guide (right-bottom on doctor pages) so they don't overlap */}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-5 right-5 z-[90] flex items-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#0f172a] to-[#1e293b] text-white shadow-2xl border border-white/10 hover:scale-[1.03] active:scale-95 transition-all"
+        className="fixed z-[100000] bottom-[5.75rem] right-4 sm:bottom-[6.25rem] sm:right-4 flex flex-col items-center gap-0.5 px-1.5 py-1.5 sm:px-2 sm:py-2 min-w-[3.25rem] rounded-xl bg-gradient-to-br from-[#0f172a] to-[#1e293b] text-white shadow-lg border border-white/10 hover:scale-[1.03] active:scale-95 transition-all"
         aria-label={t.title}
+        title={t.title}
       >
-        <span className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#38b6ff] to-[#7ed957] flex items-center justify-center">
-          <Sparkles className="w-4 h-4" />
+        <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-tr from-[#38b6ff] to-[#7ed957] flex items-center justify-center">
+          <Sparkles className="w-3 h-3 sm:w-[11px] sm:h-[11px]" />
         </span>
-        <span className="text-xs font-black uppercase tracking-widest hidden sm:inline">{t.title}</span>
+        <span className="text-[6px] font-black uppercase tracking-[0.12em] opacity-60 leading-none">AI</span>
+        <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-tight whitespace-nowrap leading-none">Doctor</span>
       </button>
 
       {!isOpen ? null : (
-        <div className="fixed inset-0 z-[1000] pointer-events-none">
+        <div className="fixed inset-0 z-[100001] pointer-events-none">
           <div
             className="absolute inset-0 bg-slate-900/20 backdrop-blur-[2px] pointer-events-auto"
             onClick={() => setIsOpen(false)}
