@@ -8,9 +8,10 @@ const AI_UNAVAILABLE = 'AI assistant is temporarily unavailable. Please try agai
 const AI_TIMEOUT = 'AI took too long to respond. Please try again.';
 const AI_BUSY = 'AI is busy right now. Please wait a moment and try again.';
 const AI_MESSAGE_TOO_LONG = 'Your message is too long. Please shorten it and try again.';
+const AI_BAD_KEY = 'OpenAI API key is invalid or expired. Update OPENAI_API_KEY in backend/.env, then restart the server.';
 
 export const getOpenAIClient = () => {
-    const apiKey = process.env.OPENAI_API_KEY?.trim();
+    const apiKey = process.env.OPENAI_API_KEY?.trim().replace(/^["']|["']$/g, '');
     if (!apiKey) {
         const err = new Error('OPENAI_API_KEY is not configured on the server.');
         err.code = 'MISSING_API_KEY';
@@ -23,15 +24,25 @@ export const getOpenAIClient = () => {
 export const getAIErrorMessage = (error) => {
     const msg = (error?.message || '').toLowerCase();
     const code = error?.code || '';
+    const status = error?.status;
 
-    if (code === 'MISSING_API_KEY' || msg.includes('openai_api_key') || msg.includes('api key')) {
-        return AI_UNAVAILABLE;
+    if (code === 'MISSING_API_KEY') {
+        return AI_BAD_KEY;
+    }
+    if (
+        code === 'invalid_api_key' ||
+        status === 401 ||
+        msg.includes('incorrect api key') ||
+        msg.includes('invalid_api_key') ||
+        msg.includes('invalid api key')
+    ) {
+        return AI_BAD_KEY;
+    }
+    if (msg.includes('openai_api_key') || msg.includes('api key')) {
+        return AI_BAD_KEY;
     }
     if (msg.includes('insufficient_quota') || msg.includes('billing') || msg.includes('quota')) {
         return AI_BUSY;
-    }
-    if (msg.includes('invalid_api_key') || msg.includes('incorrect api key')) {
-        return AI_UNAVAILABLE;
     }
     if (msg.includes('model_not_found') || msg.includes('does not exist') || msg.includes('gpt-') || msg.includes('openai')) {
         return AI_UNAVAILABLE;

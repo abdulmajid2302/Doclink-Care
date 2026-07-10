@@ -37,6 +37,7 @@ import {
   verifyClinicDeletionOTP
 } from '../Controller/doctorController.js';
 import { getPublicAnnouncements } from '../Controller/adminController.js';
+import { getDoctorAIAssistant, getDoctorAIStatus } from '../Controller/doctorAiController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
@@ -85,6 +86,8 @@ router.delete('/reviews/:id', requireAuth, requireDoctor, deleteReview);
 router.get('/notifications', requireAuth, requireDoctor, getNotifications);
 router.put('/notifications/read', requireAuth, requireDoctor, markNotificationsRead);
 router.get('/patients', requireAuth, requireDoctor, getMyPatients);
+router.get('/ai/status', requireAuth, requireDoctor, getDoctorAIStatus);
+router.post('/ai/assistant', requireAuth, requireDoctor, getDoctorAIAssistant);
 router.post('/send-verification-otp', requireAuth, requireDoctor, sendVerificationOTP);
 router.post('/verify-profile-otp', requireAuth, requireDoctor, verifyOTP);
 router.put('/change-password', requireAuth, requireDoctor, changePassword);

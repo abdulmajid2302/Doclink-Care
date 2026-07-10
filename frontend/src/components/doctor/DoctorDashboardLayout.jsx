@@ -12,7 +12,8 @@ import {
     Building2,
     Star,
     ClipboardList,
-    HeartPulse
+    HeartPulse,
+    Sparkles
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -21,6 +22,7 @@ import DoctorAvatar from './DoctorAvatar';
 import Breadcrumbs from '../Breadcrumbs';
 import Footer from '../common/Footer';
 import AnnouncementBanner from '../common/AnnouncementBanner';
+import DoctorAIModal from './DoctorAIModal';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -51,7 +53,8 @@ const translations = {
         requestedAppt: "requested an appointment",
         logoutConfirm: "Do you really want to logout,",
         cancel: "Cancel",
-        patientDashboard: "Patient Dashboard"
+        patientDashboard: "Patient Dashboard",
+        doctorAI: "Doctor AI"
     },
     ur: {
         dashboard: "ڈیش بورڈ",
@@ -78,7 +81,8 @@ const translations = {
         requestedAppt: "نے ملاقات کی درخواست کی ہے",
         logoutConfirm: "کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں،",
         cancel: "منسوخ کریں",
-        patientDashboard: "مریض ڈیش بورڈ"
+        patientDashboard: "مریض ڈیش بورڈ",
+        doctorAI: "ڈاکٹر اے آئی"
     },
     sd: {
         dashboard: "ڊيش بورڊ",
@@ -105,7 +109,8 @@ const translations = {
         requestedAppt: "ملاقات جي درخواست ڪئي آهي",
         logoutConfirm: "ڇا توهان واقعي لاگ آئوٽ ڪرڻ چاهيو ٿا،",
         cancel: "رد ڪريو",
-        patientDashboard: "مريض ڊيش بورڊ"
+        patientDashboard: "مريض ڊيش بورڊ",
+        doctorAI: "ڊاڪٽر اي آئي"
     },
 };
 
@@ -315,7 +320,18 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         <SidebarItem icon={User} label={t.profile} active={activePage === 'profile'} onClick={() => handleNavigate('profile')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Settings} label={t.settings} active={activePage === 'settings'} onClick={() => handleNavigate('settings')} language={language} isLocal={isLocal} />
 
-                        <div className="pt-4 mt-2 border-t border-gray-100 dark:border-slate-800">
+                        <div className="pt-4 mt-2 border-t border-gray-100 dark:border-slate-800 space-y-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setIsSidebarOpen(false);
+                                    window.dispatchEvent(new Event('openDoctorAI'));
+                                }}
+                                className={`w-full flex items-center px-4 py-3.5 rounded-2xl transition-all duration-500 text-[#38b6ff] hover:bg-[#38b6ff]/10 ${isLocal ? 'flex-row-reverse space-x-reverse space-x-3' : 'space-x-3'}`}
+                            >
+                                <Sparkles className="w-5 h-5" />
+                                <span className="font-bold tracking-tight">{t.doctorAI || 'Doctor AI'}</span>
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -473,6 +489,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
             </div>
 
             {isSidebarOpen && <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-40 lg:hidden" onClick={() => setIsSidebarOpen(false)} />}
+            <DoctorAIModal />
         </div>
     );
 };
