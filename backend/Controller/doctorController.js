@@ -16,6 +16,7 @@ import { formatDoctorName } from '../utils/doctorName.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
+import { createAuthSession, revokeSessionByJti } from '../utils/sessionService.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
 // SMS Import removed per user request
 export const signup = async (req, res) => {
@@ -554,6 +555,7 @@ export const signup = async (req, res) => {
 
     // Generate token
     const token = generateToken(res, doctor._id, 'doctor');
+    await createAuthSession(req, token);
 
     res.status(201).json({
       success: true,
@@ -717,6 +719,7 @@ export const login = async (req, res) => {
 
     // Generate token
     const token = generateToken(res, doctor._id, 'doctor');
+    await createAuthSession(req, token);
 
     // Return safe doctor object
     const safeDoctor = doctor.getSafeObject();
@@ -1145,9 +1148,12 @@ export const getProfile = async (req, res) => {
 };
 
 // Logout
-export const logout = (req, res) => {
-  // JWT is stateless, so we just return success. 
-  // Client will remove the token.
+export const logout = async (req, res) => {
+  try {
+    if (req.tokenJti) await revokeSessionByJti(req.tokenJti);
+  } catch {
+    // still succeed
+  }
   res.status(200).json({
     success: true,
     message: 'Logout successful'

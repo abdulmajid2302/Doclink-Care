@@ -6,6 +6,7 @@ import api, { API_URL } from '../../../utils/api';
 import { compressImage } from '../../../utils/imageCompression';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/toastMessages';
+import ActiveSessionsPanel from '../../common/ActiveSessionsPanel';
 
 const PatientProfileTab = ({ patient, setPatient, patientData }) => {
     const PAKISTANI_CITIES = [
@@ -502,6 +503,14 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 </button>
                             </div>
                         </div>
+
+                        {patientData?.email ? (
+                            <div className="mt-12 pt-10 border-t-2 border-slate-100 dark:border-slate-800">
+                                <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-100 dark:border-slate-800 p-6 md:p-8">
+                                    <ActiveSessionsPanel role="patient" />
+                                </div>
+                            </div>
+                        ) : null}
                     </div>
                 </div>
             </div>

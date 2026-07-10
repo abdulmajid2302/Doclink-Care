@@ -25,6 +25,7 @@ import {
     bookAssistantSlotAppointment,
     registerWalkInAndBook
 } from '../Controller/clinicController.js';
+import { getMySessions, revokeMySession, revokeMyOtherSessions, logoutCurrentSession } from '../Controller/sessionController.js';
 
 const router = express.Router();
 
@@ -38,6 +39,10 @@ router.post('/assistant/reset-password', resetAssistantPassword);
 
 // Assistant routes
 router.get('/assistant/profile', requireAuth, requireAssistant, getAssistantProfile);
+router.post('/assistant/logout', requireAuth, requireAssistant, logoutCurrentSession);
+router.get('/assistant/sessions', requireAuth, requireAssistant, getMySessions);
+router.delete('/assistant/sessions/:id', requireAuth, requireAssistant, revokeMySession);
+router.post('/assistant/sessions/revoke-others', requireAuth, requireAssistant, revokeMyOtherSessions);
 router.get('/assistant/dashboard-stats', requireAuth, requireAssistant, getAssistantDashboardStats);
 router.get('/assistant/appointments', requireAuth, requireAssistant, getAssistantAppointments);
 router.put('/assistant/appointments/:id/status', requireAuth, requireAssistant, updateAssistantAppointment);

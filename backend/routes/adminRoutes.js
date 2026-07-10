@@ -31,6 +31,7 @@ import {
   addManualReview,
   toggleEliteStatus
 } from "../Controller/adminController.js";
+import { getMySessions, revokeMySession, revokeMyOtherSessions } from "../Controller/sessionController.js";
 
 const router = express.Router();
 
@@ -40,6 +41,9 @@ router.post("/login", adminLogin);
 
 // ✅ Protected Admin Routes (all routes below require admin authentication)
 router.post("/logout", requireAuth, requireAdmin, adminLogout);
+router.get("/sessions", requireAuth, requireAdmin, getMySessions);
+router.delete("/sessions/:id", requireAuth, requireAdmin, revokeMySession);
+router.post("/sessions/revoke-others", requireAuth, requireAdmin, revokeMyOtherSessions);
 router.get("/me", requireAuth, requireAdmin, getAdminProfile);
 router.get("/dashboard/stats", requireAuth, requireAdmin, getDashboardStats);
 

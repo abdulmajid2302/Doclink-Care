@@ -121,8 +121,11 @@ export const AuthProvider = ({ children }) => {
                 await api('/api/doctor/logout', { method: 'POST' });
             } else if (token && currentRole === 'patient') {
                 await api('/api/patient/logout', { method: 'POST' });
+            } else if (token && currentRole === 'assistant') {
+                await api('/api/clinic/assistant/logout', { method: 'POST' });
+            } else if (token && currentRole === 'admin') {
+                await api(`/api${ADMIN_PATH}/logout`, { method: 'POST' });
             }
-            // assistant role: no dedicated logout API endpoint — clearAuthStorage handles everything
         } catch {
             // Local logout should still proceed even if API call fails
         }

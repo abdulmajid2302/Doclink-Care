@@ -11,6 +11,7 @@ import { sendApprovalEmail, sendRejectionEmail, sendEmailUpdateNotification } fr
 // ✅ Admin Signup - FIXED VERSION
 
 import generateToken from '../utils/generateToken.js';
+import { createAuthSession, revokeSessionByJti } from '../utils/sessionService.js';
 
 export const adminSignup = async (req, res) => {
 
@@ -81,6 +82,7 @@ export const adminLogin = async (req, res) => {
 
     // 4. Generate token
     const token = generateToken(res, adminUser._id, 'admin');
+    await createAuthSession(req, token);
 
     res.json({
       success: true,
@@ -101,8 +103,13 @@ export const adminLogin = async (req, res) => {
 
 // ✅ Admin Logout
 
-export const adminLogout = (req, res) => {
-  res.json({ message: "Logout successful" });
+export const adminLogout = async (req, res) => {
+  try {
+    if (req.tokenJti) await revokeSessionByJti(req.tokenJti);
+  } catch {
+    // still succeed
+  }
+  res.json({ success: true, message: "Logout successful" });
 };
 
 // ✅ Get Current Admin Profile

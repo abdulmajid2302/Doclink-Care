@@ -23,6 +23,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
+import ActiveSessionsPanel from '../../components/common/ActiveSessionsPanel';
 
 const translations = {
     en: {
@@ -552,6 +553,8 @@ const DoctorSettings = () => {
                             {saving ? t.changing : t.changePassword}
                         </button>
                     </form>
+
+                    <ActiveSessionsPanel role="doctor" />
                 </div>
             </div>
         </DoctorDashboardLayout>

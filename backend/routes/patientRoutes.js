@@ -25,6 +25,7 @@ import {
 } from '../Controller/patientController.js';
 import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getAIRecommendation, transcribeAudio, getAIHelp, getSpeech, analyzeLabReport } from '../Controller/aiController.js';
+import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
 import uploadAudio from '../config/multerAudio.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
@@ -48,6 +49,9 @@ router.get('/doctors/:doctorId/reviews', getDoctorReviews); // Made public so gu
 
 // Protected routes
 router.post('/logout', requireAuth, requirePatient, patientLogout);
+router.get('/sessions', requireAuth, requirePatient, getMySessions);
+router.delete('/sessions/:id', requireAuth, requirePatient, revokeMySession);
+router.post('/sessions/revoke-others', requireAuth, requirePatient, revokeMyOtherSessions);
 router.get('/profile', requireAuth, requirePatient, getPatientProfile);
 router.put('/profile', requireAuth, requirePatient, updatePatientProfile);
 // Profile Image Routes

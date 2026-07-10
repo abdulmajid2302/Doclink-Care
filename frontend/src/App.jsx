@@ -72,6 +72,7 @@ const NarratorController = lazy(() => import('./components/common/NarratorContro
 
 
 import ScrollToTop from './components/common/ScrollToTop';
+import IdleSessionGuard from './components/common/IdleSessionGuard';
 import { Sparkles, HelpCircle } from 'lucide-react';
 
 function AppContent() {
@@ -89,6 +90,7 @@ function AppContent() {
   return (
     <>
       <ScrollToTop />
+      <IdleSessionGuard />
       <Toaster
         position={isMobile ? 'top-center' : 'top-right'}
         containerStyle={{

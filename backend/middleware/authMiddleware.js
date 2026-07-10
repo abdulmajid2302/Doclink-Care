@@ -3,6 +3,8 @@ import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import Admin from '../Models/Admin.js';
 import ClinicAssistant from '../Models/ClinicAssistant.js';
+import { findActiveSessionByJti, touchSession, getClientIp } from '../utils/sessionService.js';
+import AuthSession from '../Models/AuthSession.js';
 
 export const requireAuth = async (req, res, next) => {
     let token;
@@ -21,6 +23,49 @@ export const requireAuth = async (req, res, next) => {
         console.log('🔐 [AUTH] Verifying token...');
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         console.log('✅ [AUTH] Token valid for:', decoded.role, 'ID:', decoded.userId);
+
+        // Session tracking: tokens with jti must not be revoked
+        if (decoded.jti) {
+            let session = await findActiveSessionByJti(decoded.jti);
+            if (!session) {
+                const existing = await AuthSession.findOne({ jti: decoded.jti }).lean();
+                if (existing?.revokedAt) {
+                    return res.status(401).json({
+                        success: false,
+                        message: 'Session expired or signed out. Please sign in again.',
+                        code: 'SESSION_REVOKED'
+                    });
+                }
+                // Self-heal if token is valid but session row was never written
+                try {
+                    session = await AuthSession.create({
+                        userId: decoded.userId,
+                        role: decoded.role,
+                        jti: decoded.jti,
+                        deviceLabel: 'Web browser',
+                        userAgent: String(req.headers['user-agent'] || '').slice(0, 400),
+                        ip: getClientIp(req),
+                        lastActiveAt: new Date(),
+                        expiresAt: decoded.exp
+                            ? new Date(decoded.exp * 1000)
+                            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+                        revokedAt: null
+                    });
+                } catch {
+                    session = await findActiveSessionByJti(decoded.jti);
+                }
+            }
+            if (!session) {
+                return res.status(401).json({
+                    success: false,
+                    message: 'Session expired or signed out. Please sign in again.',
+                    code: 'SESSION_REVOKED'
+                });
+            }
+            req.tokenJti = decoded.jti;
+            req.authSessionId = session._id;
+            touchSession(decoded.jti);
+        }
 
         // Determine model based on role attached to token
         if (decoded.role === 'doctor') {

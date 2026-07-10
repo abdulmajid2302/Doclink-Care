@@ -38,6 +38,7 @@ import {
 } from '../Controller/doctorController.js';
 import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getDoctorAIAssistant, getDoctorAIStatus } from '../Controller/doctorAiController.js';
+import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
@@ -93,6 +94,9 @@ router.post('/verify-profile-otp', requireAuth, requireDoctor, verifyOTP);
 router.put('/change-password', requireAuth, requireDoctor, changePassword);
 router.put('/settings', requireAuth, requireDoctor, updateSettings);
 router.post('/logout', requireAuth, requireDoctor, logout);
+router.get('/sessions', requireAuth, requireDoctor, getMySessions);
+router.delete('/sessions/:id', requireAuth, requireDoctor, revokeMySession);
+router.post('/sessions/revoke-others', requireAuth, requireDoctor, revokeMyOtherSessions);
 router.get('/announcements', (req, res) => {
   req.query.role = 'doctors';
   getPublicAnnouncements(req, res);

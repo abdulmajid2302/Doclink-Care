@@ -16,6 +16,7 @@ const __dirname = path.dirname(__filename);
 // Patient Signup
 
 import generateToken from '../utils/generateToken.js';
+import { createAuthSession } from '../utils/sessionService.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
 import { OAuth2Client } from 'google-auth-library';
 import Review from '../Models/Review.js';
@@ -102,6 +103,7 @@ export const patientSignup = async (req, res) => {
         await syncAppointmentsToPatient(userByEmail);
 
         const token = generateToken(res, userByEmail._id, 'patient');
+        await createAuthSession(req, token);
         const refreshed = await Patient.findById(userByEmail._id);
 
         return res.status(200).json({
@@ -170,6 +172,7 @@ export const patientSignup = async (req, res) => {
 
     // Generate token
     const token = generateToken(res, patient._id, 'patient');
+    await createAuthSession(req, token);
 
     // sendPatientWelcomeEmail(patient.email, patient.name).catch(err => console.error('Welcome email failed:', err));
 
@@ -255,6 +258,7 @@ export const googleLogin = async (req, res) => {
     user = await Patient.findById(user._id);
 
     const token = generateToken(res, user._id, 'patient');
+    await createAuthSession(req, token);
 
     res.status(200).json({
       success: true,
@@ -340,6 +344,7 @@ export const patientLogin = async (req, res) => {
     await syncAppointmentsToPatient(patient);
 
     const token = generateToken(res, patient._id, 'patient');
+    await createAuthSession(req, token);
     const refreshed = await Patient.findById(patient._id);
 
     res.status(200).json({
@@ -611,9 +616,13 @@ export const resetPassword = async (req, res) => {
 };
 
 // Patient Logout
-export const patientLogout = (req, res) => {
-  // With JWT, logout is handled on the client side by removing the token
-  // We just confirm the logout request
+export const patientLogout = async (req, res) => {
+  try {
+    const { revokeSessionByJti } = await import('../utils/sessionService.js');
+    if (req.tokenJti) await revokeSessionByJti(req.tokenJti);
+  } catch {
+    // still succeed locally
+  }
   res.status(200).json({
     success: true,
     message: 'Logout successful'

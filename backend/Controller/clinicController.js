@@ -3,6 +3,7 @@ import ClinicAssistant from '../Models/ClinicAssistant.js';
 import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import generateToken from '../utils/generateToken.js';
+import { createAuthSession } from '../utils/sessionService.js';
 import { sendSMS, sendAppointmentConfirmationSMS } from '../config/smsService.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
 import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, findSlotAvailability } from '../utils/slotEngine.js';
@@ -87,6 +88,7 @@ export const assistantLogin = async (req, res) => {
         }
 
         const token = generateToken(res, assistant._id, 'assistant');
+        await createAuthSession(req, token);
 
         res.status(200).json({
             success: true,
@@ -383,6 +385,7 @@ export const assistantGoogleLogin = async (req, res) => {
         }
 
         const token = generateToken(res, assistant._id, 'assistant');
+        await createAuthSession(req, token);
 
         res.status(200).json({
             success: true,
