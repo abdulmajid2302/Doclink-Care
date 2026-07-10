@@ -4,6 +4,7 @@
  */
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
+import ClinicAssistant from '../Models/ClinicAssistant.js';
 import { generateDoctorSlots, getEnabledBlocks, normalizeTimings } from './slotEngine.js';
 
 const fmtDate = (d) => {
@@ -95,12 +96,32 @@ export const DOCTOR_SYSTEM_GUIDE = {
   appointments: 'Sidebar → Appointments — accept, complete, or manage visit requests',
   patients: 'Sidebar → Patients — your patient list from DocLink bookings',
   clinics: 'Sidebar → Clinics — edit clinic details, fees, and Weekly Schedule / Timings (Morning / Evening / Night)',
-  clinicDesk: 'Sidebar → Clinic Desk — assistants and walk-in desk tools',
+  clinicDesk:
+    'Sidebar → Clinic Desk — manage clinic assistants (staff), walk-ins, and desk tools. Open the Assistants tab to add staff.',
   reviews: 'Sidebar → Reviews — patient feedback on your profile',
   profile: 'Sidebar → Profile — view your public professional profile',
   settings: 'Sidebar → Settings / Profile Settings — account, password, notifications preferences',
   doctorAI: 'Doctor AI button — Practice mode for your clinic data; Learning mode for medical study with sources',
-  patientPortal: 'Patient Dashboard link — browse the patient-facing DocLink site (separate from admin)'
+  patientPortal: 'Patient Dashboard link — browse the patient-facing DocLink site (separate from admin)',
+  assistantLogin: 'Clinic staff sign in at /assistant/login (not the doctor login, not admin)'
+};
+
+export const HOW_TO_ADD_ASSISTANT = {
+  sidebarLabel: 'Clinic Desk',
+  path: '/doctor/clinic-desk',
+  steps: [
+    'Open Clinic Desk from the left sidebar',
+    'Open the Assistants tab',
+    'Fill Add Assistant: Full Name, Email, optional Phone, Password (min 6 characters)',
+    'Tap Create Assistant Account',
+    'Share the email + password with your staff (shown once after create)',
+    'Staff sign in at /assistant/login to use the clinic desk for your practice'
+  ],
+  manage: [
+    'Same page: activate/deactivate an assistant, or remove them',
+    'Deactivated assistants cannot log in until you turn them back on'
+  ],
+  note: 'Practice AI guides you; it cannot create the assistant account for you. Use Clinic Desk → Assistants.'
 };
 
 export const buildDoctorPracticeContext = async (doctorId) => {
@@ -116,7 +137,7 @@ export const buildDoctorPracticeContext = async (doctorId) => {
   today.setHours(0, 0, 0, 0);
   const todayLocal = localDateStr(today);
 
-  const [upcoming, pending, confirmed, completedCount, totalAppointments, recentCompleted, slotsData, reviewStats] =
+  const [upcoming, pending, confirmed, completedCount, totalAppointments, recentCompleted, slotsData, reviewStats, assistants] =
     await Promise.all([
       Appointment.find({
         doctorId,
@@ -168,7 +189,13 @@ export const buildDoctorPracticeContext = async (doctorId) => {
         } catch {
           return { count: 0, average: null };
         }
-      })()
+      })(),
+      ClinicAssistant.find({ doctorId, isDeleted: { $ne: true } })
+        .select('name email phone isActive createdAt')
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean()
+        .catch(() => [])
     ]);
 
   const clinics = (doctor.clinics || [])
@@ -223,6 +250,13 @@ export const buildDoctorPracticeContext = async (doctorId) => {
       : null
   }));
 
+  const clinicAssistants = (assistants || []).map((a) => ({
+    name: a.name,
+    email: a.email,
+    phone: a.phone || '',
+    isActive: Boolean(a.isActive)
+  }));
+
   return {
     doctor: {
       name: doctor.name,
@@ -239,6 +273,7 @@ export const buildDoctorPracticeContext = async (doctorId) => {
       isVerified: Boolean(doctor.isVerified)
     },
     clinics,
+    clinicAssistants,
     counts: {
       pendingRequests: pending,
       confirmedUpcoming: confirmed,
@@ -246,7 +281,9 @@ export const buildDoctorPracticeContext = async (doctorId) => {
       appointmentsTotal: totalAppointments,
       upcomingListed: upcomingBrief.length,
       reviews: reviewStats.count,
-      averageRating: reviewStats.average
+      averageRating: reviewStats.average,
+      assistantsTotal: clinicAssistants.length,
+      assistantsActive: clinicAssistants.filter((a) => a.isActive).length
     },
     todayLocalDate: todayLocal,
     todaySlots,
@@ -254,6 +291,7 @@ export const buildDoctorPracticeContext = async (doctorId) => {
     upcomingAppointments: upcomingBrief,
     recentCompleted: completedBrief,
     doctorSystemGuide: DOCTOR_SYSTEM_GUIDE,
+    howToAddAssistant: HOW_TO_ADD_ASSISTANT,
     howToUpdateSlots: {
       sidebarLabel: 'Clinics',
       steps: [

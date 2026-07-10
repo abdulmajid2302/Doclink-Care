@@ -11,7 +11,7 @@ const copy = {
     practice: 'My Practice',
     learn: 'Learning',
     welcomePractice:
-      'I know your DocLink practice — profile, clinics, timings, remaining slots, appointments, and patients. Ask anything about your clinic. Off-topic or admin questions will be declined. For medical study, use Learning mode.',
+      'I know your DocLink practice — profile, clinics, timings, slots, appointments, patients, and clinic assistants. Ask anything about your clinic (including how to add staff). Off-topic or admin questions will be declined. For medical study, use Learning mode.',
     welcomeLearn:
       'I am your Learning AI. Ask a medical topic to study — I will summarize and attach trusted source links when available. Off-topic or admin questions will be declined. For your clinic data, use Practice mode.',
     placeholderPractice: 'e.g. How many slots left today? How do I update timings?',
@@ -154,6 +154,7 @@ const DoctorAIModal = () => {
       ? [
           activeLang === 'ur' ? 'آج کتنے سلاٹس باقی ہیں؟' : 'How many slots left today?',
           activeLang === 'ur' ? 'پینڈنگ اپائنٹمنٹس بتائیں' : 'Show pending appointments',
+          activeLang === 'ur' ? 'کلینک اسسٹنٹ کیسے شامل کروں؟' : 'How do I add a clinic assistant?',
           activeLang === 'ur' ? 'ٹائمنگ کیسے اپڈیٹ کروں؟' : 'How do I update my timings?'
         ]
       : [
