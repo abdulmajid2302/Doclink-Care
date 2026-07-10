@@ -1,5 +1,5 @@
+import './loadEnv.js'; // FIRST — load backend/.env before anything else
 import express from "express";
-import 'dotenv/config';
 import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import createAdmin from "./config/createAdmin.js";

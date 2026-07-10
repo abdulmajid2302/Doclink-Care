@@ -1,4 +1,7 @@
 import OpenAI from 'openai';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 export const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4o';
 export const OPENAI_VISION_MODEL = process.env.OPENAI_VISION_MODEL || OPENAI_MODEL;
@@ -8,15 +11,38 @@ const AI_UNAVAILABLE = 'AI assistant is temporarily unavailable. Please try agai
 const AI_TIMEOUT = 'AI took too long to respond. Please try again.';
 const AI_BUSY = 'AI is busy right now. Please wait a moment and try again.';
 const AI_MESSAGE_TOO_LONG = 'Your message is too long. Please shorten it and try again.';
-const AI_BAD_KEY = 'OpenAI API key is invalid or expired. Update OPENAI_API_KEY in backend/.env, then restart the server.';
+const AI_BAD_KEY = 'OpenAI API key is invalid or expired. Update OPENAI_API_KEY in backend/.env (use sk-proj-...), save, then restart the server.';
+
+const envPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.env');
+
+/** Read OPENAI_API_KEY straight from backend/.env so Windows/system env cannot override it. */
+const readOpenAIKeyFromFile = () => {
+    try {
+        const text = fs.readFileSync(envPath, 'utf8');
+        const lines = text.split(/\r?\n/);
+        // Prefer the last OPENAI_API_KEY= line in the file
+        let found = '';
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith('#')) continue;
+            const match = trimmed.match(/^OPENAI_API_KEY\s*=\s*(.*)$/);
+            if (match) found = match[1].trim();
+        }
+        return found.replace(/^["']|["']$/g, '');
+    } catch {
+        return '';
+    }
+};
 
 export const getOpenAIClient = () => {
-    const apiKey = process.env.OPENAI_API_KEY?.trim().replace(/^["']|["']$/g, '');
+    const apiKey = readOpenAIKeyFromFile() || process.env.OPENAI_API_KEY?.trim().replace(/^["']|["']$/g, '') || '';
     if (!apiKey) {
         const err = new Error('OPENAI_API_KEY is not configured on the server.');
         err.code = 'MISSING_API_KEY';
         throw err;
     }
+    // Keep process.env in sync for other modules
+    process.env.OPENAI_API_KEY = apiKey;
     return new OpenAI({ apiKey });
 };
 
