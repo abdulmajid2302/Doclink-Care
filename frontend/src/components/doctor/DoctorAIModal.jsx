@@ -200,58 +200,58 @@ const DoctorAIModal = () => {
             className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[min(880px,92vh)] sm:w-full sm:max-w-xl md:max-w-2xl lg:max-w-3xl bg-white dark:bg-slate-900 sm:rounded-[1.75rem] md:rounded-[2rem] shadow-[0_25px_80px_rgba(0,0,0,0.35)] border-0 sm:border border-slate-200/80 dark:border-slate-700 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-300"
             dir={isRTL ? 'rtl' : 'ltr'}
           >
-            {/* Header */}
-            <div className="relative px-4 sm:px-6 py-4 sm:py-5 bg-gradient-to-br from-[#0b1220] via-[#0f172a] to-[#16324f] text-white shrink-0 overflow-hidden">
-              <div className="absolute -top-10 -right-10 w-40 h-40 bg-[#38b6ff]/20 blur-3xl rounded-full pointer-events-none" />
-              <div className="absolute -bottom-12 left-10 w-36 h-36 bg-[#7ed957]/15 blur-3xl rounded-full pointer-events-none" />
+            {/* Header — compact so chat gets more space */}
+            <div className="relative px-3 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-br from-[#0b1220] via-[#0f172a] to-[#16324f] text-white shrink-0 overflow-hidden">
+              <div className="absolute -top-10 -right-10 w-32 h-32 bg-[#38b6ff]/20 blur-3xl rounded-full pointer-events-none" />
+              <div className="absolute -bottom-10 left-8 w-28 h-28 bg-[#7ed957]/15 blur-3xl rounded-full pointer-events-none" />
 
-              <div className={`relative z-10 flex items-center justify-between gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                <div className={`flex items-center gap-3 sm:gap-4 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-[#38b6ff] to-[#7ed957] flex items-center justify-center border border-white/25 shadow-xl shrink-0">
-                    <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+              <div className={`relative z-10 flex items-center justify-between gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                <div className={`flex items-center gap-2.5 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#38b6ff] to-[#7ed957] flex items-center justify-center border border-white/25 shadow-md shrink-0">
+                    <Sparkles className="w-4 h-4 text-white" />
                   </div>
                   <div className={`min-w-0 ${isRTL ? 'text-right' : 'text-left'}`}>
-                    <h3 className="text-base sm:text-xl font-black tracking-tight truncate">{t.title}</h3>
-                    <div className={`flex items-center gap-2 mt-0.5 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
-                      <p className="text-[11px] sm:text-xs text-slate-300 font-semibold">{t.online}</p>
+                    <h3 className="text-sm sm:text-base font-black tracking-tight truncate">{t.title}</h3>
+                    <div className={`flex items-center gap-1.5 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <p className="text-[10px] text-slate-300 font-semibold">{t.online}</p>
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="p-2.5 sm:p-3 hover:bg-white/10 rounded-xl text-slate-300 hover:text-white transition-all shrink-0"
+                  className="p-2 hover:bg-white/10 rounded-lg text-slate-300 hover:text-white transition-all shrink-0"
                   aria-label="Close"
                 >
-                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Mode switch */}
-              <div className="relative z-10 mt-4 grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/5 border border-white/10">
+              {/* Compact mode switch */}
+              <div className="relative z-10 mt-2 flex gap-1 p-0.5 rounded-lg bg-white/5 border border-white/10">
                 <button
                   type="button"
                   onClick={() => setMode('practice')}
-                  className={`flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition-all ${
                     mode === 'practice'
-                      ? 'bg-[#38b6ff] text-white shadow-lg shadow-[#38b6ff]/30'
+                      ? 'bg-[#38b6ff] text-white shadow-sm'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <Stethoscope className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <Stethoscope className="w-3.5 h-3.5" />
                   {t.practice}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('learn')}
-                  className={`flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-black transition-all ${
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[11px] sm:text-xs font-bold transition-all ${
                     mode === 'learn'
-                      ? 'bg-[#7ed957] text-slate-900 shadow-lg shadow-[#7ed957]/25'
+                      ? 'bg-[#7ed957] text-slate-900 shadow-sm'
                       : 'text-slate-300 hover:bg-white/5'
                   }`}
                 >
-                  <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <BookOpen className="w-3.5 h-3.5" />
                   {t.learn}
                 </button>
               </div>

@@ -15,6 +15,14 @@ const fmtDate = (d) => {
   }
 };
 
+/** Local calendar YYYY-MM-DD (avoids UTC day-shift vs toISOString) */
+const localDateStr = (d = new Date()) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 const WEEK_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
 const summarizeTimings = (timings) => {
@@ -35,6 +43,50 @@ const summarizeTimings = (timings) => {
       }))
     };
   });
+};
+
+/** Compact day slot view for the AI — counts + session windows, not every time */
+const summarizeDaySlots = (day, index) => {
+  const slots = day?.slots || [];
+  const free = slots.filter((s) => !s.isBooked);
+  const bySession = {};
+
+  for (const s of slots) {
+    const clinic = s.clinicName || 'Clinic';
+    const session = s.session && s.session !== 'full' ? s.session : 'hours';
+    const key = `${clinic}|${session}`;
+    if (!bySession[key]) {
+      bySession[key] = {
+        clinic,
+        session,
+        first: s.displayTime || s.time,
+        last: s.displayTime || s.time,
+        total: 0,
+        remaining: 0
+      };
+    }
+    bySession[key].last = s.displayTime || s.time;
+    bySession[key].total += 1;
+    if (!s.isBooked) bySession[key].remaining += 1;
+  }
+
+  return {
+    isToday: index === 0,
+    date: day.date,
+    day: day.day,
+    total: day.totalSlotsCount || slots.length,
+    booked: day.bookedSlotsCount || slots.filter((s) => s.isBooked).length,
+    remaining: day.availableSlotsCount ?? free.length,
+    sessions: Object.values(bySession),
+    firstFree: free[0]
+      ? `${free[0].displayTime || free[0].time}${free[0].clinicName ? ` @ ${free[0].clinicName}` : ''}`
+      : null,
+    lastFree: free.length
+      ? `${free[free.length - 1].displayTime || free[free.length - 1].time}${
+          free[free.length - 1].clinicName ? ` @ ${free[free.length - 1].clinicName}` : ''
+        }`
+      : null
+  };
 };
 
 /** Doctor-facing DocLink help only (no admin / internal APIs) */
@@ -62,6 +114,7 @@ export const buildDoctorPracticeContext = async (doctorId) => {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const todayLocal = localDateStr(today);
 
   const [upcoming, pending, confirmed, completedCount, totalAppointments, recentCompleted, slotsData, reviewStats] =
     await Promise.all([
@@ -140,25 +193,9 @@ export const buildDoctorPracticeContext = async (doctorId) => {
     });
   }
 
-  const slotSummary = (slotsData || []).map((day) => ({
-    date: day.date,
-    day: day.day,
-    total: day.totalSlotsCount || 0,
-    booked: day.bookedSlotsCount || 0,
-    remaining: day.availableSlotsCount || 0,
-    freeTimes: (day.slots || [])
-      .filter((s) => !s.isBooked)
-      .slice(0, 14)
-      .map(
-        (s) =>
-          `${s.displayTime || s.time}${s.clinicName ? ` @ ${s.clinicName}` : ''}${
-            s.session && s.session !== 'full' ? ` (${s.session})` : ''
-          }`
-      )
-  }));
-
-  const todayStr = today.toISOString().split('T')[0];
-  const todaySlots = slotSummary.find((d) => d.date === todayStr) || null;
+  const slotSummary = (slotsData || []).map((day, index) => summarizeDaySlots(day, index));
+  // Index 0 from generateDoctorSlots is always "today" (past times already excluded)
+  const todaySlots = slotSummary[0] || null;
 
   const upcomingBrief = upcoming.map((a) => ({
     patient: a.patientName,
@@ -211,6 +248,7 @@ export const buildDoctorPracticeContext = async (doctorId) => {
       reviews: reviewStats.count,
       averageRating: reviewStats.average
     },
+    todayLocalDate: todayLocal,
     todaySlots,
     next7DaysSlots: slotSummary,
     upcomingAppointments: upcomingBrief,

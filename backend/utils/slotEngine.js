@@ -298,10 +298,20 @@ export const generateDoctorSlots = async (doctorId, daysAhead = 14, options = {}
         .lean();
 
     const appointmentMap = {};
+    const toLocalDateKey = (value) => {
+        const d = value instanceof Date ? value : new Date(value);
+        if (Number.isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    };
+
     appointments.forEach(app => {
         const appDate = app.appointmentDate || app.preferredDate;
         if (!appDate) return;
-        const dateKey = new Date(appDate).toISOString().split('T')[0];
+        const dateKey = toLocalDateKey(appDate);
+        if (!dateKey) return;
         if (!appointmentMap[dateKey]) appointmentMap[dateKey] = [];
 
         const appStart = parseTime(app.appointmentTime || app.preferredTime, appDate);
@@ -322,7 +332,7 @@ export const generateDoctorSlots = async (doctorId, daysAhead = 14, options = {}
         const currentDate = new Date(today);
         currentDate.setDate(today.getDate() + i);
         const dayName = DAY_NAMES[currentDate.getDay()];
-        const dateStr = currentDate.toISOString().split('T')[0];
+        const dateStr = toLocalDateKey(currentDate);
 
         const daySlots = {
             date: dateStr,
