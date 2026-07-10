@@ -1,15 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Volume2, VolumeX, ShieldCheck, Headphones, Loader2 } from 'lucide-react';
+import { Volume2, Headphones, Loader2 } from 'lucide-react';
 import useTextToSpeech from '../../hooks/useTextToSpeech';
 import toast from 'react-hot-toast';
+import { PWA_PROMPT_EVENT } from './PWAInstallPrompt';
 
 const NarratorController = () => {
     const { speak, stop, isPremiumLoading } = useTextToSpeech();
     const [isActive, setIsActive] = useState(false);
+    const [pwaPromptOpen, setPwaPromptOpen] = useState(false);
     const location = useLocation();
     const hasLeftSidebar = /^\/(doctor|assistant)(\/|$)/.test(location.pathname);
     const hasPatientBottomNav = /^\/patient(\/|$)/.test(location.pathname);
+
+    // Hide Voice Guide while install banner is open — show again when install is closed
+    useEffect(() => {
+        const onPwa = (e) => {
+            setPwaPromptOpen(Boolean(e?.detail?.visible));
+        };
+        window.addEventListener(PWA_PROMPT_EVENT, onPwa);
+        return () => window.removeEventListener(PWA_PROMPT_EVENT, onPwa);
+    }, []);
 
     useEffect(() => {
         if (!isActive) {
@@ -18,19 +29,14 @@ const NarratorController = () => {
         }
 
         const handleGlobalClick = (e) => {
-            // Find the closest text-heavy element
             const target = e.target.closest('p, h1, h2, h3, h4, h5, h6, li, span, blockquote, label, button, a');
 
             if (target && target.innerText) {
-                // Prevent reading if it's an input or textarea (to avoid confusion)
                 if (target.closest('input') || target.closest('textarea')) return;
-
-                // Don't read the narrator controller itself
                 if (target.closest('.narrator-controller')) return;
 
                 speak(target.innerText);
 
-                // Add a temporary "speaking" highlight
                 target.classList.add('narrator-highlight');
                 setTimeout(() => target.classList.remove('narrator-highlight'), 1000);
             }
@@ -69,9 +75,12 @@ const NarratorController = () => {
         }
     };
 
+    // While install card is visible, keep Voice Guide off-screen (one clean UI at a time)
+    if (pwaPromptOpen) return null;
+
     return (
         <div
-            className={`fixed z-[99999] flex flex-col gap-2 pointer-events-none narrator-controller ${
+            className={`fixed z-[99999] flex flex-col gap-2 pointer-events-none narrator-controller animate-in fade-in zoom-in-95 duration-300 ${
                 hasPatientBottomNav
                     ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-4'
                     : 'bottom-4'
