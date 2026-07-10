@@ -20,7 +20,7 @@ import {
     ArrowLeft
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getErrorMessage, TOAST } from '../../utils/toastMessages';
+import { getErrorMessage, TOAST, beginLogoutOnce, showLogoutConfirmToast, showLogoutSuccessToast } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
 import ActiveSessionsPanel from '../../components/common/ActiveSessionsPanel';
@@ -211,7 +211,7 @@ const DoctorSettings = () => {
     };
 
     const handleLogout = () => {
-        toast((toastItem) => (
+        showLogoutConfirmToast((toastItem) => (
             <div className="flex flex-col gap-3 p-1 text-left" dir="ltr">
                 <p className="font-semibold text-gray-800 dark:text-gray-200">
                     {t.logoutHeading} <span className="text-blue-600">{doctor?.name || 'Doctor'}</span>?
@@ -234,19 +234,17 @@ const DoctorSettings = () => {
                     </button>
                 </div>
             </div>
-        ), {
-            duration: 5000,
-            position: 'top-center'
-        });
+        ));
     };
 
     const performLogout = async () => {
+        if (!beginLogoutOnce()) return;
         try {
             await api('/api/doctor/logout', { method: 'POST' });
         } catch (err) { /* ignore */ }
         localStorage.removeItem('doctorData');
         localStorage.removeItem('token');
-        toast.success(t.loggedOut);
+        showLogoutSuccessToast(t.loggedOut);
         navigate('/role-selection');
     };
 

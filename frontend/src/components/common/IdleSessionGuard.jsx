@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { showLogoutSuccessToast } from '../../utils/toastMessages';
 
 /** Idle time before auto-logout (ms) */
 export const IDLE_LOGOUT_MS = 30 * 60 * 1000;
@@ -37,7 +37,7 @@ const IdleSessionGuard = () => {
     }
 
     const doLogout = async () => {
-      toast('Signed out due to inactivity', { icon: '🔒' });
+      showLogoutSuccessToast('Signed out due to inactivity');
       await logout(role);
       navigate('/role-selection');
     };

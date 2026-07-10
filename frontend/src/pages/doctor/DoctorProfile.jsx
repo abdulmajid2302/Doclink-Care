@@ -19,7 +19,7 @@ import {
     CreditCard
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getErrorMessage, TOAST } from '../../utils/toastMessages';
+import { getErrorMessage, TOAST, beginLogoutOnce, showLogoutConfirmToast, showLogoutSuccessToast } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -209,21 +209,21 @@ const DoctorProfile = () => {
     };
 
     const handleLogout = () => {
-        toast((t) => (
+        showLogoutConfirmToast((toastItem) => (
             <div className="flex flex-col gap-3 p-1">
                 <p className="font-semibold text-gray-800 dark:text-gray-200 text-left">
                     {t.logoutPrompt} <span className="text-blue-600">Dr. {doctor?.name || 'Doctor'}</span>?
                 </p>
                 <div className="flex gap-2 justify-end">
                     <button
-                        onClick={() => toast.dismiss(t.id)}
+                        onClick={() => toast.dismiss(toastItem.id)}
                         className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors capitalize"
                     >
                         {t.cancel}
                     </button>
                     <button
                         onClick={() => {
-                            toast.dismiss(t.id);
+                            toast.dismiss(toastItem.id);
                             performLogout();
                         }}
                         className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200 capitalize"
@@ -232,27 +232,17 @@ const DoctorProfile = () => {
                     </button>
                 </div>
             </div>
-        ), {
-            duration: 5000,
-            position: 'top-center',
-            style: {
-                borderRadius: '1.2rem',
-                background: '#fff',
-                color: '#333',
-                boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-                border: '1px solid #f1f5f9',
-                padding: '12px'
-            }
-        });
+        ));
     };
 
     const performLogout = async () => {
+        if (!beginLogoutOnce()) return;
         try {
             await api('/api/doctor/logout', { method: 'POST' });
         } catch (err) { /* ignore */ }
         localStorage.removeItem('doctorData');
         localStorage.removeItem('token');
-        toast.success(t.loggedOut);
+        showLogoutSuccessToast(t.loggedOut);
         navigate('/role-selection');
     };
 

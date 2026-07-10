@@ -8,6 +8,7 @@ import DoctorAnalytics from '../../components/doctor/DoctorAnalytics';
 
 import PrescriptionView from '../../components/doctor/PrescriptionView';
 import toast from 'react-hot-toast';
+import { beginLogoutOnce, showLogoutConfirmToast, showLogoutSuccessToast } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import { DoctorDashboardSkeleton } from '../../components/patient/SkeletonLoaders';
 import { useTranslation } from '../../contexts/TranslationContext';
@@ -135,21 +136,21 @@ const DoctorHome = () => {
   }, [navigate]);
 
   const handleLogout = () => {
-    toast((t) => (
+    showLogoutConfirmToast((toastItem) => (
       <div className="flex flex-col gap-3 p-1">
         <p className="font-semibold text-gray-800 text-sm">
           {t.logoutConfirm} <span className="text-blue-600 font-black text-left">{t.dr} {doctor?.name || 'Doctor'}</span>?
         </p>
         <div className="flex gap-2 justify-end">
           <button
-            onClick={() => toast.dismiss(t.id)}
+            onClick={() => toast.dismiss(toastItem.id)}
             className="px-3 py-1.5 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors"
           >
             {t.cancel}
           </button>
           <button
             onClick={() => {
-              toast.dismiss(t.id);
+              toast.dismiss(toastItem.id);
               performLogout();
             }}
             className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
@@ -158,21 +159,11 @@ const DoctorHome = () => {
           </button>
         </div>
       </div>
-    ), {
-      duration: 5000,
-      position: 'top-center',
-      style: {
-        borderRadius: '1.5rem',
-        background: '#fff',
-        color: '#333',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.1)',
-        border: '1px solid #f1f5f9',
-        padding: '16px'
-      }
-    });
+    ));
   };
 
   const performLogout = async () => {
+    if (!beginLogoutOnce()) return;
     try {
       await api('/api/doctor/logout', { method: 'POST' });
     } catch (err) {
@@ -181,7 +172,7 @@ const DoctorHome = () => {
     }
     localStorage.removeItem('doctorData');
     localStorage.removeItem('token');
-    toast.success('Logged out successfully');
+    showLogoutSuccessToast('Logged out successfully');
     navigate('/role-selection');
   };
 

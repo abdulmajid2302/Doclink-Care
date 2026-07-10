@@ -8,6 +8,7 @@ import { useTranslation } from '../../contexts/TranslationContext';
 import api from '../../utils/api';
 import { clearAuthStorage, getStoredAuth } from '../../utils/authStorage';
 import toast from 'react-hot-toast';
+import { beginLogoutOnce, showLogoutConfirmToast, showLogoutSuccessToast } from '../../utils/toastMessages';
 
 import logo from '../../assets/logo.png';
 
@@ -202,7 +203,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
     setIsProfileOpen(false);
     closeMobileMenu();
 
-    toast((toastInstance) => (
+    showLogoutConfirmToast((toastInstance) => (
       <div className="flex flex-col gap-3 p-1 text-left" dir="ltr">
         <p className="font-semibold text-gray-800 text-sm">
           {t.logoutConfirm} <span className="text-blue-600 font-black">{patientName || 'Patient'}</span>?
@@ -216,6 +217,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
           </button>
           <button
             onClick={async () => {
+              if (!beginLogoutOnce()) return;
               toast.dismiss(toastInstance.id);
               try {
                 await api('/api/patient/logout', { method: 'POST' });
@@ -226,7 +228,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
               if (onLogout) {
                 onLogout();
               }
-              toast.success(t.sessionTerminated);
+              showLogoutSuccessToast(t.sessionTerminated);
               navigate('/role-selection');
             }}
             className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
@@ -235,18 +237,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
           </button>
         </div>
       </div>
-    ), {
-      duration: 5000,
-      position: 'top-center',
-      style: {
-        borderRadius: '1.5rem',
-        background: '#fff',
-        color: '#333',
-        boxShadow: '0 20px 50px rgba(0,0,0,0.1)',
-        border: '1px solid #f1f5f9',
-        padding: '16px'
-      }
-    });
+    ));
   };
 
   return (

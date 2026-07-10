@@ -54,7 +54,9 @@ app.use(helmet({
       frameSrc: ["'self'", "https://translate.google.com", "https://accounts.google.com"]
     }
   },
-  crossOriginResourcePolicy: { policy: "cross-origin" }
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  // Allow Google Sign-In popup to talk back to the opener window
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" }
 }));
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));

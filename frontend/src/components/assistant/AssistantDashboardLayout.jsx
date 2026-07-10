@@ -11,6 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { AssistantProfileProvider } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { beginLogoutOnce, showLogoutSuccessToast } from '../../utils/toastMessages';
 
 export const NAV_ITEMS = [
     { key: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: Home, route: '/assistant/home', breadcrumb: 'Dashboard' },
@@ -324,8 +325,9 @@ const AssistantDashboardLayout = () => {
     const closeMobile = () => setIsSidebarOpen(false);
 
     const handleLogout = async () => {
+        if (!beginLogoutOnce()) return;
         await logout('assistant');
-        toast.success('Logged out successfully');
+        showLogoutSuccessToast('Logged out successfully');
         navigate('/assistant/login');
     };
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Monitor, Smartphone, LogOut, Loader2, Shield, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
-import { getErrorMessage, TOAST } from '../../utils/toastMessages';
+import { getErrorMessage, beginLogoutOnce, showLogoutSuccessToast } from '../../utils/toastMessages';
 import { useAuth } from '../../contexts/AuthContext';
 import { ADMIN_PATH } from '../../utils/config';
 import { useNavigate } from 'react-router-dom';
@@ -67,15 +67,17 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
     setBusyId(id);
     try {
       await api(`${base}/${id}`, { method: 'DELETE' });
-      toast.success(isCurrent ? 'Signed out' : 'Device signed out');
       if (isCurrent) {
+        if (!beginLogoutOnce()) return;
+        showLogoutSuccessToast('Signed out');
         await logout(role);
         navigate('/role-selection');
         return;
       }
+      showLogoutSuccessToast('Device signed out');
       await load();
     } catch (error) {
-      toast.error(getErrorMessage(error, TOAST.genericError));
+      toast.error(getErrorMessage(error, 'Something went wrong. Please try again.'));
     } finally {
       setBusyId(null);
     }
@@ -83,17 +85,18 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
 
   const signOutAll = async () => {
     if (!base) return;
+    if (!beginLogoutOnce()) return;
     setRevokingAll(true);
     try {
       await api(`${base}/revoke-others`, {
         method: 'POST',
         body: { all: true }
       });
-      toast.success('Signed out of all devices');
+      showLogoutSuccessToast('Signed out of all devices');
       await logout(role);
       navigate('/role-selection');
     } catch (error) {
-      toast.error(getErrorMessage(error, TOAST.genericError));
+      toast.error(getErrorMessage(error, 'Something went wrong. Please try again.'));
       setRevokingAll(false);
     }
   };
@@ -106,10 +109,10 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
         method: 'POST',
         body: { all: false }
       });
-      toast.success('Other devices signed out');
+      showLogoutSuccessToast('Other devices signed out');
       await load();
     } catch (error) {
-      toast.error(getErrorMessage(error, TOAST.genericError));
+      toast.error(getErrorMessage(error, 'Something went wrong. Please try again.'));
     } finally {
       setRevokingAll(false);
     }

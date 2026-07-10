@@ -3,6 +3,7 @@
  * Use getErrorMessage() for toast.error and getSuccessMessage() for toast.success
  * when the text may come from the server or caught exceptions.
  */
+import toast from 'react-hot-toast';
 
 const DEFAULT_ERROR = 'Something went wrong. Please try again.';
 const DEFAULT_NETWORK = 'Unable to connect. Please check your internet and try again.';
@@ -162,6 +163,50 @@ export const TOAST = {
     aiTimeout: 'AI took too long to respond. Please try again.',
     aiMessageTooLong: 'Your message is too long. Please shorten it and try again.',
     pdfFailed: 'Could not download PDF. Please use the Print option instead.',
+};
+
+/** Single logout toast — prevents stacked “Logged out” messages */
+export const LOGOUT_CONFIRM_TOAST_ID = 'doclink-logout-confirm';
+export const LOGOUT_SUCCESS_TOAST_ID = 'doclink-logout-success';
+
+let logoutInProgress = false;
+
+export const beginLogoutOnce = () => {
+    if (logoutInProgress) return false;
+    logoutInProgress = true;
+    return true;
+};
+
+export const resetLogoutGuard = () => {
+    logoutInProgress = false;
+};
+
+export const showLogoutConfirmToast = (renderContent, options = {}) => {
+    if (logoutInProgress) return;
+    // Same id replaces any previous confirm — never stacks
+    return toast(renderContent, {
+        id: LOGOUT_CONFIRM_TOAST_ID,
+        duration: 6000,
+        position: 'top-center',
+        style: {
+            borderRadius: '1.5rem',
+            background: '#fff',
+            color: '#333',
+            boxShadow: '0 20px 50px rgba(0,0,0,0.1)',
+            border: '1px solid #f1f5f9',
+            padding: '16px'
+        },
+        ...options
+    });
+};
+
+export const showLogoutSuccessToast = (message = 'Logged out successfully') => {
+    toast.dismiss(LOGOUT_CONFIRM_TOAST_ID);
+    toast.success(message, { id: LOGOUT_SUCCESS_TOAST_ID, duration: 2500 });
+    // Unlock after toast so the next login session can log out again
+    setTimeout(() => {
+        logoutInProgress = false;
+    }, 3000);
 };
 
 export default getErrorMessage;

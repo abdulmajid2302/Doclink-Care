@@ -8,6 +8,7 @@ import {
     getTokenRole,
     setAuthSession
 } from '../utils/authStorage';
+import { resetLogoutGuard } from '../utils/toastMessages';
 
 const AuthContext = createContext();
 
@@ -90,6 +91,7 @@ export const AuthProvider = ({ children }) => {
             return false;
         }
 
+        resetLogoutGuard();
         setAuthSession(resolvedRole, data.token, data.data || {});
         setUser(data.data || {});
         setRole(resolvedRole);

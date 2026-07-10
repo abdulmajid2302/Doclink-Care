@@ -25,6 +25,7 @@ import AnnouncementBanner from '../common/AnnouncementBanner';
 import DoctorAIModal from './DoctorAIModal';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { beginLogoutOnce, showLogoutConfirmToast, showLogoutSuccessToast } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const translations = {
@@ -175,7 +176,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const handleLogoutWithConfirm = () => {
         setIsSidebarOpen(false);
         setIsProfileOpen(false);
-        toast((toastInstance) => (
+        showLogoutConfirmToast((toastInstance) => (
             <div className="flex flex-col gap-3 p-1 text-left" dir="ltr">
                 <p className="font-semibold text-gray-800 text-sm">
                     {t.logoutConfirm} <span className="text-blue-600 font-black">{t.dr} {doctor?.name || 'Doctor'}</span>?
@@ -189,6 +190,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                     </button>
                     <button
                         onClick={async () => {
+                            if (!beginLogoutOnce()) return;
                             toast.dismiss(toastInstance.id);
                             try {
                                 await api('/api/doctor/logout', { method: 'POST' });
@@ -197,7 +199,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                             }
                             localStorage.removeItem('doctorData');
                             localStorage.removeItem('token');
-                            toast.success('Logged out successfully');
+                            showLogoutSuccessToast('Logged out successfully');
                             navigate('/role-selection');
                         }}
                         className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
@@ -206,18 +208,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                     </button>
                 </div>
             </div>
-        ), {
-            duration: 5000,
-            position: 'top-center',
-            style: {
-                borderRadius: '1.5rem',
-                background: '#fff',
-                color: '#333',
-                boxShadow: '0 20px 50px rgba(0,0,0,0.1)',
-                border: '1px solid #f1f5f9',
-                padding: '16px'
-            }
-        });
+        ));
     };
 
     const handleLogoutWithClose = () => {
