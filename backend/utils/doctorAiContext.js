@@ -127,6 +127,18 @@ export const buildDoctorPracticeContext = async (doctorId) => {
     next7DaysSlots: slotSummary,
     upcomingAppointments: upcomingBrief,
     recentCompleted: completedBrief,
+    howToUpdateSlots: {
+      page: '/doctor/clinics',
+      sidebarLabel: 'Clinics',
+      steps: [
+        'Open Clinics from the left sidebar (or go to /doctor/clinics)',
+        'Edit the clinic whose hours you want to change',
+        'Open Weekly Schedule / Timings',
+        'Turn on Morning, Evening, and/or Night and set start–end times',
+        'Save — available slots update automatically for patients'
+      ],
+      note: 'Practice AI reports remaining slots; it cannot edit timings for you. Use Clinics → Timings to change your schedule.'
+    },
     generatedAt: new Date().toISOString()
   };
 };

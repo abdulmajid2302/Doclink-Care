@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Send, Sparkles, Bot, User, Loader2, BookOpen, Stethoscope, ExternalLink } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, Send, Sparkles, Bot, User, Loader2, BookOpen, Stethoscope, ExternalLink, Building2 } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
@@ -13,17 +14,18 @@ const copy = {
     practiceHint: 'Patients, slots, clinics & what needs action',
     learnHint: 'Study topics with PubMed & web sources',
     welcomePractice:
-      'I am your Practice AI. Ask about today’s patients, remaining slots, pending requests, clinics, or what still needs your attention.',
+      'I am your Practice AI. I can tell you remaining slots, today’s patients, and pending work. If you want to change your hours, I will guide you to Clinics → Timings (I do not book slots for you).',
     welcomeLearn:
       'I am your Learning AI. Ask a medical topic to study — I will summarize and attach trusted source links when available.',
-    placeholderPractice: 'Ask about patients, remaining slots, pending requests…',
+    placeholderPractice: 'e.g. How many slots left today? How do I update timings?',
     placeholderLearn: 'Ask a medical topic to study…',
     powered: 'DocLink Doctor AI · For clinical support & learning',
     sources: 'Sources',
     send: 'Send',
     online: 'Online',
     thinking: 'Thinking…',
-    fabLabel: 'Doctor AI'
+    fabLabel: 'Doctor AI',
+    openClinics: 'Open Clinics & Timings'
   },
   ur: {
     title: 'ڈاکٹر اے آئی',
@@ -32,17 +34,18 @@ const copy = {
     practiceHint: 'مریض، سلاٹس، کلینک اور باقی کام',
     learnHint: 'PubMed اور ویب ذرائع سے سیکھیں',
     welcomePractice:
-      'میں آپ کا پریکٹس اے آئی ہوں۔ آج کے مریض، باقی سلاٹس، پینڈنگ درخواستیں، کلینکس، یا باقی کام پوچھیں۔',
+      'میں آپ کا پریکٹس اے آئی ہوں۔ باقی سلاٹس، آج کے مریض، اور پینڈنگ کام بتا سکتا ہوں۔ اوقات بدلنے کے لیے کلینکس → ٹائمنگز کی رہنمائی کروں گا (میں سلاٹ بک نہیں کرتا)۔',
     welcomeLearn:
       'میں آپ کا لرننگ اے آئی ہوں۔ کوئی طبی موضوع پوچھیں — خلاصہ اور ذرائع کے لنکس دوں گا۔',
-    placeholderPractice: 'مریض، سلاٹس، پینڈنگ درخواستیں پوچھیں…',
+    placeholderPractice: 'مثلاً آج کتنے سلاٹس باقی؟ ٹائمنگ کیسے بدلیں؟',
     placeholderLearn: 'کوئی طبی موضوع پوچھیں…',
     powered: 'ڈاک لنک ڈاکٹر اے آئی',
     sources: 'ذرائع',
     send: 'بھیجیں',
     online: 'آن لائن',
     thinking: 'سوچ رہا ہے…',
-    fabLabel: 'ڈاکٹر اے آئی'
+    fabLabel: 'ڈاکٹر اے آئی',
+    openClinics: 'کلینکس اور ٹائمنگز کھولیں'
   },
   sd: {
     title: 'ڊاڪٽر اي آئي',
@@ -51,21 +54,23 @@ const copy = {
     practiceHint: 'مريض، سلاٽس، ڪلينڪ ۽ باقي ڪم',
     learnHint: 'PubMed ۽ ويب ذريعن سان سکو',
     welcomePractice:
-      'مان اوهان جو پريڪٽس اي آئي آهيان. اڄ جا مريض، باقي سلاٽس، پينڊنگ درخواستون، ڪلينڪس، يا باقي ڪم پڇو.',
+      'مان اوهان جو پريڪٽس اي آئي آهيان. باقي سلاٽس، اڄ جا مريض، ۽ پينڊنگ ڪم ٻڌائي سگهان ٿو. وقت بدلائڻ لاءِ ڪلينڪس → ٽائمنگ گائيڊ ڪندس (مان سلاٽ بڪ نه ٿو ڪريان).',
     welcomeLearn:
       'مان اوهان جو لرننگ اي آئي آهيان. ڪو طبي موضوع پڇو — خلاصو ۽ ذريعن جا لنڪ ڏيندس.',
-    placeholderPractice: 'مريض، سلاٽس، پينڊنگ درخواستون پڇو…',
+    placeholderPractice: 'مثال: اڄ ڪيترا سلاٽس باقي؟ ٽائمنگ ڪيئن بدلائي؟',
     placeholderLearn: 'ڪو طبي موضوع پڇو…',
     powered: 'ڊاڪ لنڪ ڊاڪٽر اي آئي',
     sources: 'ذريعا',
     send: 'موڪليو',
     online: 'آن لائن',
     thinking: 'سوچي رهيو آهي…',
-    fabLabel: 'ڊاڪٽر اي آئي'
+    fabLabel: 'ڊاڪٽر اي آئي',
+    openClinics: 'ڪلينڪس ۽ ٽائمنگ کوليو'
   }
 };
 
 const DoctorAIModal = () => {
+  const navigate = useNavigate();
   const { language: lang } = useTranslation();
   const activeLang = lang === 'ur' || lang === 'sd' ? lang : 'en';
   const t = copy[activeLang];
@@ -172,13 +177,18 @@ const DoctorAIModal = () => {
       ? [
           activeLang === 'ur' ? 'آج کتنے سلاٹس باقی ہیں؟' : 'How many slots left today?',
           activeLang === 'ur' ? 'پینڈنگ اپائنٹمنٹس بتائیں' : 'Show pending appointments',
-          activeLang === 'ur' ? 'آج کے مریض کون ہیں؟' : "Who are today's patients?"
+          activeLang === 'ur' ? 'ٹائمنگ کیسے اپڈیٹ کروں؟' : 'How do I update my timings?'
         ]
       : [
           activeLang === 'ur' ? 'ذیابیطس کی تازہ گائیڈ لائنز' : 'Diabetes management key points',
           activeLang === 'ur' ? 'ہائی بلڈ پریشر علاج خلاصہ' : 'Hypertension treatment summary',
           'Antibiotic stewardship basics'
         ];
+
+  const goToClinics = () => {
+    setIsOpen(false);
+    navigate('/doctor/clinics');
+  };
 
   return (
     <>
@@ -357,6 +367,18 @@ const DoctorAIModal = () => {
 
             {/* Quick prompts + composer */}
             <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {mode === 'practice' && (
+                <div className="px-4 sm:px-6 pt-3">
+                  <button
+                    type="button"
+                    onClick={goToClinics}
+                    className={`w-full flex items-center justify-center gap-2 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-black bg-[#7ed957]/15 text-[#3d8b1f] dark:text-[#7ed957] border border-[#7ed957]/30 hover:bg-[#7ed957]/25 transition-colors ${isRTL ? 'flex-row-reverse' : ''}`}
+                  >
+                    <Building2 className="w-4 h-4" />
+                    {t.openClinics}
+                  </button>
+                </div>
+              )}
               <div className="px-4 sm:px-6 pt-3 flex gap-2 overflow-x-auto no-scrollbar">
                 {quickPrompts.map((q) => (
                   <button
