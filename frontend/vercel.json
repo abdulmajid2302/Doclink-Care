@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!robots.txt|sitemap.xml|favicon.png|manifest.webmanifest|assets/|src/assets/).*)",
+      "source": "/((?!robots.txt|sitemap.xml|favicon.png|manifest.webmanifest|sw.js|assets/|src/assets/).*)",
       "destination": "/index.html"
     }
   ],

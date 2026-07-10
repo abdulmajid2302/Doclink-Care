@@ -28,6 +28,15 @@ const purgeCookies = () => {
 };
 // purgeCookies(); // Disabling purge on every reload to maintain persistence
 
+// Register PWA service worker (production / preview; skip noisy re-registers in pure local HMR if needed)
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Silent — PWA is optional enhancement
+    });
+  });
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>

@@ -73,6 +73,7 @@ const NarratorController = lazy(() => import('./components/common/NarratorContro
 
 import ScrollToTop from './components/common/ScrollToTop';
 import IdleSessionGuard from './components/common/IdleSessionGuard';
+import PWAInstallPrompt from './components/common/PWAInstallPrompt';
 import { Sparkles, HelpCircle } from 'lucide-react';
 
 function AppContent() {
@@ -91,6 +92,7 @@ function AppContent() {
     <>
       <ScrollToTop />
       <IdleSessionGuard />
+      <PWAInstallPrompt />
       <Toaster
         position={isMobile ? 'top-center' : 'top-right'}
         containerStyle={{
