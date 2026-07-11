@@ -591,7 +591,7 @@ export const checkPatientPhone = async (req, res) => {
         const existing = await Patient.findOne({
             $or: [{ phone: normalized }, { phone: phone.trim() }],
             isDeleted: { $ne: true }
-        }).select('name email phone');
+        }).select('name email phone gender dateOfBirth bloodGroup');
 
         res.json({
             success: true,
@@ -601,6 +601,110 @@ export const checkPatientPhone = async (req, res) => {
     } catch (error) {
         console.error('Check phone error:', error);
         res.status(500).json({ success: false, message: 'Failed to check phone' });
+    }
+};
+
+/** Lookup patient by phone and/or email (for walk-in live checks) */
+export const lookupClinicPatient = async (req, res) => {
+    try {
+        const phone = String(req.query.phone || '').trim();
+        const email = String(req.query.email || '').trim().toLowerCase();
+
+        if (!phone && !email) {
+            return res.status(400).json({ success: false, message: 'Phone or email is required' });
+        }
+
+        const or = [];
+        if (phone) {
+            const normalized = normalizePhone(phone);
+            or.push({ phone: normalized }, { phone });
+            // also match raw without normalize edge cases
+            if (phone.startsWith('0') && phone.length === 11) {
+                or.push({ phone: `+92${phone.slice(1)}` });
+            }
+        }
+        if (email && email.includes('@')) {
+            or.push({ email });
+        }
+
+        const existing = await Patient.findOne({
+            $or: or,
+            isDeleted: { $ne: true }
+        }).select('name email phone gender dateOfBirth bloodGroup');
+
+        let matchedBy = null;
+        if (existing) {
+            if (phone && (existing.phone === phone || existing.phone === normalizePhone(phone) || String(existing.phone || '').endsWith(phone.slice(-10)))) {
+                matchedBy = 'phone';
+            } else if (email && existing.email?.toLowerCase() === email) {
+                matchedBy = 'email';
+            } else {
+                matchedBy = phone ? 'phone' : 'email';
+            }
+        }
+
+        return res.json({
+            success: true,
+            exists: Boolean(existing),
+            matchedBy,
+            data: existing
+                ? {
+                    _id: existing._id,
+                    name: existing.name,
+                    email: existing.email,
+                    phone: existing.phone,
+                    gender: existing.gender || '',
+                    dateOfBirth: existing.dateOfBirth
+                        ? new Date(existing.dateOfBirth).toISOString().slice(0, 10)
+                        : '',
+                    bloodGroup: existing.bloodGroup || ''
+                }
+                : null
+        });
+    } catch (error) {
+        console.error('Lookup clinic patient error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to look up patient' });
+    }
+};
+
+/** Change password for logged-in clinic assistant */
+export const changeAssistantPassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body || {};
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: 'Current and new passwords are required'
+            });
+        }
+        if (String(newPassword).length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: 'New password must be at least 6 characters'
+            });
+        }
+
+        const assistant = await ClinicAssistant.findById(req.user._id);
+        if (!assistant || assistant.isDeleted) {
+            return res.status(404).json({ success: false, message: 'Assistant not found' });
+        }
+
+        const isMatch = await assistant.comparePassword(currentPassword);
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: 'Incorrect current password',
+                field: 'currentPassword'
+            });
+        }
+
+        assistant.password = newPassword;
+        await assistant.save();
+
+        return res.json({ success: true, message: 'Password updated successfully' });
+    } catch (error) {
+        console.error('Change assistant password error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to update password' });
     }
 };
 

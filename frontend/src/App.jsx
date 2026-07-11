@@ -51,6 +51,8 @@ import AssistantHome from './pages/assistant/AssistantHome';
 import AssistantAppointments from './pages/assistant/AssistantAppointments';
 import AssistantSlotDesk from './pages/assistant/AssistantSlotDesk';
 import AssistantWalkIn from './pages/assistant/AssistantWalkIn';
+import AssistantPatients from './pages/assistant/AssistantPatients';
+import AssistantSettings from './pages/assistant/AssistantSettings';
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -161,7 +163,6 @@ function AppContent() {
           <Route path="/assistant/login" element={<AssistantLogin />} />
           <Route path="/assistant/forgot-password" element={<AssistantForgotPassword />} />
           <Route path="/assistant/dashboard" element={<Navigate to="/assistant/home" replace />} />
-          <Route path="/assistant/patients" element={<Navigate to="/assistant/appointments" replace />} />
           <Route path="/assistant/register" element={<Navigate to="/assistant/walk-in" replace />} />
           <Route
             path="/assistant"
@@ -176,6 +177,8 @@ function AppContent() {
             <Route path="walk-in" element={<AssistantWalkIn />} />
             <Route path="slots" element={<AssistantSlotDesk />} />
             <Route path="appointments" element={<AssistantAppointments />} />
+            <Route path="patients" element={<AssistantPatients />} />
+            <Route path="settings" element={<AssistantSettings />} />
           </Route>
 
           {/* Admin Routes */}

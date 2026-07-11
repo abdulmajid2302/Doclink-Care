@@ -14,6 +14,8 @@ import {
     deleteAssistant,
     getClinicPatients,
     checkPatientPhone,
+    lookupClinicPatient,
+    changeAssistantPassword,
     registerClinicPatient,
     getAssistantDashboardStats,
     getAssistantAppointments,
@@ -52,9 +54,11 @@ router.get('/assistant/slots', requireAuth, requireAssistant, getAssistantSlots)
 router.post('/assistant/appointments/book-slot', requireAuth, requireAssistant, bookAssistantSlotAppointment);
 router.post('/assistant/walk-in', requireAuth, requireAssistant, registerWalkInAndBook);
 router.get('/assistant/patients/export', requireAuth, requireAssistant, exportAssistantPatients);
-router.get('/assistant/patients', requireAuth, requireAssistant, getClinicPatients);
+router.get('/assistant/patients/lookup', requireAuth, requireAssistant, lookupClinicPatient);
 router.get('/assistant/patients/check-phone/:phone', requireAuth, requireAssistant, checkPatientPhone);
+router.get('/assistant/patients', requireAuth, requireAssistant, getClinicPatients);
 router.post('/assistant/patients/register', requireAuth, requireAssistant, registerClinicPatient);
+router.put('/assistant/change-password', requireAuth, requireAssistant, changeAssistantPassword);
 
 // Doctor clinic management routes
 router.get('/assistants', requireAuth, requireDoctor, getAssistants);

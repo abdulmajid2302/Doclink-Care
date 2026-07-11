@@ -1,9 +1,9 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     User, Phone, Mail, Clock, Loader2, CheckCircle,
     ChevronRight, ChevronLeft, Building2, Sparkles, LayoutGrid,
-    Calendar, Droplet, AlertCircle, ArrowRight
+    Calendar, Droplet, AlertCircle, ArrowRight, UserCheck
 } from 'lucide-react';
 import { AssistantPageLoader } from '../../components/assistant/AssistantDashboardLayout';
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
@@ -31,6 +31,12 @@ const AssistantWalkIn = () => {
     const [selectedClinicId, setSelectedClinicId] = useState('');
     const [selectedDayIndex, setSelectedDayIndex] = useState(0);
     const [selectedSlot, setSelectedSlot] = useState(null);
+
+    const [lookupLoading, setLookupLoading] = useState(false);
+    const [existingPatient, setExistingPatient] = useState(null);
+    const [matchedBy, setMatchedBy] = useState(null);
+    const lookupTimer = useRef(null);
+    const autofilledRef = useRef(false);
 
     useEffect(() => {
         if (!profile) return;
@@ -74,15 +80,88 @@ const AssistantWalkIn = () => {
         [selectedDay]
     );
 
+    const runLookup = async (phone, email) => {
+        const phoneOk = phone && phone.length === 11;
+        const emailOk = email && email.includes('@') && email.length > 5;
+        if (!phoneOk && !emailOk) {
+            setExistingPatient(null);
+            setMatchedBy(null);
+            return;
+        }
+        setLookupLoading(true);
+        try {
+            const params = new URLSearchParams();
+            if (phoneOk) params.set('phone', phone);
+            if (emailOk) params.set('email', email);
+            const res = await api(`/api/clinic/assistant/patients/lookup?${params.toString()}`);
+            if (res.success && res.exists && res.data) {
+                setExistingPatient(res.data);
+                setMatchedBy(res.matchedBy || 'phone');
+                // Autofill empty fields once when match found
+                if (!autofilledRef.current) {
+                    autofilledRef.current = true;
+                    const digits = String(res.data.phone || '').replace(/\D/g, '');
+                    let phone11 = '';
+                    if (digits.length === 11 && digits.startsWith('0')) phone11 = digits;
+                    else if (digits.length === 12 && digits.startsWith('92')) phone11 = `0${digits.slice(2)}`;
+                    else if (digits.length === 10) phone11 = `0${digits}`;
+                    setForm((prev) => ({
+                        ...prev,
+                        name: prev.name.trim() ? prev.name : res.data.name || '',
+                        email: prev.email.trim() ? prev.email : res.data.email || '',
+                        phone: prev.phone.length === 11 ? prev.phone : phone11 || prev.phone,
+                        gender: prev.gender || res.data.gender || '',
+                        dateOfBirth: prev.dateOfBirth || res.data.dateOfBirth || '',
+                        bloodGroup: prev.bloodGroup || res.data.bloodGroup || ''
+                    }));
+                }
+            } else {
+                setExistingPatient(null);
+                setMatchedBy(null);
+                autofilledRef.current = false;
+            }
+        } catch {
+            // silent — lookup is assistive only
+        } finally {
+            setLookupLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (lookupTimer.current) clearTimeout(lookupTimer.current);
+        lookupTimer.current = setTimeout(() => {
+            runLookup(form.phone, form.email);
+        }, 450);
+        return () => {
+            if (lookupTimer.current) clearTimeout(lookupTimer.current);
+        };
+    }, [form.phone, form.email]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
+        autofilledRef.current = false;
         if (name === 'phone') {
             const numeric = value.replace(/\D/g, '');
             if (numeric.length > 0 && numeric[0] !== '0') return;
-            setForm(prev => ({ ...prev, phone: numeric.slice(0, 11) }));
+            setForm((prev) => ({ ...prev, phone: numeric.slice(0, 11) }));
             return;
         }
-        setForm(prev => ({ ...prev, [name]: value }));
+        setForm((prev) => ({ ...prev, [name]: value }));
+    };
+
+    const applyExistingToForm = () => {
+        if (!existingPatient) return;
+        setForm((prev) => ({
+            ...prev,
+            name: existingPatient.name || prev.name,
+            email: existingPatient.email || prev.email,
+            phone: (existingPatient.phone || prev.phone).replace(/\D/g, '').replace(/^92/, '0').slice(0, 11),
+            gender: existingPatient.gender || prev.gender,
+            dateOfBirth: existingPatient.dateOfBirth || prev.dateOfBirth,
+            bloodGroup: existingPatient.bloodGroup || prev.bloodGroup
+        }));
+        autofilledRef.current = true;
+        toast.success('Existing patient details filled');
     };
 
     const validateStep = () => {
@@ -134,6 +213,9 @@ const AssistantWalkIn = () => {
 
     const resetFlow = () => {
         setForm({ name: '', phone: '', email: '', gender: '', dateOfBirth: '', bloodGroup: '' });
+        setExistingPatient(null);
+        setMatchedBy(null);
+        autofilledRef.current = false;
         setSelectedSlot(null);
         setResult(null);
         setStep(0);
@@ -233,9 +315,12 @@ const AssistantWalkIn = () => {
                                             value={form.phone}
                                             onChange={handleChange}
                                             inputMode="numeric"
-                                            className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
+                                            className="w-full pl-11 pr-10 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
                                             placeholder="03XXXXXXXXX"
                                         />
+                                        {lookupLoading && (
+                                            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-[#38b6ff]" />
+                                        )}
                                     </div>
                                 </div>
 
@@ -253,6 +338,37 @@ const AssistantWalkIn = () => {
                                         />
                                     </div>
                                 </div>
+
+                                {existingPatient && (
+                                    <div className="sm:col-span-2 rounded-2xl border border-[#7ed957]/40 bg-[#7ed957]/10 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                                        <div className="flex items-start gap-3 flex-1 min-w-0">
+                                            <div className="w-10 h-10 rounded-xl bg-[#7ed957]/20 flex items-center justify-center shrink-0">
+                                                <UserCheck className="w-5 h-5 text-[#3d8b1f]" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-black text-slate-800 dark:text-white">
+                                                    Existing DocLink patient found
+                                                    {matchedBy ? ` (by ${matchedBy})` : ''}
+                                                </p>
+                                                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+                                                    {existingPatient.name}
+                                                    {existingPatient.phone ? ` · ${existingPatient.phone}` : ''}
+                                                    {existingPatient.email ? ` · ${existingPatient.email}` : ''}
+                                                </p>
+                                                <p className="text-[11px] text-[#3d8b1f] font-bold mt-1">
+                                                    Walk-in will link to this account (no duplicate signup).
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={applyExistingToForm}
+                                            className="shrink-0 px-4 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest bg-[#7ed957] text-white hover:bg-[#6bc84a]"
+                                        >
+                                            Use details
+                                        </button>
+                                    </div>
+                                )}
 
                                 <div>
                                     <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Gender</label>

@@ -1,7 +1,7 @@
 import {
     Calendar, LogOut, Menu, Building2,
     LayoutGrid, Sparkles, X, Clock, Home, ChevronRight, Loader2,
-    ChevronDown, User
+    ChevronDown, User, Users, Settings
 } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -18,6 +18,8 @@ export const NAV_ITEMS = [
     { key: 'walkin', label: 'Walk-in Desk', shortLabel: 'Walk-in', icon: Sparkles, route: '/assistant/walk-in', breadcrumb: 'Walk-in Desk', accent: true },
     { key: 'slots', label: 'Fixed Slots', shortLabel: 'Slots', icon: LayoutGrid, route: '/assistant/slots', breadcrumb: 'Fixed Slots' },
     { key: 'appointments', label: 'Appointments', shortLabel: 'Appts', icon: Calendar, route: '/assistant/appointments', breadcrumb: 'Appointments' },
+    { key: 'patients', label: 'Patients', shortLabel: 'Patients', icon: Users, route: '/assistant/patients', breadcrumb: 'Patients' },
+    { key: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, route: '/assistant/settings', breadcrumb: 'Settings' },
 ];
 
 export const AssistantPageLoader = ({ label = 'Loading...' }) => (
@@ -162,6 +164,14 @@ const ProfileMenu = ({ assistant, clinicName, doctorName, onLogout, onNavigate }
                             </p>
                         )}
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => { setOpen(false); onNavigate('/assistant/settings'); }}
+                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-[#7ed957]/10 hover:text-[#7ed957] transition-all"
+                    >
+                        <Settings className="w-4 h-4 shrink-0" />
+                        Settings
+                    </button>
                     <button
                         type="button"
                         onClick={() => { setOpen(false); onNavigate('/patient'); }}
@@ -516,7 +526,7 @@ const AssistantDashboardLayout = () => {
                         aria-label="Clinic desk navigation"
                     >
                         <div className="flex items-stretch justify-around max-w-lg mx-auto">
-                            {NAV_ITEMS.map(item => (
+                            {NAV_ITEMS.filter((item) => item.key !== 'settings').map(item => (
                                 <MobileBottomNavItem
                                     key={item.key}
                                     icon={item.icon}
