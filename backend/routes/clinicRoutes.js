@@ -16,6 +16,7 @@ import {
     checkPatientPhone,
     lookupClinicPatient,
     changeAssistantPassword,
+    sendAssistantChangePasswordOTP,
     registerClinicPatient,
     getAssistantDashboardStats,
     getAssistantAppointments,
@@ -59,6 +60,7 @@ router.get('/assistant/patients/check-phone/:phone', requireAuth, requireAssista
 router.get('/assistant/patients', requireAuth, requireAssistant, getClinicPatients);
 router.post('/assistant/patients/register', requireAuth, requireAssistant, registerClinicPatient);
 router.put('/assistant/change-password', requireAuth, requireAssistant, changeAssistantPassword);
+router.post('/assistant/change-password/send-otp', requireAuth, requireAssistant, sendAssistantChangePasswordOTP);
 
 // Doctor clinic management routes
 router.get('/assistants', requireAuth, requireDoctor, getAssistants);

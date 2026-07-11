@@ -667,14 +667,88 @@ export const lookupClinicPatient = async (req, res) => {
     }
 };
 
-/** Change password for logged-in clinic assistant */
+/** Send email OTP before changing password (logged-in assistant) */
+export const sendAssistantChangePasswordOTP = async (req, res) => {
+    try {
+        const { currentPassword } = req.body || {};
+        if (!currentPassword) {
+            return res.status(400).json({
+                success: false,
+                message: 'Current password is required',
+                field: 'currentPassword'
+            });
+        }
+
+        const assistant = await ClinicAssistant.findById(req.user._id);
+        if (!assistant || assistant.isDeleted) {
+            return res.status(404).json({ success: false, message: 'Assistant not found' });
+        }
+        if (!assistant.isActive) {
+            return res.status(403).json({ success: false, message: 'Assistant account is inactive' });
+        }
+
+        const isMatch = await assistant.comparePassword(currentPassword);
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: 'Incorrect current password',
+                field: 'currentPassword'
+            });
+        }
+
+        if (assistant.otpExpiry && assistant.otp) {
+            const timeSinceSent = 10 * 60 * 1000 - (new Date(assistant.otpExpiry).getTime() - Date.now());
+            const cooldownPeriod = 2 * 60 * 1000;
+            if (timeSinceSent < cooldownPeriod) {
+                const remainingSeconds = Math.ceil((cooldownPeriod - timeSinceSent) / 1000);
+                return res.status(429).json({
+                    success: false,
+                    message: `Please wait ${remainingSeconds} seconds before requesting a new code.`
+                });
+            }
+        }
+
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpiry = new Date(Date.now() + 10 * 60000);
+
+        await ClinicAssistant.updateOne(
+            { _id: assistant._id },
+            { $set: { otp, otpExpiry, otpAttempts: 0 } }
+        );
+
+        console.log(`[AUTH-ASSISTANT] Change-password OTP for ${assistant.email}: ${otp}`);
+
+        if (assistant.email) {
+            await sendOTPEmail(assistant.email, assistant.name, otp);
+        }
+
+        return res.json({
+            success: true,
+            message: `Verification code sent to ${assistant.email}`,
+            emailHint: assistant.email
+        });
+    } catch (error) {
+        console.error('Send assistant change-password OTP error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to send verification code' });
+    }
+};
+
+/** Change password for logged-in clinic assistant (requires email OTP) */
 export const changeAssistantPassword = async (req, res) => {
     try {
-        const { currentPassword, newPassword } = req.body || {};
+        const { currentPassword, newPassword, otp } = req.body || {};
         if (!currentPassword || !newPassword) {
             return res.status(400).json({
                 success: false,
                 message: 'Current and new passwords are required'
+            });
+        }
+        if (!otp || String(otp).trim().length < 4) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email verification code is required',
+                field: 'otp',
+                needsOtp: true
             });
         }
         if (String(newPassword).length < 6) {
@@ -698,7 +772,56 @@ export const changeAssistantPassword = async (req, res) => {
             });
         }
 
+        if (!assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
+            return res.status(400).json({
+                success: false,
+                message: 'Verification code expired. Please request a new code.',
+                field: 'otp',
+                needsOtp: true
+            });
+        }
+
+        if ((assistant.otpAttempts || 0) >= 3) {
+            await ClinicAssistant.updateOne(
+                { _id: assistant._id },
+                { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+            );
+            return res.status(400).json({
+                success: false,
+                message: 'Too many incorrect attempts. Please request a new code.',
+                field: 'otp',
+                needsOtp: true
+            });
+        }
+
+        if (String(assistant.otp) !== String(otp).trim()) {
+            const updatedAttempts = (assistant.otpAttempts || 0) + 1;
+            if (updatedAttempts >= 3) {
+                await ClinicAssistant.updateOne(
+                    { _id: assistant._id },
+                    { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
+                );
+                return res.status(400).json({
+                    success: false,
+                    message: 'Too many incorrect attempts. Please request a new code.',
+                    field: 'otp'
+                });
+            }
+            await ClinicAssistant.updateOne(
+                { _id: assistant._id },
+                { $set: { otpAttempts: updatedAttempts } }
+            );
+            return res.status(400).json({
+                success: false,
+                message: 'Incorrect verification code',
+                field: 'otp'
+            });
+        }
+
         assistant.password = newPassword;
+        assistant.otp = undefined;
+        assistant.otpExpiry = undefined;
+        assistant.otpAttempts = 0;
         await assistant.save();
 
         return res.json({ success: true, message: 'Password updated successfully' });

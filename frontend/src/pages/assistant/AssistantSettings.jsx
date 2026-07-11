@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Lock, Eye, EyeOff, Loader2, Save, Shield, Settings } from 'lucide-react';
+import { Lock, Eye, EyeOff, Loader2, Save, Shield, Settings, Mail, KeyRound } from 'lucide-react';
 import { AssistantPageLoader } from '../../components/assistant/AssistantDashboardLayout';
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import ActiveSessionsPanel from '../../components/common/ActiveSessionsPanel';
@@ -12,29 +12,77 @@ const AssistantSettings = () => {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
   const [form, setForm] = useState({
     currentPassword: '',
     newPassword: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    otp: ''
   });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    const nextValue = name === 'otp' ? value.replace(/\D/g, '').slice(0, 6) : value;
+    setForm((prev) => ({
+      ...prev,
+      [name]: nextValue,
+      ...(name === 'currentPassword' || name === 'newPassword' ? { otp: '' } : {})
+    }));
+    if (name === 'currentPassword' || name === 'newPassword') {
+      setOtpSent(false);
+    }
+  };
+
+  const validatePasswords = () => {
+    if (!form.currentPassword || !form.newPassword || !form.confirmPassword) {
+      toast.error(TOAST.requiredFields);
+      return false;
+    }
+    if (form.newPassword.length < 6) {
+      toast.error(TOAST.passwordTooShort);
+      return false;
+    }
+    if (form.newPassword !== form.confirmPassword) {
+      toast.error(TOAST.passwordMismatch);
+      return false;
+    }
+    return true;
+  };
+
+  const handleSendOtp = async () => {
+    if (!validatePasswords()) return;
+
+    setSendingOtp(true);
+    try {
+      const res = await api('/api/clinic/assistant/change-password/send-otp', {
+        method: 'POST',
+        body: { currentPassword: form.currentPassword }
+      });
+      if (res.success) {
+        setOtpSent(true);
+        toast.success(res.message || `Code sent to ${profile?.email || 'your email'}`);
+      } else {
+        toast.error(getErrorMessage(res, 'Could not send verification code'));
+      }
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'Could not send verification code'));
+    } finally {
+      setSendingOtp(false);
+    }
   };
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
-    if (!form.currentPassword || !form.newPassword || !form.confirmPassword) {
-      toast.error(TOAST.requiredFields);
+    if (!validatePasswords()) return;
+
+    if (!otpSent) {
+      await handleSendOtp();
       return;
     }
-    if (form.newPassword.length < 6) {
-      toast.error(TOAST.passwordTooShort);
-      return;
-    }
-    if (form.newPassword !== form.confirmPassword) {
-      toast.error(TOAST.passwordMismatch);
+
+    if (!form.otp || form.otp.length < 4) {
+      toast.error('Enter the verification code from your email');
       return;
     }
 
@@ -44,12 +92,14 @@ const AssistantSettings = () => {
         method: 'PUT',
         body: {
           currentPassword: form.currentPassword,
-          newPassword: form.newPassword
+          newPassword: form.newPassword,
+          otp: form.otp
         }
       });
       if (res.success) {
         toast.success('Password updated successfully');
-        setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        setForm({ currentPassword: '', newPassword: '', confirmPassword: '', otp: '' });
+        setOtpSent(false);
       } else {
         toast.error(getErrorMessage(res, 'Could not change password'));
       }
@@ -77,10 +127,14 @@ const AssistantSettings = () => {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-5 flex items-center gap-2">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
           <Lock className="w-5 h-5 text-blue-500" />
           Change Password
         </h2>
+        <p className="text-xs text-gray-400 mb-5 flex items-center gap-1.5">
+          <Mail className="w-3.5 h-3.5" />
+          Email OTP required — code is sent to {profile?.email || 'your registered email'}
+        </p>
 
         <form onSubmit={handlePasswordChange} className="space-y-4">
           <div>
@@ -146,14 +200,55 @@ const AssistantSettings = () => {
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex items-center gap-2 px-6 py-2.5 bg-[#38b6ff] text-white rounded-xl font-bold hover:bg-blue-600 transition-all disabled:opacity-50 ml-auto"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? 'Updating…' : 'Update Password'}
-          </button>
+          {otpSent && (
+            <div className="rounded-2xl border border-[#38b6ff]/30 bg-[#38b6ff]/5 p-4 space-y-3">
+              <p className="text-xs font-bold text-[#38b6ff] flex items-center gap-2">
+                <KeyRound className="w-4 h-4" />
+                Enter the 6-digit code sent to your email
+              </p>
+              <input
+                type="text"
+                name="otp"
+                value={form.otp}
+                onChange={handleChange}
+                inputMode="numeric"
+                className="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-[#38b6ff]/20 rounded-xl focus:ring-2 focus:ring-blue-100 dark:text-white font-black tracking-[0.35em] text-center text-lg"
+                placeholder="••••••"
+                autoComplete="one-time-code"
+              />
+              <button
+                type="button"
+                onClick={handleSendOtp}
+                disabled={sendingOtp}
+                className="text-[11px] font-black uppercase tracking-widest text-[#38b6ff] hover:underline disabled:opacity-50"
+              >
+                {sendingOtp ? 'Sending…' : 'Resend code'}
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-2 sm:justify-end">
+            {!otpSent ? (
+              <button
+                type="button"
+                onClick={handleSendOtp}
+                disabled={sendingOtp}
+                className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#38b6ff] text-white rounded-xl font-bold hover:bg-blue-600 transition-all disabled:opacity-50"
+              >
+                {sendingOtp ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                {sendingOtp ? 'Sending code…' : 'Send email code'}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#7ed957] text-white rounded-xl font-bold hover:bg-[#6bc84a] transition-all disabled:opacity-50"
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                {saving ? 'Updating…' : 'Verify & update password'}
+              </button>
+            )}
+          </div>
         </form>
 
         <div className="mt-2">
@@ -164,8 +259,7 @@ const AssistantSettings = () => {
       <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 flex gap-3 text-sm text-slate-500">
         <Shield className="w-5 h-5 text-[#7ed957] shrink-0 mt-0.5" />
         <p>
-          Sign out other devices if you used a shared computer. You will stay signed in on this device unless you choose
-          “Sign out all devices”.
+          Password changes require a one-time code on your email. Sign out other devices if you used a shared computer.
         </p>
       </div>
     </div>
