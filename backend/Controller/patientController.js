@@ -1078,6 +1078,13 @@ export const bookAppointment = async (req, res) => {
     });
 
   } catch (error) {
+    // Atomic double-booking guard: unique slotKey index rejected a concurrent booking.
+    if (error && error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'This time slot has just been booked by another patient. Please choose a different time.'
+      });
+    }
     console.error('Book appointment error:', error);
     res.status(500).json({
       success: false,
