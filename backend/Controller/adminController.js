@@ -52,7 +52,7 @@ export const adminSignup = async (req, res) => {
     });
   } catch (err) {
     console.error("Signup error:", err);
-    res.status(500).json({ success: false, message: "Server error", error: err.message });
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -1284,7 +1284,7 @@ export const updateDoctorDetails = async (req, res) => {
     res.json({ success: true, message: "Professional updated successfully", data: doctor });
   } catch (error) {
     console.error('Admin doctor update error:', error);
-    res.status(500).json({ success: false, message: "Update failed", error: error.message });
+    res.status(500).json({ success: false, message: "Update failed" });
   }
 };
 
@@ -1352,7 +1352,7 @@ export const updatePatientDetails = async (req, res) => {
     res.json({ success: true, message: "Patient updated successfully", data: patient });
   } catch (error) {
     console.error('Admin patient update error:', error);
-    res.status(500).json({ success: false, message: "Update failed", error: error.message });
+    res.status(500).json({ success: false, message: "Update failed" });
   }
 };
 

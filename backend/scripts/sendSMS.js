@@ -1,4 +1,4 @@
-import { sendSMS } from './config/smsService.js';
+import { sendSMS } from '../config/smsService.js';
 import dotenv from 'dotenv';
 dotenv.config();
 

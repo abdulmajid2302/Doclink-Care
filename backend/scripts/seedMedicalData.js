@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import OpenAI from 'openai';
-import MedicalDisease from './Models/MedicalDisease.js';
+import MedicalDisease from '../Models/MedicalDisease.js';
 
 dotenv.config();
 
