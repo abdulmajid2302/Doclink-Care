@@ -409,6 +409,26 @@ const doctorSchema = new mongoose.Schema({
     trim: true,
     maxlength: [500, 'Rejection reason cannot exceed 500 characters']
   },
+  // Verification audit trail (who reviewed, when, and any notes)
+  verificationNotes: {
+    type: String,
+    trim: true,
+    maxlength: [1000, 'Verification notes cannot exceed 1000 characters']
+  },
+  verifiedAt: {
+    type: Date
+  },
+  verifiedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin'
+  },
+  rejectedAt: {
+    type: Date
+  },
+  rejectedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin'
+  },
   isSuspended: {
     type: Boolean,
     default: false

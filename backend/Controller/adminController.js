@@ -62,22 +62,17 @@ export const adminLogin = async (req, res) => {
   try {
     // 1. Normalize email and find user by email
     const cleanedEmail = email?.toLowerCase().trim();
-    console.log('🔐 Admin login attempt:', { email: cleanedEmail });
 
     let adminUser = await Admin.findOne({ email: cleanedEmail });
 
-    // 2. Automatic Admin Migration (if upgrading to dedicated Admin collection)
+    // 2. Verify credentials. Use a single generic message to prevent account enumeration.
     if (!adminUser) {
-      // Legacy check removed as User model is no longer global/existent
-      return res.status(401).json({ success: false, message: "Invalid or wrong email", field: "email" });
+      return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
-    // 3. Verify password directly
     const isPasswordValid = await adminUser.comparePassword(password);
-    console.log('🔐 Admin login - password valid:', isPasswordValid);
-
     if (!isPasswordValid) {
-      return res.status(401).json({ success: false, message: "Incorrect password", field: "password" });
+      return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
     // 4. Generate token

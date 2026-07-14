@@ -22,20 +22,6 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-// 🧪 EMERGENCY GLOBAL DIAGNOSTIC ROUTE
-app.get("/api/v2/diagnostic-reviews", (req, res) => {
-  res.json({
-    success: true,
-    message: "ULTIMATE SUCCESS: Backend is running your latest code!",
-    data: [{
-      _id: "global_fix_" + Date.now(),
-      rating: 5,
-      comment: "✅ GLOBAL BYPASS ACTIVE: Your server is finally synchronized with my edits. Real reviews should now be visible.",
-      patientName: "Global Auditor",
-      createdAt: new Date().toISOString()
-    }]
-  });
-});
 const httpServer = http.createServer(app);
 
 // Initialize Socket.io
@@ -86,12 +72,18 @@ const loginLimiter = rateLimit({
   message: { success: false, message: 'Too many login attempts, please try again later' }
 });
 
-// Apply limiters
-app.use((req, res, next) => {
-  if (req.url.includes('/reviews')) {
-    console.log(`[REVIEWS_DEBUG] Request: ${req.method} ${req.url}`);
-  }
-  next();
+// Strict limiter for OTP generation / verification and password recovery
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many verification requests. Please try again later.' }
+});
+
+// Limiter for expensive AI endpoints (protects third-party API cost/abuse)
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: { success: false, message: 'Too many AI requests. Please slow down and try again shortly.' }
 });
 
 app.use("/api", generalLimiter);
@@ -103,6 +95,25 @@ app.use("/api/doctor/login", loginLimiter);
 const adminPath = process.env.ADMIN_PATH || "/admin";
 app.use("/api/clinic/assistant/login", loginLimiter);
 app.use(`/api${adminPath}/login`, loginLimiter);
+
+// OTP / password-recovery endpoints (patient, doctor, assistant)
+app.use("/api/patient/send-otp", otpLimiter);
+app.use("/api/patient/verify-otp", otpLimiter);
+app.use("/api/patient/find-account", otpLimiter);
+app.use("/api/patient/reset-password", otpLimiter);
+app.use("/api/doctor/send-otp", otpLimiter);
+app.use("/api/doctor/verify-otp", otpLimiter);
+app.use("/api/doctor/find-account", otpLimiter);
+app.use("/api/doctor/reset-password", otpLimiter);
+app.use("/api/clinic/assistant/send-otp", otpLimiter);
+app.use("/api/clinic/assistant/verify-otp", otpLimiter);
+app.use("/api/clinic/assistant/find-account", otpLimiter);
+app.use("/api/clinic/assistant/reset-password", otpLimiter);
+
+// AI endpoints
+app.use("/api/patient/ai-recommend", aiLimiter);
+app.use("/api/patient/ai", aiLimiter);
+app.use("/api/doctor/ai", aiLimiter);
 
 // CORS Configuration - Hardened for Security
 const allowedOrigins = [
@@ -122,11 +133,10 @@ app.use(cors({
       return callback(null, true);
     }
 
-    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
-      console.log(`✅ [CORS] Authorized Access for: ${origin}`);
+    if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
     } else {
-      console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
+      console.error(`🔒 [CORS] Blocked access from unauthorized origin: ${origin}`);
       callback(new Error('Access blocked by CORS policy: Non-authorized origin.'));
     }
   },
@@ -167,9 +177,15 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
   console.error('💥 Server Error:', err.message);
-  res.status(err.status || 500).json({
+  const status = err.status || 500;
+  // Never leak internal error details/stack traces to clients in production.
+  const isClientError = status >= 400 && status < 500;
+  const safeMessage = (isClientError && err.message)
+    ? err.message
+    : 'Internal Server Error';
+  res.status(status).json({
     success: false,
-    message: err.message || 'Internal Server Error'
+    message: process.env.NODE_ENV === 'production' ? safeMessage : (err.message || 'Internal Server Error')
   });
 });
 if (process.env.NODE_ENV !== "test") {

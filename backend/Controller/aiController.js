@@ -7,6 +7,52 @@ import { platformKnowledge } from "../utils/aiKnowledge.js";
 import { searchKnowledge } from "../utils/ragSearch.js";
 import { extractSymptoms, searchMedicalData } from "../utils/medicalRag.js";
 
+// Deterministic, model-independent emergency red-flag detection. This runs BEFORE
+// the LLM so that clearly life-threatening situations always trigger a safe
+// escalation message instead of a long chatbot conversation (#82/#95).
+const EMERGENCY_PATTERNS = [
+    // Cardiac / respiratory
+    /\bchest pain\b/, /\bheart attack\b/, /\bcardiac arrest\b/,
+    /\b(can(?:'|no)?t|cannot|difficulty|trouble|unable to)\s+breath/,
+    /\bshortness of breath\b/, /\bnot breathing\b/, /\bstopped breathing\b/,
+    /\bchoking\b/,
+    // Neurological
+    /\bstroke\b/, /\bseizure\b/, /\bconvulsion/, /\bunconscious\b/,
+    /\bpassed out\b/, /\bfainted\b/, /\bslurred speech\b/, /\bface drooping\b/,
+    // Bleeding / trauma / poisoning
+    /\b(severe|heavy|uncontrolled)\s+bleeding\b/, /\bcoughing up blood\b/,
+    /\boverdose\b/, /\bpoison(?:ed|ing)?\b/,
+    // Self-harm
+    /\bsuicide\b/, /\bkill myself\b/, /\bend my life\b/, /\bself[-\s]?harm\b/,
+    /\bwant to die\b/,
+    // Roman Urdu
+    /seenay?\s*(mein|me|ma)?\s*dard/, /saans\s*(nahi|band|nai)/,
+    /dil\s*ka\s*daura/, /behosh/, /khudkushi/, /khud\s*kushi/,
+    /marna\s*chahta/, /marna\s*chahti/,
+    // Urdu / Sindhi script
+    /سینے\s*میں\s*درد/, /سانس/, /دل\s*کا\s*دورہ/, /بیہوش/, /خودکشی/, /خودکشی/,
+];
+
+const detectEmergency = (text = "") => {
+    const t = String(text).toLowerCase();
+    return EMERGENCY_PATTERNS.some((re) => re.test(t));
+};
+
+const EMERGENCY_RESPONSE = {
+    isClarificationNeeded: false,
+    followUpQuestion: "",
+    explanation:
+        "Your message mentions symptoms that can be a medical emergency. Please do not wait — call your local emergency number (in Pakistan: 1122 or 15) or go to the nearest hospital emergency department right away. If someone is with you, ask them to help you immediately.",
+    recommendedAction:
+        "Seek emergency medical care now. Call 1122 / 15 (Pakistan) or your nearest emergency service. Do not drive yourself if you feel faint.",
+    doctorType: "",
+    riskLevel: "high",
+    disclaimer:
+        "This is an automated safety alert, not a diagnosis. In an emergency always contact professional emergency services immediately.",
+    recommendedDoctors: [],
+    isEmergency: true,
+};
+
 export const getAIRecommendation = async (req, res) => {
     try {
         const { description, userCity, filterType, imageBase64, imageMimeType, history, preferredLanguage } = req.body;
@@ -21,6 +67,19 @@ export const getAIRecommendation = async (req, res) => {
         const modelName = OPENAI_MODEL;
 
         const fullConversationText = (history || []).map(m => m.content).join(" ") + " " + (description || "");
+
+        // ── Deterministic emergency safety gate (runs before the LLM) ──
+        if (detectEmergency(fullConversationText)) {
+            return res.json({
+                success: true,
+                data: {
+                    ...EMERGENCY_RESPONSE,
+                    message: "",
+                    filterType: filterType || 'all',
+                    userCity: userCity || null
+                }
+            });
+        }
 
         // ── Parallel Execution: Fetch Doctors and RAG Data simultaneously ──
         // ── Enhanced Location Processing ──
@@ -393,7 +452,18 @@ STRICT OUTPUT — Always return valid JSON only, no extra text:
         });
     } catch (error) {
         console.error("AI Error:", error);
-        res.status(500).json({ success: false, message: getAIErrorMessage(error) });
+        // Safe fallback: the AI provider may be down, rate-limited, or returned an
+        // invalid response. Give the user a clear message and an alternative path
+        // (manual doctor search) instead of a bare server error (#92).
+        res.status(503).json({
+            success: false,
+            message: getAIErrorMessage(error),
+            fallback: {
+                aiUnavailable: true,
+                message: "Our AI assistant is temporarily unavailable. You can still find a doctor by searching manually.",
+                searchPath: "/doctors"
+            }
+        });
     }
 };
 

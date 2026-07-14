@@ -3,7 +3,7 @@ import ClinicAssistant from '../Models/ClinicAssistant.js';
 import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import generateToken from '../utils/generateToken.js';
-import { createAuthSession } from '../utils/sessionService.js';
+import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { sendSMS, sendAppointmentConfirmationSMS } from '../config/smsService.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
 import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, findSlotAvailability } from '../utils/slotEngine.js';
@@ -174,8 +174,6 @@ export const sendAssistantOTP = async (req, res) => {
             { $set: { otp, otpExpiry, otpAttempts: 0 } }
         );
 
-        console.log(`[AUTH-ASSISTANT] OTP for ${assistant.email}: ${otp}`);
-
         if (assistant.email) {
             await sendOTPEmail(assistant.email, assistant.name, otp);
         }
@@ -329,6 +327,9 @@ export const resetAssistantPassword = async (req, res) => {
                 $unset: { otp: '', otpExpiry: '' }
             }
         );
+
+        // Terminate all existing sessions so any previously issued tokens stop working
+        await revokeAllSessionsForUser(assistant._id, 'assistant');
 
         res.status(200).json({
             success: true,
@@ -715,8 +716,6 @@ export const sendAssistantChangePasswordOTP = async (req, res) => {
             { _id: assistant._id },
             { $set: { otp, otpExpiry, otpAttempts: 0 } }
         );
-
-        console.log(`[AUTH-ASSISTANT] Change-password OTP for ${assistant.email}: ${otp}`);
 
         if (assistant.email) {
             await sendOTPEmail(assistant.email, assistant.name, otp);
