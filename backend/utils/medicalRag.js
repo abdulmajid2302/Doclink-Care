@@ -1,16 +1,22 @@
 import OpenAI from "openai";
 import MedicalDisease from "../Models/MedicalDisease.js";
 
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+// Lazily instantiate the client so importing this module does not require the
+// API key to be present (e.g. during tests). The client is created on first use.
+let _openai = null;
+const getOpenAI = () => {
+    if (!_openai) {
+        _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    }
+    return _openai;
+};
 
 /**
  * Extract symptoms from messy text using GPT
  */
 export const extractSymptoms = async (text) => {
     try {
-        const response = await openai.chat.completions.create({
+        const response = await getOpenAI().chat.completions.create({
             model: "gpt-4o-mini",
             messages: [
                 {
@@ -43,7 +49,7 @@ let cachedMedicalData = null;
 export const searchMedicalData = async (queryText) => {
     try {
         // 1. Generate embedding for query
-        const embeddingResponse = await openai.embeddings.create({
+        const embeddingResponse = await getOpenAI().embeddings.create({
             model: "text-embedding-3-small",
             input: queryText,
         });

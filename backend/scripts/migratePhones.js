@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 import 'dotenv/config';
-import Doctor from './Models/Doctor.js';
-import Patient from './Models/Patient.js';
-import { normalizePhone } from './utils/phoneNormalization.js';
+import Doctor from '../Models/Doctor.js';
+import Patient from '../Models/Patient.js';
+import { normalizePhone } from '../utils/phoneNormalization.js';
 
 const migrate = async () => {
     try {

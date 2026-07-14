@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import 'dotenv/config';
-import Doctor from './Models/Doctor.js';
-import Review from './Models/Review.js';
+import Doctor from '../Models/Doctor.js';
+import Review from '../Models/Review.js';
 
 async function check() {
     await mongoose.connect(process.env.MONGO_URI);

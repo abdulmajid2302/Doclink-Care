@@ -1,17 +1,31 @@
 import Admin from "../Models/Admin.js";
 
+// Bootstraps a single admin account ONLY when ADMIN_EMAIL and ADMIN_PASSWORD are
+// provided via environment variables. No hardcoded default credentials are used.
 const createAdmin = async () => {
-  // SECURITY: Removed hardcoded credentials for production safety
-  // Admin creation should be done manually via secure signup endpoint with ADMIN_SECRET_KEY
-  // This function now only checks if admin exists without creating default accounts
-  
-  const adminCount = await Admin.countDocuments();
-  
-  if (adminCount === 0) {
-    console.log("⚠️  No admin accounts found. Use the admin signup endpoint with ADMIN_SECRET_KEY to create the first admin.");
-  } else {
-    console.log(`✅ Admin system active: ${adminCount} admin account(s) exist.`);
+  const email = process.env.ADMIN_EMAIL?.toLowerCase().trim();
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    // No bootstrap credentials configured — skip silently.
+    return;
   }
+
+  const existing = await Admin.findOne({ email });
+  if (existing) {
+    console.log("Admin bootstrap: account already exists, skipping.");
+    return;
+  }
+
+  const admin = new Admin({
+    name: process.env.ADMIN_NAME || "System Admin",
+    email,
+    password, // hashed by the Admin model pre-save hook
+    role: "admin"
+  });
+
+  await admin.save();
+  console.log(`Admin bootstrap: created admin account for ${email}.`);
 };
 
 export default createAdmin;

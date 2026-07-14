@@ -1,8 +1,8 @@
 
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
-import Review from './Models/Review.js';
-import Doctor from './Models/Doctor.js';
+import Review from '../Models/Review.js';
+import Doctor from '../Models/Doctor.js';
 
 dotenv.config();
 

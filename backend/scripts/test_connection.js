@@ -4,9 +4,9 @@ import mongoose from 'mongoose';
 import 'dotenv/config';
 
 // Import Models
-import Review from './Models/Review.js';
-import Patient from './Models/Patient.js';
-import Doctor from './Models/Doctor.js';
+import Review from '../Models/Review.js';
+import Patient from '../Models/Patient.js';
+import Doctor from '../Models/Doctor.js';
 
 const app = express();
 app.use(cors());

@@ -24,8 +24,18 @@ const app = express();
 
 const httpServer = http.createServer(app);
 
-// Initialize Socket.io
-initSocket(httpServer);
+// Allowed browser origins, shared by the HTTP API and Socket.IO.
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "https://doclink.life",
+  "https://www.doclink.life",
+  "https://doclink-api.vercel.app",
+  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
+];
+
+// Initialize Socket.io (authenticated; same CORS allow-list as the API)
+initSocket(httpServer, allowedOrigins);
 
 // Security middleware
 app.use(helmet({
@@ -48,36 +58,49 @@ app.use(helmet({
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Rate limiting configurations (Hardened for Anti-Scraping)
+const isLoopback = (ip) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+const isDev = process.env.NODE_ENV === 'development';
+
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 200, // Reduced from 500 to better prevent automated scraping
-  message: { success: false, message: 'Too many requests detected. Automated scraping is prohibited on DocLink.' }
+  message: { success: false, message: 'Too many requests detected. Automated scraping is prohibited on DocLink.' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
 const scraperLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 50, // Strict limit for directory listings
-  message: { success: false, message: 'Excessive directory access detected. Scraping activity has been blocked.' }
+  message: { success: false, message: 'Excessive directory access detected. Scraping activity has been blocked.' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 15,
-  message: { success: false, message: 'Too many registration attempts, please try again after an hour' }
+  message: { success: false, message: 'Too many registration attempts, please try again after an hour' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  message: { success: false, message: 'Too many login attempts, please try again later' }
+  message: { success: false, message: 'Too many login attempts, please try again later' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
-// Apply limiters
-app.use((req, res, next) => {
-  if (req.url.includes('/reviews')) {
-    console.log(`[REVIEWS_DEBUG] Request: ${req.method} ${req.url}`);
-  }
-  next();
+// Strict limiter for OTP generation / verification and password recovery
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many verification requests. Please try again later.' }
+});
+
+// Limiter for expensive AI endpoints (protects third-party API cost/abuse)
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: { success: false, message: 'Too many AI requests. Please slow down and try again shortly.' }
 });
 
 app.use("/api", generalLimiter);
@@ -89,16 +112,26 @@ app.use("/api/doctor/login", loginLimiter);
 app.use("/api/clinic/assistant/login", loginLimiter);
 app.use("/api/admin/login", loginLimiter);
 
-// CORS Configuration - Hardened for Security
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "https://doclink.life",
-  "https://www.doclink.life",
-  "https://doclink-api.vercel.app",
-  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
-];
+// OTP / password-recovery endpoints (patient, doctor, assistant)
+app.use("/api/patient/send-otp", otpLimiter);
+app.use("/api/patient/verify-otp", otpLimiter);
+app.use("/api/patient/find-account", otpLimiter);
+app.use("/api/patient/reset-password", otpLimiter);
+app.use("/api/doctor/send-otp", otpLimiter);
+app.use("/api/doctor/verify-otp", otpLimiter);
+app.use("/api/doctor/find-account", otpLimiter);
+app.use("/api/doctor/reset-password", otpLimiter);
+app.use("/api/clinic/assistant/send-otp", otpLimiter);
+app.use("/api/clinic/assistant/verify-otp", otpLimiter);
+app.use("/api/clinic/assistant/find-account", otpLimiter);
+app.use("/api/clinic/assistant/reset-password", otpLimiter);
 
+// AI endpoints
+app.use("/api/patient/ai-recommend", aiLimiter);
+app.use("/api/patient/ai", aiLimiter);
+app.use("/api/doctor/ai", aiLimiter);
+
+// CORS Configuration - Hardened for Security (uses the shared allowedOrigins)
 app.use(cors({
   origin: (origin, callback) => {
     // SECURITY: Require valid origin - no longer allow requests without origin
@@ -108,14 +141,17 @@ app.use(cors({
     }
 
     if (allowedOrigins.indexOf(origin) !== -1) {
+<<<<<<< HEAD
       console.log(`✅ [CORS] Authorized Access for: ${origin}`);
+=======
+>>>>>>> 0430c8a8993470c0bd642a4ae7d684b78cc4ba05
       callback(null, true);
     } else if (process.env.NODE_ENV === 'development' && origin.startsWith('http://localhost')) {
       // Allow localhost in development
       console.log(`✅ [CORS] Development Access for: ${origin}`);
       callback(null, true);
     } else {
-      console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
+      console.error(`🔒 [CORS] Blocked access from unauthorized origin: ${origin}`);
       callback(new Error('Access blocked by CORS policy: Non-authorized origin.'));
     }
   },
@@ -164,9 +200,15 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
   console.error('💥 Server Error:', err.message);
-  res.status(err.status || 500).json({
+  const status = err.status || 500;
+  // Never leak internal error details/stack traces to clients in production.
+  const isClientError = status >= 400 && status < 500;
+  const safeMessage = (isClientError && err.message)
+    ? err.message
+    : 'Internal Server Error';
+  res.status(status).json({
     success: false,
-    message: err.message || 'Internal Server Error'
+    message: process.env.NODE_ENV === 'production' ? safeMessage : (err.message || 'Internal Server Error')
   });
 });
 if (process.env.NODE_ENV !== "test") {

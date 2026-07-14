@@ -16,7 +16,8 @@ import { formatDoctorName } from '../utils/doctorName.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
-import { createAuthSession, revokeSessionByJti } from '../utils/sessionService.js';
+import { createAuthSession, revokeSessionByJti, revokeAllSessionsForUser } from '../utils/sessionService.js';
+import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
 // SMS Import removed per user request
 export const signup = async (req, res) => {
@@ -647,7 +648,6 @@ export const login = async (req, res) => {
     }
 
     const cleanedEmail = email.toString().toLowerCase().trim();
-    console.log(`[LOGIN] Attempting login for: ${cleanedEmail}`);
 
     // Check if this email belongs to a deleted (admin-removed) account
     const deletedAccount = await Doctor.findOne({
@@ -656,7 +656,7 @@ export const login = async (req, res) => {
     });
 
     if (deletedAccount) {
-      console.log(`[LOGIN] Blocked — doctor account deleted by admin: ${cleanedEmail}`);
+      await recordAudit({ action: 'doctor.login.blocked_deleted', success: false, actorRole: 'doctor', actorEmail: cleanedEmail, req });
       return res.status(403).json({
         success: false,
         message: 'This account has been permanently removed by an administrator. Please contact support for assistance.',
@@ -667,28 +667,28 @@ export const login = async (req, res) => {
     // Find doctor with password field included
     const doctor = await Doctor.findOne({ email: cleanedEmail }).select('+password');
 
+    // Use a single generic message for both cases to prevent account enumeration.
     if (!doctor) {
-      console.log(`[LOGIN] Doctor not found in Doctor collection: ${cleanedEmail}`);
+      await recordAudit({ action: 'doctor.login.failed', success: false, actorRole: 'doctor', actorEmail: cleanedEmail, req, metadata: { reason: 'no_account' } });
       return res.status(401).json({
         success: false,
-        message: 'Invalid or wrong email',
-        field: 'email'
+        message: 'Invalid email or password'
       });
     }
 
     // Check password
     const isMatch = await doctor.comparePassword(password);
     if (!isMatch) {
+      await recordAudit({ action: 'doctor.login.failed', success: false, actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
       return res.status(401).json({
         success: false,
-        message: 'Incorrect password',
-        field: 'password'
+        message: 'Invalid email or password'
       });
     }
 
     // Check if account is suspended
     if (doctor.isSuspended) {
-      console.log(`[LOGIN] Blocked — doctor account suspended by admin: ${cleanedEmail}`);
+      await recordAudit({ action: 'doctor.login.blocked_suspended', success: false, actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
       return res.status(403).json({
         success: false,
         message: 'Your account has been suspended by the administration. Please contact us to recover your account.',
@@ -720,6 +720,7 @@ export const login = async (req, res) => {
     // Generate token
     const token = generateToken(res, doctor._id, 'doctor');
     await createAuthSession(req, token);
+    await recordAudit({ action: 'doctor.login.success', actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
 
     // Return safe doctor object
     const safeDoctor = doctor.getSafeObject();
@@ -965,6 +966,10 @@ export const updateProfile = async (req, res) => {
     }
     // --------------------------------
 
+    // Detect a change to the verified specialization claim before it is overwritten.
+    const specializationChanged = specialization !== undefined &&
+      specialization.trim() !== String(doctor.specialization || '').trim();
+
     // Update basic info - apply trimming and sanitization
     if (name) doctor.name = formatDoctorName(name);
     if (email) doctor.email = email.toLowerCase().trim();
@@ -974,6 +979,16 @@ export const updateProfile = async (req, res) => {
     if (gender) doctor.gender = gender;
     if (specialization) doctor.specialization = specialization.trim();
     if (experience) doctor.experience = parseInt(experience) || 0;
+
+    // Changing the specialization invalidates the previous verification decision,
+    // so the doctor must be re-reviewed by an administrator before being approved again.
+    if (specializationChanged && doctor.verificationStatus === 'approved') {
+      doctor.verificationStatus = 'pending';
+      doctor.isApproved = false;
+      doctor.isVerified = false;
+      doctor.verifiedAt = undefined;
+      doctor.verifiedBy = undefined;
+    }
     if (bio !== undefined) doctor.bio = (bio || '').trim();
     if (visitDuration) doctor.visitDuration = parseInt(visitDuration) || doctor.visitDuration;
 
@@ -1265,11 +1280,8 @@ export const getAllApprovedDoctors = async (req, res) => {
 // Get single doctor by ID (public endpoint)
 export const getDoctorById = async (req, res) => {
   try {
-    const logMsg = `[SERVER_HIT] getDoctorById called for ID: ${req.params.id} at ${new Date().toISOString()}\n`;
-    fs.appendFileSync(path.join(__dirname, '../backend_debug.log'), logMsg);
-
     const doctor = await Doctor.findById(req.params.id)
-      .select('name email phone profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates');
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates');
 
     if (!doctor || !doctor.isApproved || doctor.isDeleted || doctor.isSuspended) {
       return res.status(404).json({
@@ -1323,16 +1335,6 @@ export const getDoctorById = async (req, res) => {
       patientImage: r.patientId?.profileImage || r.patientId?.profilePicture || r.manualPatientImage || null
     }));
 
-    // 🧪 UI DIAGNOSTIC: Add a temporary static review to verify frontend rendering
-    processedReviews.push({
-      _id: "diagnostic_test_review_" + Date.now(),
-      rating: 5,
-      comment: "✅ System Verification: If you can see this message, the review rendering system is working correctly. This means the database reviews for this specific doctor were either missing or skipped.",
-      patientName: "DocLink Verification System",
-      patientImage: null,
-      createdAt: new Date().toISOString()
-    });
-
     // Normalize and add compatibility fields used by frontend
     const normalizedData = {
       ...doctorObj,
@@ -1346,8 +1348,6 @@ export const getDoctorById = async (req, res) => {
       experience: doctorObj.experience || 5,
       reviews: processedReviews
     };
-
-    console.log(`[PROFILE_DEBUG] Sending ${processedReviews.length} reviews in response`);
 
     res.status(200).json({
       success: true,
@@ -1727,6 +1727,24 @@ export const handleAppointment = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Appointment not found' });
     }
 
+    // Enforce a controlled appointment state machine. Requested "rejected" is
+    // treated as a cancellation for transition purposes.
+    const ALLOWED_TRANSITIONS = {
+      pending: ['confirmed', 'cancelled', 'rejected'],
+      confirmed: ['completed', 'cancelled'],
+      cancelled: [],
+      completed: []
+    };
+
+    const currentStatus = appointment.status;
+    const allowed = ALLOWED_TRANSITIONS[currentStatus] || [];
+    if (!allowed.includes(status)) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot change an appointment from "${currentStatus}" to "${status}".`
+      });
+    }
+
     if (status === 'rejected') {
       // Logic for 3-Strikes Rule
       let blockedEntry = await BlockedPatient.findOne({
@@ -1934,9 +1952,6 @@ export const sendDoctorOTP = async (req, res) => {
       { $set: { otp, otpExpiry, otpAttempts: 0 } }
     );
 
-    // EMAIL ONLY (SMS disabled per user request)
-    console.log(`[AUTH-DOCTOR] OTP for ${doctor.email}: ${otp}`);
-
     // Send via email
     if (doctor.email) {
       await sendOTPEmail(doctor.email, doctor.name, otp);
@@ -2105,6 +2120,11 @@ export const resetDoctorPassword = async (req, res) => {
         $unset: { otp: "", otpExpiry: "" }
       }
     );
+
+    // Terminate all existing sessions so any previously issued tokens stop working
+    await revokeAllSessionsForUser(doctor._id, 'doctor');
+
+    await recordAudit({ action: 'doctor.password_reset', actorId: doctor._id, actorRole: 'doctor', actorEmail: doctor.email, req });
 
     res.status(200).json({
       success: true,
@@ -2364,6 +2384,14 @@ export const deleteReview = async (req, res) => {
 
     await Review.deleteOne({ _id: id });
 
+    // Recalculate the doctor's cached rating/count so deleted reviews no longer count
+    try {
+      const { updateDoctorRating } = await import('../utils/ratingUtils.js');
+      await updateDoctorRating(doctorId);
+    } catch (syncError) {
+      console.error('[RATING_SYNC_ERROR] Post-deletion sync failed:', syncError.message);
+    }
+
     res.json({ success: true, message: 'Review deleted successfully' });
   } catch (error) {
     console.error('Delete review error:', error);
@@ -2374,15 +2402,8 @@ export const deleteReview = async (req, res) => {
 // Get patients who have completed appointments with this doctor
 export const getMyPatients = async (req, res) => {
   try {
-    // DEBUggggggggg
-    try {
-      const logMsg = `[${new Date().toISOString()}] getMyPatients called. UserID: ${req.user?._id}\n`;
-      fs.appendFileSync(path.join(__dirname, '..', 'backend_debug.log'), logMsg);
-    } catch (e) { console.error('Log error', e); }
-
     const doctorIdStr = req.user._id;
     if (!doctorIdStr) {
-      console.log('GetMyPatients [DEBUG]: No userId found');
       return res.status(401).json({ success: false, message: 'Unauthorized - No Session' });
     }
 
@@ -2503,8 +2524,7 @@ export const getMyPatients = async (req, res) => {
     console.error('Get my patients error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch patients',
-      error: error.message
+      message: 'Failed to fetch patients'
     });
   }
 };
@@ -2681,8 +2701,7 @@ export const changePassword = async (req, res) => {
     console.error('Change password error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to update password',
-      error: error.message
+      message: 'Failed to update password'
     });
   }
 };
@@ -2719,8 +2738,7 @@ export const updateSettings = async (req, res) => {
     console.error('Update settings error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to update settings',
-      error: error.message
+      message: 'Failed to update settings'
     });
   }
 };
