@@ -141,10 +141,6 @@ app.use(cors({
     }
 
     if (allowedOrigins.indexOf(origin) !== -1) {
-<<<<<<< HEAD
-      console.log(`✅ [CORS] Authorized Access for: ${origin}`);
-=======
->>>>>>> 0430c8a8993470c0bd642a4ae7d684b78cc4ba05
       callback(null, true);
     } else if (process.env.NODE_ENV === 'development' && origin.startsWith('http://localhost')) {
       // Allow localhost in development
