@@ -134,10 +134,10 @@ app.use("/api/doctor/ai", aiLimiter);
 // CORS Configuration - Hardened for Security (uses the shared allowedOrigins)
 app.use(cors({
   origin: (origin, callback) => {
-    // SECURITY: Require valid origin - no longer allow requests without origin
+    // Non-browser clients (mobile apps, curl, Jest/supertest) send no Origin.
+    // Same policy as Socket.IO — browsers always send Origin and are checked below.
     if (!origin) {
-      console.error('🔒 [CORS] SECURITY ALERT: Blocked request with no origin');
-      return callback(new Error('Access blocked by CORS policy: Origin required.'));
+      return callback(null, true);
     }
 
     if (allowedOrigins.indexOf(origin) !== -1) {
