@@ -58,28 +58,35 @@ app.use(helmet({
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Rate limiting configurations (Hardened for Anti-Scraping)
+const isLoopback = (ip) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+const isDev = process.env.NODE_ENV === 'development';
+
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 200, // Reduced from 500 to better prevent automated scraping
-  message: { success: false, message: 'Too many requests detected. Automated scraping is prohibited on DocLink.' }
+  message: { success: false, message: 'Too many requests detected. Automated scraping is prohibited on DocLink.' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
 const scraperLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 50, // Strict limit for directory listings
-  message: { success: false, message: 'Excessive directory access detected. Scraping activity has been blocked.' }
+  message: { success: false, message: 'Excessive directory access detected. Scraping activity has been blocked.' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 15,
-  message: { success: false, message: 'Too many registration attempts, please try again after an hour' }
+  message: { success: false, message: 'Too many registration attempts, please try again after an hour' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
-  message: { success: false, message: 'Too many login attempts, please try again later' }
+  message: { success: false, message: 'Too many login attempts, please try again later' },
+  skip: (req) => isDev && isLoopback(req.ip)
 });
 
 // Strict limiter for OTP generation / verification and password recovery
