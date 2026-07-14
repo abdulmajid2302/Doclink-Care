@@ -24,8 +24,18 @@ const app = express();
 
 const httpServer = http.createServer(app);
 
-// Initialize Socket.io
-initSocket(httpServer);
+// Allowed browser origins, shared by the HTTP API and Socket.IO.
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "https://doclink.life",
+  "https://www.doclink.life",
+  "https://doclink-api.vercel.app",
+  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
+];
+
+// Initialize Socket.io (authenticated; same CORS allow-list as the API)
+initSocket(httpServer, allowedOrigins);
 
 // Security middleware
 app.use(helmet({
@@ -115,16 +125,7 @@ app.use("/api/patient/ai-recommend", aiLimiter);
 app.use("/api/patient/ai", aiLimiter);
 app.use("/api/doctor/ai", aiLimiter);
 
-// CORS Configuration - Hardened for Security
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "https://doclink.life",
-  "https://www.doclink.life",
-  "https://doclink-api.vercel.app",
-  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
-];
-
+// CORS Configuration - Hardened for Security (uses the shared allowedOrigins)
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (like mobile apps or curl requests)

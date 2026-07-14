@@ -17,6 +17,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti, revokeAllSessionsForUser } from '../utils/sessionService.js';
+import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
 // SMS Import removed per user request
 export const signup = async (req, res) => {
@@ -655,6 +656,7 @@ export const login = async (req, res) => {
     });
 
     if (deletedAccount) {
+      await recordAudit({ action: 'doctor.login.blocked_deleted', success: false, actorRole: 'doctor', actorEmail: cleanedEmail, req });
       return res.status(403).json({
         success: false,
         message: 'This account has been permanently removed by an administrator. Please contact support for assistance.',
@@ -667,6 +669,7 @@ export const login = async (req, res) => {
 
     // Use a single generic message for both cases to prevent account enumeration.
     if (!doctor) {
+      await recordAudit({ action: 'doctor.login.failed', success: false, actorRole: 'doctor', actorEmail: cleanedEmail, req, metadata: { reason: 'no_account' } });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -676,6 +679,7 @@ export const login = async (req, res) => {
     // Check password
     const isMatch = await doctor.comparePassword(password);
     if (!isMatch) {
+      await recordAudit({ action: 'doctor.login.failed', success: false, actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -684,6 +688,7 @@ export const login = async (req, res) => {
 
     // Check if account is suspended
     if (doctor.isSuspended) {
+      await recordAudit({ action: 'doctor.login.blocked_suspended', success: false, actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
       return res.status(403).json({
         success: false,
         message: 'Your account has been suspended by the administration. Please contact us to recover your account.',
@@ -715,6 +720,7 @@ export const login = async (req, res) => {
     // Generate token
     const token = generateToken(res, doctor._id, 'doctor');
     await createAuthSession(req, token);
+    await recordAudit({ action: 'doctor.login.success', actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
 
     // Return safe doctor object
     const safeDoctor = doctor.getSafeObject();
@@ -2117,6 +2123,8 @@ export const resetDoctorPassword = async (req, res) => {
 
     // Terminate all existing sessions so any previously issued tokens stop working
     await revokeAllSessionsForUser(doctor._id, 'doctor');
+
+    await recordAudit({ action: 'doctor.password_reset', actorId: doctor._id, actorRole: 'doctor', actorEmail: doctor.email, req });
 
     res.status(200).json({
       success: true,

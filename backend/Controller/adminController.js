@@ -12,6 +12,7 @@ import { sendApprovalEmail, sendRejectionEmail, sendEmailUpdateNotification } fr
 
 import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti } from '../utils/sessionService.js';
+import { recordAudit } from '../utils/auditLog.js';
 
 export const adminSignup = async (req, res) => {
 
@@ -67,17 +68,20 @@ export const adminLogin = async (req, res) => {
 
     // 2. Verify credentials. Use a single generic message to prevent account enumeration.
     if (!adminUser) {
+      await recordAudit({ action: 'admin.login.failed', success: false, actorRole: 'admin', actorEmail: cleanedEmail, req, metadata: { reason: 'no_account' } });
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
     const isPasswordValid = await adminUser.comparePassword(password);
     if (!isPasswordValid) {
+      await recordAudit({ action: 'admin.login.failed', success: false, actorId: adminUser._id, actorRole: 'admin', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
     // 4. Generate token
     const token = generateToken(res, adminUser._id, 'admin');
     await createAuthSession(req, token);
+    await recordAudit({ action: 'admin.login.success', actorId: adminUser._id, actorRole: 'admin', actorEmail: cleanedEmail, req });
 
     res.json({
       success: true,
@@ -325,6 +329,8 @@ export const verifyDoctor = async (req, res) => {
       });
     }
 
+    await recordAudit({ action: 'doctor.verification.approved', actorId: req.user._id, actorRole: 'admin', targetType: 'Doctor', targetId: doctor._id, req, metadata: { verificationNotes: verificationNotes || undefined } });
+
     // Send approval email to doctor
     try {
       await sendApprovalEmail(doctor.email, doctor.name);
@@ -374,6 +380,8 @@ export const rejectDoctor = async (req, res) => {
         message: "Doctor not found or already verified/rejected"
       });
     }
+
+    await recordAudit({ action: 'doctor.verification.rejected', actorId: req.user._id, actorRole: 'admin', targetType: 'Doctor', targetId: doctor._id, req, metadata: { rejectionReason } });
 
     // Send rejection email to doctor
     try {
@@ -608,8 +616,8 @@ export const deleteDoctor = async (req, res) => {
       return res.status(400).json({ success: false, message: "Admin security code required to perform deletion." });
     }
 
-    // Check against the universal static Admin Secret Key defined in .env
-    const isValidAdmin = adminCode === process.env.ADMIN_SECRET_KEY || adminCode === "DocLinkAdmin123";
+    // Check against the Admin Secret Key defined in the environment (no hardcoded fallback)
+    const isValidAdmin = !!process.env.ADMIN_SECRET_KEY && adminCode === process.env.ADMIN_SECRET_KEY;
 
     if (!isValidAdmin) {
       return res.status(403).json({ success: false, message: "Incorrect Admin Secret Key." });
@@ -647,7 +655,7 @@ export const deleteDoctor = async (req, res) => {
     const Appointment = (await import('../Models/Appointment.js')).default;
     await Appointment.deleteMany({ doctorId: id });
 
-    console.log(`Doctor soft-deleted: ${doctor.email} -> ${deletedEmail} (ID: ${id})`);
+    await recordAudit({ action: 'doctor.deleted', actorId: req.user._id, actorRole: 'admin', targetType: 'Doctor', targetId: id, req });
 
     res.json({
       success: true,
@@ -730,8 +738,8 @@ export const deletePatient = async (req, res) => {
       return res.status(400).json({ success: false, message: "Admin security code required to perform deletion." });
     }
 
-    // Check against the universal static Admin Secret Key defined in .env
-    const isValidAdmin = adminCode === process.env.ADMIN_SECRET_KEY || adminCode === "DocLinkAdmin123";
+    // Check against the Admin Secret Key defined in the environment (no hardcoded fallback)
+    const isValidAdmin = !!process.env.ADMIN_SECRET_KEY && adminCode === process.env.ADMIN_SECRET_KEY;
 
     if (!isValidAdmin) {
       return res.status(403).json({ success: false, message: "Incorrect Admin Secret Key." });
@@ -759,7 +767,7 @@ export const deletePatient = async (req, res) => {
     const Appointment = (await import('../Models/Appointment.js')).default;
     await Appointment.deleteMany({ patientId: id });
 
-    console.log(`Patient soft-deleted: ${patient.email} -> ${deletedEmail} (ID: ${id})`);
+    await recordAudit({ action: 'patient.deleted', actorId: req.user._id, actorRole: 'admin', targetType: 'Patient', targetId: id, req });
 
     res.json({
       success: true,
@@ -928,6 +936,8 @@ export const toggleSuspendDoctor = async (req, res) => {
     doctor.suspendedReason = newStatus ? (reason || 'Suspended by admin') : '';
     await doctor.save();
 
+    await recordAudit({ action: newStatus ? 'doctor.suspended' : 'doctor.unsuspended', actorId: req.user._id, actorRole: 'admin', targetType: 'Doctor', targetId: doctor._id, req, metadata: { reason: newStatus ? (reason || 'Suspended by admin') : undefined } });
+
     res.json({
       success: true,
       message: newStatus ? "Doctor suspended successfully" : "Doctor unsuspended successfully",
@@ -976,6 +986,8 @@ export const toggleSuspendPatient = async (req, res) => {
     patient.isSuspended = newStatus;
     patient.suspendedReason = newStatus ? (reason || 'Suspended by admin') : '';
     await patient.save();
+
+    await recordAudit({ action: newStatus ? 'patient.suspended' : 'patient.unsuspended', actorId: req.user._id, actorRole: 'admin', targetType: 'Patient', targetId: patient._id, req, metadata: { reason: newStatus ? (reason || 'Suspended by admin') : undefined } });
 
     res.json({
       success: true,
@@ -1397,4 +1409,39 @@ export const addManualReview = async (req, res) => {
 export const updateDoctorRating = async (doctorId) => {
   const { updateDoctorRating: syncRating } = await import('../utils/ratingUtils.js');
   await syncRating(doctorId);
+};
+
+// ✅ Security Audit Log (read-only, admin-only) — #187
+export const getAuditLogs = async (req, res) => {
+  try {
+    const AuditLog = (await import('../Models/AuditLog.js')).default;
+
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 200);
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+    if (req.query.action) filter.action = req.query.action;
+    if (req.query.actorRole) filter.actorRole = req.query.actorRole;
+    if (req.query.success !== undefined && req.query.success !== '') {
+      filter.success = req.query.success === 'true';
+    }
+
+    const [logs, total] = await Promise.all([
+      AuditLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      AuditLog.countDocuments(filter)
+    ]);
+
+    res.json({
+      success: true,
+      count: logs.length,
+      total,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page,
+      data: logs
+    });
+  } catch (error) {
+    console.error('Get audit logs error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch audit logs' });
+  }
 };

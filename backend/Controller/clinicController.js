@@ -4,6 +4,7 @@ import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionService.js';
+import { recordAudit } from '../utils/auditLog.js';
 import { sendSMS, sendAppointmentConfirmationSMS } from '../config/smsService.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
 import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, findSlotAvailability } from '../utils/slotEngine.js';
@@ -65,21 +66,26 @@ export const assistantLogin = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Email and password are required' });
         }
 
+        const cleanedEmail = email.toLowerCase().trim();
         const assistant = await ClinicAssistant.findOne({
-            email: email.toLowerCase().trim(),
+            email: cleanedEmail,
             isDeleted: { $ne: true }
         });
+        // Generic message to prevent account enumeration.
         if (!assistant) {
-            return res.status(404).json({ success: false, message: 'This email is not registered as an assistant.' });
+            await recordAudit({ action: 'assistant.login.failed', success: false, actorRole: 'assistant', actorEmail: cleanedEmail, req, metadata: { reason: 'no_account' } });
+            return res.status(401).json({ success: false, message: 'Invalid email or password' });
         }
 
         if (!assistant.isActive) {
+            await recordAudit({ action: 'assistant.login.blocked_inactive', success: false, actorId: assistant._id, actorRole: 'assistant', actorEmail: cleanedEmail, req });
             return res.status(403).json({ success: false, message: 'Your assistant account is deactivated. Please contact your doctor.' });
         }
 
         const isMatch = await assistant.comparePassword(password);
         if (!isMatch) {
-            return res.status(401).json({ success: false, message: 'Incorrect password. Please try again.' });
+            await recordAudit({ action: 'assistant.login.failed', success: false, actorId: assistant._id, actorRole: 'assistant', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
+            return res.status(401).json({ success: false, message: 'Invalid email or password' });
         }
 
         const doctor = await getDoctorContext(assistant.doctorId);
@@ -89,6 +95,7 @@ export const assistantLogin = async (req, res) => {
 
         const token = generateToken(res, assistant._id, 'assistant');
         await createAuthSession(req, token);
+        await recordAudit({ action: 'assistant.login.success', actorId: assistant._id, actorRole: 'assistant', actorEmail: cleanedEmail, req });
 
         res.status(200).json({
             success: true,
@@ -330,6 +337,8 @@ export const resetAssistantPassword = async (req, res) => {
 
         // Terminate all existing sessions so any previously issued tokens stop working
         await revokeAllSessionsForUser(assistant._id, 'assistant');
+
+        await recordAudit({ action: 'assistant.password_reset', actorId: assistant._id, actorRole: 'assistant', actorEmail: assistant.email, req });
 
         res.status(200).json({
             success: true,

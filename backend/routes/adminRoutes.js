@@ -29,7 +29,8 @@ import {
   updateDoctorDetails,
   updatePatientDetails,
   addManualReview,
-  toggleEliteStatus
+  toggleEliteStatus,
+  getAuditLogs
 } from "../Controller/adminController.js";
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from "../Controller/sessionController.js";
 
@@ -76,6 +77,9 @@ router.delete("/announcements/:id", requireAuth, requireAdmin, deleteAnnouncemen
 
 // ✅ Active Announcements (for users - patients/doctors)
 router.get("/announcements/active", requireAuth, getActiveAnnouncements);
+
+// ✅ Security Audit Log (read-only)
+router.get("/audit-logs", requireAuth, requireAdmin, getAuditLogs);
 
 // ✅ Reviews Management Routes
 router.get("/reviews", requireAuth, requireAdmin, getAllReviews);
