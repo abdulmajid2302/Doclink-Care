@@ -17,6 +17,7 @@ const __dirname = path.dirname(__filename);
 
 import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionService.js';
+import { recordAudit } from '../utils/auditLog.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
 import { OAuth2Client } from 'google-auth-library';
 import Review from '../Models/Review.js';
@@ -285,7 +286,6 @@ export const patientLogin = async (req, res) => {
     }
 
     const cleanedEmail = email.toString().toLowerCase().trim();
-    console.log(`[PATIENT LOGIN] Attempting login for: ${cleanedEmail}`);
 
     // Check if this email belongs to a deleted (admin-removed) account
     const deletedAccount = await Patient.findOne({
@@ -294,7 +294,7 @@ export const patientLogin = async (req, res) => {
     });
 
     if (deletedAccount) {
-      console.log(`[PATIENT LOGIN] Blocked — account deleted by admin: ${cleanedEmail}`);
+      await recordAudit({ action: 'patient.login.blocked_deleted', success: false, actorRole: 'patient', actorEmail: cleanedEmail, req });
       return res.status(403).json({
         success: false,
         message: 'This account has been permanently removed by an administrator. Please contact support for assistance.',
@@ -310,6 +310,7 @@ export const patientLogin = async (req, res) => {
 
     // Use a single generic message for both cases to prevent account enumeration.
     if (!patient) {
+      await recordAudit({ action: 'patient.login.failed', success: false, actorRole: 'patient', actorEmail: cleanedEmail, req, metadata: { reason: 'no_account' } });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -319,6 +320,7 @@ export const patientLogin = async (req, res) => {
     // Check password
     const isMatch = await patient.comparePassword(password);
     if (!isMatch) {
+      await recordAudit({ action: 'patient.login.failed', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -327,7 +329,7 @@ export const patientLogin = async (req, res) => {
 
     // Check if account is suspended
     if (patient.isSuspended) {
-      console.log(`[PATIENT LOGIN] Blocked — account suspended by admin: ${cleanedEmail}`);
+      await recordAudit({ action: 'patient.login.blocked_suspended', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req });
       return res.status(403).json({
         success: false,
         message: 'Your account has been suspended by the administration. Please contact us to recover your account.',
@@ -343,6 +345,7 @@ export const patientLogin = async (req, res) => {
 
     const token = generateToken(res, patient._id, 'patient');
     await createAuthSession(req, token);
+    await recordAudit({ action: 'patient.login.success', actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req });
     const refreshed = await Patient.findById(patient._id);
 
     res.status(200).json({
@@ -587,6 +590,8 @@ export const resetPassword = async (req, res) => {
 
     // Terminate all existing sessions so any previously issued tokens stop working
     await revokeAllSessionsForUser(patient._id, 'patient');
+
+    await recordAudit({ action: 'patient.password_reset', actorId: patient._id, actorRole: 'patient', actorEmail: patient.email, req });
 
     res.status(200).json({
       success: true,
