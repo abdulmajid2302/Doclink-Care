@@ -1,7 +1,7 @@
 import Patient from '../Models/Patient.js';
 import Doctor from '../Models/Doctor.js';
 import Appointment from '../Models/Appointment.js';
-import { generateDoctorSlots } from '../utils/slotEngine.js';
+import { generateDoctorSlots, findSlotAvailability, timeToMinutes } from '../utils/slotEngine.js';
 import bcrypt from 'bcryptjs';
 import fs from 'fs';
 import path from 'path';
@@ -16,7 +16,7 @@ const __dirname = path.dirname(__filename);
 // Patient Signup
 
 import generateToken from '../utils/generateToken.js';
-import { createAuthSession } from '../utils/sessionService.js';
+import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
 import { OAuth2Client } from 'google-auth-library';
 import Review from '../Models/Review.js';
@@ -308,12 +308,11 @@ export const patientLogin = async (req, res) => {
       role: 'patient'
     }).select('+password');
 
+    // Use a single generic message for both cases to prevent account enumeration.
     if (!patient) {
-      console.log(`[PATIENT LOGIN] Patient not found in User collection with email: ${cleanedEmail}`);
       return res.status(401).json({
         success: false,
-        message: 'Invalid or wrong email',
-        field: 'email'
+        message: 'Invalid email or password'
       });
     }
 
@@ -322,8 +321,7 @@ export const patientLogin = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Incorrect password',
-        field: 'password'
+        message: 'Invalid email or password'
       });
     }
 
@@ -376,21 +374,11 @@ export const findAccountByEmail = async (req, res) => {
       });
     }
 
-    const patient = await Patient.findOne({
-      email: email.toLowerCase().trim(),
-      role: 'patient'
-    }).select('name email');
-
-    if (!patient) {
-      return res.status(404).json({
-        success: false,
-        message: 'No patient account found with this email address'
-      });
-    }
-
+    // Do not reveal whether an account exists (prevents account enumeration, #10).
+    // Always respond generically; the OTP step only succeeds for real accounts.
     res.status(200).json({
       success: true,
-      message: 'Account found. Please proceed to receive your security code via email.'
+      message: 'If an account exists for this email, you can proceed to receive a security code.'
     });
 
   } catch (error) {
@@ -408,22 +396,24 @@ export const sendOTP = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
+    // Generic response used regardless of account existence (prevents enumeration, #10).
+    const genericResponse = {
+      success: true,
+      message: 'If an account exists for this email, a verification code has been sent.'
+    };
+
     const patient = await Patient.findOne({ email: email.toLowerCase().trim(), role: 'patient' });
     if (!patient) {
-      return res.status(404).json({ success: false, message: 'Account not found' });
+      return res.status(200).json(genericResponse);
     }
 
-    // Check if an OTP was recently sent (2-minute cooldown)
+    // Check if an OTP was recently sent (2-minute cooldown). Silently skip re-sending
+    // rather than surfacing a distinct message that would reveal the account exists.
     if (patient.otpExpiry && patient.otp) {
       const timeSinceSent = 10 * 60 * 1000 - (new Date(patient.otpExpiry).getTime() - Date.now());
       const cooldownPeriod = 2 * 60 * 1000;
       if (timeSinceSent < cooldownPeriod) {
-        const remainingMs = cooldownPeriod - timeSinceSent;
-        const remainingSeconds = Math.ceil(remainingMs / 1000);
-        return res.status(429).json({
-          success: false,
-          message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
-        });
+        return res.status(200).json(genericResponse);
       }
     }
 
@@ -436,18 +426,12 @@ export const sendOTP = async (req, res) => {
     patient.otpAttempts = 0;
     await patient.save();
 
-    // EMAIL ONLY (SMS disabled per user request)
-    console.log(`[AUTH] OTP for ${email}: ${otp}`);
-
     // Send via email
     if (patient.email) {
       await sendOTPEmail(patient.email, patient.name, otp);
     }
 
-    res.status(200).json({
-      success: true,
-      message: 'Verification code has been sent to your registered email'
-    });
+    res.status(200).json(genericResponse);
 
   } catch (error) {
     console.error('Send OTP error:', error);
@@ -600,6 +584,9 @@ export const resetPassword = async (req, res) => {
     patient.otpAttempts = 0;
 
     await patient.save();
+
+    // Terminate all existing sessions so any previously issued tokens stop working
+    await revokeAllSessionsForUser(patient._id, 'patient');
 
     res.status(200).json({
       success: true,
@@ -938,6 +925,39 @@ export const bookAppointment = async (req, res) => {
       });
     }
 
+    // Reject bookings in the past (compare against server time)
+    if (preferredDate) {
+      const reqDate = new Date(preferredDate);
+      if (Number.isNaN(reqDate.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid appointment date.'
+        });
+      }
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      if (reqDate < startOfToday) {
+        return res.status(400).json({
+          success: false,
+          message: 'You cannot book an appointment in the past.'
+        });
+      }
+      // If booking for today, ensure the requested time has not already passed
+      if (preferredTime) {
+        const now = new Date();
+        const reqMinutes = timeToMinutes(preferredTime);
+        if (reqDate.toDateString() === now.toDateString() && reqMinutes !== null) {
+          const nowMinutes = now.getHours() * 60 + now.getMinutes();
+          if (reqMinutes < nowMinutes) {
+            return res.status(400).json({
+              success: false,
+              message: 'You cannot book a time that has already passed today.'
+            });
+          }
+        }
+      }
+    }
+
     // Check for overlapping appointments (same date and time)
     if (preferredDate && preferredTime) {
       const targetDate = new Date(preferredDate);
@@ -994,16 +1014,36 @@ export const bookAppointment = async (req, res) => {
       });
     }
 
-    // Create appointment
+    // Server-side slot-capacity guard to prevent two patients booking a full slot.
+    // Only blocks when the slot is genuinely full; other cases preserve existing
+    // free-request behaviour so legitimate bookings are never rejected.
+    if (preferredDate && preferredTime) {
+      try {
+        const d = new Date(preferredDate);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const availability = await findSlotAvailability(doctorId.toString(), dateStr, preferredTime);
+        if (availability && availability.valid === false && availability.message === 'This slot is already booked') {
+          return res.status(409).json({
+            success: false,
+            message: 'This time slot has just been booked by another patient. Please choose a different time.'
+          });
+        }
+      } catch (slotErr) {
+        console.error('Slot availability check failed (non-blocking):', slotErr.message);
+      }
+    }
+
+    // Create appointment. Authoritative fields (doctor name, specialization) are
+    // taken from the doctor record, never trusted from the client request body.
     const appointment = await Appointment.create({
       patientId: req.user._id,
       doctorId: doctorId,
       patientName: patient.name,
       patientEmail: patient.email,
       patientPhone: patient.phone || 'Not Provided',
-      doctorName: doctorName || doctor.name,
-      specialization: specialization || doctor.specialization,
-      consultationFee: consultationFee || doctor.consultationFee,
+      doctorName: doctor.name,
+      specialization: doctor.specialization,
+      consultationFee: doctor.consultationFee ?? consultationFee,
       preferredDate: preferredDate ? new Date(preferredDate) : undefined,
       preferredTime: preferredTime || undefined,
       duration: parseInt(req.body.duration, 10) || parseInt(doctor.visitDuration, 10) || 10,
@@ -1036,8 +1076,7 @@ export const bookAppointment = async (req, res) => {
     console.error('Book appointment error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to book appointment: ' + error.message,
-      error: error.stack
+      message: 'Failed to book appointment. Please try again.'
     });
   }
 };
@@ -1228,6 +1267,14 @@ export const submitReview = async (req, res) => {
 
     if (!appointment) {
       return res.status(404).json({ success: false, message: 'Appointment not found' });
+    }
+
+    // Reviews are only allowed for appointments that have actually taken place.
+    if (appointment.status !== 'completed') {
+      return res.status(400).json({
+        success: false,
+        message: 'You can only review a doctor after your appointment is completed.'
+      });
     }
 
     // Check if already reviewed

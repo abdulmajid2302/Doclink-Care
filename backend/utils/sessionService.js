@@ -2,10 +2,10 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import AuthSession from '../Models/AuthSession.js';
 
-const parseExpiresInToMs = (expiresIn = '30d') => {
+const parseExpiresInToMs = (expiresIn = '7d') => {
   if (typeof expiresIn === 'number') return expiresIn * 1000;
   const match = String(expiresIn).trim().match(/^(\d+)([smhd])$/i);
-  if (!match) return 30 * 24 * 60 * 60 * 1000;
+  if (!match) return 7 * 24 * 60 * 60 * 1000;
   const n = Number(match[1]);
   const unit = match[2].toLowerCase();
   const mult = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
@@ -46,7 +46,7 @@ export const createAuthSession = async (req, token, extras = {}) => {
     const decoded = jwt.decode(token);
     if (!decoded?.jti || !decoded?.userId || !decoded?.role) return null;
 
-    const expiresIn = process.env.JWT_EXPIRES_IN || '30d';
+    const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
     const expiresAt = decoded.exp
       ? new Date(decoded.exp * 1000)
       : new Date(Date.now() + parseExpiresInToMs(expiresIn));
