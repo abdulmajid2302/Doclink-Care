@@ -31,7 +31,8 @@ const allowedOrigins = [
   "https://doclink.life",
   "https://www.doclink.life",
   "https://doclink-api.vercel.app",
-  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
+  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app",
+  "https://doclink-iwpl.onrender.com"
 ];
 
 // Initialize Socket.io (authenticated; same CORS allow-list as the API)
@@ -46,7 +47,7 @@ app.use(helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:", "http:", "https://translate.google.com", "https://www.gstatic.com", "https://www.google.com"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://translate.google.com", "https://translate.googleapis.com", "https://accounts.google.com"],
-      connectSrc: ["'self'", "https://translate.googleapis.com", "https://accounts.google.com", "http://localhost:5000", "https://doclink-api.vercel.app"],
+      connectSrc: ["'self'", "https://translate.googleapis.com", "https://accounts.google.com", "http://localhost:5000", "https://doclink-api.vercel.app", "https://doclink-iwpl.onrender.com"],
       frameSrc: ["'self'", "https://translate.google.com", "https://accounts.google.com"]
     }
   },
@@ -171,9 +172,9 @@ app.use(preventHPP);
 // Trust proxy for hosted environments
 app.set("trust proxy", 1);
 
-// HTTPS Enforcement - Redirect HTTP to HTTPS in production
+// HTTPS Enforcement - Redirect HTTP to HTTPS in production (skip on Vercel; TLS is terminated at the edge)
 app.use((req, res, next) => {
-  if (process.env.NODE_ENV === 'production' && !req.secure) {
+  if (process.env.NODE_ENV === 'production' && !process.env.VERCEL && !req.secure) {
     return res.redirect('https://' + req.headers.host + req.url);
   }
   next();
@@ -208,15 +209,21 @@ app.use((err, req, res, next) => {
   });
 });
 if (process.env.NODE_ENV !== "test") {
-  connectDB().then(() => {
-    createAdmin();
+  connectDB()
+    .then(() => {
+      createAdmin();
 
-    const PORT = process.env.PORT || 5000;
-    httpServer.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
-  }).catch(err => {
-    console.error('❌ Connection failure:', err);
-    process.exit(1);
-  });
+      // Vercel runs this file as a serverless function — do not bind a port there.
+      if (!process.env.VERCEL) {
+        const PORT = process.env.PORT || 5000;
+        httpServer.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+      }
+    })
+    .catch((err) => {
+      console.error('❌ Connection failure:', err);
+      if (!process.env.VERCEL) process.exit(1);
+    });
 }
 
-export default httpServer;
+// Vercel / serverless expects the Express app. Locally we still listen via httpServer above.
+export default app;

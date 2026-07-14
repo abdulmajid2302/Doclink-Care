@@ -6,7 +6,9 @@ const connectDB = async () => {
     console.log("MongoDB Connected Successfully");
   } catch (error) {
     console.error("MongoDB Connection Failed:", error.message);
-    process.exit(1);
+    // Don't kill the process on Vercel serverless — let the request return an error instead.
+    if (!process.env.VERCEL) process.exit(1);
+    throw error;
   }
 };
 
