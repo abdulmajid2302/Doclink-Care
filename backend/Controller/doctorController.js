@@ -2524,8 +2524,7 @@ export const getMyPatients = async (req, res) => {
     console.error('Get my patients error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch patients',
-      error: error.message
+      message: 'Failed to fetch patients'
     });
   }
 };
@@ -2702,8 +2701,7 @@ export const changePassword = async (req, res) => {
     console.error('Change password error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to update password',
-      error: error.message
+      message: 'Failed to update password'
     });
   }
 };
@@ -2740,8 +2738,7 @@ export const updateSettings = async (req, res) => {
     console.error('Update settings error:', error);
     res.status(500).json({
       success: false,
-      message: 'Failed to update settings',
-      error: error.message
+      message: 'Failed to update settings'
     });
   }
 };

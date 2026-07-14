@@ -15,14 +15,11 @@ export const requireAuth = async (req, res, next) => {
     }
 
     if (!token) {
-        console.log('❌ [AUTH] No token provided');
         return res.status(401).json({ success: false, message: 'Not authorized, no token' });
     }
 
     try {
-        console.log('🔐 [AUTH] Verifying token...');
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        console.log('✅ [AUTH] Token valid for:', decoded.role, 'ID:', decoded.userId);
 
         // Session tracking: tokens with jti must not be revoked
         if (decoded.jti) {
@@ -82,13 +79,11 @@ export const requireAuth = async (req, res, next) => {
         }
 
         if (!req.user) {
-            console.log('❌ [AUTH] User not found in database');
             return res.status(401).json({ success: false, message: 'Not authorized, user not found' });
         }
 
         // Check if account has been deleted by admin
         if (req.user.isDeleted) {
-            console.log('🚫 [AUTH] Account permanently deleted, blocking access:', req.user.email);
             return res.status(403).json({
                 success: false,
                 message: 'This account has been permanently removed by an administrator.',
@@ -98,15 +93,12 @@ export const requireAuth = async (req, res, next) => {
 
         // Check if account is suspended
         if (req.user.isSuspended) {
-            console.log('🚫 [AUTH] Account suspended:', req.user.email);
             return res.status(403).json({ success: false, message: 'Your account has been suspended. Please contact admin.', suspended: true });
         }
 
-        console.log('✅ [AUTH] User authenticated:', req.user.email);
         req.userRole = decoded.role;
         return next();
-    } catch (error) {
-        console.error('❌ [AUTH] Token verification failed:', error.message);
+    } catch {
         return res.status(401).json({ success: false, message: 'Not authorized, token failed' });
     }
 };

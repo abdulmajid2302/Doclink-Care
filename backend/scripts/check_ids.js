@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import 'dotenv/config';
-import Review from './Models/Review.js';
+import Review from '../Models/Review.js';
 
 async function check() {
     await mongoose.connect(process.env.MONGO_URI);
