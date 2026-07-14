@@ -22,20 +22,6 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-// 🧪 EMERGENCY GLOBAL DIAGNOSTIC ROUTE
-app.get("/api/v2/diagnostic-reviews", (req, res) => {
-  res.json({
-    success: true,
-    message: "ULTIMATE SUCCESS: Backend is running your latest code!",
-    data: [{
-      _id: "global_fix_" + Date.now(),
-      rating: 5,
-      comment: "✅ GLOBAL BYPASS ACTIVE: Your server is finally synchronized with my edits. Real reviews should now be visible.",
-      patientName: "Global Auditor",
-      createdAt: new Date().toISOString()
-    }]
-  });
-});
 const httpServer = http.createServer(app);
 
 // Initialize Socket.io
@@ -100,9 +86,8 @@ app.use("/api/patient/signup", signupLimiter);
 app.use("/api/patient/login", loginLimiter);
 app.use("/api/doctor/signup", signupLimiter);
 app.use("/api/doctor/login", loginLimiter);
-const adminPath = process.env.ADMIN_PATH || "/admin";
 app.use("/api/clinic/assistant/login", loginLimiter);
-app.use(`/api${adminPath}/login`, loginLimiter);
+app.use("/api/admin/login", loginLimiter);
 
 // CORS Configuration - Hardened for Security
 const allowedOrigins = [
@@ -116,14 +101,18 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps or curl requests)
+    // SECURITY: Require valid origin - no longer allow requests without origin
     if (!origin) {
-      console.log('🌐 [CORS] Internal/Mobile Request Allowed (No Origin)');
-      return callback(null, true);
+      console.error('🔒 [CORS] SECURITY ALERT: Blocked request with no origin');
+      return callback(new Error('Access blocked by CORS policy: Origin required.'));
     }
 
-    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+    if (allowedOrigins.indexOf(origin) !== -1) {
       console.log(`✅ [CORS] Authorized Access for: ${origin}`);
+      callback(null, true);
+    } else if (process.env.NODE_ENV === 'development' && origin.startsWith('http://localhost')) {
+      // Allow localhost in development
+      console.log(`✅ [CORS] Development Access for: ${origin}`);
       callback(null, true);
     } else {
       console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
@@ -150,8 +139,16 @@ app.use(preventHPP);
 // Trust proxy for hosted environments
 app.set("trust proxy", 1);
 
+// HTTPS Enforcement - Redirect HTTP to HTTPS in production
+app.use((req, res, next) => {
+  if (process.env.NODE_ENV === 'production' && !req.secure) {
+    return res.redirect('https://' + req.headers.host + req.url);
+  }
+  next();
+});
+
 // Route Registration
-app.use(`/api${adminPath}`, adminRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/doctor", doctorRoutes);
 app.use("/api/patient", patientRoutes);
 app.use("/api/clinic", clinicRoutes);

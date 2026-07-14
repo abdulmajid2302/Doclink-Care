@@ -11,8 +11,8 @@ const PUBLIC_AUTH_PATHS = [
     '/api/doctor/signup',
     '/api/clinic/assistant/login',
     '/api/clinic/assistant/google-login',
-    `/api${ADMIN_PATH}/login`,
-    `/api${ADMIN_PATH}/signup`,
+    '/api/admin/login',
+    '/api/admin/signup',
 ];
 
 /** Login page based on where the user is in the app — never use API URL paths */
