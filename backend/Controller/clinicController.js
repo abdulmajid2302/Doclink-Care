@@ -1428,6 +1428,9 @@ export const bookAssistantSlotAppointment = async (req, res) => {
             data: appointment
         });
     } catch (error) {
+        if (error && error.code === 11000) {
+            return res.status(409).json({ success: false, message: 'This time slot has just been booked. Please choose a different time.' });
+        }
         console.error('Book assistant slot error:', error);
         res.status(500).json({ success: false, message: 'Failed to book fixed slot' });
     }
@@ -1704,6 +1707,9 @@ export const registerWalkInAndBook = async (req, res) => {
             Object.entries(error.errors).forEach(([field, err]) => {
                 console.error(`  [WALK-IN] Validation failed on field "${field}": ${err.message}`);
             });
+        }
+        if (error && error.code === 11000 && (error.keyPattern?.slotKey || String(error.message).includes('slotKey'))) {
+            return res.status(409).json({ success: false, message: 'This time slot has just been booked. Please choose a different time.' });
         }
         if (error.status === 409) {
             return res.status(409).json({ success: false, message: 'Email is already in use. Please provide a different email.' });
