@@ -7,10 +7,10 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.png';
 import Footer from '../common/Footer';
+import ThemeToggle from '../common/ThemeToggle';
 import { useAuth } from '../../contexts/AuthContext';
 import { AssistantProfileProvider } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
-import toast from 'react-hot-toast';
 import { beginLogoutOnce, showLogoutSuccessToast } from '../../utils/toastMessages';
 
 export const NAV_ITEMS = [
@@ -445,6 +445,8 @@ const AssistantDashboardLayout = () => {
                                     <p className={`text-[8px] font-black uppercase ${shiftColor}`}>{shift}</p>
                                 </div>
 
+                                <ThemeToggle className="!w-10 !h-10 !rounded-xl shrink-0" />
+
                                 <ProfileMenu
                                     assistant={profile}
                                     clinicName={profile?.clinicName}
@@ -463,8 +465,8 @@ const AssistantDashboardLayout = () => {
                             />
                         </div>
 
-                        {/* Row 3 — horizontal navbar (tablet + mobile; sidebar on xl+) */}
-                        <div className="xl:hidden px-3 sm:px-5 pb-3">
+                        {/* Tablet / small desktop top nav (sidebar covers xl+; mobile uses bottom nav) */}
+                        <div className="hidden md:block xl:hidden px-3 sm:px-5 pb-3">
                             <div className="assistant-nav-scroll flex gap-2 overflow-x-auto pb-0.5 -mx-1 px-1">
                                 {NAV_ITEMS.map(item => (
                                     <TopNavPill
@@ -480,24 +482,9 @@ const AssistantDashboardLayout = () => {
                                 ))}
                             </div>
                         </div>
-
-                        {/* Row 4 — full navbar on large tablets / small desktops without sidebar */}
-                        <div className="hidden lg:flex xl:hidden px-5 pb-3 gap-2 border-t border-gray-50 dark:border-slate-800/80 pt-3">
-                            {NAV_ITEMS.map(item => (
-                                <TopNavPill
-                                    key={`wide-${item.key}`}
-                                    icon={item.icon}
-                                    label={item.label}
-                                    shortLabel={item.shortLabel}
-                                    to={item.route}
-                                    accent={item.accent}
-                                    onNavigate={closeMobile}
-                                />
-                            ))}
-                        </div>
                     </header>
 
-                    <main className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] xl:pb-0">
+                    <main className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0">
                         {profileError ? (
                             <div className="flex flex-col items-center justify-center py-24 gap-4 text-center px-6">
                                 <p className="font-black text-slate-700 dark:text-white">Unable to load clinic profile</p>
@@ -520,9 +507,9 @@ const AssistantDashboardLayout = () => {
                         <Footer role="assistant" />
                     </div>
 
-                    {/* Mobile bottom bar — thumb-friendly */}
+                    {/* Mobile-only bottom bar — hidden on md+ (sidebar / top pills instead) */}
                     <nav
-                        className="fixed bottom-0 inset-x-0 z-30 xl:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-gray-100 dark:border-slate-800 px-1 pt-1 safe-bottom shadow-[0_-8px_30px_rgba(0,0,0,0.06)]"
+                        className="fixed bottom-0 inset-x-0 z-30 md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-gray-100 dark:border-slate-800 px-1 pt-1 safe-bottom shadow-[0_-8px_30px_rgba(0,0,0,0.06)]"
                         aria-label="Clinic desk navigation"
                     >
                         <div className="flex items-stretch justify-around max-w-lg mx-auto">

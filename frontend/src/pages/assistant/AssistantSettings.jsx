@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Lock, Eye, EyeOff, Loader2, Save, Shield, Settings, Mail, KeyRound } from 'lucide-react';
+import { Lock, Eye, EyeOff, Loader2, Save, Shield, Settings, Mail, KeyRound, Moon, Sun } from 'lucide-react';
 import { AssistantPageLoader } from '../../components/assistant/AssistantDashboardLayout';
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import ActiveSessionsPanel from '../../components/common/ActiveSessionsPanel';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -9,6 +10,7 @@ import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 
 const AssistantSettings = () => {
   const { profile, profileLoading } = useAssistantProfile();
+  const { isDark, toggleTheme } = useTheme();
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -124,6 +126,35 @@ const AssistantSettings = () => {
         <p className="text-gray-400 text-sm mt-1">
           {profile?.name} · {profile?.email}
         </p>
+      </div>
+
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-5 sm:p-6">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">Appearance</h2>
+        <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-800/50 rounded-xl">
+          <div className="flex items-center gap-3">
+            {isDark ? <Moon className="w-5 h-5 text-blue-500" /> : <Sun className="w-5 h-5 text-yellow-500" />}
+            <div>
+              <p className="font-bold text-gray-900 dark:text-gray-100">Theme Mode</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Current: {isDark ? 'Dark' : 'Light'} Mode
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors ${
+              isDark ? 'bg-[#38b6ff]' : 'bg-gray-300'
+            }`}
+            aria-label="Toggle theme"
+          >
+            <span
+              className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${
+                isDark ? 'translate-x-7' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-5 sm:p-6">
