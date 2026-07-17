@@ -1,3 +1,5 @@
+import { clearPatientPopupSession } from './patientPopupState';
+
 const AUTH_DATA_KEYS = ['patientData', 'doctorData', 'adminData', 'assistantData'];
 
 export const getStorageKeyForRole = (role) => {
@@ -19,10 +21,10 @@ export const getTokenRole = (token) => {
     }
 };
 
-import { clearPatientPopupSession } from './patientPopupState';
-
 const readToken = () =>
     sessionStorage.getItem('token') || localStorage.getItem('token') || null;
+
+export const getAuthToken = () => readToken();
 
 export const clearAuthStorage = () => {
     sessionStorage.removeItem('token');
@@ -76,5 +78,3 @@ export const getStoredAuth = () => {
         return { token, role, user: null };
     }
 };
-
-export const getAuthToken = () => readToken();
