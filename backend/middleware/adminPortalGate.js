@@ -3,6 +3,9 @@
  * Without the correct portal key, respond with generic 404 (no existence leak).
  */
 export const requireAdminPortalKey = (req, res, next) => {
+  // CORS preflight must pass without a portal key
+  if (req.method === 'OPTIONS') return next();
+
   const path = (req.path || '').replace(/\/$/, '') || '/';
   const isGatePath = path === '/login' || path === '/signup';
   if (!isGatePath) return next();
@@ -15,9 +18,10 @@ export const requireAdminPortalKey = (req, res, next) => {
     });
   }
 
+  // Prefer body portalKey so browsers don't need a custom CORS header
   const provided = String(
-    req.headers['x-doclink-admin-key'] ||
     req.body?.portalKey ||
+    req.headers['x-doclink-admin-key'] ||
     req.query?.portalKey ||
     ''
   ).trim();
