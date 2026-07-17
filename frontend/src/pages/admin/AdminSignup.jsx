@@ -27,8 +27,9 @@ const AdminSignup = () => {
     try {
       await api(`/api${ADMIN_PATH}/signup`, {
         method: "POST",
-        body: { name, email, password, secretKey },
+        body: { name, email, password, secretKey, portalKey: secretKey },
         skipAuth: true,
+        headers: { 'X-DocLink-Admin-Key': secretKey },
       });
 
       setMessage({ type: 'success', text: 'Admin account created successfully! Redirecting to login...' });

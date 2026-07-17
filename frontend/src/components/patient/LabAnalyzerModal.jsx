@@ -161,7 +161,7 @@ const LabAnalyzerModal = ({ isOpen, onClose }) => {
         setSpeaking(langCode);
 
         try {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token') || localStorage.getItem('token');
             const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
             // Remove markdown characters for cleaner speech
             const cleanText = text.replace(/[*#_`~]/g, '');

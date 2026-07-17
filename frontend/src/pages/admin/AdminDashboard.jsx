@@ -196,7 +196,7 @@ const AdminDashboard = () => {
       const response = await fetch(viewUrl, {
         method: 'GET',
         headers: {
-          "Authorization": `Bearer ${localStorage.getItem("token")}`
+          "Authorization": `Bearer ${(sessionStorage.getItem("token") || localStorage.getItem("token"))}`
         },
         credentials: "include"
       });
@@ -273,7 +273,7 @@ const AdminDashboard = () => {
 
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api${ADMIN_PATH}/doctors/license/${id}`, {
         method: "GET",
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
+        headers: { "Authorization": `Bearer ${(sessionStorage.getItem("token") || localStorage.getItem("token"))}` },
         credentials: "include"
       });
 
@@ -343,7 +343,7 @@ const AdminDashboard = () => {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
       await fetch(`${API_URL}/api${ADMIN_PATH}/logout`, {
         method: "POST",
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
+        headers: { "Authorization": `Bearer ${(sessionStorage.getItem("token") || localStorage.getItem("token"))}` },
         credentials: "include"
       });
     } catch (error) {
@@ -848,7 +848,7 @@ const AdminDashboard = () => {
                           const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
                           const response = await fetch(`${API_URL}/api${ADMIN_PATH}/doctors/license/${viewingDoctorId}`, {
                             method: 'GET',
-                            headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
+                            headers: { "Authorization": `Bearer ${(sessionStorage.getItem("token") || localStorage.getItem("token"))}` },
                             credentials: 'include'
                           });
                           if (response.ok) {
