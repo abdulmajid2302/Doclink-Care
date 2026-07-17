@@ -43,7 +43,11 @@ export const getOpenAIClient = () => {
     }
     // Keep process.env in sync for other modules
     process.env.OPENAI_API_KEY = apiKey;
-    return new OpenAI({ apiKey });
+    return new OpenAI({
+        apiKey,
+        timeout: 45_000,
+        maxRetries: 1
+    });
 };
 
 /** Always returns a short, user-friendly message — never raw OpenAI/API errors. */

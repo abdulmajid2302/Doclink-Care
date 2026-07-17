@@ -10,6 +10,7 @@ import logo from "../../assets/logo.png";
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [portalKey, setPortalKey] = useState(() => sessionStorage.getItem('adminPortalKey') || '');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [errors, setErrors] = useState({ email: '', password: '' });
@@ -23,13 +24,21 @@ const AdminLogin = () => {
     setMessage({ type: '', text: '' });
     setErrors({ email: '', password: '' });
 
+    if (!portalKey.trim()) {
+      setMessage({ type: 'error', text: 'Portal access key is required.' });
+      setLoading(false);
+      return;
+    }
+
     try {
       const data = await api(`/api${ADMIN_PATH}/login`, {
         method: "POST",
-        body: { email, password },
+        body: { email, password, portalKey: portalKey.trim() },
         skipAuth: true,
+        headers: { 'X-DocLink-Admin-Key': portalKey.trim() },
       });
 
+      sessionStorage.setItem('adminPortalKey', portalKey.trim());
 
       // Store user info using global helper
       login(data, 'admin');
@@ -175,6 +184,27 @@ const AdminLogin = () => {
                     <XCircle className="w-3 h-3" /> {errors.password}
                   </p>
                 )}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                  Portal Access Key
+                </label>
+                <div className="relative group">
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
+                    <Database className="w-5 h-5" />
+                  </div>
+                  <input
+                    type="password"
+                    placeholder="Private admin portal key"
+                    value={portalKey}
+                    onChange={(e) => setPortalKey(e.target.value)}
+                    required
+                    autoComplete="off"
+                    className="w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]"
+                  />
+                </div>
+             
               </div>
 
               <button

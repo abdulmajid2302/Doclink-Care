@@ -13,6 +13,26 @@ import { sendApprovalEmail, sendRejectionEmail, sendEmailUpdateNotification } fr
 import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
+import { clearAuthCookies } from '../utils/authCookies.js';
+
+const ADMIN_DOCTOR_UPDATE_FIELDS = [
+  'name', 'email', 'phone', 'specialization', 'experience', 'consultationFee',
+  'city', 'clinicName', 'bio', 'education', 'gender', 'profileImage',
+  'availableDays', 'timings', 'clinics', 'languages', 'qualifications'
+];
+
+const ADMIN_PATIENT_UPDATE_FIELDS = [
+  'name', 'email', 'phone', 'gender', 'dateOfBirth', 'bloodGroup',
+  'city', 'address', 'profileImage'
+];
+
+const pickAllowedFields = (body, allowed) => {
+  const out = {};
+  for (const key of allowed) {
+    if (body[key] !== undefined) out[key] = body[key];
+  }
+  return out;
+};
 
 export const adminSignup = async (req, res) => {
 
@@ -108,6 +128,7 @@ export const adminLogout = async (req, res) => {
   } catch {
     // still succeed
   }
+  clearAuthCookies(res);
   res.json({ success: true, message: "Logout successful" });
 };
 
@@ -1213,11 +1234,7 @@ export const getActiveAnnouncements = async (req, res) => {
 export const updateDoctorDetails = async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = { ...req.body };
-
-    // Prevent direct password and role updates
-    delete updateData.password;
-    delete updateData.role;
+    const updateData = pickAllowedFields(req.body || {}, ADMIN_DOCTOR_UPDATE_FIELDS);
 
     // Fetch original doctor to check for email changes
     const originalDoctor = await Doctor.findById(id);
@@ -1292,10 +1309,7 @@ export const updateDoctorDetails = async (req, res) => {
 export const updatePatientDetails = async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = { ...req.body };
-
-    delete updateData.password;
-    delete updateData.role;
+    const updateData = pickAllowedFields(req.body || {}, ADMIN_PATIENT_UPDATE_FIELDS);
 
     const originalPatientRecord = await Patient.findOne({ _id: id, role: 'patient' });
     if (!originalPatientRecord) return res.status(404).json({ success: false, message: "Patient not found" });

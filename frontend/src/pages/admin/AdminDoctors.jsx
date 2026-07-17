@@ -190,7 +190,7 @@ const AdminDoctors = () => {
       // For local files, we fetch to include auth headers
       const response = await fetch(viewUrl, {
         method: 'GET',
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
+        headers: { "Authorization": `Bearer ${(sessionStorage.getItem("token") || localStorage.getItem("token"))}` },
         credentials: 'include'
       });
 
@@ -238,7 +238,7 @@ const AdminDoctors = () => {
 
       const response = await fetch(`${API_URL}/api${ADMIN_PATH}/doctors/license/${id}`, {
         method: "GET",
-        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
+        headers: { "Authorization": `Bearer ${(sessionStorage.getItem("token") || localStorage.getItem("token"))}` },
         credentials: "include"
       });
 
@@ -867,7 +867,7 @@ const AdminDoctors = () => {
                         try {
                           const response = await fetch(`${API_URL}/api${ADMIN_PATH}/doctors/license/${viewingDoctorId}`, {
                             method: 'GET',
-                            headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` },
+                            headers: { "Authorization": `Bearer ${(sessionStorage.getItem("token") || localStorage.getItem("token"))}` },
                             credentials: 'include'
                           });
                           if (response.ok) {

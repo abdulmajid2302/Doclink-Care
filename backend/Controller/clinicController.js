@@ -17,6 +17,23 @@ import { findPatientByEmailOrPhone, syncAppointmentsToPatient, mergePatientProfi
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
 
+const getLinkedDoctorId = (req) => {
+    if (req.userRole === 'assistant') return req.user.doctorId;
+    return req.user._id;
+};
+
+/** Patient is linked to this clinic doctor (registered or has appointment history). */
+const isPatientLinkedToDoctor = async (patientId, doctorId) => {
+    if (!patientId || !doctorId) return false;
+    const patient = await Patient.findById(patientId).select('_id registeredByDoctor isDeleted');
+    if (!patient || patient.isDeleted) return false;
+    if (patient.registeredByDoctor && String(patient.registeredByDoctor) === String(doctorId)) {
+        return true;
+    }
+    const prior = await Appointment.exists({ patientId: patient._id, doctorId });
+    return Boolean(prior);
+};
+
 const generateTempPassword = () => crypto.randomBytes(4).toString('hex');
 
 const buildPatientEmail = (phone) => {
@@ -597,16 +614,42 @@ export const checkPatientPhone = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Phone number is required' });
         }
 
+        const doctorId = getLinkedDoctorId(req);
         const normalized = normalizePhone(phone);
         const existing = await Patient.findOne({
             $or: [{ phone: normalized }, { phone: phone.trim() }],
             isDeleted: { $ne: true }
-        }).select('name email phone gender dateOfBirth bloodGroup');
+        }).select('name email phone gender dateOfBirth bloodGroup registeredByDoctor');
+
+        if (!existing) {
+            return res.json({ success: true, exists: false, linked: false, data: null });
+        }
+
+        const linked = await isPatientLinkedToDoctor(existing._id, doctorId);
+        if (!linked) {
+            // Avoid leaking other clinics' patient PII
+            return res.json({
+                success: true,
+                exists: true,
+                linked: false,
+                data: null,
+                message: 'A DocLink account exists for this phone. Register as walk-in to link them to this clinic.'
+            });
+        }
 
         res.json({
             success: true,
-            exists: !!existing,
-            data: existing || null
+            exists: true,
+            linked: true,
+            data: {
+                _id: existing._id,
+                name: existing.name,
+                email: existing.email,
+                phone: existing.phone,
+                gender: existing.gender || '',
+                dateOfBirth: existing.dateOfBirth || '',
+                bloodGroup: existing.bloodGroup || ''
+            }
         });
     } catch (error) {
         console.error('Check phone error:', error);
@@ -614,11 +657,12 @@ export const checkPatientPhone = async (req, res) => {
     }
 };
 
-/** Lookup patient by phone and/or email (for walk-in live checks) */
+/** Lookup patient by phone and/or email (for walk-in live checks) — clinic-scoped PII only */
 export const lookupClinicPatient = async (req, res) => {
     try {
         const phone = String(req.query.phone || '').trim();
         const email = String(req.query.email || '').trim().toLowerCase();
+        const doctorId = getLinkedDoctorId(req);
 
         if (!phone && !email) {
             return res.status(400).json({ success: false, message: 'Phone or email is required' });
@@ -628,7 +672,6 @@ export const lookupClinicPatient = async (req, res) => {
         if (phone) {
             const normalized = normalizePhone(phone);
             or.push({ phone: normalized }, { phone });
-            // also match raw without normalize edge cases
             if (phone.startsWith('0') && phone.length === 11) {
                 or.push({ phone: `+92${phone.slice(1)}` });
             }
@@ -640,36 +683,47 @@ export const lookupClinicPatient = async (req, res) => {
         const existing = await Patient.findOne({
             $or: or,
             isDeleted: { $ne: true }
-        }).select('name email phone gender dateOfBirth bloodGroup');
+        }).select('name email phone gender dateOfBirth bloodGroup registeredByDoctor');
 
-        let matchedBy = null;
-        if (existing) {
-            if (phone && (existing.phone === phone || existing.phone === normalizePhone(phone) || String(existing.phone || '').endsWith(phone.slice(-10)))) {
-                matchedBy = 'phone';
-            } else if (email && existing.email?.toLowerCase() === email) {
-                matchedBy = 'email';
-            } else {
-                matchedBy = phone ? 'phone' : 'email';
-            }
+        if (!existing) {
+            return res.json({ success: true, exists: false, linked: false, matchedBy: null, data: null });
+        }
+
+        let matchedBy = phone ? 'phone' : 'email';
+        if (phone && (existing.phone === phone || existing.phone === normalizePhone(phone) || String(existing.phone || '').endsWith(phone.slice(-10)))) {
+            matchedBy = 'phone';
+        } else if (email && existing.email?.toLowerCase() === email) {
+            matchedBy = 'email';
+        }
+
+        const linked = await isPatientLinkedToDoctor(existing._id, doctorId);
+        if (!linked) {
+            return res.json({
+                success: true,
+                exists: true,
+                linked: false,
+                matchedBy,
+                data: null,
+                message: 'Account found but not linked to this clinic. Complete walk-in registration to link.'
+            });
         }
 
         return res.json({
             success: true,
-            exists: Boolean(existing),
+            exists: true,
+            linked: true,
             matchedBy,
-            data: existing
-                ? {
-                    _id: existing._id,
-                    name: existing.name,
-                    email: existing.email,
-                    phone: existing.phone,
-                    gender: existing.gender || '',
-                    dateOfBirth: existing.dateOfBirth
-                        ? new Date(existing.dateOfBirth).toISOString().slice(0, 10)
-                        : '',
-                    bloodGroup: existing.bloodGroup || ''
-                }
-                : null
+            data: {
+                _id: existing._id,
+                name: existing.name,
+                email: existing.email,
+                phone: existing.phone,
+                gender: existing.gender || '',
+                dateOfBirth: existing.dateOfBirth
+                    ? new Date(existing.dateOfBirth).toISOString().slice(0, 10)
+                    : '',
+                bloodGroup: existing.bloodGroup || ''
+            }
         });
     } catch (error) {
         console.error('Lookup clinic patient error:', error);
@@ -970,11 +1024,6 @@ export const registerClinicPatient = async (req, res) => {
 };
 
 // ─── Assistant: Dashboard, Appointments, Patient History ─────────────────────
-
-const getLinkedDoctorId = (req) => {
-    if (req.userRole === 'assistant') return req.user.doctorId;
-    return req.user._id;
-};
 
 export const getAssistantDashboardStats = async (req, res) => {
     try {
@@ -1371,6 +1420,14 @@ export const bookAssistantSlotAppointment = async (req, res) => {
         const patient = await Patient.findById(patientId);
         if (!patient || patient.isDeleted) {
             return res.status(404).json({ success: false, message: 'Patient not found' });
+        }
+
+        const linked = await isPatientLinkedToDoctor(patient._id, doctorId);
+        if (!linked) {
+            return res.status(403).json({
+                success: false,
+                message: 'Access denied. This patient is not linked to your clinic.'
+            });
         }
 
         const slotCheck = await findSlotAvailability(doctorId, date, time, clinicId ? { clinicId } : {});

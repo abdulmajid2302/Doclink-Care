@@ -1,3 +1,5 @@
+import { clearPatientPopupSession } from './patientPopupState';
+
 const AUTH_DATA_KEYS = ['patientData', 'doctorData', 'adminData', 'assistantData'];
 
 export const getStorageKeyForRole = (role) => {
@@ -19,18 +21,30 @@ export const getTokenRole = (token) => {
     }
 };
 
-import { clearPatientPopupSession } from './patientPopupState';
+const readToken = () =>
+    sessionStorage.getItem('token') || localStorage.getItem('token') || null;
+
+export const getAuthToken = () => readToken();
 
 export const clearAuthStorage = () => {
+    sessionStorage.removeItem('token');
     localStorage.removeItem('token');
+    localStorage.removeItem('authRole');
     AUTH_DATA_KEYS.forEach((key) => localStorage.removeItem(key));
     clearPatientPopupSession();
 };
 
+/**
+ * Persist session metadata. JWT also lives in an HttpOnly cookie (XSS-resistant).
+ * A copy is kept in sessionStorage only for Socket.IO / Bearer fallback (tab-scoped).
+ */
 export const setAuthSession = (role, token, userData) => {
     clearAuthStorage();
     if (token) {
-        localStorage.setItem('token', token);
+        sessionStorage.setItem('token', token);
+    }
+    if (role) {
+        localStorage.setItem('authRole', role);
     }
     const storageKey = getStorageKeyForRole(role);
     localStorage.setItem(
@@ -44,10 +58,10 @@ export const setAuthSession = (role, token, userData) => {
 };
 
 export const getStoredAuth = () => {
-    const token = localStorage.getItem('token');
-    const role = getTokenRole(token);
+    const token = readToken();
+    const role = getTokenRole(token) || localStorage.getItem('authRole') || null;
 
-    if (!token || !role) {
+    if (!role) {
         return { token: null, role: null, user: null };
     }
 

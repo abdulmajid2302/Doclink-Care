@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import connectDB from "./config/db.js";
 import createAdmin from "./config/createAdmin.js";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import adminRoutes from "./routes/adminRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
@@ -13,9 +14,14 @@ import { fileURLToPath } from "url";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { mongoSanitize, xssClean, preventHPP } from "./middleware/securityMiddleware.js";
+import { csrfProtection } from "./middleware/csrfMiddleware.js";
+import { requireAdminPortalKey } from "./middleware/adminPortalGate.js";
 
 import http from "http";
 import { initSocket } from "./config/socket.js";
+
+/** Obscure admin mount path — never advertise as /api/admin */
+const ADMIN_API_PATH = `/${String(process.env.ADMIN_PATH || 'master-panel').replace(/^\/+|\/+$/g, '')}`;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -100,9 +106,20 @@ const otpLimiter = rateLimit({
 // Limiter for expensive AI endpoints (protects third-party API cost/abuse)
 const aiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 40,
+  max: 15,
   message: { success: false, message: 'Too many AI requests. Please slow down and try again shortly.' }
 });
+
+const rejectOversizedAiBody = (req, res, next) => {
+  const len = Number(req.headers['content-length'] || 0);
+  if (len > 1024 * 1024) {
+    return res.status(413).json({
+      success: false,
+      message: 'AI request payload is too large. Please shorten your message.'
+    });
+  }
+  return next();
+};
 
 app.use("/api", generalLimiter);
 app.use("/api/doctor/approved", scraperLimiter); // Protect doctor list from scraping
@@ -111,7 +128,8 @@ app.use("/api/patient/login", loginLimiter);
 app.use("/api/doctor/signup", signupLimiter);
 app.use("/api/doctor/login", loginLimiter);
 app.use("/api/clinic/assistant/login", loginLimiter);
-app.use("/api/admin/login", loginLimiter);
+app.use(`/api${ADMIN_API_PATH}/login`, loginLimiter);
+app.use(`/api${ADMIN_API_PATH}/signup`, signupLimiter);
 
 // OTP / password-recovery endpoints (patient, doctor, assistant)
 app.use("/api/patient/send-otp", otpLimiter);
@@ -127,10 +145,10 @@ app.use("/api/clinic/assistant/verify-otp", otpLimiter);
 app.use("/api/clinic/assistant/find-account", otpLimiter);
 app.use("/api/clinic/assistant/reset-password", otpLimiter);
 
-// AI endpoints
-app.use("/api/patient/ai-recommend", aiLimiter);
-app.use("/api/patient/ai", aiLimiter);
-app.use("/api/doctor/ai", aiLimiter);
+// AI endpoints — stricter rate + body size
+app.use("/api/patient/ai-recommend", aiLimiter, rejectOversizedAiBody);
+app.use("/api/patient/ai", aiLimiter, rejectOversizedAiBody);
+app.use("/api/doctor/ai", aiLimiter, rejectOversizedAiBody);
 
 // CORS Configuration - Hardened for Security (uses the shared allowedOrigins)
 app.use(cors({
@@ -154,9 +172,19 @@ app.use(cors({
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin", "Cookie"]
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Origin",
+    "Cookie",
+    "X-CSRF-Token",
+    "X-DocLink-Admin-Key"
+  ]
 }));
 
+app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -169,19 +197,27 @@ app.use(xssClean);
 // Prevent HTTP Parameter Pollution
 app.use(preventHPP);
 
+app.use(csrfProtection);
+
 // Trust proxy for hosted environments
 app.set("trust proxy", 1);
 
-// HTTPS Enforcement - Redirect HTTP to HTTPS in production (skip on Vercel; TLS is terminated at the edge)
+// HTTPS Enforcement — use trusted host only (never raw Host header)
 app.use((req, res, next) => {
   if (process.env.NODE_ENV === 'production' && !process.env.VERCEL && !req.secure) {
-    return res.redirect('https://' + req.headers.host + req.url);
+    const trustedHost = (process.env.API_PUBLIC_HOST || 'doclink-iwpl.onrender.com').replace(/^https?:\/\//, '');
+    return res.redirect(301, `https://${trustedHost}${req.originalUrl || req.url}`);
   }
   next();
 });
 
-// Route Registration
-app.use("/api/admin", adminRoutes);
+// Decoy: public /api/admin always 404 (hides real admin surface)
+app.use("/api/admin", (req, res) => {
+  res.status(404).json({ success: false, message: "Not found" });
+});
+
+// Real admin API on obscure path + portal key for login/signup
+app.use(`/api${ADMIN_API_PATH}`, requireAdminPortalKey, adminRoutes);
 app.use("/api/doctor", doctorRoutes);
 app.use("/api/patient", patientRoutes);
 app.use("/api/clinic", clinicRoutes);

@@ -5,21 +5,17 @@ import Admin from '../Models/Admin.js';
 import ClinicAssistant from '../Models/ClinicAssistant.js';
 import { findActiveSessionByJti, touchSession, getClientIp } from '../utils/sessionService.js';
 import AuthSession from '../Models/AuthSession.js';
+import { getTokenFromRequest } from '../utils/authCookies.js';
 
 export const requireAuth = async (req, res, next) => {
-    let token;
-
-    // Extract token from Authorization header
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-        token = req.headers.authorization.split(' ')[1];
-    }
+    const token = getTokenFromRequest(req);
 
     if (!token) {
         return res.status(401).json({ success: false, message: 'Not authorized, no token' });
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
 
         // Session tracking: tokens with jti must not be revoked
         if (decoded.jti) {

@@ -4,6 +4,7 @@ import {
   revokeSessionByIdForUser,
   revokeSessionByJti
 } from '../utils/sessionService.js';
+import { clearAuthCookies } from '../utils/authCookies.js';
 
 /**
  * GET sessions for the authenticated user
@@ -69,9 +70,11 @@ export const logoutCurrentSession = async (req, res) => {
     if (req.tokenJti) {
       await revokeSessionByJti(req.tokenJti);
     }
+    clearAuthCookies(res);
     return res.status(200).json({ success: true, message: 'Logout successful' });
   } catch (error) {
     console.error('logoutCurrentSession error:', error);
+    clearAuthCookies(res);
     return res.status(200).json({ success: true, message: 'Logout successful' });
   }
 };

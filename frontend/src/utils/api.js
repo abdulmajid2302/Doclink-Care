@@ -1,7 +1,13 @@
-import { clearAuthStorage, getTokenRole } from './authStorage';
+import { clearAuthStorage, getAuthToken, getTokenRole } from './authStorage';
 import { ADMIN_PATH } from './config';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
+const getCookie = (name) => {
+    if (typeof document === 'undefined') return null;
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&')}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : null;
+};
 
 const PUBLIC_AUTH_PATHS = [
     '/api/patient/login',
@@ -11,8 +17,8 @@ const PUBLIC_AUTH_PATHS = [
     '/api/doctor/signup',
     '/api/clinic/assistant/login',
     '/api/clinic/assistant/google-login',
-    '/api/admin/login',
-    '/api/admin/signup',
+    `/api${ADMIN_PATH}/login`,
+    `/api${ADMIN_PATH}/signup`,
 ];
 
 /** Login page based on where the user is in the app — never use API URL paths */
@@ -80,18 +86,23 @@ const api = async (endpoint, options = {}) => {
     const url = `${baseUrl}${path}`;
     const isPublicRoute = isPublicApiPath(path);
 
-    const token = options.skipAuth ? null : localStorage.getItem('token');
+    const token = options.skipAuth ? null : getAuthToken();
+    const hasCookieAuth = Boolean(getCookie('doclink_token') || getCookie('doclink_csrf'));
 
-    if (!options.skipAuth && !isPublicRoute && !token) {
+    // Cookie (HttpOnly) can authenticate even when sessionStorage token is missing
+    if (!options.skipAuth && !isPublicRoute && !token && !hasCookieAuth && !localStorage.getItem('authRole')) {
         const error = new Error('Please sign in to continue.');
         error.status = 401;
         error.code = 'NO_TOKEN';
         throw error;
     }
 
+    const csrf = getCookie('doclink_csrf');
     const defaultHeaders = {
         ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+        ...options.headers,
     };
 
     let body = options.body;
@@ -102,10 +113,7 @@ const api = async (endpoint, options = {}) => {
     const config = {
         ...options,
         body,
-        headers: {
-            ...defaultHeaders,
-            ...options.headers,
-        },
+        headers: defaultHeaders,
         credentials: 'include',
     };
 
@@ -132,10 +140,10 @@ const api = async (endpoint, options = {}) => {
         const isPasswordRecovery = PUBLIC_PASSWORD_RECOVERY_PATHS.some((p) => path.startsWith(p));
 
         if ((response.status === 401 || (response.status === 403 && (data.deleted || data.suspended))) && !isPublicAuth && !isPasswordRecovery) {
-            const userRole = getTokenRole(token);
+            const userRole = getTokenRole(token) || localStorage.getItem('authRole');
             clearAuthStorage();
 
-            if (token && isProtectedAppRoute()) {
+            if ((token || hasCookieAuth) && isProtectedAppRoute()) {
                 if (data.deleted) {
                     sessionStorage.setItem('authError', data.message || 'Your account has been permanently removed by an administrator.');
                 } else if (data.suspended) {
@@ -145,7 +153,7 @@ const api = async (endpoint, options = {}) => {
                 }
             }
 
-            if (token && isProtectedAppRoute()) {
+            if ((token || hasCookieAuth) && isProtectedAppRoute()) {
                 window.location.href = getLoginRedirect(userRole);
             }
 

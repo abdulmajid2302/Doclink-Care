@@ -1,5 +1,5 @@
-/* DocLink PWA service worker — caches app shell; never caches API */
-const CACHE_NAME = 'doclink-shell-v1';
+/* DocLink PWA service worker — caches app shell; never caches API or Vite modules */
+const CACHE_NAME = 'doclink-shell-v3';
 const PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/favicon.png'];
 
 self.addEventListener('install', (event) => {
@@ -38,6 +38,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Never cache Vite/dev modules or source files (prevents stale routes like /master-panel)
+  if (
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.endsWith('.jsx') ||
+    url.pathname.endsWith('.tsx') ||
+    url.search.includes('t=') // Vite cache-busting query
+  ) {
+    return;
+  }
+
   // Navigations: network first, fall back to cached shell
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -52,10 +64,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: cache first, then network
+  // Built static assets only: cache first, then network
   if (
     url.pathname.startsWith('/assets/') ||
-    url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('.png') ||
     url.pathname.endsWith('.webmanifest')

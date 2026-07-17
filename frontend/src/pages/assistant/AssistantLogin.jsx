@@ -25,7 +25,7 @@ const AssistantLogin = () => {
     }, []);
 
     useEffect(() => {
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token') || localStorage.getItem('token');
         if (token && getTokenRole(token) === 'assistant') {
             navigate('/assistant/home');
         }
