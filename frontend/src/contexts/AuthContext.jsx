@@ -36,21 +36,20 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         const initAuth = async () => {
             const { token, role: tokenRole, user: cachedUser } = getStoredAuth();
+            const roleHint = tokenRole || localStorage.getItem('authRole');
 
-            if (!token || !tokenRole) {
-                if (token && !tokenRole) {
-                    clearAuthStorage();
-                }
+            // Cookie (HttpOnly) and/or session token may authenticate after refresh
+            if (!roleHint && !token) {
                 setLoading(false);
                 return;
             }
 
-            if (cachedUser) {
+            if (cachedUser && roleHint) {
                 setUser(cachedUser);
-                setRole(tokenRole);
+                setRole(roleHint);
             }
 
-            const endpoint = getProfileEndpoint(tokenRole);
+            const endpoint = getProfileEndpoint(roleHint);
             if (!endpoint) {
                 setLoading(false);
                 return;
@@ -60,12 +59,13 @@ export const AuthProvider = ({ children }) => {
                 const res = await api(endpoint);
                 if (res.success && res.data) {
                     setUser(res.data);
-                    setRole(tokenRole);
-                    const storageKey = getStorageKeyForRole(tokenRole);
+                    setRole(roleHint);
+                    const storageKey = getStorageKeyForRole(roleHint);
                     localStorage.setItem(
                         storageKey,
-                        JSON.stringify({ ...res.data, role: tokenRole, isAuthenticated: true })
+                        JSON.stringify({ ...res.data, role: roleHint, isAuthenticated: true })
                     );
+                    localStorage.setItem('authRole', roleHint);
                 } else {
                     throw new Error('Verification failed');
                 }
@@ -115,17 +115,16 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = async (targetRole) => {
-        const token = localStorage.getItem('token');
-        const currentRole = targetRole || role || getTokenRole(token);
+        const currentRole = targetRole || role || localStorage.getItem('authRole') || getTokenRole(sessionStorage.getItem('token'));
 
         try {
-            if (token && currentRole === 'doctor') {
+            if (currentRole === 'doctor') {
                 await api('/api/doctor/logout', { method: 'POST' });
-            } else if (token && currentRole === 'patient') {
+            } else if (currentRole === 'patient') {
                 await api('/api/patient/logout', { method: 'POST' });
-            } else if (token && currentRole === 'assistant') {
+            } else if (currentRole === 'assistant') {
                 await api('/api/clinic/assistant/logout', { method: 'POST' });
-            } else if (token && currentRole === 'admin') {
+            } else if (currentRole === 'admin') {
                 await api(`/api${ADMIN_PATH}/logout`, { method: 'POST' });
             }
         } catch {

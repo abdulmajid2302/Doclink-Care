@@ -1,13 +1,13 @@
 import { io } from 'socket.io-client';
+import { getAuthToken } from './authStorage';
 
-const SOCKET_URL = import.meta.env.VITE_API_BASE_URL
-    ? import.meta.env.VITE_API_BASE_URL.replace('/api', '')
-    : 'http://localhost:5000';
+const SOCKET_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 // Send the auth token on every (re)connection so the server can verify identity
-// and place this socket in the correct private rooms. Using a function ensures
-// the latest token is read on reconnect (e.g. after login/logout).
+// and place this socket in the correct private rooms. Cookie auth is also read
+// server-side when credentials are included.
 export const socket = io(SOCKET_URL, {
     autoConnect: true,
-    auth: (cb) => cb({ token: localStorage.getItem('token') || null }),
+    withCredentials: true,
+    auth: (cb) => cb({ token: getAuthToken() || null }),
 });

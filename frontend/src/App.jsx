@@ -132,7 +132,8 @@ function AppContent() {
       />
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          <Route path="/admin/*" element={<Navigate to="/" replace />} />
+          {/* Public /admin is a decoy — real admin UI lives at ADMIN_PATH only */}
+          <Route path="/admin/*" element={<Navigate to="/patient" replace />} />
           <Route path="/" element={<Navigate to="/patient" replace />} />
           <Route path="/role-selection" element={<Navigate to="/patient" replace />} />
 
@@ -181,15 +182,15 @@ function AppContent() {
             <Route path="settings" element={<AssistantSettings />} />
           </Route>
 
-          {/* Admin Routes */}
-          <Route path="/admin/signup" element={<AdminSignup />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
-          <Route path="/admin/doctors" element={<ProtectedRoute allowedRoles={['admin']}><AdminDoctors /></ProtectedRoute>} />
-          <Route path="/admin/patients" element={<ProtectedRoute allowedRoles={['admin']}><AdminPatients /></ProtectedRoute>} />
-          <Route path="/admin/analytics" element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
-          <Route path="/admin/broadcast" element={<ProtectedRoute allowedRoles={['admin']}><AdminBroadcast /></ProtectedRoute>} />
-          <Route path="/admin/reviews" element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
+          {/* Admin Routes — obscure path from VITE_ADMIN_PATH (default /master-panel) */}
+          <Route path={`${ADMIN_PATH}/signup`} element={<AdminSignup />} />
+          <Route path={`${ADMIN_PATH}/login`} element={<AdminLogin />} />
+          <Route path={`${ADMIN_PATH}/dashboard`} element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+          <Route path={`${ADMIN_PATH}/doctors`} element={<ProtectedRoute allowedRoles={['admin']}><AdminDoctors /></ProtectedRoute>} />
+          <Route path={`${ADMIN_PATH}/patients`} element={<ProtectedRoute allowedRoles={['admin']}><AdminPatients /></ProtectedRoute>} />
+          <Route path={`${ADMIN_PATH}/analytics`} element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
+          <Route path={`${ADMIN_PATH}/broadcast`} element={<ProtectedRoute allowedRoles={['admin']}><AdminBroadcast /></ProtectedRoute>} />
+          <Route path={`${ADMIN_PATH}/reviews`} element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
 
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
