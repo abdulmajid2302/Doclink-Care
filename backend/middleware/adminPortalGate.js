@@ -18,16 +18,23 @@ export const requireAdminPortalKey = (req, res, next) => {
     });
   }
 
-  // Prefer body portalKey so browsers don't need a custom CORS header
+  // Prefer body keys so browsers don't need a custom CORS header.
+  // Signup form sends "secretKey"; login sends "portalKey".
   const provided = String(
     req.body?.portalKey ||
+    req.body?.secretKey ||
     req.headers['x-doclink-admin-key'] ||
     req.query?.portalKey ||
     ''
   ).trim();
 
   if (!provided || provided !== expected) {
-    return res.status(404).json({ success: false, message: 'Not found' });
+    return res.status(404).json({
+      success: false,
+      message: 'Not found',
+      // Helps legitimate admin setup without advertising the endpoint to scanners
+      code: 'ADMIN_PORTAL_KEY_INVALID'
+    });
   }
 
   return next();

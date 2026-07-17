@@ -39,9 +39,15 @@ export const adminSignup = async (req, res) => {
   const { name, email, password, secretKey } = req.body;
 
   try {
+    const expected = String(process.env.ADMIN_SECRET_KEY || '').trim();
+    const provided = String(secretKey || '').trim();
+
     // Only allow admin creation with a secret key (for security)
-    if (secretKey !== process.env.ADMIN_SECRET_KEY) {
-      return res.status(403).json({ message: "Unauthorized admin creation" });
+    if (!expected || provided !== expected) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized admin creation — security key does not match server ADMIN_SECRET_KEY"
+      });
     }
 
     // Check if admin already exists

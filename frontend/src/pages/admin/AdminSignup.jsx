@@ -27,7 +27,7 @@ const AdminSignup = () => {
     try {
       await api(`/api${ADMIN_PATH}/signup`, {
         method: "POST",
-        body: { name, email, password, secretKey, portalKey: secretKey },
+        body: { name, email, password, secretKey },
         skipAuth: true,
       });
 
@@ -36,7 +36,13 @@ const AdminSignup = () => {
         navigate(`${ADMIN_PATH}/login`);
       }, 1500);
     } catch (err) {
-      const errorMessage = err.message || "An error occurred while creating the admin account. Please try again.";
+      const raw = err.message || '';
+      let errorMessage = raw || "An error occurred while creating the admin account. Please try again.";
+      if (raw === 'Not found' || err.status === 404) {
+        errorMessage = 'Admin API path not found. Confirm VITE_ADMIN_PATH and Render ADMIN_PATH are both /master-panel, then redeploy.';
+      } else if (/unauthorized|secret/i.test(raw)) {
+        errorMessage = 'Security key does not match ADMIN_SECRET_KEY on the server. Set the same value on Render and try again.';
+      }
       setMessage({ type: 'error', text: errorMessage });
     } finally {
       setLoading(false);
