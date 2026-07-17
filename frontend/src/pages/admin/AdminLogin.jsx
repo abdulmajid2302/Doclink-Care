@@ -48,12 +48,18 @@ const AdminLogin = () => {
       }, 500);
     } catch (err) {
       const field = err.field;
+      const code = err.data?.code || err.code;
       if (field === 'password') {
         setErrors(prev => ({ ...prev, password: err.message }));
       } else if (field === 'email') {
         setErrors({
           email: err.message,
           password: err.message
+        });
+      } else if (code === 'ADMIN_PORTAL_KEY_INVALID' || err.message === 'Not found') {
+        setMessage({
+          type: 'error',
+          text: 'Portal key rejected. On Render, ADMIN_PORTAL_KEY (or ADMIN_SECRET_KEY) must exactly match the key you type, then redeploy.'
         });
       } else {
         setMessage({ type: 'error', text: err.message || 'Login failed. Please check your credentials.' });

@@ -36,7 +36,12 @@ const AdminSignup = () => {
         navigate(`${ADMIN_PATH}/login`);
       }, 1500);
     } catch (err) {
-      const errorMessage = err.message || "An error occurred while creating the admin account. Please try again.";
+      const code = err.data?.code || err.code;
+      let errorMessage = err.message || "An error occurred while creating the admin account. Please try again.";
+      if (code === 'ADMIN_PORTAL_KEY_INVALID' || errorMessage === 'Not found') {
+        errorMessage =
+          'Security key rejected. On Render set ADMIN_PORTAL_KEY and ADMIN_SECRET_KEY to the SAME value you type here, then redeploy the backend.';
+      }
       setMessage({ type: 'error', text: errorMessage });
     } finally {
       setLoading(false);
