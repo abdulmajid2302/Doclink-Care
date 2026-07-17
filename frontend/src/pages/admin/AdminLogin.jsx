@@ -204,9 +204,7 @@ const AdminLogin = () => {
                     className="w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]"
                   />
                 </div>
-                <p className="text-[10px] text-gray-400 font-medium ml-1">
-                  Required private key — same as ADMIN_PORTAL_KEY / ADMIN_SECRET_KEY on the server
-                </p>
+             
               </div>
 
               <button
