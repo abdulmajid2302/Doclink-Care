@@ -182,15 +182,27 @@ function AppContent() {
             <Route path="settings" element={<AssistantSettings />} />
           </Route>
 
-          {/* Admin Routes — obscure path from VITE_ADMIN_PATH (default /master-panel) */}
-          <Route path={`${ADMIN_PATH}/signup`} element={<AdminSignup />} />
-          <Route path={`${ADMIN_PATH}/login`} element={<AdminLogin />} />
-          <Route path={`${ADMIN_PATH}/dashboard`} element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
-          <Route path={`${ADMIN_PATH}/doctors`} element={<ProtectedRoute allowedRoles={['admin']}><AdminDoctors /></ProtectedRoute>} />
-          <Route path={`${ADMIN_PATH}/patients`} element={<ProtectedRoute allowedRoles={['admin']}><AdminPatients /></ProtectedRoute>} />
-          <Route path={`${ADMIN_PATH}/analytics`} element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
-          <Route path={`${ADMIN_PATH}/broadcast`} element={<ProtectedRoute allowedRoles={['admin']}><AdminBroadcast /></ProtectedRoute>} />
-          <Route path={`${ADMIN_PATH}/reviews`} element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
+          {/* Admin Routes — obscure path (default /master-panel). Keep explicit paths so SW/env glitches can't 404. */}
+          <Route path="/master-panel/signup" element={<AdminSignup />} />
+          <Route path="/master-panel/login" element={<AdminLogin />} />
+          <Route path="/master-panel/dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/master-panel/doctors" element={<ProtectedRoute allowedRoles={['admin']}><AdminDoctors /></ProtectedRoute>} />
+          <Route path="/master-panel/patients" element={<ProtectedRoute allowedRoles={['admin']}><AdminPatients /></ProtectedRoute>} />
+          <Route path="/master-panel/analytics" element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
+          <Route path="/master-panel/broadcast" element={<ProtectedRoute allowedRoles={['admin']}><AdminBroadcast /></ProtectedRoute>} />
+          <Route path="/master-panel/reviews" element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
+          {ADMIN_PATH !== '/master-panel' && (
+            <>
+              <Route path={`${ADMIN_PATH}/signup`} element={<AdminSignup />} />
+              <Route path={`${ADMIN_PATH}/login`} element={<AdminLogin />} />
+              <Route path={`${ADMIN_PATH}/dashboard`} element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+              <Route path={`${ADMIN_PATH}/doctors`} element={<ProtectedRoute allowedRoles={['admin']}><AdminDoctors /></ProtectedRoute>} />
+              <Route path={`${ADMIN_PATH}/patients`} element={<ProtectedRoute allowedRoles={['admin']}><AdminPatients /></ProtectedRoute>} />
+              <Route path={`${ADMIN_PATH}/analytics`} element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
+              <Route path={`${ADMIN_PATH}/broadcast`} element={<ProtectedRoute allowedRoles={['admin']}><AdminBroadcast /></ProtectedRoute>} />
+              <Route path={`${ADMIN_PATH}/reviews`} element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
+            </>
+          )}
 
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
