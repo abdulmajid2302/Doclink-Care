@@ -15,7 +15,6 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { mongoSanitize, xssClean, preventHPP } from "./middleware/securityMiddleware.js";
 import { csrfProtection } from "./middleware/csrfMiddleware.js";
-import { requireAdminPortalKey } from "./middleware/adminPortalGate.js";
 
 import http from "http";
 import { initSocket } from "./config/socket.js";
@@ -216,8 +215,9 @@ app.use("/api/admin", (req, res) => {
   res.status(404).json({ success: false, message: "Not found" });
 });
 
-// Real admin API on obscure path + portal key for login/signup
-app.use(`/api${ADMIN_API_PATH}`, requireAdminPortalKey, adminRoutes);
+// Real admin API on obscure path (login/signup protected by ADMIN_SECRET_KEY in controller;
+// all other routes require admin JWT via requireAuth/requireAdmin)
+app.use(`/api${ADMIN_API_PATH}`, adminRoutes);
 app.use("/api/doctor", doctorRoutes);
 app.use("/api/patient", patientRoutes);
 app.use("/api/clinic", clinicRoutes);
