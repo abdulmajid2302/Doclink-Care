@@ -35,7 +35,6 @@ const AdminLogin = () => {
         method: "POST",
         body: { email, password, portalKey: portalKey.trim() },
         skipAuth: true,
-        headers: { 'X-DocLink-Admin-Key': portalKey.trim() },
       });
 
       sessionStorage.setItem('adminPortalKey', portalKey.trim());
