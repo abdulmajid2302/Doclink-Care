@@ -61,7 +61,6 @@ const translations = {
         emergencyOn: "Emergency On",
         emergencyOff: "Emergency Off",
         emergencyHint: "Available for urgent bookings",
-        emergencyEnableFirst: "Enable emergency services in Profile first"
     },
     ur: {
         dashboard: "ڈیش بورڈ",
@@ -93,7 +92,6 @@ const translations = {
         emergencyOn: "ایمرجنسی آن",
         emergencyOff: "ایمرجنسی آف",
         emergencyHint: "فوری بکنگ کے لیے دستیاب",
-        emergencyEnableFirst: "پہلے پروفائل میں ایمرجنسی سروس آن کریں"
     },
     sd: {
         dashboard: "ڊيش بورڊ",
@@ -125,7 +123,6 @@ const translations = {
         emergencyOn: "ايمرجنسي آن",
         emergencyOff: "ايمرجنسي آف",
         emergencyHint: "فوري بڪنگ لاءِ دستياب",
-        emergencyEnableFirst: "پهرين پروفائل ۾ ايمرجنسي سروس آن ڪريو"
     },
 };
 

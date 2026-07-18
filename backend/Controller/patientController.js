@@ -1043,7 +1043,7 @@ export const bookAppointment = async (req, res) => {
     const wantsUrgent = req.body.isUrgent === true || req.body.isUrgent === 'true';
     let isUrgent = false;
     if (wantsUrgent) {
-      if (!doctor.emergencyService || !doctor.emergencyAvailableNow) {
+      if (!doctor.emergencyAvailableNow) {
         return res.status(400).json({
           success: false,
           message: 'This doctor is not available for emergency bookings right now.'

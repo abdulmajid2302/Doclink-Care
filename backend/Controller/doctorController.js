@@ -992,26 +992,17 @@ export const updateProfile = async (req, res) => {
     if (bio !== undefined) doctor.bio = (bio || '').trim();
     if (visitDuration) doctor.visitDuration = parseInt(visitDuration) || doctor.visitDuration;
 
-    // Explicitly enforce boolean for emergencyService
-    if (emergencyService !== undefined) {
-      doctor.emergencyService = emergencyService === 'true' || emergencyService === true;
-      // Turning off emergency capability also ends live emergency duty
-      if (!doctor.emergencyService) {
-        doctor.emergencyAvailableNow = false;
-      }
-    }
-
-    // Live "available for emergency now" — only when emergencyService is enabled
+    // Single emergency control: Available for Emergency Now.
+    // Keep emergencyService mirrored for older clients / queries.
     if (req.body.emergencyAvailableNow !== undefined) {
       const wantsAvailable =
         req.body.emergencyAvailableNow === 'true' || req.body.emergencyAvailableNow === true;
-      if (wantsAvailable && !doctor.emergencyService) {
-        return res.status(400).json({
-          success: false,
-          message: 'Enable emergency services in your profile before going on emergency duty.'
-        });
-      }
       doctor.emergencyAvailableNow = wantsAvailable;
+      doctor.emergencyService = wantsAvailable;
+    } else if (emergencyService !== undefined) {
+      const wantsService = emergencyService === 'true' || emergencyService === true;
+      doctor.emergencyService = wantsService;
+      doctor.emergencyAvailableNow = wantsService;
     }
 
     // Security check: NEVER allow self-update to change verification status or role
@@ -1154,16 +1145,10 @@ export const updateEmergencyAvailability = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Doctor not found' });
     }
 
-    if (!doctor.emergencyService) {
-      return res.status(400).json({
-        success: false,
-        message: 'Enable “I provide emergency services” in profile settings first.'
-      });
-    }
-
     const on =
       req.body.emergencyAvailableNow === true || req.body.emergencyAvailableNow === 'true';
     doctor.emergencyAvailableNow = on;
+    doctor.emergencyService = on;
     await doctor.save();
 
     return res.status(200).json({
@@ -1286,7 +1271,6 @@ export const getAllApprovedDoctors = async (req, res) => {
 
     // Optional patient filter: only doctors currently on emergency duty
     if (emergencyNow === 'true' || emergencyNow === true) {
-      query.emergencyService = true;
       query.emergencyAvailableNow = true;
     }
 
