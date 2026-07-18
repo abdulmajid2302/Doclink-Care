@@ -141,6 +141,8 @@ const translations = {
         acceptingNote: "is available for priority consultations and online booking.",
         emergencyService: "Emergency Service Available",
         emergencyNote: "Equipped for urgent medical interventions.",
+        emergencyAvailableNow: "Available for Emergency Now",
+        emergencyAvailableNote: "This doctor is on duty and accepting urgent bookings right now.",
         professionalNarrative: "Professional Narrative",
         medicalDegree: "Certified Medical Degree",
         specializedPractice: "Specialized Practice in",
@@ -196,6 +198,8 @@ const translations = {
         acceptingNote: "ترجیحی مشاورت اور آن لائن بکنگ کے لیے دستیاب ہیں۔",
         emergencyService: "ایمرجنسی سروس دستیاب ہے",
         emergencyNote: "فوری طبی امداد کے لیے لیس۔",
+        emergencyAvailableNow: "ابھی ایمرجنسی کے لیے دستیاب",
+        emergencyAvailableNote: "یہ ڈاکٹر ڈیوٹی پر ہیں اور فوری بکنگ قبول کر رہے ہیں۔",
         professionalNarrative: "پیشہ ورانہ تعارف",
         medicalDegree: "تصدیق شدہ میڈیکل ڈگری",
         specializedPractice: "ماہرِ ",
@@ -251,6 +255,8 @@ const translations = {
         acceptingNote: "ترجيحي صلاح مشوري ۽ آن لائن بڪنگ لاءِ دستياب آهن.",
         emergencyService: "ايمرجنسي سروس دستياب آهي",
         emergencyNote: "فوري طبي امداد لاءِ تيار.",
+        emergencyAvailableNow: "هاڻي ايمرجنسي لاءِ دستياب",
+        emergencyAvailableNote: "هي ڊاڪٽر ڊيوٽي تي آهي ۽ فوري بڪنگ قبول ڪري رهيو آهي.",
         professionalNarrative: "پيشيورانه تعارف",
         medicalDegree: "تصديق ٿيل ميڊيڪل ڊگري",
         specializedPractice: "۾ ماهر",
@@ -502,9 +508,13 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                                                 <div className="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600">
                                                     <AlertCircle className="w-3.5 h-3.5" />
                                                 </div>
-                                                <span className="text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest">{t.emergencyService}</span>
+                                                <span className="text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest">
+                                                    {doctor.emergencyAvailableNow ? t.emergencyAvailableNow : t.emergencyService}
+                                                </span>
                                             </div>
-                                            <p className="text-xs font-bold text-slate-600 dark:text-slate-400 leading-relaxed">{t.emergencyNote}</p>
+                                            <p className="text-xs font-bold text-slate-600 dark:text-slate-400 leading-relaxed">
+                                                {doctor.emergencyAvailableNow ? t.emergencyAvailableNote : t.emergencyNote}
+                                            </p>
                                         </div>
                                     )}
                                 </div>

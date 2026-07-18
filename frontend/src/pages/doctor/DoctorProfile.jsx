@@ -333,8 +333,10 @@ const DoctorProfile = () => {
                                     </div>
                                     {doctor?.emergencyService && (
                                         <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg border border-red-100 dark:border-red-900/30">
-                                            <AlertCircle className="w-4 h-4" />
-                                            <span className="text-xs font-black uppercase tracking-wider italic">{t.emergencyProvider}</span>
+                                            <AlertCircle className={`w-4 h-4 ${doctor?.emergencyAvailableNow ? 'animate-pulse' : ''}`} />
+                                            <span className="text-xs font-black uppercase tracking-wider italic">
+                                                {doctor?.emergencyAvailableNow ? 'Emergency On Duty' : t.emergencyProvider}
+                                            </span>
                                         </div>
                                     )}
                                 </div>

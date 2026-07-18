@@ -236,6 +236,13 @@ const doctorSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // Live duty flag: doctor is currently accepting urgent/emergency bookings.
+  // Only meaningful when emergencyService is true; cleared automatically otherwise.
+  emergencyAvailableNow: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
   profileImage: {
     type: String,
     trim: true,

@@ -4,7 +4,7 @@ import {
     Calendar, Clock, X, CheckCircle, ChevronLeft, ChevronRight,
     Loader2, Star, MapPin, User,
     Stethoscope, Building2, Info,
-    Sun, Sunset, Moon, BadgeCheck
+    Sun, Sunset, Moon, BadgeCheck, AlertCircle
 } from 'lucide-react';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -127,7 +127,10 @@ const translations = {
         open: 'Open',
         full: 'Full',
         reviewNote: "Review the doctor's details below, then proceed to select your preferred clinic, date, and time.",
-        dr: 'Dr.'
+        dr: 'Dr.',
+        urgentBooking: 'Urgent / Emergency booking',
+        urgentHint: 'This doctor is on emergency duty. Mark as urgent to jump to the front of their queue.',
+        onEmergencyDuty: 'On emergency duty'
     },
     ur: {
         reviewDoctor: 'ڈاکٹر کی تفصیلات',
@@ -174,7 +177,10 @@ const translations = {
         open: 'دستیاب',
         full: 'بھرا ہوا',
         reviewNote: "تفصیلات چیک کریں اور اپنا پسندیدہ وقت اور کلینک منتخب کریں۔",
-        dr: 'ڈاکٹر'
+        dr: 'ڈاکٹر',
+        urgentBooking: 'فوری / ایمرجنسی بکنگ',
+        urgentHint: 'یہ ڈاکٹر ایمرجنسی ڈیوٹی پر ہیں۔ فوری نشان لگائیں تاکہ قطار میں آگے آ جائیں۔',
+        onEmergencyDuty: 'ایمرجنسی ڈیوٹی پر'
     },
     sd: {
         reviewDoctor: 'ڊاڪٽر جو جائزو',
@@ -221,7 +227,10 @@ const translations = {
         open: 'دستياب',
         full: 'ڀريل',
         reviewNote: "تفصيل چيڪ ڪريو ۽ پنهنجو پسنديده وقت ۽ ڪلينيڪ چونڊيو.",
-        dr: 'ڊاڪٽر'
+        dr: 'ڊاڪٽر',
+        urgentBooking: 'فوري / ايمرجنسي بڪنگ',
+        urgentHint: 'هي ڊاڪٽر ايمرجنسي ڊيوٽي تي آهي. فوري نشان لڳايو ته قطار ۾ اڳتي اچي.',
+        onEmergencyDuty: 'ايمرجنسي ڊيوٽي تي'
     }
 };
 
@@ -284,6 +293,9 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     const [successInfo, setSuccessInfo] = useState(null);
     const [showErrorModal, setShowErrorModal] = useState(false);
     const [errorMessage, setErrorMessage] = useState(null);
+    const [isUrgent, setIsUrgent] = useState(false);
+
+    const canBookUrgent = !!(doctor?.emergencyService && doctor?.emergencyAvailableNow);
 
     useEffect(() => {
         if (isOpen && doctor) {
@@ -293,6 +305,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
             setSelectedSlot(null);
             setActiveSession('morning');
             setError(null);
+            setIsUrgent(false);
             fetchSlots();
         }
          
@@ -355,7 +368,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                 preferredTime: selectedSlot.displayTime,
                 clinicName: selectedSlot.clinicName,
                 city: selectedSlot.city,
-                duration: selectedSlot.duration
+                duration: selectedSlot.duration,
+                isUrgent: canBookUrgent && isUrgent
             });
             setSuccessInfo({
                 date: slotsData[selectedDayIndex]?.date,
@@ -429,6 +443,11 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                 <span className={`flex items-center gap-1 text-white/90 text-[8px] font-black uppercase tracking-widest bg-white/15 px-2 py-0.5 rounded-full border border-white/20 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <BadgeCheck className="w-2.5 h-2.5" /> {t.verified}
                                 </span>
+                                {canBookUrgent && (
+                                    <span className={`flex items-center gap-1 text-red-100 text-[8px] font-black uppercase tracking-widest bg-red-500/80 px-2 py-0.5 rounded-full border border-white/20 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        <AlertCircle className="w-2.5 h-2.5" /> {t.onEmergencyDuty}
+                                    </span>
+                                )}
                                 {doctor.rating && (
                                     <span className={`flex items-center gap-1 text-yellow-300 text-[8px] font-black bg-white/10 px-2 py-0.5 rounded-full border border-white/10 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                         <Star className="w-2.5 h-2.5 fill-current" /> {doctor.rating}
@@ -458,6 +477,32 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                     {t.reviewNote}
                                 </p>
                             </div>
+
+                            {canBookUrgent && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsUrgent(prev => !prev)}
+                                    className={`w-full flex items-start gap-3 p-4 rounded-2xl border-2 transition-all text-left ${isUrgent
+                                        ? 'bg-red-50 dark:bg-red-950/30 border-red-400 dark:border-red-700'
+                                        : 'bg-slate-50 dark:bg-slate-900/60 border-slate-100 dark:border-slate-800 hover:border-red-200'
+                                        } ${isRTL ? 'flex-row-reverse text-right' : ''}`}
+                                >
+                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isUrgent ? 'bg-red-500 text-white' : 'bg-red-100 dark:bg-red-900/40 text-red-600'}`}>
+                                        <AlertCircle className="w-5 h-5" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className={`text-sm font-black uppercase tracking-tight ${isUrgent ? 'text-red-700 dark:text-red-300' : 'text-slate-900 dark:text-white'}`}>
+                                            {t.urgentBooking}
+                                        </p>
+                                        <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                                            {t.urgentHint}
+                                        </p>
+                                    </div>
+                                    <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 mt-1 ${isUrgent ? 'bg-red-500 border-red-500' : 'border-slate-300 dark:border-slate-600'}`}>
+                                        {isUrgent && <CheckCircle className="w-3.5 h-3.5 text-white" />}
+                                    </div>
+                                </button>
+                            )}
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div className={`col-span-2 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center gap-3 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
@@ -612,6 +657,15 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
                                     {t.appointmentConfirmed} {isLocal ? '' : ' Dr. '} {translateName(doctorNameOnly, activeLang)} {isLocal ? (isUrdu ? 'ڈاکٹر' : 'ڊاڪٽر') : ''}
                                 </p>
                             </div>
+
+                            {canBookUrgent && isUrgent && (
+                                <div className={`bg-red-50 dark:bg-red-950/30 p-4 rounded-3xl border border-red-100 dark:border-red-900/30 flex gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />
+                                    <p className="text-xs text-red-700 dark:text-red-300 font-semibold leading-relaxed">
+                                        {t.urgentBooking}
+                                    </p>
+                                </div>
+                            )}
 
                             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 divide-y divide-slate-50 dark:divide-slate-800 overflow-hidden shadow-sm">
                                 {[

@@ -13,7 +13,9 @@ import {
     Star,
     ClipboardList,
     HeartPulse,
-    Sparkles
+    Sparkles,
+    AlertCircle,
+    Loader2
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -55,7 +57,11 @@ const translations = {
         logoutConfirm: "Do you really want to logout,",
         cancel: "Cancel",
         patientDashboard: "Patient Dashboard",
-        doctorAI: "Doctor AI"
+        doctorAI: "Doctor AI",
+        emergencyOn: "Emergency On",
+        emergencyOff: "Emergency Off",
+        emergencyHint: "Available for urgent bookings",
+        emergencyEnableFirst: "Enable emergency services in Profile first"
     },
     ur: {
         dashboard: "ڈیش بورڈ",
@@ -83,7 +89,11 @@ const translations = {
         logoutConfirm: "کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں،",
         cancel: "منسوخ کریں",
         patientDashboard: "مریض ڈیش بورڈ",
-        doctorAI: "ڈاکٹر اے آئی"
+        doctorAI: "ڈاکٹر اے آئی",
+        emergencyOn: "ایمرجنسی آن",
+        emergencyOff: "ایمرجنسی آف",
+        emergencyHint: "فوری بکنگ کے لیے دستیاب",
+        emergencyEnableFirst: "پہلے پروفائل میں ایمرجنسی سروس آن کریں"
     },
     sd: {
         dashboard: "ڊيش بورڊ",
@@ -111,7 +121,11 @@ const translations = {
         logoutConfirm: "ڇا توهان واقعي لاگ آئوٽ ڪرڻ چاهيو ٿا،",
         cancel: "رد ڪريو",
         patientDashboard: "مريض ڊيش بورڊ",
-        doctorAI: "ڊاڪٽر اي آئي"
+        doctorAI: "ڊاڪٽر اي آئي",
+        emergencyOn: "ايمرجنسي آن",
+        emergencyOff: "ايمرجنسي آف",
+        emergencyHint: "فوري بڪنگ لاءِ دستياب",
+        emergencyEnableFirst: "پهرين پروفائل ۾ ايمرجنسي سروس آن ڪريو"
     },
 };
 
@@ -151,6 +165,9 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const [allPatients, setAllPatients] = useState([]);
     const [notifications, setNotifications] = useState([]);
     const [hasUnread, setHasUnread] = useState(false);
+    const [offersEmergency, setOffersEmergency] = useState(!!doctor?.emergencyService);
+    const [emergencyOnDuty, setEmergencyOnDuty] = useState(!!doctor?.emergencyAvailableNow);
+    const [emergencyToggling, setEmergencyToggling] = useState(false);
 
     const { language, setLanguage } = useTranslation();
     const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
@@ -214,6 +231,71 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const handleLogoutWithClose = () => {
         setIsSidebarOpen(false);
         handleLogoutWithConfirm();
+    };
+
+    useEffect(() => {
+        setOffersEmergency(!!doctor?.emergencyService);
+        setEmergencyOnDuty(!!doctor?.emergencyAvailableNow);
+    }, [doctor?.emergencyService, doctor?.emergencyAvailableNow, doctor?._id]);
+
+    // Keep emergency duty flags fresh (login/localStorage may be stale)
+    useEffect(() => {
+        let cancelled = false;
+        const syncEmergencyFlags = async () => {
+            try {
+                const res = await api('/api/doctor/profile');
+                if (cancelled || !res.success || !res.data) return;
+                setOffersEmergency(!!res.data.emergencyService);
+                setEmergencyOnDuty(!!res.data.emergencyAvailableNow);
+                try {
+                    const stored = JSON.parse(localStorage.getItem('doctorData') || '{}');
+                    localStorage.setItem('doctorData', JSON.stringify({
+                        ...stored,
+                        emergencyService: !!res.data.emergencyService,
+                        emergencyAvailableNow: !!res.data.emergencyAvailableNow
+                    }));
+                } catch { /* ignore */ }
+            } catch {
+                // Non-blocking — layout still works from prop/localStorage
+            }
+        };
+        syncEmergencyFlags();
+        return () => { cancelled = true; };
+    }, []);
+
+    const handleEmergencyDutyToggle = async () => {
+        if (!offersEmergency) {
+            toast.error(t.emergencyEnableFirst);
+            return;
+        }
+        if (emergencyToggling) return;
+        const next = !emergencyOnDuty;
+        setEmergencyToggling(true);
+        try {
+            const res = await api('/api/doctor/emergency-availability', {
+                method: 'PUT',
+                body: JSON.stringify({ emergencyAvailableNow: next })
+            });
+            if (res.success) {
+                setEmergencyOnDuty(next);
+                setOffersEmergency(true);
+                try {
+                    const stored = JSON.parse(localStorage.getItem('doctorData') || '{}');
+                    localStorage.setItem('doctorData', JSON.stringify({
+                        ...stored,
+                        emergencyService: true,
+                        emergencyAvailableNow: next
+                    }));
+                } catch { /* ignore localStorage errors */ }
+                toast.success(res.message || (next ? t.emergencyOn : t.emergencyOff));
+            } else {
+                toast.error(res.message || 'Could not update emergency status');
+            }
+        } catch (err) {
+            toast.error(err?.data?.message || err?.message || 'Could not update emergency status');
+        } finally {
+            setEmergencyToggling(false);
+        }
     };
 
     // Fetch patients for search
@@ -410,6 +492,42 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                                     </div>
                                 )}
                             </div>
+
+                            {offersEmergency && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={handleEmergencyDutyToggle}
+                                        disabled={emergencyToggling}
+                                        title={t.emergencyHint}
+                                        className={`hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border ${
+                                            emergencyOnDuty
+                                                ? 'bg-red-500 text-white border-red-500 shadow-lg shadow-red-500/25'
+                                                : 'bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 border-red-100 dark:border-red-900/40 hover:bg-red-100'
+                                        } disabled:opacity-60`}
+                                    >
+                                        {emergencyToggling ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                        ) : (
+                                            <AlertCircle className={`w-3.5 h-3.5 ${emergencyOnDuty ? 'animate-pulse' : ''}`} />
+                                        )}
+                                        <span>{emergencyOnDuty ? t.emergencyOn : t.emergencyOff}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleEmergencyDutyToggle}
+                                        disabled={emergencyToggling}
+                                        title={emergencyOnDuty ? t.emergencyOn : t.emergencyOff}
+                                        className={`sm:hidden p-2.5 rounded-xl transition-all border ${
+                                            emergencyOnDuty
+                                                ? 'bg-red-500 text-white border-red-500'
+                                                : 'bg-red-50 dark:bg-red-950/20 text-red-600 border-red-100 dark:border-red-900/40'
+                                        } disabled:opacity-60`}
+                                    >
+                                        {emergencyToggling ? <Loader2 className="w-5 h-5 animate-spin" /> : <AlertCircle className="w-5 h-5" />}
+                                    </button>
+                                </>
+                            )}
 
                             <div className="h-8 w-px bg-gray-100 dark:bg-slate-800 mx-0.5 opacity-50"></div>
 
