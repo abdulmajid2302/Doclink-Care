@@ -105,8 +105,8 @@ const ProfileSettings = () => {
                     visitDuration: result.data.visitDuration || 30,
                     timings: result.data.timings || {},
                     clinics: result.data.clinics || [],
-                    emergencyService: result.data.emergencyService || false,
-                    emergencyAvailableNow: result.data.emergencyAvailableNow || false
+                    emergencyAvailableNow: !!result.data.emergencyAvailableNow,
+                    emergencyService: !!result.data.emergencyAvailableNow
                 });
             }
         } catch (error) {
