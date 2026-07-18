@@ -334,13 +334,13 @@ const DoctorDiscovery = ({
         }
 
         // 3. Emergency duty filter (client-side; does not change API payload)
-        if (showEmergencyOnly && !(d.emergencyService && d.emergencyAvailableNow)) {
+        if (showEmergencyOnly && !d.emergencyAvailableNow) {
             return null;
         }
 
         // 4. Search bar — name, specialty (partial), city, clinic
         const query = searchTerm.trim();
-        const onDutyBoost = (d.emergencyService && d.emergencyAvailableNow) ? 50 : 0;
+        const onDutyBoost = d.emergencyAvailableNow ? 50 : 0;
         if (!query) return { ...d, _score: 1 + onDutyBoost };
 
         const { match, score } = doctorMatchesSearch(d, query);
@@ -606,7 +606,7 @@ const DoctorDiscovery = ({
                                                 <Star size={12} className="text-amber-500 fill-amber-500" />
                                                 <span className="text-xs font-bold text-amber-700" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
                                             </div>
-                                            {doc.emergencyService && doc.emergencyAvailableNow && (
+                                            {doc.emergencyAvailableNow && (
                                                 <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-600 rounded-full w-fit border border-red-100" dir="ltr">
                                                     <AlertCircle size={10} />
                                                     <span className="text-[10px] font-bold uppercase">{t.urgentBook}</span>
@@ -733,7 +733,7 @@ const DoctorDiscovery = ({
                                                 <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
                                                 {t.available}
                                             </div>
-                                            {doc.emergencyService && doc.emergencyAvailableNow && (
+                                            {doc.emergencyAvailableNow && (
                                                 <div className="flex items-center gap-1.5 px-2 py-0.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg text-[9px] font-black uppercase tracking-wider border border-red-100 dark:border-red-500/20">
                                                     <AlertCircle size={10} className="animate-pulse" />
                                                     {t.emergencyOnDuty}

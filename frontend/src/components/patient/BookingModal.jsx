@@ -295,7 +295,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor }) => {
     const [errorMessage, setErrorMessage] = useState(null);
     const [isUrgent, setIsUrgent] = useState(false);
 
-    const canBookUrgent = !!(doctor?.emergencyService && doctor?.emergencyAvailableNow);
+    const canBookUrgent = !!doctor?.emergencyAvailableNow;
 
     useEffect(() => {
         if (isOpen && doctor) {

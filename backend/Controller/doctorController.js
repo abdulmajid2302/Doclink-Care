@@ -46,7 +46,8 @@ export const signup = async (req, res) => {
       coordinates,
       timings,
       terms,
-      emergencyService
+      emergencyService,
+      emergencyAvailableNow
     } = req.body;
 
     // Validate DOB (23-80 years old)

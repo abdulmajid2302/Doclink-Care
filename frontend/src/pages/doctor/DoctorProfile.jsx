@@ -33,7 +33,7 @@ const translations = {
         new: "New",
         reviews: "reviews",
         experience: "years experience",
-        emergencyProvider: "Emergency Service Provider",
+        emergencyOnDuty: "Available for Emergency Now",
         email: "Email",
         phone: "Phone",
         cnic: "CNIC NO",
@@ -68,7 +68,7 @@ const translations = {
         new: "نیا",
         reviews: "تبصرے",
         experience: "سال کا تجربہ",
-        emergencyProvider: "ہنگامی خدمت فراہم کنندہ",
+        emergencyOnDuty: "ابھی ایمرجنسی کے لیے دستیاب",
         email: "ای میل",
         phone: "فون",
         cnic: "شناختی کارڈ نمبر",
@@ -103,7 +103,7 @@ const translations = {
         new: "نئون",
         reviews: "تبصرا",
         experience: "سالن جو تجربو",
-        emergencyProvider: "هنگامي خدمت فراهم ڪندڙ",
+        emergencyOnDuty: "هاڻي ايمرجنسي لاءِ دستياب",
         email: "اي ميل",
         phone: "فون",
         cnic: "سڃاڻپ ڪارڊ نمبر",
@@ -331,11 +331,11 @@ const DoctorProfile = () => {
                                         <Award className="w-5 h-5" />
                                         <span className="font-medium">{doctor?.experience || 0} {t.experience}</span>
                                     </div>
-                                    {doctor?.emergencyService && (
+                                    {doctor?.emergencyAvailableNow && (
                                         <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg border border-red-100 dark:border-red-900/30">
-                                            <AlertCircle className={`w-4 h-4 ${doctor?.emergencyAvailableNow ? 'animate-pulse' : ''}`} />
+                                            <AlertCircle className="w-4 h-4 animate-pulse" />
                                             <span className="text-xs font-black uppercase tracking-wider italic">
-                                                {doctor?.emergencyAvailableNow ? 'Emergency On Duty' : t.emergencyProvider}
+                                                {t.emergencyOnDuty}
                                             </span>
                                         </div>
                                     )}

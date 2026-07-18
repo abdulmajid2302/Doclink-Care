@@ -501,19 +501,19 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                                         </p>
                                     </div>
 
-                                    {/* Emergency Service Indicator */}
-                                    {doctor.emergencyService && (
+                                    {/* Available for Emergency Now */}
+                                    {doctor.emergencyAvailableNow && (
                                         <div className={`bg-red-50/50 dark:bg-red-950/20 p-5 md:p-6 rounded-2xl md:rounded-3xl border border-red-100 dark:border-red-900/10 shadow-sm ${isRTL ? 'text-right' : ''}`}>
                                             <div className={`flex items-center gap-2.5 mb-2.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                                 <div className="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600">
-                                                    <AlertCircle className="w-3.5 h-3.5" />
+                                                    <AlertCircle className="w-3.5 h-3.5 animate-pulse" />
                                                 </div>
                                                 <span className="text-[10px] font-black text-red-600 dark:text-red-400 uppercase tracking-widest">
-                                                    {doctor.emergencyAvailableNow ? t.emergencyAvailableNow : t.emergencyService}
+                                                    {t.emergencyAvailableNow}
                                                 </span>
                                             </div>
                                             <p className="text-xs font-bold text-slate-600 dark:text-slate-400 leading-relaxed">
-                                                {doctor.emergencyAvailableNow ? t.emergencyAvailableNote : t.emergencyNote}
+                                                {t.emergencyAvailableNote}
                                             </p>
                                         </div>
                                     )}
