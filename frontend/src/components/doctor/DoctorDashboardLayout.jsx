@@ -162,7 +162,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     const [allPatients, setAllPatients] = useState([]);
     const [notifications, setNotifications] = useState([]);
     const [hasUnread, setHasUnread] = useState(false);
-    const [offersEmergency, setOffersEmergency] = useState(!!doctor?.emergencyService);
     const [emergencyOnDuty, setEmergencyOnDuty] = useState(!!doctor?.emergencyAvailableNow);
     const [emergencyToggling, setEmergencyToggling] = useState(false);
 
@@ -231,24 +230,22 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     };
 
     useEffect(() => {
-        setOffersEmergency(!!doctor?.emergencyService);
         setEmergencyOnDuty(!!doctor?.emergencyAvailableNow);
-    }, [doctor?.emergencyService, doctor?.emergencyAvailableNow, doctor?._id]);
+    }, [doctor?.emergencyAvailableNow, doctor?._id]);
 
-    // Keep emergency duty flags fresh (login/localStorage may be stale)
+    // Keep emergency duty flag fresh (login/localStorage may be stale)
     useEffect(() => {
         let cancelled = false;
         const syncEmergencyFlags = async () => {
             try {
                 const res = await api('/api/doctor/profile');
                 if (cancelled || !res.success || !res.data) return;
-                setOffersEmergency(!!res.data.emergencyService);
                 setEmergencyOnDuty(!!res.data.emergencyAvailableNow);
                 try {
                     const stored = JSON.parse(localStorage.getItem('doctorData') || '{}');
                     localStorage.setItem('doctorData', JSON.stringify({
                         ...stored,
-                        emergencyService: !!res.data.emergencyService,
+                        emergencyService: !!res.data.emergencyAvailableNow,
                         emergencyAvailableNow: !!res.data.emergencyAvailableNow
                     }));
                 } catch { /* ignore */ }
@@ -261,10 +258,6 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
     }, []);
 
     const handleEmergencyDutyToggle = async () => {
-        if (!offersEmergency) {
-            toast.error(t.emergencyEnableFirst);
-            return;
-        }
         if (emergencyToggling) return;
         const next = !emergencyOnDuty;
         setEmergencyToggling(true);
@@ -275,12 +268,11 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
             });
             if (res.success) {
                 setEmergencyOnDuty(next);
-                setOffersEmergency(true);
                 try {
                     const stored = JSON.parse(localStorage.getItem('doctorData') || '{}');
                     localStorage.setItem('doctorData', JSON.stringify({
                         ...stored,
-                        emergencyService: true,
+                        emergencyService: next,
                         emergencyAvailableNow: next
                     }));
                 } catch { /* ignore localStorage errors */ }
