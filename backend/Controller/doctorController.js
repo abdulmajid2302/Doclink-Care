@@ -534,7 +534,12 @@ export const signup = async (req, res) => {
         return t;
       })(), // Sync to top-level as object
       verificationDocument: verificationDoc,
-      emergencyService: emergencyService === 'true' || emergencyService === true,
+      emergencyService:
+        emergencyAvailableNow === 'true' || emergencyAvailableNow === true ||
+        emergencyService === 'true' || emergencyService === true,
+      emergencyAvailableNow:
+        emergencyAvailableNow === 'true' || emergencyAvailableNow === true ||
+        emergencyService === 'true' || emergencyService === true,
       registrationIP,
       userAgent,
       termsAccepted: true,
