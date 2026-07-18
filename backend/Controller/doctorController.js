@@ -46,7 +46,8 @@ export const signup = async (req, res) => {
       coordinates,
       timings,
       terms,
-      emergencyService
+      emergencyService,
+      emergencyAvailableNow
     } = req.body;
 
     // Validate DOB (23-80 years old)
@@ -533,7 +534,12 @@ export const signup = async (req, res) => {
         return t;
       })(), // Sync to top-level as object
       verificationDocument: verificationDoc,
-      emergencyService: emergencyService === 'true' || emergencyService === true,
+      emergencyService:
+        emergencyAvailableNow === 'true' || emergencyAvailableNow === true ||
+        emergencyService === 'true' || emergencyService === true,
+      emergencyAvailableNow:
+        emergencyAvailableNow === 'true' || emergencyAvailableNow === true ||
+        emergencyService === 'true' || emergencyService === true,
       registrationIP,
       userAgent,
       termsAccepted: true,
@@ -992,9 +998,17 @@ export const updateProfile = async (req, res) => {
     if (bio !== undefined) doctor.bio = (bio || '').trim();
     if (visitDuration) doctor.visitDuration = parseInt(visitDuration) || doctor.visitDuration;
 
-    // Explicitly enforce boolean for emergencyService
-    if (emergencyService !== undefined) {
-      doctor.emergencyService = emergencyService === 'true' || emergencyService === true;
+    // Single emergency control: Available for Emergency Now.
+    // Keep emergencyService mirrored for older clients / queries.
+    if (req.body.emergencyAvailableNow !== undefined) {
+      const wantsAvailable =
+        req.body.emergencyAvailableNow === 'true' || req.body.emergencyAvailableNow === true;
+      doctor.emergencyAvailableNow = wantsAvailable;
+      doctor.emergencyService = wantsAvailable;
+    } else if (emergencyService !== undefined) {
+      const wantsService = emergencyService === 'true' || emergencyService === true;
+      doctor.emergencyService = wantsService;
+      doctor.emergencyAvailableNow = wantsService;
     }
 
     // Security check: NEVER allow self-update to change verification status or role
@@ -1126,6 +1140,42 @@ export const updateProfile = async (req, res) => {
   }
 };
 
+/**
+ * Quick toggle: doctor goes on / off live emergency duty.
+ * Isolated from full profile update so other profile fields are never touched.
+ */
+export const updateEmergencyAvailability = async (req, res) => {
+  try {
+    const doctor = await Doctor.findById(req.user._id);
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found' });
+    }
+
+    const on =
+      req.body.emergencyAvailableNow === true || req.body.emergencyAvailableNow === 'true';
+    doctor.emergencyAvailableNow = on;
+    doctor.emergencyService = on;
+    await doctor.save();
+
+    return res.status(200).json({
+      success: true,
+      message: on
+        ? 'You are now available for emergency bookings.'
+        : 'Emergency availability turned off.',
+      data: {
+        emergencyService: doctor.emergencyService,
+        emergencyAvailableNow: doctor.emergencyAvailableNow
+      }
+    });
+  } catch (error) {
+    console.error('Update emergency availability error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update emergency availability'
+    });
+  }
+};
+
 // Get doctor profile
 export const getProfile = async (req, res) => {
   try {
@@ -1214,7 +1264,7 @@ export const downloadLicense = async (req, res) => {
 // Get all approved doctors (public endpoint for patients)
 export const getAllApprovedDoctors = async (req, res) => {
   try {
-    const { search, disease } = req.query;
+    const { search, disease, emergencyNow } = req.query;
 
     let query = {
       isApproved: true,
@@ -1224,6 +1274,11 @@ export const getAllApprovedDoctors = async (req, res) => {
       clinics: { $exists: true, $not: { $size: 0 } },
       'settings.profileVisibility': { $ne: 'private' }
     };
+
+    // Optional patient filter: only doctors currently on emergency duty
+    if (emergencyNow === 'true' || emergencyNow === true) {
+      query.emergencyAvailableNow = true;
+    }
 
     // If search or disease is provided, add an OR filter for deep matching
     const searchTerm = search || disease;
@@ -1239,8 +1294,8 @@ export const getAllApprovedDoctors = async (req, res) => {
     }
 
     const result = await Doctor.find(query)
-      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates')
-      .sort({ rating: -1, createdAt: -1 });
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates')
+      .sort({ emergencyAvailableNow: -1, rating: -1, createdAt: -1 });
 
     const normalizedDoctors = result.map(doc => {
       const activeClinics = doc.clinics.filter(c => !c.isDeleted);
@@ -1281,7 +1336,7 @@ export const getAllApprovedDoctors = async (req, res) => {
 export const getDoctorById = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id)
-      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates');
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates');
 
     if (!doctor || !doctor.isApproved || doctor.isDeleted || doctor.isSuspended) {
       return res.status(404).json({
@@ -1378,7 +1433,7 @@ export const getTopRatedDoctors = async (req, res) => {
     };
 
     const result = await Doctor.find(query)
-      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService rating numReviews city address clinicName coordinates isElite')
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates isElite')
       .sort({ rating: -1, numReviews: -1 })
       .limit(20);
 
@@ -1676,7 +1731,8 @@ export const getDoctorAppointments = async (req, res) => {
 
     let appointments = await Appointment.find(query)
       .populate('patientId', 'name email phone gender dateOfBirth bloodGroup profileImage')
-      .sort({ appointmentDate: 1, preferredDate: 1, createdAt: -1 })
+      // Urgent / emergency cases always surface first on the doctor desk
+      .sort({ isUrgent: -1, appointmentDate: 1, preferredDate: 1, createdAt: -1 })
       .lean();
 
     const Doctor = (await import('../Models/Doctor.js')).default;

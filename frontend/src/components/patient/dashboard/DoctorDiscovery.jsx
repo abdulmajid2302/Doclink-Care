@@ -3,7 +3,8 @@ import {
     Search, MapPin, Sparkles, Star, ShieldCheck,
     Calendar, Navigation, User, ChevronDown,
     Phone, Activity, ArrowRight, Stethoscope, MessageSquare,
-    LocateFixed, Compass, Map as MapIcon, Globe, Languages, FileText, Bot, FileUp
+    LocateFixed, Compass, Map as MapIcon, Globe, Languages, FileText, Bot, FileUp,
+    AlertCircle
 } from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
@@ -151,7 +152,11 @@ const translations = {
         uploadReport: "Upload Report",
         openAIVision: "OpenAI Vision",
         biomarkers: "Biomarkers",
-        analysisTime: "Analysis Time"
+        analysisTime: "Analysis Time",
+        emergencyNow: "Emergency Now",
+        emergencyOnDuty: "On Emergency Duty",
+        emergencyOnly: "Showing emergency-available doctors",
+        urgentBook: "Urgent"
     },
     ur: {
         allSpecialties: "تمام طبی شعبے",
@@ -192,7 +197,11 @@ const translations = {
         uploadReport: "رپورٹ اپ لوڈ کریں",
         openAIVision: "اوپن اے آئی وژن",
         biomarkers: "بائیومارکرز",
-        analysisTime: "تجزیے کا وقت"
+        analysisTime: "تجزیے کا وقت",
+        emergencyNow: "ایمرجنسی اب",
+        emergencyOnDuty: "ایمرجنسی ڈیوٹی پر",
+        emergencyOnly: "صرف ایمرجنسی دستیاب ڈاکٹر",
+        urgentBook: "فوری"
     },
     sd: {
         allSpecialties: "تمام طبي شعبا",
@@ -233,7 +242,11 @@ const translations = {
         uploadReport: "رپورٽ اپ لوڊ ڪيو",
         openAIVision: "اوپن اي آءِ ويزن",
         biomarkers: "بائيو مارڪرز",
-        analysisTime: "تجزئي جو وقت"
+        analysisTime: "تجزئي جو وقت",
+        emergencyNow: "ايمرجنسي هاڻي",
+        emergencyOnDuty: "ايمرجنسي ڊيوٽي تي",
+        emergencyOnly: "صرف ايمرجنسي دستياب ڊاڪٽر",
+        urgentBook: "فوري"
     }
 };
 
@@ -267,6 +280,7 @@ const DoctorDiscovery = ({
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = translations[activeLang];
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
+    const [showEmergencyOnly, setShowEmergencyOnly] = useState(false);
 
     const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
 
@@ -319,12 +333,18 @@ const DoctorDiscovery = ({
             }
         }
 
-        // 3. Search bar — name, specialty (partial), city, clinic
+        // 3. Emergency duty filter (client-side; does not change API payload)
+        if (showEmergencyOnly && !d.emergencyAvailableNow) {
+            return null;
+        }
+
+        // 4. Search bar — name, specialty (partial), city, clinic
         const query = searchTerm.trim();
-        if (!query) return { ...d, _score: 1 };
+        const onDutyBoost = d.emergencyAvailableNow ? 50 : 0;
+        if (!query) return { ...d, _score: 1 + onDutyBoost };
 
         const { match, score } = doctorMatchesSearch(d, query);
-        return match ? { ...d, _score: score } : null;
+        return match ? { ...d, _score: score + onDutyBoost } : null;
     })
         .filter(Boolean)
         .sort((a, b) => b._score - a._score);
@@ -586,6 +606,12 @@ const DoctorDiscovery = ({
                                                 <Star size={12} className="text-amber-500 fill-amber-500" />
                                                 <span className="text-xs font-bold text-amber-700" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
                                             </div>
+                                            {doc.emergencyAvailableNow && (
+                                                <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-600 rounded-full w-fit border border-red-100" dir="ltr">
+                                                    <AlertCircle size={10} />
+                                                    <span className="text-[10px] font-bold uppercase">{t.urgentBook}</span>
+                                                </div>
+                                            )}
                                             {doc.distance !== undefined && doc.distance !== null && (
                                                 <div className="flex items-center gap-1.5 px-3 py-1 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full w-fit border border-blue-100 dark:border-blue-500/20" dir="ltr">
                                                     <MapPin size={10} className="text-[#38b6ff]" />
@@ -634,10 +660,24 @@ const DoctorDiscovery = ({
                             <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white uppercase tracking-tighter leading-none">{t.availableSpecialists}</h3>
                             <p className={`text-[9px] sm:text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] sm:tracking-[0.4em] mt-1.5 sm:mt-2 flex items-center gap-1.5 sm:gap-2 ${isRTL ? 'justify-end' : ''}`}>
                                 <span className="w-6 sm:w-8 h-[2px] bg-slate-200 dark:bg-slate-700"></span>
-                                {t.specializedProfessionalsFound.replace('{count}', filtered.length)}
+                                {showEmergencyOnly
+                                    ? t.emergencyOnly
+                                    : t.specializedProfessionalsFound.replace('{count}', filtered.length)}
                             </p>
                         </div>
                     </div>
+                    <button
+                        type="button"
+                        onClick={() => setShowEmergencyOnly(prev => !prev)}
+                        className={`self-start md:self-center flex items-center gap-2 px-4 py-2.5 rounded-full border transition-all text-[10px] font-black uppercase tracking-widest ${
+                            showEmergencyOnly
+                                ? 'bg-red-500 text-white border-red-500 shadow-lg shadow-red-500/25'
+                                : 'bg-white dark:bg-slate-900 text-red-600 dark:text-red-400 border-red-100 dark:border-red-900/40 hover:bg-red-50'
+                        }`}
+                    >
+                        <AlertCircle className={`w-3.5 h-3.5 ${showEmergencyOnly ? 'animate-pulse' : ''}`} />
+                        {t.emergencyNow}
+                    </button>
                 </div>
 
                 <div className={`grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 xl:gap-10 p-2 sm:p-4 w-full ${isRTL ? 'text-right' : 'text-left'}`}>
@@ -693,6 +733,12 @@ const DoctorDiscovery = ({
                                                 <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
                                                 {t.available}
                                             </div>
+                                            {doc.emergencyAvailableNow && (
+                                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg text-[9px] font-black uppercase tracking-wider border border-red-100 dark:border-red-500/20">
+                                                    <AlertCircle size={10} className="animate-pulse" />
+                                                    {t.emergencyOnDuty}
+                                                </div>
+                                            )}
                                             {doc.distance !== undefined && doc.distance !== null && (
                                                 <div className="flex items-center gap-1.5 px-2 py-0.5 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg text-[9px] font-black uppercase tracking-wider border border-blue-100 dark:border-blue-500/20" dir="ltr">
                                                     <MapPin size={10} className="text-[#38b6ff]" />

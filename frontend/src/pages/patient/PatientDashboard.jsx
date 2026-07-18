@@ -679,7 +679,11 @@ const PatientDashboard = () => {
         specialization: selectedDoctor.specialty,
         consultationFee: selectedDoctor.consultationFee || 0,
         preferredDate: bookingDetails.preferredDate || null,
-        preferredTime: bookingDetails.preferredTime || selectedDoctor.nextSlot
+        preferredTime: bookingDetails.preferredTime || selectedDoctor.nextSlot,
+        clinicName: bookingDetails.clinicName,
+        city: bookingDetails.city,
+        duration: bookingDetails.duration,
+        isUrgent: !!bookingDetails.isUrgent
       }),
     });
 

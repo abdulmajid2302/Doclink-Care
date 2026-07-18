@@ -102,6 +102,7 @@ const translations = {
         source: {
             clinicDesk: "Clinic Desk"
         },
+        urgent: "Urgent",
         actions: {
             accept: "Accept Request",
             markComplete: "Mark Complete",
@@ -147,6 +148,7 @@ const translations = {
         source: {
             clinicDesk: "کلینک ڈیسک"
         },
+        urgent: "فوری",
         actions: {
             accept: "درخواست قبول کریں",
             markComplete: "مکمل نشان زد کریں",
@@ -192,6 +194,7 @@ const translations = {
         source: {
             clinicDesk: "ڪلينڪ ڊيسڪ"
         },
+        urgent: "فوري",
         actions: {
             accept: "درخواست قبول ڪريو",
             markComplete: "مڪمل طور نشان لڳايو",
@@ -255,7 +258,9 @@ const DoctorAppointments = () => {
                 const result = await api(`/api/doctor/appointments?status=${filter}`);
 
                 if (result.success) {
-                    setAppointments(result.data);
+                    const list = Array.isArray(result.data) ? [...result.data] : [];
+                    list.sort((a, b) => Number(!!b.isUrgent) - Number(!!a.isUrgent));
+                    setAppointments(list);
                 }
             } catch (error) {
                 console.error('Failed to fetch appointments:', error);
@@ -471,7 +476,7 @@ const DoctorAppointments = () => {
                             {appointments.map((apt, index) => {
                                 const openUpward = index >= appointments.length - 2 && appointments.length > 2;
                                 return (
-                                    <tr key={apt._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors duration-200">
+                                    <tr key={apt._id} className={`hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors duration-200 ${apt.isUrgent ? 'bg-red-50/40 dark:bg-red-950/10' : ''}`}>
                                         <td className="px-6 py-4">
                                             <div
                                                 className="flex items-center cursor-pointer group"
@@ -495,6 +500,11 @@ const DoctorAppointments = () => {
                                                 <div className="text-left">
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <div className="text-sm font-medium text-gray-900 dark:text-slate-200 group-hover:text-[#38b6ff] transition-colors">{apt.patientName}</div>
+                                                        {apt.isUrgent && (
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/40 animate-pulse">
+                                                                {t.urgent}
+                                                            </span>
+                                                        )}
                                                         {apt.bookedVia === 'clinic_assistant' && (
                                                             <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-widest bg-[#7ed957]/10 text-[#5cb83d] border border-[#7ed957]/20">
                                                                 {t.source.clinicDesk}

@@ -1110,7 +1110,8 @@ export const getAssistantAppointments = async (req, res) => {
 
         const appointments = await Appointment.find(query)
             .populate('patientId', 'name email phone gender dateOfBirth bloodGroup profileImage')
-            .sort({ appointmentDate: 1, preferredDate: 1, createdAt: -1 })
+            // Urgent / emergency cases always surface first on the assistant desk
+            .sort({ isUrgent: -1, appointmentDate: 1, preferredDate: 1, createdAt: -1 })
             .lean();
 
         res.json({ success: true, data: appointments });

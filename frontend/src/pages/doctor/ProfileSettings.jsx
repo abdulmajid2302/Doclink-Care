@@ -62,7 +62,8 @@ const ProfileSettings = () => {
         visitDuration: 30,
         timings: {},
         clinics: [],
-        emergencyService: false
+        emergencyService: false,
+        emergencyAvailableNow: false
     });
 
     useEffect(() => {
@@ -104,7 +105,8 @@ const ProfileSettings = () => {
                     visitDuration: result.data.visitDuration || 30,
                     timings: result.data.timings || {},
                     clinics: result.data.clinics || [],
-                    emergencyService: result.data.emergencyService || false
+                    emergencyAvailableNow: !!result.data.emergencyAvailableNow,
+                    emergencyService: !!result.data.emergencyAvailableNow
                 });
             }
         } catch (error) {
@@ -118,7 +120,14 @@ const ProfileSettings = () => {
         const { name, value, type, checked } = e.target;
         // Don't strip "Dr" while typing — names like Drain/Drake need those letters
         const nextValue = type === 'checkbox' ? checked : value;
-        setFormData(prev => ({ ...prev, [name]: nextValue }));
+        setFormData(prev => {
+            const next = { ...prev, [name]: nextValue };
+            // Single emergency control: keep legacy emergencyService in sync
+            if (name === 'emergencyAvailableNow') {
+                next.emergencyService = !!checked;
+            }
+            return next;
+        });
 
         // Clear error when user changes value
         if (fieldErrors[name]) {
@@ -748,26 +757,28 @@ const ProfileSettings = () => {
                                     />
                                 </div>
 
-                                <div className="space-y-4 md:col-span-2 pt-4">
-                                    <div className="flex items-center justify-between p-5 bg-orange-50/30 dark:bg-orange-950/10 border-2 border-orange-100/50 dark:border-orange-900/20 rounded-3xl transition-all hover:bg-orange-50 dark:hover:bg-orange-950/20">
+                                <div className="space-y-3 md:col-span-2 pt-4">
+                                    <div className="flex items-center justify-between p-5 bg-red-50/40 dark:bg-red-950/10 border-2 border-red-100/60 dark:border-red-900/30 rounded-3xl transition-all hover:bg-red-50 dark:hover:bg-red-950/20">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-12 h-12 rounded-2xl bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center text-orange-600 dark:text-orange-400 shadow-sm">
+                                            <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-600 dark:text-red-400 shadow-sm">
                                                 <AlertCircle className="w-6 h-6" />
                                             </div>
                                             <div>
-                                                <h3 className="text-base font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Emergency Services</h3>
-                                                <p className="text-xs font-bold text-slate-500 dark:text-slate-500">I provide emergency medical services in my specialization</p>
+                                                <h3 className="text-base font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Available for Emergency Now</h3>
+                                                <p className="text-xs font-bold text-slate-500 dark:text-slate-500">
+                                                    Patients can find you and book urgent appointments while this is on
+                                                </p>
                                             </div>
                                         </div>
                                         <label className="relative inline-flex items-center cursor-pointer">
                                             <input
                                                 type="checkbox"
-                                                name="emergencyService"
-                                                checked={formData.emergencyService}
+                                                name="emergencyAvailableNow"
+                                                checked={formData.emergencyAvailableNow}
                                                 onChange={handleInputChange}
                                                 className="sr-only peer"
                                             />
-                                            <div className="w-14 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500"></div>
+                                            <div className="w-14 h-7 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-gray-600 peer-checked:bg-red-500"></div>
                                         </label>
                                     </div>
                                 </div>

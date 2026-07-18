@@ -1038,6 +1038,20 @@ export const bookAppointment = async (req, res) => {
       }
     }
 
+    // Urgent booking: only allowed when the doctor offers emergency care AND is on duty now.
+    // Does not bypass slot capacity or the active-appointment limit.
+    const wantsUrgent = req.body.isUrgent === true || req.body.isUrgent === 'true';
+    let isUrgent = false;
+    if (wantsUrgent) {
+      if (!doctor.emergencyAvailableNow) {
+        return res.status(400).json({
+          success: false,
+          message: 'This doctor is not available for emergency bookings right now.'
+        });
+      }
+      isUrgent = true;
+    }
+
     // Create appointment. Authoritative fields (doctor name, specialization) are
     // taken from the doctor record, never trusted from the client request body.
     const appointment = await Appointment.create({
@@ -1054,7 +1068,9 @@ export const bookAppointment = async (req, res) => {
       duration: parseInt(req.body.duration, 10) || parseInt(doctor.visitDuration, 10) || 10,
       clinicName: req.body.clinicName || 'Main Clinic',
       city: req.body.city || '',
-      status: 'pending'
+      status: 'pending',
+      isUrgent,
+      notes: isUrgent ? 'URGENT: Emergency booking request' : undefined
     });
 
     // ⚡ INVALIDATE CACHE TO PREVENT OVERBOOKING
@@ -1073,7 +1089,9 @@ export const bookAppointment = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Appointment request submitted successfully. The doctor will confirm your appointment.',
+      message: isUrgent
+        ? 'Urgent appointment request submitted. It will appear first on the doctor\'s queue.'
+        : 'Appointment request submitted successfully. The doctor will confirm your appointment.',
       data: appointment
     });
 

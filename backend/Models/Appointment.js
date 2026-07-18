@@ -139,6 +139,13 @@ const appointmentSchema = new mongoose.Schema({
     enum: ['patient', 'clinic_assistant', 'doctor'],
     default: 'patient'
   },
+  // Patient marked this booking as urgent (doctor must be on emergency duty).
+  // Used only for priority display/sorting — does not bypass slot capacity.
+  isUrgent: {
+    type: Boolean,
+    default: false,
+    index: true
+  },
   // Deterministic identifier of the reserved slot. Set only while the
   // appointment actively holds the slot (pending/confirmed); null otherwise.
   // A partial unique index on this field is the atomic guard against two

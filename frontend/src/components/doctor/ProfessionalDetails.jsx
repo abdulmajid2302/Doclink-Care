@@ -26,8 +26,8 @@ const translations = {
     bioLabel: "Professional Bio",
     bioPlaceholder: "Brief introduction about your medical practice, qualifications, and experience... (Minimum 150 characters)",
     bioCounter: (current) => `${current} / 150 (min) / 500 (max)`,
-    emergencyLabel: "Emergency Services",
-    emergencySubtitle: "Do you provide emergency medical services in your field?",
+    emergencyLabel: "Available for Emergency Now",
+    emergencySubtitle: "Patients can find you for urgent bookings when this is on",
     licenseLabel: "Medical License Certificate",
     licenseHint: "(Required if no PMDC)",
     uploadClick: "Click to upload",
@@ -57,8 +57,8 @@ const translations = {
     bioLabel: "پیشہ ورانہ تعارف (Bio)",
     bioPlaceholder: "اپنی طبی پریکٹس، قابلیت اور تجربے کے بارے میں مختصر تعارف... (کم از کم 150 حروف)",
     bioCounter: (current) => `${current} / 150 (کم از کم) / 500 (زیادہ سے زیادہ)`,
-    emergencyLabel: "ہنگامی خدمات (Emergency)",
-    emergencySubtitle: "کیا آپ اپنے شعبے میں ہنگامی طبی خدمات فراہم کرتے ہیں؟",
+    emergencyLabel: "ابھی ایمرجنسی کے لیے دستیاب",
+    emergencySubtitle: "آن ہونے پر مریض فوری بکنگ کے لیے آپ کو تلاش کر سکتے ہیں",
     licenseLabel: "میڈیکل لائسنس سرٹیفکیٹ",
     licenseHint: "(اگر پی ایم ڈی سی نمبر نہیں ہے تو ضروری ہے)",
     uploadClick: "اپ لوڈ کرنے کے لیے کلک کریں",
@@ -88,8 +88,8 @@ const translations = {
     bioLabel: "پيشيور تعارف (Bio)",
     bioPlaceholder: "پنهنجي طبي پريڪٽس، قابليت ۽ تجربي بابت مختصر تعارف... (گهٽ ۾ گهٽ 150 اکر)",
     bioCounter: (current) => `${current} / 150 (گهٽ ۾ گهٽ) / 500 (وڌ ۾ وڌ)`,
-    emergencyLabel: "هنگامي خدمتون (Emergency)",
-    emergencySubtitle: "ڇا توهان پنهنجي شعبي ۾ هنگامي طبي خدمتون فراهم ڪندا آهيو؟",
+    emergencyLabel: "هاڻي ايمرجنسي لاءِ دستياب",
+    emergencySubtitle: "آن هجڻ تي مريض فوري بڪنگ لاءِ توهان کي ڳولي سگهن ٿا",
     licenseLabel: "ميڊيڪل لائسنس سرٽيفڪيٽ",
     licenseHint: "(جيڪڏهن پي ايم ڊي سي نمبر نه آهي ته ضروري آهي)",
     uploadClick: "اپ لوڊ ڪرڻ لاءِ ڪليڪ ڪريو",
@@ -311,11 +311,11 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
           </div>
         </div>
 
-        {/* Emergency Service */}
+        {/* Available for Emergency Now */}
         <div className="md:col-span-2">
-          <div className="flex items-center justify-between p-4 sm:p-5 bg-orange-50/50 dark:bg-orange-950/10 border border-orange-100 dark:border-orange-900/30 rounded-2xl transition-all hover:bg-orange-50 dark:hover:bg-orange-950/20">
+          <div className="flex items-center justify-between p-4 sm:p-5 bg-red-50/50 dark:bg-red-950/10 border border-red-100 dark:border-red-900/30 rounded-2xl transition-all hover:bg-red-50 dark:hover:bg-red-950/20">
             <div className="flex items-center gap-3 sm:gap-4">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400 shrink-0 shadow-sm border border-orange-200 dark:border-orange-800">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0 shadow-sm border border-red-200 dark:border-red-800">
                 <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div>
@@ -324,8 +324,8 @@ const ProfessionalDetails = ({ validationErrors = {}, onFileSelect, onPmdcBlur, 
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" name="emergencyService" value="true" className="sr-only peer" />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 dark:peer-focus:ring-orange-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-orange-500"></div>
+              <input type="checkbox" name="emergencyAvailableNow" value="true" className="sr-only peer" />
+              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-red-300 dark:peer-focus:ring-red-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-red-500"></div>
             </label>
           </div>
         </div>

@@ -18,6 +18,7 @@ import {
   deleteAppointment,
   getReviews,
   updateProfile,
+  updateEmergencyAvailability,
   findDoctorByEmailAndPmdc,
   sendDoctorOTP,
   verifyDoctorOTP,
@@ -76,6 +77,7 @@ router.get('/top-rated', getTopRatedDoctors);
 // Protected doctor routes
 router.get('/profile', requireAuth, requireDoctor, getProfile);
 router.put('/profile', requireAuth, requireDoctor, updateProfile);
+router.put('/emergency-availability', requireAuth, requireDoctor, updateEmergencyAvailability);
 router.post('/profile/upload-image', requireAuth, requireDoctor, uploadProfile.single('profileImage'), uploadProfileImage);
 router.delete('/profile/delete-image', requireAuth, requireDoctor, deleteProfileImage);
 router.get('/dashboard-stats', requireAuth, requireDoctor, getDashboardStats);

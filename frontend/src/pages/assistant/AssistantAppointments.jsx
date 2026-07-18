@@ -190,11 +190,13 @@ const AssistantAppointments = () => {
         };
     };
 
-    const filtered = appointments.filter(a =>
-        (a.patientName || '').toLowerCase().includes(search.toLowerCase()) ||
-        (a.patientPhone || '').includes(search) ||
-        (a.patientEmail || '').toLowerCase().includes(search.toLowerCase())
-    );
+    const filtered = appointments
+        .filter(a =>
+            (a.patientName || '').toLowerCase().includes(search.toLowerCase()) ||
+            (a.patientPhone || '').includes(search) ||
+            (a.patientEmail || '').toLowerCase().includes(search.toLowerCase())
+        )
+        .sort((a, b) => Number(!!b.isUrgent) - Number(!!a.isUrgent));
 
     if (loading) {
         return <AssistantPageLoader label="Loading Appointments" />;
@@ -275,7 +277,7 @@ const AssistantAppointments = () => {
                         return (
                             <div
                                 key={apt._id}
-                                className={`bg-white dark:bg-slate-900 rounded-2xl border transition-all overflow-hidden ${cfg.border}`}
+                                className={`bg-white dark:bg-slate-900 rounded-2xl border transition-all overflow-hidden ${cfg.border} ${apt.isUrgent ? 'ring-2 ring-red-400/40' : ''}`}
                             >
                                 <div className="p-4 sm:p-5">
                                     <div className="flex items-start gap-4">
@@ -297,6 +299,11 @@ const AssistantAppointments = () => {
                                             <div className="flex items-start justify-between gap-2 flex-wrap">
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <p className="font-black text-slate-800 dark:text-white text-sm">{apt.patientName}</p>
+                                                    {apt.isUrgent && (
+                                                        <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-600 border border-red-200 dark:border-red-800 animate-pulse">
+                                                            Urgent
+                                                        </span>
+                                                    )}
                                                     <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${cfg.badge}`}>
                                                         {apt.status}
                                                     </span>
