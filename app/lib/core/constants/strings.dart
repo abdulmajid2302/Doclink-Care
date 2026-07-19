@@ -1,0 +1,71 @@
+class AppStrings {
+  AppStrings._();
+
+  // App
+  static const String appName = 'DocLink';
+  static const String appTitle = 'DocLink - Premium Medical Access';
+  static const String welcome = 'Welcome to DocLink';
+  static const String tagline = 'Your premium medical access platform';
+
+  // Auth
+  static const String login = 'Login';
+  static const String signup = 'Sign Up';
+  static const String logout = 'Logout';
+  static const String email = 'Email';
+  static const String password = 'Password';
+  static const String confirmPassword = 'Confirm Password';
+  static const String fullName = 'Full Name';
+  static const String phoneNumber = 'Phone Number';
+  static const String forgotPassword = 'Forgot Password?';
+  static const String resetPassword = 'Reset Password';
+  static const String createAccount = 'Create Account';
+  static const String alreadyHaveAccount = 'Already have an account?';
+  static const String dontHaveAccount = "Don't have an account?";
+
+  // Navigation
+  static const String home = 'Home';
+  static const String appointments = 'Appointments';
+  static const String doctors = 'Doctors';
+  static const String profile = 'Profile';
+  static const String settings = 'Settings';
+  static const String search = 'Search';
+
+  // Placeholders
+  static const String emailHint = 'Enter your email address';
+  static const String passwordHint = 'Enter your password';
+  static const String confirmPasswordHint = 'Re-enter your password';
+  static const String nameHint = 'Enter your full name';
+  static const String phoneHint = '03XX XXXXXXX';
+  static const String searchDoctorsHint = 'Search doctors by name or specialty';
+
+  // Labels
+  static const String rememberMe = 'Remember me';
+  static const String orContinueWith = 'Or continue with';
+  static const String bookAppointment = 'Book Appointment';
+  static const String viewProfile = 'View Profile';
+  static const String editProfile = 'Edit Profile';
+
+  // Success messages
+  static const String loginSuccess = 'Welcome back! You have logged in successfully.';
+  static const String signupSuccess = 'Account created successfully. Welcome to DocLink!';
+  static const String logoutSuccess = 'You have been logged out successfully.';
+  static const String profileUpdated = 'Your profile has been updated successfully.';
+  static const String passwordResetSent = 'Password reset instructions have been sent to your email.';
+  static const String appointmentBooked = 'Your appointment has been booked successfully.';
+
+  // Error messages
+  static const String genericError = 'Something went wrong. Please try again.';
+  static const String networkError = 'Unable to connect. Please check your internet connection.';
+  static const String timeoutError = 'Request timed out. Please try again.';
+  static const String authError = 'Invalid email or password. Please try again.';
+  static const String sessionExpired = 'Your session has expired. Please log in again.';
+  static const String serverError = 'Server error. Please try again later.';
+  static const String invalidEmail = 'Please enter a valid email address.';
+  static const String invalidPassword = 'Password must be at least 8 characters with letters and numbers.';
+  static const String invalidPhone = 'Please enter a valid Pakistani phone number (e.g. 03XX XXXXXXX).';
+  static const String invalidName = 'Please enter a valid name (at least 2 characters).';
+  static const String passwordMismatch = 'Passwords do not match.';
+  static const String requiredField = 'This field is required.';
+  static const String noDoctorsFound = 'No doctors found. Try a different search.';
+  static const String noAppointments = 'You have no appointments yet.';
+}
