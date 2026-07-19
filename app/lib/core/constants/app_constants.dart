@@ -12,6 +12,9 @@ class AppConstants {
   static const Duration splashDuration = Duration(seconds: 2);
   static const Duration debounceDuration = Duration(milliseconds: 400);
 
+  static const String displayDateFormat = 'MMM d, yyyy';
+  static const String displayDateTimeFormat = 'MMM d, yyyy • h:mm a';
+
   static const String genericErrorMessage = 'Something went wrong. Please try again.';
   static const String networkErrorMessage = 'Network error. Please check your connection.';
   static const String timeoutErrorMessage = 'Request timed out. Please try again.';

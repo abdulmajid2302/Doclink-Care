@@ -68,4 +68,8 @@ class AppStrings {
   static const String requiredField = 'This field is required.';
   static const String noDoctorsFound = 'No doctors found. Try a different search.';
   static const String noAppointments = 'You have no appointments yet.';
+
+  // Date labels
+  static const String today = 'Today';
+  static const String tomorrow = 'Tomorrow';
 }
