@@ -7,4 +7,6 @@ class StorageKeys {
   static const String userId = 'user_id';
   static const String lastLoginTime = 'last_login_time';
   static const String userData = 'user_data';
+  static const String hasSeenOnboarding = 'has_seen_onboarding';
+  static const String selectedRole = 'selected_role';
 }

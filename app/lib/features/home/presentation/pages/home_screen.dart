@@ -18,8 +18,8 @@ import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
 import '../widgets/home_skeleton_loader.dart';
 import 'appointment_detail_screen.dart';
-import 'booking_screen.dart';
-import 'health_records_screen.dart';
+import '../../../doctors/presentation/pages/doctors_list_screen.dart';
+import '../../../records/presentation/pages/health_records_screen.dart';
 
 /// Main home dashboard for authenticated DocLink patients.
 class HomeScreen extends StatefulWidget {
@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   void _openBooking() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const BookingScreen()),
+      MaterialPageRoute<void>(builder: (_) => const DoctorsListScreen()),
     );
   }
 

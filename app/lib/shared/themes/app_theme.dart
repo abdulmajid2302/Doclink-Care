@@ -4,30 +4,31 @@ import '../../core/constants/colors.dart';
 import '../../core/constants/dimensions.dart';
 import 'text_themes.dart';
 
+/// Builds the global DocLink Material theme.
 ThemeData getAppTheme() {
   final textTheme = getTextTheme();
 
   return ThemeData(
     useMaterial3: true,
-    primaryColor: AppColors.primaryBlue,
+    fontFamily: textTheme.bodyLarge?.fontFamily,
+    primaryColor: AppColors.brandBlue,
     scaffoldBackgroundColor: AppColors.lightBackground,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.primaryBlue,
-      primary: AppColors.primaryBlue,
-      secondary: AppColors.secondaryGreen,
+      seedColor: AppColors.brandBlue,
+      primary: AppColors.brandBlue,
+      secondary: AppColors.accentCyan,
       surface: AppColors.white,
       error: AppColors.errorRed,
     ),
     textTheme: textTheme,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.primaryDarkNavy,
+    appBarTheme: AppBarTheme(
+      backgroundColor: AppColors.deepBlue,
       foregroundColor: AppColors.white,
       elevation: 0,
       centerTitle: true,
-      titleTextStyle: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
+      titleTextStyle: textTheme.displaySmall?.copyWith(
         color: AppColors.white,
+        fontWeight: FontWeight.w600,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -47,7 +48,7 @@ ThemeData getAppTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-        borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.brandBlue, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
@@ -58,7 +59,7 @@ ThemeData getAppTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: AppColors.brandBlue,
         foregroundColor: AppColors.white,
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(
@@ -83,7 +84,7 @@ ThemeData getAppTheme() {
       space: 1,
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: AppColors.primaryBlue,
+      backgroundColor: AppColors.brandBlue,
       foregroundColor: AppColors.white,
       elevation: 2,
     ),

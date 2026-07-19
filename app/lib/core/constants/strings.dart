@@ -134,6 +134,45 @@ class AppStrings {
   static const String statusLabel = 'Status';
   static const String clinicLabel = 'Clinic';
 
+  // Onboarding & public surfaces (report)
+  static const String premiumMedicalAccess = 'Premium medical access in Pakistan';
+  static const String heroHeadline = 'Connect with doctors. Book appointments. Manage health records.';
+  static const String getStarted = 'Get Started';
+  static const String ourReviews = 'Our Reviews';
+  static const String downloadApp = 'Download App';
+  static const String faqs = 'FAQs';
+  static const String connect = 'Connect';
+  static const String selectYourRole = 'Select your role';
+  static const String patientRoleTitle = 'Patient App';
+  static const String patientRoleSubtitle = 'Book appointments, view records, and message your doctor.';
+  static const String doctorRoleTitle = 'Doctor App';
+  static const String doctorRoleSubtitle = 'Manage clinic appointments and patient access.';
+  static const String continueAsPatient = 'Continue as Patient';
+  static const String continueAsDoctor = 'Continue as Doctor';
+  static const String messages = 'Messages';
+  static const String messagesSubtitle = 'Secure doctor messaging will appear here after subscription activation.';
+  static const String privacyPolicy = 'Privacy Policy';
+  static const String termsOfService = 'Terms of Service';
+  static const String helpCenter = 'Help Center';
+  static const String contactSupport = 'Contact Support';
+  static const String contactSubtitle = 'Reach our support team for booking, billing, or account help.';
+  static const String legal = 'Legal';
+  static const String skip = 'Skip';
+  static const String viewAllDoctors = 'View All Doctors';
+  static const String topRatedDoctors = 'Top Rated Doctors';
+  static const String consultationFee = 'Consultation Fee';
+  static const String experienceYears = 'Experience';
+  static const String bookConsultation = 'Book Consultation';
+  static const String selectTimeSlot = 'Select Time Slot';
+  static const String noSlotsAvailable = 'No slots available for this doctor';
+  static const String prescriptions = 'Prescriptions';
+  static const String noPrescriptions = 'No prescriptions available yet';
+  static const String otpVerification = 'OTP Verification';
+  static const String enterOtp = 'Enter the 6-digit code sent to your email';
+  static const String verifyOtp = 'Verify OTP';
+  static const String resendOtp = 'Resend OTP';
+  static const String yearsExperienceSuffix = ' yrs';
+
   // Date labels
   static const String today = 'Today';
   static const String tomorrow = 'Tomorrow';

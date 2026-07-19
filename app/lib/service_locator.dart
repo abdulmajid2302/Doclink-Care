@@ -22,6 +22,9 @@ import 'features/home/domain/usecases/get_appointments_usecase.dart';
 import 'features/home/domain/usecases/get_recent_activities_usecase.dart';
 import 'features/home/domain/usecases/get_user_stats_usecase.dart';
 import 'features/home/presentation/bloc/home_bloc.dart';
+import 'features/doctors/data/datasources/doctors_remote_datasource.dart';
+import 'features/doctors/data/repositories/doctors_repository_impl.dart';
+import 'features/doctors/presentation/bloc/doctors_bloc.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -108,4 +111,17 @@ void setupServiceLocator() {
       logger: getIt<Logger>(),
     ),
   );
+
+  getIt.registerLazySingleton<DoctorsRemoteDataSource>(
+    () => DoctorsRemoteDataSourceImpl(getIt<DioClient>()),
+  );
+
+  getIt.registerLazySingleton<DoctorsRepository>(
+    () => DoctorsRepositoryImpl(
+      remoteDataSource: getIt<DoctorsRemoteDataSource>(),
+      networkInfo: getIt<NetworkInfo>(),
+    ),
+  );
+
+  getIt.registerFactory(() => DoctorsBloc(getIt<DoctorsRepository>()));
 }

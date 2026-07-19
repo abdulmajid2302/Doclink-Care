@@ -78,22 +78,6 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   @override
   Future<List<ActivityModel>> getRecentActivities() async {
     try {
-      try {
-        final response = await _client.get(ApiConfig.activitiesList);
-        if (response is Map<String, dynamic>) {
-          final data = ApiResponseParser.parseData(response);
-          if (data is List) {
-            return data
-                .whereType<Map<String, dynamic>>()
-                .map(ActivityModel.fromJson)
-                .take(3)
-                .toList();
-          }
-        }
-      } on Exception {
-        // Fall back to appointment-derived activities when endpoint is unavailable.
-      }
-
       final appointments = await _fetchAppointments();
       final sorted = [...appointments]
         ..sort((a, b) {
