@@ -11,18 +11,18 @@ ThemeData getAppTheme() {
   return ThemeData(
     useMaterial3: true,
     fontFamily: textTheme.bodyLarge?.fontFamily,
-    primaryColor: AppColors.brandBlue,
+    primaryColor: AppColors.navy,
     scaffoldBackgroundColor: AppColors.lightBackground,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.brandBlue,
-      primary: AppColors.brandBlue,
-      secondary: AppColors.accentCyan,
+      seedColor: AppColors.primaryBlue,
+      primary: AppColors.primaryBlue,
+      secondary: AppColors.secondaryGreen,
       surface: AppColors.white,
       error: AppColors.errorRed,
     ),
     textTheme: textTheme,
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.deepBlue,
+      backgroundColor: AppColors.navy,
       foregroundColor: AppColors.white,
       elevation: 0,
       centerTitle: true,
@@ -48,7 +48,7 @@ ThemeData getAppTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-        borderSide: const BorderSide(color: AppColors.brandBlue, width: 2),
+        borderSide: const BorderSide(color: AppColors.primaryBlue, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
@@ -59,7 +59,7 @@ ThemeData getAppTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.brandBlue,
+        backgroundColor: AppColors.primaryBlue,
         foregroundColor: AppColors.white,
         minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(

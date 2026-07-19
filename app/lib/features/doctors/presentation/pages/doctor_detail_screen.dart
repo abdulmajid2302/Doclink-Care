@@ -5,7 +5,7 @@ import '../../../../core/constants/strings.dart';
 import '../../../../service_locator.dart';
 import '../../data/models/doctor_model.dart';
 import '../../data/repositories/doctors_repository_impl.dart';
-import '../../../home/presentation/pages/booking_screen.dart';
+import '../../../appointments/presentation/pages/booking_flow_screen.dart';
 
 /// Doctor profile screen with booking entry point.
 class DoctorDetailScreen extends StatefulWidget {
@@ -72,7 +72,7 @@ class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
                           onPressed: () {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => BookingScreen(doctor: _doctor!),
+                                builder: (_) => BookingFlowScreen(doctor: _doctor!),
                               ),
                             );
                           },

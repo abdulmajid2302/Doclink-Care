@@ -9,9 +9,11 @@ import '../models/doctor_model.dart';
 abstract class DoctorsRemoteDataSource {
   Future<List<DoctorModel>> getDoctors({String? searchQuery});
 
+  Future<List<DoctorModel>> getEliteDoctors();
+
   Future<DoctorModel> getDoctorById(String id);
 
-  Future<List<DoctorSlotModel>> getDoctorSlots(String doctorId);
+  Future<List<DoctorDayModel>> getDoctorSlotDays(String doctorId);
 }
 
 class DoctorsRemoteDataSourceImpl implements DoctorsRemoteDataSource {
@@ -21,22 +23,29 @@ class DoctorsRemoteDataSourceImpl implements DoctorsRemoteDataSource {
 
   @override
   Future<List<DoctorModel>> getDoctors({String? searchQuery}) async {
-    final response = await _client.get(
-      ApiConfig.doctorsList,
-      queryParameters: searchQuery == null || searchQuery.isEmpty
-          ? null
-          : {'search': searchQuery},
+    return _parseDoctorList(
+      await _client.get(
+        ApiConfig.doctorsList,
+        queryParameters: searchQuery == null || searchQuery.isEmpty
+            ? null
+            : {'search': searchQuery},
+      ),
     );
+  }
 
+  @override
+  Future<List<DoctorModel>> getEliteDoctors() async {
+    return _parseDoctorList(await _client.get(ApiConfig.doctorsTopRated));
+  }
+
+  List<DoctorModel> _parseDoctorList(dynamic response) {
     if (response is! Map<String, dynamic>) {
       throw const ServerException(message: AppStrings.serverError);
     }
-
     final data = ApiResponseParser.parseData(response);
     if (data is! List) {
       return const [];
     }
-
     return data
         .whereType<Map<String, dynamic>>()
         .map(DoctorModel.fromJson)
@@ -57,7 +66,7 @@ class DoctorsRemoteDataSourceImpl implements DoctorsRemoteDataSource {
   }
 
   @override
-  Future<List<DoctorSlotModel>> getDoctorSlots(String doctorId) async {
+  Future<List<DoctorDayModel>> getDoctorSlotDays(String doctorId) async {
     final response = await _client.get(ApiConfig.doctorSlotsById(doctorId));
     if (response is! Map<String, dynamic>) {
       throw const ServerException(message: AppStrings.serverError);
@@ -66,17 +75,9 @@ class DoctorsRemoteDataSourceImpl implements DoctorsRemoteDataSource {
     if (data is! List) {
       return const [];
     }
-
-    final slots = <DoctorSlotModel>[];
-    for (final day in data.whereType<Map<String, dynamic>>()) {
-      final date = day['date']?.toString() ?? '';
-      final daySlots = day['slots'];
-      if (daySlots is List) {
-        for (final slot in daySlots.whereType<Map<String, dynamic>>()) {
-          slots.add(DoctorSlotModel.fromJson(slot, date));
-        }
-      }
-    }
-    return slots.where((slot) => !slot.isBooked).toList();
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(DoctorDayModel.fromJson)
+        .toList();
   }
 }

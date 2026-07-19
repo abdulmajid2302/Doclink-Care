@@ -39,6 +39,7 @@ class ApiConfig {
   // Public content
   static const String announcements = '/patient/announcements';
   static const String aiHelp = '/patient/ai/help';
+  static const String aiRecommend = '/patient/ai-recommend';
 
   // Health
   static const String healthCheck = '/health';
@@ -79,4 +80,6 @@ class ApiConfig {
   static String doctorSlotsById(String id) => '$doctorSlots/$id/slots';
 
   static String cancelAppointment(String id) => '$appointmentsList/$id/cancel';
+
+  static String deleteAppointment(String id) => '$appointmentsList/$id';
 }

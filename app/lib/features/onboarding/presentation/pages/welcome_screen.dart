@@ -1,246 +1,162 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/dimensions.dart';
 import '../../../../core/constants/strings.dart';
+import '../../../../core/enums/user_role.dart';
 import '../../../../core/navigation/app_routes.dart';
 import '../../../../core/storage/app_preferences.dart';
-import '../../../../shared/widgets/custom_button.dart';
-import '../../data/onboarding_content.dart';
-import 'contact_screen.dart';
-import 'faq_screen.dart';
-import 'legal_screen.dart';
-import 'role_selection_screen.dart';
+import '../../../auth/presentation/pages/login_screen.dart';
 
-/// Public marketing landing experience from the DocLink reconstruction report.
-class WelcomeScreen extends StatefulWidget {
+/// First launch screen: DocLink logo, brand name, and role selection.
+class WelcomeScreen extends StatelessWidget {
   /// Creates [WelcomeScreen].
   const WelcomeScreen({super.key});
 
-  @override
-  State<WelcomeScreen> createState() => _WelcomeScreenState();
-}
-
-class _WelcomeScreenState extends State<WelcomeScreen> {
-  final PageController _reviewController = PageController(viewportFraction: 0.86);
-
-  @override
-  void dispose() {
-    _reviewController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _completeOnboarding() async {
+  Future<void> _selectRole(BuildContext context, UserRole role) async {
     final prefs = await AppPreferences.create();
     await prefs.setOnboardingSeen();
-    if (!mounted) {
+    await prefs.setSelectedRole(role);
+
+    if (!context.mounted) {
       return;
     }
+
+    if (role == UserRole.doctor) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.comingSoon)),
+      );
+      return;
+    }
+
     Navigator.of(context).pushReplacement(
-      AppRoutes.slideRoute(const RoleSelectionScreen()),
+      AppRoutes.slideRoute(const LoginScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _HeroSection(onGetStarted: _completeOnboarding),
-              const SizedBox(height: AppDimensions.xl),
-              _SectionHeader(title: AppStrings.ourReviews),
-              SizedBox(
-                height: 160,
-                child: PageView.builder(
-                  controller: _reviewController,
-                  itemCount: ReviewsContent.items.length,
-                  itemBuilder: (context, index) {
-                    final review = ReviewsContent.items[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(right: AppDimensions.md),
-                      child: _ReviewCard(review: review),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: AppDimensions.xl),
-              _DownloadRoleSection(onContinue: _completeOnboarding),
-              const SizedBox(height: AppDimensions.lg),
-              _QuickLinks(
-                onFaq: () => Navigator.of(context).push(
-                  AppRoutes.slideRoute(const FaqScreen()),
-                ),
-                onContact: () => Navigator.of(context).push(
-                  AppRoutes.slideRoute(const ContactScreen()),
-                ),
-                onPrivacy: () => Navigator.of(context).push(
-                  AppRoutes.slideRoute(LegalScreen(content: LegalContent.privacy)),
-                ),
-              ),
-              const SizedBox(height: AppDimensions.xl),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDimensions.lg),
-                child: CustomButton(
-                  text: AppStrings.getStarted,
-                  onPressed: _completeOnboarding,
-                ),
-              ),
-              const SizedBox(height: AppDimensions.lg),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroSection extends StatelessWidget {
-  const _HeroSection({required this.onGetStarted});
-
-  final VoidCallback onGetStarted;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppDimensions.lg),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.brandBlue, AppColors.deepBlue],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppColors.white,
+      body: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
+          Positioned(
+            top: MediaQuery.sizeOf(context).height * 0.22,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: 320,
+                height: 320,
                 decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
+                  color: AppColors.docLinkBlue.withValues(alpha: 0.08),
                 ),
-                child: const Icon(Icons.medical_services, color: AppColors.white),
               ),
-              const SizedBox(width: AppDimensions.sm),
-              Text(
-                AppStrings.appName,
-                style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppDimensions.xl),
+              child: Column(
+                children: [
+                  const Spacer(flex: 2),
+                  _LogoBadge(),
+                  const SizedBox(height: AppDimensions.xl),
+                  const _DocLinkTitle(),
+                  const SizedBox(height: AppDimensions.sm),
+                  Text(
+                    AppStrings.premiumMedicalAccess,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppColors.textGray,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                  const Spacer(flex: 2),
+                  _RoleChoiceCard(
+                    title: AppStrings.asAPatient,
+                    subtitle: AppStrings.patientRoleSubtitle,
+                    icon: Icons.person_outline,
+                    accentColor: AppColors.docLinkBlue,
+                    onTap: () => _selectRole(context, UserRole.patient),
+                  ),
+                  const SizedBox(height: AppDimensions.lg),
+                  _RoleChoiceCard(
+                    title: AppStrings.asADoctor,
+                    subtitle: AppStrings.doctorRoleSubtitle,
+                    icon: Icons.medical_services_outlined,
+                    accentColor: AppColors.docLinkGreen,
+                    onTap: () => _selectRole(context, UserRole.doctor),
+                  ),
+                  const Spacer(flex: 3),
+                ],
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: AppDimensions.lg),
-          Text(
-            AppStrings.heroHeadline,
-            style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  color: AppColors.white,
-                ),
-          ),
-          const SizedBox(height: AppDimensions.sm),
-          Text(
-            AppStrings.premiumMedicalAccess,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppColors.white.withValues(alpha: 0.85),
-                ),
-          ),
-          const SizedBox(height: AppDimensions.lg),
-          CustomButton(text: AppStrings.getStarted, onPressed: onGetStarted),
         ],
       ),
     );
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.lg),
-      child: Text(title, style: Theme.of(context).textTheme.displayMedium),
-    );
-  }
-}
-
-class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review});
-
-  final ReviewItem review;
-
+class _LogoBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(left: AppDimensions.lg),
-      padding: const EdgeInsets.all(AppDimensions.lg),
+      width: 120,
+      height: 120,
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-        border: Border.all(color: AppColors.borderGray),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(review.quote, style: Theme.of(context).textTheme.bodyLarge),
-          const Spacer(),
-          Text(review.name, style: Theme.of(context).textTheme.headlineMedium),
-          Text(
-            '${review.specialty} • ${review.location}',
-            style: Theme.of(context).textTheme.bodyMedium,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusXl + 8),
+        border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.docLinkBlue.withValues(alpha: 0.12),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusXl + 4),
+        child: Image.asset(
+          AppConstants.docLinkLogoAsset,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => Icon(
+            Icons.local_hospital_rounded,
+            size: 56,
+            color: AppColors.docLinkBlue,
+          ),
+        ),
       ),
     );
   }
 }
 
-class _DownloadRoleSection extends StatelessWidget {
-  const _DownloadRoleSection({required this.onContinue});
-
-  final VoidCallback onContinue;
+class _DocLinkTitle extends StatelessWidget {
+  const _DocLinkTitle();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(AppStrings.downloadApp, style: Theme.of(context).textTheme.displayMedium),
-          const SizedBox(height: AppDimensions.md),
-          Row(
-            children: [
-              Expanded(
-                child: _RolePanel(
-                  title: AppStrings.doctorRoleTitle,
-                  subtitle: AppStrings.doctorRoleSubtitle,
-                  background: AppColors.doctorPanelLight,
-                  textColor: AppColors.textDark,
-                  onTap: onContinue,
-                ),
-              ),
-              const SizedBox(width: AppDimensions.md),
-              Expanded(
-                child: _RolePanel(
-                  title: AppStrings.patientRoleTitle,
-                  subtitle: AppStrings.patientRoleSubtitle,
-                  background: AppColors.patientPanelDark,
-                  textColor: AppColors.white,
-                  onTap: onContinue,
-                ),
-              ),
-            ],
+    return RichText(
+      textAlign: TextAlign.center,
+      text: TextSpan(
+        style: Theme.of(context).textTheme.displayLarge?.copyWith(
+              fontSize: 40,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1.2,
+              color: AppColors.textDark,
+            ),
+        children: const [
+          TextSpan(
+            text: 'Doc',
+            style: TextStyle(color: AppColors.docLinkGreen),
+          ),
+          TextSpan(
+            text: 'Link',
+            style: TextStyle(color: AppColors.docLinkBlue),
           ),
         ],
       ),
@@ -248,75 +164,78 @@ class _DownloadRoleSection extends StatelessWidget {
   }
 }
 
-class _RolePanel extends StatelessWidget {
-  const _RolePanel({
+class _RoleChoiceCard extends StatelessWidget {
+  const _RoleChoiceCard({
     required this.title,
     required this.subtitle,
-    required this.background,
-    required this.textColor,
+    required this.icon,
+    required this.accentColor,
     required this.onTap,
   });
 
   final String title;
   final String subtitle;
-  final Color background;
-  final Color textColor;
+  final IconData icon;
+  final Color accentColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-      child: Container(
-        height: 140,
-        padding: const EdgeInsets.all(AppDimensions.md),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
+    return Material(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(AppDimensions.radiusXl + 8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusXl + 8),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppDimensions.xl),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusXl + 8),
+            border: Border.all(color: AppColors.borderLight, width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: accentColor.withValues(alpha: 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+                ),
+                child: Icon(icon, color: accentColor, size: 32),
+              ),
+              const SizedBox(width: AppDimensions.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textDark,
+                          ),
+                    ),
+                    const SizedBox(height: AppDimensions.xs),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_ios, size: 16, color: accentColor),
+            ],
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(color: textColor),
-            ),
-            const SizedBox(height: AppDimensions.sm),
-            Text(
-              subtitle,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textColor),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickLinks extends StatelessWidget {
-  const _QuickLinks({
-    required this.onFaq,
-    required this.onContact,
-    required this.onPrivacy,
-  });
-
-  final VoidCallback onFaq;
-  final VoidCallback onContact;
-  final VoidCallback onPrivacy;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.lg),
-      child: Wrap(
-        spacing: AppDimensions.sm,
-        runSpacing: AppDimensions.sm,
-        children: [
-          ActionChip(label: Text(AppStrings.faqs), onPressed: onFaq),
-          ActionChip(label: Text(AppStrings.connect), onPressed: onContact),
-          ActionChip(label: Text(AppStrings.privacyPolicy), onPressed: onPrivacy),
-        ],
       ),
     );
   }
