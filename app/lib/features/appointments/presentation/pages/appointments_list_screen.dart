@@ -5,6 +5,9 @@ import 'package:intl/intl.dart';
 import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/dimensions.dart';
 import '../../../../core/constants/strings.dart';
+import '../../../../core/utils/patient_auth_guard.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../home/presentation/pages/appointment_detail_screen.dart';
 import '../../../search/presentation/pages/search_screen.dart';
 import '../../../home/data/models/appointment_model.dart';
@@ -37,6 +40,29 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen>
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthBloc>().state;
+    if (auth is! AuthAuthenticated) {
+      return Scaffold(
+        appBar: AppBar(title: Text(AppStrings.myAppointments)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(AppStrings.signInToViewAppointments, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () => PatientAuthGuard.ensureAuthenticated(context),
+                  child: Text(AppStrings.signIn),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
       appBar: AppBar(

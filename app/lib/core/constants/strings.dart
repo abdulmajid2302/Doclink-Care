@@ -286,4 +286,34 @@ class AppStrings {
   static const String reviewComment = 'Comment (optional)';
   static const String reviewSubmitted = 'Review submitted successfully';
   static const String searchTab = 'Search';
+  static const String hiGuest = 'Hi, Guest';
+  static const String secureAccess = 'SECURE ACCESS';
+  static const String smartDiscovery = 'SMART DISCOVERY';
+  static const String aiDiseaseDetector = 'AI Disease Detector';
+  static const String aiDiseaseSubtitle =
+      'Describe your symptoms and our system connects you with the right specialist.';
+  static const String whatBringsYouIn = 'What brings you in today?';
+  static const String askAi = 'ASK AI';
+  static const String liveTeleconsults = 'LIVE TELECONSULTS';
+  static const String instantExpertAccess = 'INSTANT EXPERT ACCESS';
+  static const String healthRoadmap = 'HEALTH ROADMAP';
+  static const String roadmapSymptoms = 'SYMPTOMS';
+  static const String roadmapMatch = 'MATCH';
+  static const String roadmapBook = 'BOOK';
+  static const String roadmapCare = 'CARE';
+  static const String joinAsDoctor = 'Join as Doctor';
+  static const String allCategories = 'All Categories';
+  static const String professionalElite = 'Professional Elite';
+  static const String eliteRecommended =
+      'HIGHLY RECOMMENDED BY PATIENTS BASED ON CLINICAL OUTCOMES';
+  static const String showingVerifiedExperts = 'SHOWING VERIFIED EXPERTS';
+  static const String available = 'AVAILABLE';
+  static const String consultFeeLabel = 'CONSULT FEE';
+  static const String bookNowUpper = 'BOOK NOW';
+  static const String viewEntireDirectory = 'VIEW ENTIRE DIRECTORY';
+  static const String guestFriend = 'Guest';
+  static const String chooseLanguage = 'ENGLISH';
+  static const String signInToBook = 'Sign in to book appointments';
+  static const String signInToViewAppointments = 'Sign in to view your appointments';
+  static const String signInToViewProfile = 'Sign in to manage your profile';
 }

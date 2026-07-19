@@ -5,9 +5,8 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/dimensions.dart';
 import '../../../../core/constants/strings.dart';
 import '../../../../core/enums/user_role.dart';
-import '../../../../core/navigation/app_routes.dart';
 import '../../../../core/storage/app_preferences.dart';
-import '../../../auth/presentation/pages/login_screen.dart';
+import '../../../home/presentation/pages/patient_main_shell.dart';
 
 /// First launch screen: DocLink logo, brand name, and role selection.
 class WelcomeScreen extends StatelessWidget {
@@ -31,7 +30,7 @@ class WelcomeScreen extends StatelessWidget {
     }
 
     Navigator.of(context).pushReplacement(
-      AppRoutes.slideRoute(const LoginScreen()),
+      MaterialPageRoute<void>(builder: (_) => const PatientMainShell()),
     );
   }
 

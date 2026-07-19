@@ -11,7 +11,7 @@ import '../../../../shared/widgets/auth_dialog_helper.dart';
 import '../../../../shared/widgets/auth_gradient_header.dart';
 import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
-import '../../../home/presentation/pages/main_shell.dart';
+import '../../../home/presentation/pages/patient_main_shell.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -84,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _navigateToHome() {
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const MainShell()),
+      MaterialPageRoute<void>(builder: (_) => const PatientMainShell()),
       (_) => false,
     );
   }

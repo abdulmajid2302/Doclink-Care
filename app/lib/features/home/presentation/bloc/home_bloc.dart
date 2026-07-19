@@ -65,40 +65,24 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     List<AppointmentModel> appointments = const [];
     HomeStatsModel stats = HomeStatsModel.empty();
     List<ActivityModel> activities = const [];
-    String? errorMessage;
 
     final appointmentResult = await _getAppointmentsUseCase(const NoParams());
     appointmentResult.fold(
-      (failure) => errorMessage ??= failure.message,
+      (_) => appointments = const [],
       (data) => appointments = data,
     );
 
-    if (errorMessage != null) {
-      emit(HomeError(errorMessage!));
-      return;
-    }
-
     final statsResult = await _getUserStatsUseCase(const NoParams());
     statsResult.fold(
-      (failure) => errorMessage ??= failure.message,
+      (_) => stats = HomeStatsModel.empty(),
       (data) => stats = data,
     );
 
-    if (errorMessage != null) {
-      emit(HomeError(errorMessage!));
-      return;
-    }
-
     final activitiesResult = await _getRecentActivitiesUseCase(const NoParams());
     activitiesResult.fold(
-      (failure) => errorMessage ??= failure.message,
+      (_) => activities = const [],
       (data) => activities = data,
     );
-
-    if (errorMessage != null) {
-      emit(HomeError(errorMessage!));
-      return;
-    }
 
     emit(
       HomeLoaded(

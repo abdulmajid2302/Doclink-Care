@@ -54,10 +54,23 @@ class ApiConfig {
   static const String supportPhone = '+923001234567';
   static const String companyAddress = 'Pakistan';
 
-  static String get apiBaseUrl =>
-      dotenv.env['API_BASE_URL']?.trim().isNotEmpty == true
-          ? dotenv.env['API_BASE_URL']!.trim()
-          : baseUrl;
+  static String get apiBaseUrl {
+    final envUrl = dotenv.env['API_BASE_URL']?.trim();
+    if (envUrl != null &&
+        envUrl.isNotEmpty &&
+        !_isPlaceholderApiUrl(envUrl)) {
+      return envUrl.endsWith('/') ? envUrl.substring(0, envUrl.length - 1) : envUrl;
+    }
+    return baseUrl;
+  }
+
+  static bool _isPlaceholderApiUrl(String url) {
+    final lower = url.toLowerCase();
+    return lower.contains('your-backend') ||
+        lower.contains('your_api') ||
+        lower.contains('example.com') ||
+        lower == 'http://localhost/api';
+  }
 
   static Duration get connectTimeout => Duration(
         seconds: int.tryParse(dotenv.env['API_TIMEOUT'] ?? '') ?? 30,
