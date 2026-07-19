@@ -1,6 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
@@ -217,16 +217,6 @@ const PatientLogin = () => {
               Don't have an account?{' '}
               <Link to="/patient/signup" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Create Account</Link>
             </p>
-          </div>
-        </div>
-
-        <div className="mt-8 flex justify-center items-center gap-6 text-gray-400 dark:text-slate-500 opacity-60">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            <Activity className="h-4 w-4" /> HIPAA Compliant
-          </div>
-          <div className="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-slate-700"></div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            <div className="h-4 w-4 rounded-full border-2 border-gray-400 dark:border-slate-500 flex items-center justify-center">✓</div> 256-bit Encrypted
           </div>
         </div>
       </div>
