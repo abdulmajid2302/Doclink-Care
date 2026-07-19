@@ -588,9 +588,11 @@ const DoctorDiscovery = ({
                                 <div
                                     key={doc.id}
                                     onClick={() => onViewProfile(doc)}
-                                    className="snap-start shrink-0 w-[260px] md:w-[300px] group bg-white rounded-3xl border border-slate-100 p-6 shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer flex flex-col items-center text-center gap-5"
+                                    className="snap-start shrink-0 w-[260px] md:w-[300px] group relative overflow-hidden rounded-3xl border border-amber-100/80 p-6 shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer flex flex-col items-center text-center gap-5 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50"
                                 >
-                                    <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-slate-50 shadow-md group-hover:scale-105 transition-transform duration-500 bg-slate-50">
+                                    <div className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-amber-200/25 blur-2xl" />
+                                    <div className="pointer-events-none absolute -bottom-12 -left-8 w-32 h-32 rounded-full bg-orange-100/30 blur-2xl" />
+                                    <div className="relative z-10 w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white/90 shadow-md group-hover:scale-105 transition-transform duration-500 bg-slate-50">
                                         {doc.profileImage ? (
                                             <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
                                         ) : (
@@ -600,7 +602,7 @@ const DoctorDiscovery = ({
                                         )}
                                     </div>
 
-                                    <div className="space-y-1">
+                                    <div className="space-y-1 relative z-10">
                                         <div className={`flex items-center justify-center gap-2 mb-1 flex-wrap ${isRTL ? 'flex-row-reverse' : ''}`}>
                                             <div className={`flex items-center gap-1.5 px-3 py-1 bg-amber-50 rounded-full w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
                                                 <Star size={12} className="text-amber-500 fill-amber-500" />
@@ -625,7 +627,7 @@ const DoctorDiscovery = ({
                                         <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest">{translateSpecialty(doc.specialty, activeLang)}</p>
                                     </div>
 
-                                    <div className={`w-full pt-5 border-t border-slate-50 flex items-center justify-between mt-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <div className={`relative z-10 w-full pt-5 border-t border-amber-100/70 flex items-center justify-between mt-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
                                         <div className={isRTL ? 'text-right' : 'text-left'}>
                                             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t.consultFee}</p>
                                             <p className="text-base font-black text-slate-900 leading-none" dir="ltr">{doc.fees || 0} {t.pkr}</p>
@@ -707,12 +709,14 @@ const DoctorDiscovery = ({
                             <div
                                 key={doc.id}
                                 onClick={() => onViewProfile(doc)}
-                                className="group relative bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-100 dark:border-slate-800 p-6 flex flex-col hover:shadow-2xl hover:border-[#38b6ff]/20 transition-all duration-300 cursor-pointer overflow-hidden"
+                                className="group relative rounded-[2rem] border border-[#38b6ff]/15 dark:border-slate-700 p-6 flex flex-col hover:shadow-2xl hover:border-[#38b6ff]/35 transition-all duration-300 cursor-pointer overflow-hidden bg-gradient-to-br from-[#e8f6ff] via-white to-[#f0fdf4] dark:from-slate-900 dark:via-slate-900 dark:to-slate-900/95"
                             >
+                                <div className="pointer-events-none absolute -top-16 -right-10 w-40 h-40 rounded-full bg-[#38b6ff]/10 dark:bg-[#38b6ff]/5 blur-3xl group-hover:bg-[#38b6ff]/16 transition-colors duration-500" />
+                                <div className="pointer-events-none absolute -bottom-20 -left-12 w-44 h-44 rounded-full bg-[#7ed957]/10 dark:bg-[#7ed957]/5 blur-3xl group-hover:bg-[#7ed957]/15 transition-colors duration-500" />
                                 <div className={`flex items-start gap-5 relative z-10 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     {/* Simplified Avatar */}
                                     <div className="shrink-0 relative">
-                                        <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800 border-2 border-white dark:border-slate-800 shadow-sm">
+                                        <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800 border-2 border-white/90 dark:border-slate-800 shadow-sm">
                                             {doc.profileImage ? (
                                                 <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
                                             ) : (
@@ -780,7 +784,7 @@ const DoctorDiscovery = ({
                                     </div>
                                 </div>
                                 {/* Footer Area */}
-                                <div className={`mt-8 pt-6 border-t border-slate-100 dark:border-slate-800/50 flex flex-wrap items-center justify-between gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                <div className={`relative z-10 mt-8 pt-6 border-t border-[#38b6ff]/10 dark:border-slate-800/50 flex flex-wrap items-center justify-between gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <div className={isRTL ? 'text-right' : 'text-left'}>
                                         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">{t.consultFee}</p>
                                         <div className="flex items-baseline gap-1" dir="ltr">
@@ -795,7 +799,7 @@ const DoctorDiscovery = ({
                                                 const query = encodeURIComponent(`${doc.clinicName || 'Clinic'}, ${doc.address || ''} ${doc.city || ''} (Dr. ${doc.name.replace(/^(Dr\.|Dr)\s*/i, '')})`);
                                                 window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank', 'noopener,noreferrer');
                                             }}
-                                            className="w-11 h-11 flex items-center justify-center bg-slate-50 dark:bg-slate-800 text-slate-400 hover:text-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all border border-slate-100 dark:border-slate-700 active:scale-95"
+                                            className="w-11 h-11 flex items-center justify-center bg-white/70 dark:bg-slate-800 text-slate-400 hover:text-[#38b6ff] hover:bg-[#38b6ff]/5 rounded-xl transition-all border border-[#38b6ff]/10 dark:border-slate-700 active:scale-95"
                                             title={t.clinicMap}
                                         >
                                             <MapPin size={18} />
