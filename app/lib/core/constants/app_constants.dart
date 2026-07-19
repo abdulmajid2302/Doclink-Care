@@ -8,6 +8,14 @@ class AppConstants {
   static const Duration animationFast = Duration(milliseconds: 150);
   static const Duration animationNormal = Duration(milliseconds: 300);
   static const Duration animationSlow = Duration(milliseconds: 500);
+  static const Duration pageTransition = Duration(milliseconds: 400);
+
+  static const double fieldHeight = 56;
+  static const double buttonHeight = 56;
+  static const double authHeaderHeight = 56;
+
+  static const String buttonVariantPrimary = 'primary';
+  static const String buttonVariantSecondary = 'secondary';
 
   static const Duration splashDuration = Duration(seconds: 2);
   static const Duration debounceDuration = Duration(milliseconds: 400);

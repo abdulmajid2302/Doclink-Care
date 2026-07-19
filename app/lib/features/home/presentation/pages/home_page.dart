@@ -55,7 +55,7 @@ class HomePage extends StatelessWidget {
                           ),
                           const SizedBox(height: AppDimensions.xs),
                           Text(
-                            'Flutter foundation with REST API integration is ready.',
+                            AppStrings.tagline,
                             style: Theme.of(context).textTheme.bodyLarge,
                           ),
                         ],

@@ -21,6 +21,27 @@ class AppStrings {
   static const String createAccount = 'Create Account';
   static const String alreadyHaveAccount = 'Already have an account?';
   static const String dontHaveAccount = "Don't have an account?";
+  static const String welcomeBack = 'Welcome Back';
+  static const String signInSubtitle = 'Sign in to your DocLink account';
+  static const String emailAddressLabel = 'Email Address';
+  static const String enterYourEmail = 'Enter your email';
+  static const String signIn = 'Sign In';
+  static const String newToDocLinkCreateAccount = 'New to DocLink? Create Account';
+  static const String alreadyHaveAccountSignIn = 'Already have account? Sign In';
+  static const String phoneHintExtended = '03001234567 or +923001234567';
+  static const String agreeToTerms = 'I agree to Terms & Conditions';
+  static const String sendResetLink = 'Send Reset Link';
+  static const String resetPasswordTitle = 'Reset Password';
+  static const String resetPasswordSubtitle =
+      'Enter your email and we will send reset instructions if an account exists.';
+  static const String passwordStrengthWeak = 'Weak';
+  static const String passwordStrengthMedium = 'Medium';
+  static const String passwordStrengthStrong = 'Strong';
+  static const String errorTitle = 'Something went wrong';
+  static const String successTitle = 'Success';
+  static const String retry = 'Retry';
+  static const String ok = 'OK';
+  static const String continueToLogin = 'Continue to Sign In';
 
   // Navigation
   static const String home = 'Home';
