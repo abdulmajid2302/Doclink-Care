@@ -87,6 +87,10 @@ class SecureStorageImpl implements SecureStorage {
       }
       if (userData['id'] != null) {
         await prefs.setString(StorageKeys.userId, userData['id'].toString());
+      } else if (userData['_id'] != null) {
+        await prefs.setString(StorageKeys.userId, userData['_id'].toString());
+      } else if (userData['userId'] != null) {
+        await prefs.setString(StorageKeys.userId, userData['userId'].toString());
       }
 
       await prefs.setString(StorageKeys.userData, jsonEncode(userData));

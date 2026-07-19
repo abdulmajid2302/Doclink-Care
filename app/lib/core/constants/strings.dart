@@ -66,6 +66,19 @@ class AppStrings {
   static const String invalidName = 'Please enter a valid name (at least 2 characters).';
   static const String passwordMismatch = 'Passwords do not match.';
   static const String requiredField = 'This field is required.';
+
+  // Sign up errors
+  static const String emailAlreadyRegistered = 'This email is already registered';
+  static const String signUpPasswordTooShort = 'Password must be at least 6 characters';
+  static const String signUpInvalidEmail = 'Invalid email format';
+  static const String signUpInvalidPhone = 'Invalid phone number';
+
+  // Sign in errors
+  static const String emailOrPasswordIncorrect = 'Email or password incorrect';
+  static const String noAccountFound = 'No account found';
+  static const String accountDisabled = 'Account disabled';
+  static const String checkInternetConnection = 'Check your internet connection';
+
   static const String noDoctorsFound = 'No doctors found. Try a different search.';
   static const String noAppointments = 'You have no appointments yet.';
 
