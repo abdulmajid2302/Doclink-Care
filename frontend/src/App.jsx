@@ -66,16 +66,15 @@ const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
 const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const HelpCenter = lazy(() => import('./pages/legal/HelpCenter'));
-const NotFound = lazy(() => import('./pages/NotFound'));
 
 const HelpAIModal = lazy(() => import('./components/common/HelpAIModal'));
 const NarratorController = lazy(() => import('./components/common/NarratorController'));
 
-
-
 import ScrollToTop from './components/common/ScrollToTop';
 import IdleSessionGuard from './components/common/IdleSessionGuard';
 import PWAInstallPrompt from './components/common/PWAInstallPrompt';
+import UrlNormalizer from './components/common/UrlNormalizer';
+import SmartRedirect from './components/common/SmartRedirect';
 import { Sparkles, HelpCircle } from 'lucide-react';
 
 function AppContent() {
@@ -93,6 +92,7 @@ function AppContent() {
   return (
     <>
       <ScrollToTop />
+      <UrlNormalizer />
       <IdleSessionGuard />
       <PWAInstallPrompt />
       <Toaster
@@ -208,8 +208,8 @@ function AppContent() {
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/help-center" element={<HelpCenter />} />
 
-          {/* Catch-all 404 Route */}
-          <Route path="*" element={<NotFound />} />
+          {/* Catch-all: correct mistaken URLs instead of showing 404 */}
+          <Route path="*" element={<SmartRedirect />} />
         </Routes>
         <HelpAIModal />
         <NarratorController />
