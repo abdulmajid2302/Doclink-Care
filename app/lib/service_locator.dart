@@ -15,6 +15,13 @@ import 'features/auth/domain/usecases/logout_usecase.dart';
 import 'features/auth/domain/usecases/reset_password_usecase.dart';
 import 'features/auth/domain/usecases/signup_usecase.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/home/data/datasources/home_remote_datasource.dart';
+import 'features/home/data/repositories/home_repository_impl.dart';
+import 'features/home/domain/repositories/home_repository.dart';
+import 'features/home/domain/usecases/get_appointments_usecase.dart';
+import 'features/home/domain/usecases/get_recent_activities_usecase.dart';
+import 'features/home/domain/usecases/get_user_stats_usecase.dart';
+import 'features/home/presentation/bloc/home_bloc.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -66,6 +73,38 @@ void setupServiceLocator() {
       logoutUseCase: getIt<LogoutUseCase>(),
       resetPasswordUseCase: getIt<ResetPasswordUseCase>(),
       getCurrentUserUseCase: getIt<GetCurrentUserUseCase>(),
+      logger: getIt<Logger>(),
+    ),
+  );
+
+  getIt.registerLazySingleton<HomeRemoteDataSource>(
+    () => HomeRemoteDataSourceImpl(getIt<DioClient>()),
+  );
+
+  getIt.registerLazySingleton<HomeRepository>(
+    () => HomeRepositoryImpl(
+      remoteDataSource: getIt<HomeRemoteDataSource>(),
+      networkInfo: getIt<NetworkInfo>(),
+      logger: getIt<Logger>(),
+    ),
+  );
+
+  getIt.registerLazySingleton(
+    () => GetAppointmentsUseCase(getIt<HomeRepository>(), logger: getIt<Logger>()),
+  );
+  getIt.registerLazySingleton(
+    () => GetUserStatsUseCase(getIt<HomeRepository>(), logger: getIt<Logger>()),
+  );
+  getIt.registerLazySingleton(
+    () => GetRecentActivitiesUseCase(getIt<HomeRepository>(), logger: getIt<Logger>()),
+  );
+
+  getIt.registerFactory(
+    () => HomeBloc(
+      getAppointmentsUseCase: getIt<GetAppointmentsUseCase>(),
+      getUserStatsUseCase: getIt<GetUserStatsUseCase>(),
+      getRecentActivitiesUseCase: getIt<GetRecentActivitiesUseCase>(),
+      homeRepository: getIt<HomeRepository>(),
       logger: getIt<Logger>(),
     ),
   );

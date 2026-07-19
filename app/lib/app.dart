@@ -7,7 +7,7 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/auth/presentation/pages/login_screen.dart';
-import 'features/home/presentation/pages/home_page.dart';
+import 'features/home/presentation/pages/main_shell.dart';
 import 'service_locator.dart';
 import 'shared/themes/app_theme.dart';
 
@@ -27,7 +27,7 @@ class MyApp extends StatelessWidget {
         navigatorKey: AuthNavigation.navigatorKey,
         routes: {
           AppRoutes.login: (_) => const LoginScreen(),
-          AppRoutes.home: (_) => const HomePage(),
+          AppRoutes.home: (_) => const MainShell(),
         },
         home: const AuthGate(),
       ),
@@ -53,7 +53,7 @@ class AuthGate extends StatelessWidget {
         }
 
         if (state is AuthAuthenticated) {
-          return const HomePage();
+          return const MainShell();
         }
 
         return const LoginScreen();

@@ -34,6 +34,7 @@ class AppColors {
   static const Color primaryBlueLightLight = Color(0xFFdbeafe);
   static const Color greenLight = Color(0xFFd1fae5);
   static const Color redLight = Color(0xFFfee2e2);
+  static const Color purpleLight = Color(0xFFf5f3ff);
 
   // UI States
   static const Color disabledGray = Color(0xFFd1d5db);

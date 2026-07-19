@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/shared/widgets/bottom_nav_bar.dart';
 import 'package:app/core/constants/strings.dart';
-import 'package:app/features/home/presentation/pages/home_page.dart';
 
 void main() {
-  testWidgets('Home page renders welcome message', (WidgetTester tester) async {
+  testWidgets('Bottom nav renders all tabs', (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: HomePage(),
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: BottomNavBar(
+            currentIndex: 0,
+            onItemTapped: (_) {},
+          ),
+        ),
       ),
     );
 
-    expect(find.text(AppStrings.welcome), findsOneWidget);
-    expect(find.text(AppStrings.tagline), findsOneWidget);
+    expect(find.text(AppStrings.home), findsOneWidget);
+    expect(find.text(AppStrings.doctors), findsOneWidget);
+    expect(find.text(AppStrings.appointments), findsOneWidget);
+    expect(find.text(AppStrings.profile), findsOneWidget);
   });
 }

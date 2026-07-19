@@ -103,6 +103,37 @@ class AppStrings {
   static const String noDoctorsFound = 'No doctors found. Try a different search.';
   static const String noAppointments = 'You have no appointments yet.';
 
+  // Home dashboard
+  static const String goodMorning = 'Good Morning';
+  static const String goodAfternoon = 'Good Afternoon';
+  static const String goodEvening = 'Good Evening';
+  static const String helloName = 'Hello, %s!';
+  static const String upcomingAppointmentsStat = 'Upcoming';
+  static const String healthRecordsStat = 'Records';
+  static const String favoriteDoctorsStat = 'Doctors';
+  static const String upcomingAppointmentsTitle = 'Upcoming Appointments';
+  static const String recentActivityTitle = 'Recent Activity';
+  static const String noRecentActivities = 'No recent activities';
+  static const String bookNow = 'Book Now';
+  static const String viewRecords = 'View Records';
+  static const String confirmed = 'CONFIRMED';
+  static const String pending = 'PENDING';
+  static const String emptyAppointmentsMessage = 'No upcoming appointments scheduled';
+  static const String notifications = 'Notifications';
+  static const String failedToLoadHome = 'Failed to load dashboard data';
+  static const String healthRecords = 'Health Records';
+  static const String appointmentDetails = 'Appointment Details';
+  static const String booking = 'Booking';
+  static const String activityBooked = 'Appointment booked';
+  static const String activityCompleted = 'Appointment completed';
+  static const String activityCancelled = 'Appointment cancelled';
+  static const String activityUpdated = 'Appointment updated';
+  static const String comingSoon = 'Coming soon';
+  static const String dateLabel = 'Date';
+  static const String timeLabel = 'Time';
+  static const String statusLabel = 'Status';
+  static const String clinicLabel = 'Clinic';
+
   // Date labels
   static const String today = 'Today';
   static const String tomorrow = 'Tomorrow';

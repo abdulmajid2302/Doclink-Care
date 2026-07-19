@@ -14,8 +14,8 @@ class ApiConfig {
   static const String userProfile = '/patient/profile';
   static const String userUpdate = '/patient/profile';
   static const String appointmentsList = '/patient/appointments';
-  static const String doctorsList = '/doctors';
-  static const String doctorsSearch = '/doctors/search';
+  static const String activitiesList = '/patient/activities';
+  static const String doctorsList = '/doctor/approved';
 
   static const String authTokenKey = 'Authorization';
   static const String contentTypeHeader = 'Content-Type';

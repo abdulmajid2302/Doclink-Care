@@ -9,10 +9,18 @@ class AppConstants {
   static const Duration animationNormal = Duration(milliseconds: 300);
   static const Duration animationSlow = Duration(milliseconds: 500);
   static const Duration pageTransition = Duration(milliseconds: 400);
+  static const Duration tabTransition = Duration(milliseconds: 200);
+  static const Duration refreshIndicator = Duration(milliseconds: 800);
 
   static const double fieldHeight = 56;
   static const double buttonHeight = 56;
   static const double authHeaderHeight = 56;
+  static const double homeAppBarHeight = 120;
+  static const double bottomNavHeight = 70;
+  static const double statCardWidth = 80;
+  static const double statCardHeight = 100;
+  static const double appointmentCardHeight = 140;
+  static const double homeBottomPadding = 80;
 
   static const String buttonVariantPrimary = 'primary';
   static const String buttonVariantSecondary = 'secondary';
