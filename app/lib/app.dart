@@ -8,7 +8,8 @@ import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/presentation/bloc/auth_state.dart';
 import 'features/auth/presentation/pages/login_screen.dart';
 import 'features/home/presentation/pages/patient_main_shell.dart';
-import 'features/onboarding/presentation/pages/welcome_screen.dart';
+import 'core/constants/app_constants.dart';
+import 'features/onboarding/presentation/pages/splash_screen.dart';
 import 'service_locator.dart';
 import 'shared/themes/app_theme.dart';
 
@@ -35,21 +36,36 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Routes users through the landing screen, auth, and the authenticated shell.
-class AppStartupGate extends StatelessWidget {
+/// Shows animated splash, then opens the patient experience by default.
+class AppStartupGate extends StatefulWidget {
   const AppStartupGate({super.key});
+
+  @override
+  State<AppStartupGate> createState() => _AppStartupGateState();
+}
+
+class _AppStartupGateState extends State<AppStartupGate> {
+  bool _splashFinished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(AppConstants.splashDuration, () {
+      if (mounted) {
+        setState(() => _splashFinished = true);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
-        if (state is AuthInitial) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        final authReady = state is! AuthInitial;
+        if (!_splashFinished || !authReady) {
+          return const SplashScreen();
         }
-        if (state is AuthAuthenticated) {
-          return const PatientMainShell();
-        }
-        return const WelcomeScreen();
+        return const PatientMainShell();
       },
     );
   }

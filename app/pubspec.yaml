@@ -46,3 +46,4 @@ flutter:
   assets:
     - .env
     - assets/images/favicon.png
+    - assets/images/doclink_logo.png

@@ -37,5 +37,5 @@ class AppConstants {
   static const String authErrorMessage = 'Authentication failed. Please log in again.';
   static const String validationErrorMessage = 'Please check your input and try again.';
 
-  static const String docLinkLogoAsset = 'assets/images/favicon.png';
+  static const String docLinkLogoAsset = 'assets/images/doclink_logo.png';
 }

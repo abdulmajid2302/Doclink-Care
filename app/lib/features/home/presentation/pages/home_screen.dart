@@ -95,7 +95,17 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(child: _TopBar(onSignIn: () => PatientAuthGuard.ensureAuthenticated(context), onSignUp: () => PatientAuthGuard.openSignUp(context))),
+            SliverToBoxAdapter(
+              child: _TopBar(
+                onJoinAsDoctor: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(AppStrings.comingSoon)),
+                  );
+                },
+                onSignIn: () => PatientAuthGuard.ensureAuthenticated(context),
+                onSignUp: () => PatientAuthGuard.openSignUp(context),
+              ),
+            ),
             SliverToBoxAdapter(child: _GreetingRow(name: displayName, selectedTab: _sectionTab, onTab: (i) => setState(() => _sectionTab = i))),
             SliverToBoxAdapter(
               child: Padding(
@@ -201,8 +211,13 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onSignIn, required this.onSignUp});
+  const _TopBar({
+    required this.onJoinAsDoctor,
+    required this.onSignIn,
+    required this.onSignUp,
+  });
 
+  final VoidCallback onJoinAsDoctor;
   final VoidCallback onSignIn;
   final VoidCallback onSignUp;
 
@@ -210,31 +225,53 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Image.asset(AppConstants.docLinkLogoAsset, width: 36, height: 36,
-              errorBuilder: (_, __, ___) => const Icon(Icons.local_hospital, color: AppColors.docLinkGreen)),
-          const SizedBox(width: 8),
-          RichText(
-            text: const TextSpan(
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-              children: [
-                TextSpan(text: 'Doc', style: TextStyle(color: AppColors.docLinkGreen)),
-                TextSpan(text: 'Link', style: TextStyle(color: AppColors.docLinkBlue)),
-              ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: onJoinAsDoctor,
+              icon: const Icon(Icons.medical_services_outlined, size: 18),
+              label: Text(
+                AppStrings.joinAsDoctor,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.docLinkGreen),
             ),
           ),
-          const Spacer(),
-          TextButton(onPressed: onSignIn, child: Text(AppStrings.signIn)),
-          const SizedBox(width: 4),
-          ElevatedButton(
-            onPressed: onSignUp,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.docLinkBlue,
-              foregroundColor: AppColors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-            ),
-            child: Text(AppStrings.signup),
+          Row(
+            children: [
+              Image.asset(
+                AppConstants.docLinkLogoAsset,
+                width: 36,
+                height: 36,
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.local_hospital, color: AppColors.docLinkGreen),
+              ),
+              const SizedBox(width: 8),
+              RichText(
+                text: const TextSpan(
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  children: [
+                    TextSpan(text: 'Doc', style: TextStyle(color: AppColors.docLinkGreen)),
+                    TextSpan(text: 'Link', style: TextStyle(color: AppColors.docLinkBlue)),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              TextButton(onPressed: onSignIn, child: Text(AppStrings.signIn)),
+              const SizedBox(width: 4),
+              ElevatedButton(
+                onPressed: onSignUp,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.docLinkBlue,
+                  foregroundColor: AppColors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                ),
+                child: Text(AppStrings.signup),
+              ),
+            ],
           ),
         ],
       ),
