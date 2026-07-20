@@ -25,7 +25,7 @@ class AppConstants {
   static const String buttonVariantPrimary = 'primary';
   static const String buttonVariantSecondary = 'secondary';
 
-  static const Duration splashDuration = Duration(seconds: 2);
+  static const Duration splashDuration = Duration(milliseconds: 4500);
   static const Duration debounceDuration = Duration(milliseconds: 400);
 
   static const String displayDateFormat = 'MMM d, yyyy';
@@ -37,5 +37,5 @@ class AppConstants {
   static const String authErrorMessage = 'Authentication failed. Please log in again.';
   static const String validationErrorMessage = 'Please check your input and try again.';
 
-  static const String docLinkLogoAsset = 'assets/images/favicon.png';
+  static const String docLinkLogoAsset = 'assets/images/doclink_logo.png';
 }

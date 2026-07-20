@@ -72,48 +72,57 @@ class DioClient {
     String endpoint, {
     Map<String, dynamic>? queryParameters,
   }) async {
-    try {
-      final response = await _dio.get<dynamic>(
+    return _withRetry(
+      () => _dio.get<dynamic>(
         endpoint,
         queryParameters: queryParameters,
-      );
-      return response.data;
-    } on DioException catch (error) {
-      throw _mapDioException(error);
-    }
+      ),
+    );
   }
 
   Future<dynamic> post(
     String endpoint, {
     Map<String, dynamic>? data,
   }) async {
-    try {
-      final response = await _dio.post<dynamic>(endpoint, data: data);
-      return response.data;
-    } on DioException catch (error) {
-      throw _mapDioException(error);
-    }
+    return _withRetry(() => _dio.post<dynamic>(endpoint, data: data));
   }
 
   Future<dynamic> put(
     String endpoint, {
     Map<String, dynamic>? data,
   }) async {
-    try {
-      final response = await _dio.put<dynamic>(endpoint, data: data);
-      return response.data;
-    } on DioException catch (error) {
-      throw _mapDioException(error);
-    }
+    return _withRetry(() => _dio.put<dynamic>(endpoint, data: data));
   }
 
   Future<dynamic> delete(String endpoint) async {
-    try {
-      final response = await _dio.delete<dynamic>(endpoint);
-      return response.data;
-    } on DioException catch (error) {
-      throw _mapDioException(error);
+    return _withRetry(() => _dio.delete<dynamic>(endpoint));
+  }
+
+  Future<dynamic> _withRetry(
+    Future<Response<dynamic>> Function() request, {
+    int maxAttempts = 3,
+  }) async {
+    Object? lastError;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        final response = await request();
+        return response.data;
+      } on DioException catch (error) {
+        lastError = error;
+        if (!_shouldRetry(error) || attempt == maxAttempts) {
+          throw _mapDioException(error);
+        }
+        await Future<void>.delayed(Duration(seconds: attempt));
+      }
     }
+    throw _mapDioException(lastError! as DioException);
+  }
+
+  bool _shouldRetry(DioException error) {
+    return error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.connectionError;
   }
 
   NetworkException _mapDioException(DioException error) {
