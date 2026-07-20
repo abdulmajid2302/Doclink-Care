@@ -4,6 +4,7 @@ import { requireAuth, requirePatient } from '../middleware/authMiddleware.js';
 import {
   patientSignup,
   patientLogin,
+  phoneLogin,
   patientLogout,
   getPatientProfile,
   checkAppointments,
@@ -40,6 +41,7 @@ router.use((req, res, next) => {
 // Public routes
 router.post('/signup', patientSignup);
 router.post('/login', patientLogin);
+router.post('/phone-login', phoneLogin);
 router.post('/google-login', googleLogin);
 router.post('/reset-password', resetPassword);
 router.post('/find-account', findAccountByEmail);

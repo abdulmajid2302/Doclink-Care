@@ -23,6 +23,8 @@ import { OAuth2Client } from 'google-auth-library';
 import Review from '../Models/Review.js';
 import mongoose from 'mongoose';
 import { syncAppointmentsToPatient, mergePatientProfile, mergeGoogleWithClinicProfile, toSafePatientPayload } from '../utils/patientLinking.js';
+import { verifyFirebaseIdToken } from '../config/firebaseAdmin.js';
+import { normalizePhone } from '../utils/phoneNormalization.js';
 // SMS Import removed per user request
 
 const patientOwnsAppointment = (appointment, patient) => {
@@ -357,6 +359,87 @@ export const patientLogin = async (req, res) => {
 
   } catch (error) {
     console.error('Patient login error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Login failed. Please try again.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// Phone OTP Login (Firebase Phone Auth)
+// The frontend completes the SMS OTP with Firebase and sends the resulting
+// ID token here. We verify it against Google's public keys, match the phone
+// number to an existing patient, and issue a normal DocLink session.
+export const phoneLogin = async (req, res) => {
+  try {
+    const { idToken } = req.body;
+
+    if (!idToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone verification token is required'
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = await verifyFirebaseIdToken(idToken);
+    } catch (err) {
+      console.error('Firebase token verification failed:', err.message);
+      await recordAudit({ action: 'patient.login.failed', success: false, actorRole: 'patient', req, metadata: { reason: 'invalid_firebase_token', method: 'phone_otp' } });
+      return res.status(401).json({
+        success: false,
+        message: 'Phone verification failed. Please request a new code and try again.'
+      });
+    }
+
+    if (!decoded.phone_number) {
+      return res.status(400).json({
+        success: false,
+        message: 'Verification token does not contain a phone number'
+      });
+    }
+
+    // Firebase returns E.164 (+92300...); DB stores local format (0300...)
+    const phone = normalizePhone(decoded.phone_number);
+
+    const patient = await Patient.findOne({ phone, role: 'patient' });
+
+    if (!patient || patient.isDeleted) {
+      await recordAudit({ action: 'patient.login.failed', success: false, actorRole: 'patient', req, metadata: { reason: 'no_account_for_phone', method: 'phone_otp' } });
+      return res.status(404).json({
+        success: false,
+        message: 'No account is linked to this phone number. Please sign up first, or log in with your email.'
+      });
+    }
+
+    if (patient.isSuspended) {
+      await recordAudit({ action: 'patient.login.blocked_suspended', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: patient.email, req, metadata: { method: 'phone_otp' } });
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been suspended by the administration. Please contact us to recover your account.'
+      });
+    }
+
+    patient.lastLogin = new Date();
+    await patient.save();
+
+    await syncAppointmentsToPatient(patient);
+
+    const token = generateToken(res, patient._id, 'patient');
+    await createAuthSession(req, token);
+    await recordAudit({ action: 'patient.login.success', actorId: patient._id, actorRole: 'patient', actorEmail: patient.email, req, metadata: { method: 'phone_otp' } });
+    const refreshed = await Patient.findById(patient._id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      data: toSafePatientPayload(refreshed)
+    });
+  } catch (error) {
+    console.error('Patient phone login error:', error);
     res.status(500).json({
       success: false,
       message: 'Login failed. Please try again.',

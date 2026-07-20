@@ -1,12 +1,13 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Activity } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Smartphone, ShieldCheck, ChevronLeft } from 'lucide-react';
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
+import { sendPhoneOtp, confirmPhoneOtp, getPhoneAuthErrorMessage } from '../../utils/firebasePhone';
 
 
 const PatientLogin = () => {
@@ -20,6 +21,13 @@ const PatientLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({ email: '', password: '' });
+
+  // Phone OTP login (Firebase Phone Auth)
+  const [authMode, setAuthMode] = useState('email'); // 'email' | 'phone'
+  const [phone, setPhone] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpConfirmation, setOtpConfirmation] = useState(null);
+  const [otpLoading, setOtpLoading] = useState(false);
 
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
@@ -113,6 +121,59 @@ const PatientLogin = () => {
     }
   };
 
+  const handleSendOtp = async (e) => {
+    e.preventDefault();
+    setOtpLoading(true);
+    const loadingToast = toast.loading('Sending SMS code...');
+    try {
+      const confirmation = await sendPhoneOtp(phone);
+      setOtpConfirmation(confirmation);
+      setOtpCode('');
+      toast.success('Code sent! Check your SMS messages.', { id: loadingToast });
+    } catch (err) {
+      toast.error(getPhoneAuthErrorMessage(err), { id: loadingToast });
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    if (otpCode.trim().length < 6) {
+      toast.error('Enter the 6-digit code from the SMS');
+      return;
+    }
+    setOtpLoading(true);
+    const loadingToast = toast.loading('Verifying code...');
+    try {
+      const idToken = await confirmPhoneOtp(otpConfirmation, otpCode);
+      const data = await api('/api/patient/phone-login', {
+        method: 'POST',
+        body: JSON.stringify({ idToken })
+      });
+      login(data, 'patient');
+      toast.success(`Welcome back, ${data.data?.name || 'Patient'}!`, { id: loadingToast });
+      setTimeout(() => {
+        navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
+      }, 800);
+    } catch (err) {
+      // Firebase errors have a code; backend errors come from api()
+      const message = err?.code ? getPhoneAuthErrorMessage(err) : getErrorMessage(err, 'Phone sign-in failed. Please try again.');
+      toast.error(message, { id: loadingToast });
+      if (err?.code === 'auth/code-expired') {
+        setOtpConfirmation(null);
+      }
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const switchAuthMode = (mode) => {
+    setAuthMode(mode);
+    setOtpConfirmation(null);
+    setOtpCode('');
+  };
+
   return (
     <div className="min-h-screen bg-[#f8fafc] dark:bg-slate-950 flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 dark:bg-blue-900/20 rounded-full blur-[100px] opacity-50 animate-pulse"></div>
@@ -130,6 +191,8 @@ const PatientLogin = () => {
             <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">Secure Healthcare Gateway</p>
           </div>
 
+          {authMode === 'email' ? (
+          <>
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 ml-1">Email Address</label>
@@ -212,21 +275,113 @@ const PatientLogin = () => {
             }}
           />
 
+          <button
+            type="button"
+            onClick={() => switchAuthMode('phone')}
+            className="mt-3 w-full flex items-center justify-center gap-3 py-3.5 px-4 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl font-bold text-sm text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700/60 hover:border-gray-300 dark:hover:border-slate-600 transition-all"
+          >
+            <Smartphone className="h-5 w-5 text-[#38b6ff]" />
+            Sign in with Phone (SMS code)
+          </button>
+          </>
+          ) : (
+          <div className="space-y-5">
+            <button
+              type="button"
+              onClick={() => switchAuthMode('email')}
+              className="flex items-center gap-1.5 text-xs font-bold text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+            >
+              <ChevronLeft className="h-4 w-4" /> Back to email login
+            </button>
+
+            {!otpConfirmation ? (
+              <form onSubmit={handleSendOtp} className="space-y-5">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 ml-1">Phone Number</label>
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <Smartphone className="h-5 w-5 text-gray-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                    </div>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="03001234567"
+                      autoComplete="tel"
+                      className="w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-2xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-gray-700 dark:text-slate-200"
+                    />
+                  </div>
+                  <p className="text-[11px] text-gray-400 dark:text-slate-500 ml-1">We&apos;ll send a 6-digit code by SMS to the number on your account.</p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={otpLoading || !phone.trim()}
+                  className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
+                >
+                  {otpLoading ? (
+                    <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <>
+                      Send SMS Code <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} className="space-y-5">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 ml-1">Verification Code</label>
+                  <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <ShieldCheck className="h-5 w-5 text-gray-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                    </div>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="6-digit code"
+                      autoComplete="one-time-code"
+                      className="w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-2xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-gray-700 dark:text-slate-200 tracking-[0.4em] font-bold text-center"
+                    />
+                  </div>
+                  <p className="text-[11px] text-gray-400 dark:text-slate-500 ml-1">Code sent to <span className="font-bold text-gray-600 dark:text-slate-300">{phone}</span></p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={otpLoading || otpCode.length < 6}
+                  className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
+                >
+                  {otpLoading ? (
+                    <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <>Verify &amp; Sign In</>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => { setOtpConfirmation(null); setOtpCode(''); }}
+                  className="w-full text-center text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+                >
+                  Didn&apos;t get it? Change number or resend
+                </button>
+              </form>
+            )}
+          </div>
+          )}
+
+          {/* Invisible reCAPTCHA anchor for Firebase Phone Auth */}
+          <div id="recaptcha-container"></div>
+
           <div className="mt-10 text-center">
             <p className="text-gray-500 dark:text-slate-400 font-medium">
               Don't have an account?{' '}
               <Link to="/patient/signup" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Create Account</Link>
             </p>
-          </div>
-        </div>
-
-        <div className="mt-8 flex justify-center items-center gap-6 text-gray-400 dark:text-slate-500 opacity-60">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            <Activity className="h-4 w-4" /> HIPAA Compliant
-          </div>
-          <div className="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-slate-700"></div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-            <div className="h-4 w-4 rounded-full border-2 border-gray-400 dark:border-slate-500 flex items-center justify-center">✓</div> 256-bit Encrypted
           </div>
         </div>
       </div>
