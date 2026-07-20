@@ -306,9 +306,11 @@ class AppStrings {
   static const String nearMeUpper = 'NEAR ME';
   static const String category = 'CATEGORY';
   static const String emergencyNow = 'EMERGENCY NOW';
+  static const String emergencyOnly = 'SHOWING EMERGENCY-AVAILABLE DOCTORS';
   static const String docLinkTagline =
       'Connecting patients with the best healthcare professionals instantly. Your health, our priority.';
   static const String patientPortal = 'PATIENT PORTAL';
+  static const String quickLinksTitle = 'QUICK LINKS';
   static const String findDoctors = 'Find Doctors';
   static const String bookSessions = 'Book Sessions';
   static const String appointmentHistory = 'Appointment History';
@@ -326,6 +328,10 @@ class AppStrings {
   static const String showingVerifiedExperts = 'SHOWING VERIFIED EXPERTS';
   static const String available = 'AVAILABLE';
   static const String consultFeeLabel = 'CONSULT FEE';
+  static const String drPrefix = 'Dr.';
+  static const String pkr = 'PKR';
+  static const String urgentBook = 'URGENT';
+  static const String emergencyOnDuty = 'ON EMERGENCY DUTY';
   static const String bookNowUpper = 'BOOK NOW';
   static const String viewEntireDirectory = 'VIEW ENTIRE DIRECTORY';
   static const String guestFriend = 'Guest';

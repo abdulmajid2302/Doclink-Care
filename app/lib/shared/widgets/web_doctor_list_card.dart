@@ -5,8 +5,184 @@ import '../../core/constants/app_constants.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/strings.dart';
 import '../../features/doctors/data/models/doctor_model.dart';
+import '../theme/doclink_web_styles.dart';
 
-/// Full-width doctor card matching doclink.life mobile web directory.
+/// Elite carousel card — 260px width, centered layout from web.
+class PatientEliteCarouselCard extends StatelessWidget {
+  const PatientEliteCarouselCard({
+    super.key,
+    required this.doctor,
+    required this.onBook,
+    required this.onTap,
+  });
+
+  final DoctorModel doctor;
+  final VoidCallback onBook;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 260,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(DocLinkWebStyles.radiusXl),
+          border: Border.all(color: DocLinkWebStyles.slate100),
+          boxShadow: DocLinkWebStyles.cardShadow,
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: DocLinkWebStyles.slate50, width: 4),
+                color: DocLinkWebStyles.slate50,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _avatar(),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.star, color: AppColors.warningAmber, size: 12),
+                      const SizedBox(width: 4),
+                      Text(
+                        doctor.rating.toStringAsFixed(1),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          color: Color(0xFFB45309),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (doctor.isEmergencyAvailable)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.redLight,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      AppStrings.urgentBook.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.errorRed,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${AppStrings.drPrefix} ${doctor.name.replaceAll(RegExp(r'^(Dr\.|Dr)\s*', caseSensitive: false), '')}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: DocLinkWebStyles.slate900,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              doctor.specialization.toUpperCase(),
+              textAlign: TextAlign.center,
+              style: DocLinkWebStyles.labelCaps(context, size: 10),
+            ),
+            const Spacer(),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(top: 20),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: DocLinkWebStyles.slate50)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.consultFeeLabel.toUpperCase(),
+                          style: DocLinkWebStyles.labelCaps(context, size: 9),
+                        ),
+                        Text(
+                          '${doctor.consultationFee.toStringAsFixed(0)} ${AppStrings.pkr}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: DocLinkWebStyles.slate900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Material(
+                    color: DocLinkWebStyles.slate900,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      onTap: onBook,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        child: Text(
+                          AppStrings.bookNowUpper,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _avatar() {
+    if (doctor.profileImage?.isNotEmpty == true) {
+      return CachedNetworkImage(imageUrl: doctor.profileImage!, fit: BoxFit.cover);
+    }
+    return Center(
+      child: Text(
+        doctor.name.isNotEmpty ? doctor.name[0].toUpperCase() : 'D',
+        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: DocLinkWebStyles.slate400),
+      ),
+    );
+  }
+}
+
+/// Directory doctor card — `DoctorDiscovery.jsx` results list item.
 class WebDoctorListCard extends StatelessWidget {
   const WebDoctorListCard({
     super.key,
@@ -25,116 +201,27 @@ class WebDoctorListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(DocLinkWebStyles.radius2Rem),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(DocLinkWebStyles.radius2Rem),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.borderLight),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.navy.withValues(alpha: 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(DocLinkWebStyles.radius2Rem),
+            border: Border.all(color: DocLinkWebStyles.slate100),
           ),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  _StatusChip(
-                    label: AppStrings.available,
-                    color: AppColors.secondaryGreen,
-                    background: AppColors.greenLight,
-                  ),
-                  if (doctor.isEmergencyAvailable) ...[
-                    const SizedBox(width: 8),
-                    _StatusChip(
-                      label: 'ON EMERGENCY DUTY',
-                      color: AppColors.errorRed,
-                      background: AppColors.redLight,
-                      icon: Icons.error_outline,
-                    ),
-                  ],
-                  const Spacer(),
-                  if (doctor.rating > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightBackground,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.star, color: AppColors.eliteGold, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            doctor.rating.toStringAsFixed(1),
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _DoctorPhoto(doctor: doctor),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          doctor.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.navy,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          doctor.specialization.toUpperCase(),
-                          style: const TextStyle(
-                            color: AppColors.docLinkBlue,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            const Icon(Icons.monitor_heart_outlined, size: 14, color: AppColors.textGray),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${doctor.experienceYears ?? 0}+ ${AppStrings.yearsExperienceSuffix.toUpperCase()}',
-                              style: const TextStyle(fontSize: 11, color: AppColors.textGray),
-                            ),
-                            const SizedBox(width: 12),
-                            const Icon(Icons.chat_bubble_outline, size: 14, color: AppColors.textGray),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${doctor.reviewCount} ${AppStrings.reviewsCount.split(' ').last.toUpperCase()}',
-                              style: const TextStyle(fontSize: 11, color: AppColors.textGray),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                  _DoctorAvatar(doctor: doctor),
+                  const SizedBox(width: 20),
+                  Expanded(child: _DoctorHeader(doctor: doctor)),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               Row(
                 children: [
                   Expanded(
@@ -142,18 +229,28 @@ class WebDoctorListCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          AppStrings.consultFeeLabel,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppColors.textGray,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          AppStrings.consultFeeLabel.toUpperCase(),
+                          style: DocLinkWebStyles.labelCaps(context, size: 9),
                         ),
-                        Text(
-                          '${doctor.consultationFee.toStringAsFixed(0)} PKR',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.navy,
+                        const SizedBox(height: 4),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              doctor.consultationFee.toStringAsFixed(0),
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                color: DocLinkWebStyles.slate900,
                               ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppStrings.pkr.toUpperCase(),
+                              style: DocLinkWebStyles.labelCaps(context, size: 10),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -161,32 +258,40 @@ class WebDoctorListCard extends StatelessWidget {
                   IconButton(
                     onPressed: onLocation,
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.lightBackground,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      fixedSize: const Size(44, 44),
+                      backgroundColor: DocLinkWebStyles.slate50,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: DocLinkWebStyles.slate100),
+                      ),
                     ),
-                    icon: const Icon(Icons.location_on_outlined, color: AppColors.textGray),
+                    icon: const Icon(Icons.location_on_outlined, color: DocLinkWebStyles.slate400),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: onBook,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.navy,
-                        foregroundColor: AppColors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            AppStrings.bookNowUpper,
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.arrow_forward, size: 16),
-                        ],
+                  Material(
+                    color: DocLinkWebStyles.slate900,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      onTap: onBook,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppStrings.bookNowUpper,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 10,
+                                letterSpacing: 1.5,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward, color: Colors.white, size: 14),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -200,18 +305,123 @@ class WebDoctorListCard extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
+class _DoctorHeader extends StatelessWidget {
+  const _DoctorHeader({required this.doctor});
+  final DoctorModel doctor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Chip(
+              label: AppStrings.available.toUpperCase(),
+              color: AppColors.secondaryGreen,
+              background: const Color(0xFFECFDF5),
+              border: const Color(0xFFD1FAE5),
+              pulse: true,
+            ),
+            if (doctor.isEmergencyAvailable)
+              _Chip(
+                label: AppStrings.emergencyOnDuty.toUpperCase(),
+                color: AppColors.errorRed,
+                background: AppColors.redLight,
+                border: const Color(0xFFFECACA),
+                icon: Icons.error_outline,
+              ),
+            if (doctor.rating > 0)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.star, color: AppColors.warningAmber, size: 12),
+                  const SizedBox(width: 2),
+                  Text(
+                    doctor.rating.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: AppColors.warningAmber,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '${AppStrings.drPrefix} ${doctor.name.replaceAll(RegExp(r'^(Dr\.|Dr)\s*', caseSensitive: false), '')}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: DocLinkWebStyles.slate900,
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          doctor.specialization.toUpperCase(),
+          style: const TextStyle(
+            color: AppColors.docLinkBlue,
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            const Icon(Icons.monitor_heart_outlined, size: 12, color: DocLinkWebStyles.slate400),
+            const SizedBox(width: 4),
+            Text(
+              '${doctor.experienceYears ?? 0}+ ${AppStrings.yearsExperienceSuffix.toUpperCase()}',
+              style: DocLinkWebStyles.labelCaps(context, size: 10, color: DocLinkWebStyles.slate400),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Container(
+                width: 4,
+                height: 4,
+                decoration: const BoxDecoration(
+                  color: DocLinkWebStyles.slate200,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            const Icon(Icons.chat_bubble_outline, size: 12, color: DocLinkWebStyles.slate400),
+            const SizedBox(width: 4),
+            Text(
+              '${doctor.reviewCount} ${AppStrings.reviewsCount.split(' ').last.toUpperCase()}',
+              style: DocLinkWebStyles.labelCaps(context, size: 10, color: DocLinkWebStyles.slate400),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({
     required this.label,
     required this.color,
     required this.background,
+    required this.border,
     this.icon,
+    this.pulse = false,
   });
 
   final String label;
   final Color color;
   final Color background;
+  final Color border;
   final IconData? icon;
+  final bool pulse;
 
   @override
   Widget build(BuildContext context) {
@@ -219,19 +429,24 @@ class _StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 4),
-          ] else
-            Text('● ', style: TextStyle(color: color, fontSize: 10)),
+          if (icon != null)
+            Icon(icon, size: 10, color: color)
+          else if (pulse)
+            Container(
+              width: 4,
+              height: 4,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+          if (icon != null || pulse) const SizedBox(width: 6),
           Text(
-            label.toUpperCase(),
-            style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 9),
+            label,
+            style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 9, letterSpacing: 0.8),
           ),
         ],
       ),
@@ -239,9 +454,8 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-class _DoctorPhoto extends StatelessWidget {
-  const _DoctorPhoto({required this.doctor});
-
+class _DoctorAvatar extends StatelessWidget {
+  const _DoctorAvatar({required this.doctor});
   final DoctorModel doctor;
 
   @override
@@ -250,12 +464,12 @@ class _DoctorPhoto extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          width: 88,
-          height: 88,
+          width: 80,
+          height: 80,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.borderLight),
-            color: AppColors.lightBlueHighlight,
+            border: Border.all(color: Colors.white, width: 2),
+            color: DocLinkWebStyles.slate50,
           ),
           clipBehavior: Clip.antiAlias,
           child: doctor.profileImage?.isNotEmpty == true
@@ -263,10 +477,10 @@ class _DoctorPhoto extends StatelessWidget {
               : Center(
                   child: Image.asset(
                     AppConstants.docLinkLogoAsset,
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     errorBuilder: (_, __, ___) =>
-                        const Icon(Icons.person, color: AppColors.docLinkBlue, size: 36),
+                        const Icon(Icons.person, color: DocLinkWebStyles.slate400, size: 32),
                   ),
                 ),
         ),
@@ -277,10 +491,10 @@ class _DoctorPhoto extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: AppColors.docLinkBlue,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.white, width: 2),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white, width: 2),
             ),
-            child: const Icon(Icons.verified, color: AppColors.white, size: 12),
+            child: const Icon(Icons.verified, color: Colors.white, size: 12),
           ),
         ),
       ],

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/constants/colors.dart';
 import '../../../../service_locator.dart';
+import '../../../../shared/theme/doclink_web_styles.dart';
 import '../../../../shared/widgets/bottom_nav_bar.dart';
 import '../../../ai_health/presentation/bloc/ai_health_bloc.dart';
-import '../../../ai_health/presentation/pages/ai_health_screen.dart';
 import '../../../appointments/presentation/bloc/appointments_bloc.dart';
 import '../../../doctors/presentation/bloc/doctors_bloc.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -54,24 +53,12 @@ class _PatientMainShellState extends State<PatientMainShell> {
         BlocProvider(create: (_) => getIt<AiHealthBloc>()),
       ],
       child: Scaffold(
-        backgroundColor: AppColors.lightBackground,
-        body: SafeArea(
-          bottom: false,
-          child: IndexedStack(
-            index: _currentIndex,
-            sizing: StackFit.expand,
-            children: _tabs,
-          ),
+        backgroundColor: DocLinkWebStyles.slate50,
+        body: IndexedStack(
+          index: _currentIndex,
+          sizing: StackFit.expand,
+          children: _tabs,
         ),
-        floatingActionButton: _currentIndex == 0
-            ? FloatingActionButton(
-                backgroundColor: AppColors.docLinkBlue,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AiHealthScreen()),
-                ),
-                child: const Icon(Icons.smart_toy_outlined),
-              )
-            : null,
         bottomNavigationBar: BottomNavBar(
           currentIndex: _currentIndex,
           onItemTapped: _switchTab,

@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/strings.dart';
+import '../theme/doclink_web_styles.dart';
 
-/// doclink.life-style header: logo, language, join menu.
+/// Navbar matching `PatientNavbar.jsx` mobile guest layout.
 class PatientWebHeader extends StatelessWidget {
   const PatientWebHeader({
     super.key,
@@ -19,92 +20,131 @@ class PatientWebHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Row(
-        children: [
-          Image.asset(
-            AppConstants.docLinkLogoAsset,
-            width: 36,
-            height: 36,
-            errorBuilder: (_, __, ___) =>
-                const Icon(Icons.local_hospital, color: AppColors.docLinkGreen, size: 32),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: RichText(
-              overflow: TextOverflow.ellipsis,
-              text: const TextSpan(
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1),
-                children: [
-                  TextSpan(text: 'Doc', style: TextStyle(color: AppColors.docLinkGreen)),
-                  TextSpan(text: 'Link', style: TextStyle(color: AppColors.docLinkBlue)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          OutlinedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(AppStrings.chooseLanguage)),
-              );
-            },
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(44, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-              side: const BorderSide(color: AppColors.borderGray),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.language, size: 14, color: AppColors.docLinkBlue),
-                SizedBox(width: 4),
-                Text('EN', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          PopupMenuButton<String>(
-            offset: const Offset(0, 44),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            onSelected: (value) {
-              switch (value) {
-                case 'signup':
-                  onSignUp();
-                case 'signin':
-                  onSignIn();
-                case 'doctor':
-                  onJoinAsDoctor();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(value: 'signup', child: Text(AppStrings.signup)),
-              PopupMenuItem(value: 'signin', child: Text(AppStrings.signIn)),
-              PopupMenuItem(value: 'doctor', child: Text(AppStrings.joinAsDoctor)),
-            ],
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.docLinkBlue,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.person_outline, color: AppColors.white, size: 16),
-                  SizedBox(width: 4),
-                  Text(
-                    AppStrings.joinUs,
-                    style: TextStyle(color: AppColors.white, fontWeight: FontWeight.w700, fontSize: 12),
-                  ),
-                  Icon(Icons.keyboard_arrow_down, color: AppColors.white, size: 16),
-                ],
-              ),
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border(bottom: BorderSide(color: DocLinkWebStyles.slate200)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+      child: SizedBox(
+        height: 56,
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                AppConstants.docLinkLogoAsset,
+                width: 28,
+                height: 28,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.local_hospital, color: AppColors.docLinkGreen, size: 28),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: RichText(
+                overflow: TextOverflow.ellipsis,
+                text: const TextSpan(
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, height: 1),
+                  children: [
+                    TextSpan(text: 'Doc', style: TextStyle(color: AppColors.docLinkGreen)),
+                    TextSpan(text: 'Link', style: TextStyle(color: AppColors.docLinkBlue)),
+                  ],
+                ),
+              ),
+            ),
+            const Spacer(),
+            OutlinedButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(AppStrings.chooseLanguage)),
+                );
+              },
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(44, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                side: BorderSide(color: DocLinkWebStyles.slate200),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.language, size: 14, color: AppColors.docLinkBlue),
+                  SizedBox(width: 4),
+                  Text('EN', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            PopupMenuButton<String>(
+              offset: const Offset(0, 48),
+              elevation: 16,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              color: AppColors.white,
+              onSelected: (value) {
+                switch (value) {
+                  case 'signup':
+                    onSignUp();
+                  case 'signin':
+                    onSignIn();
+                  case 'doctor':
+                    onJoinAsDoctor();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(value: 'signin', child: Text(AppStrings.signIn)),
+                PopupMenuItem(value: 'signup', child: Text(AppStrings.signup)),
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: 'doctor',
+                  child: Text(
+                    AppStrings.joinAsDoctor,
+                    style: const TextStyle(color: AppColors.docLinkGreen, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.docLinkBlue,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.docLinkBlue.withValues(alpha: 0.35),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_outline, color: AppColors.white, size: 16),
+                    const SizedBox(width: 6),
+                    Text(
+                      AppStrings.joinUs,
+                      style: const TextStyle(
+                        color: AppColors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const Icon(Icons.keyboard_arrow_down, color: AppColors.white, size: 16),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
