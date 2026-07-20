@@ -1,11 +1,11 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/colors.dart';
 
-/// Builds the DocLink text theme using Poppins per reconstruction research.
+/// Builds the DocLink text theme (system fonts — avoids native asset hooks on Windows paths with spaces).
 TextTheme getTextTheme() {
-  final base = GoogleFonts.poppinsTextTheme();
+  const fontFamily = 'Segoe UI';
+  final base = ThemeData.light().textTheme.apply(fontFamily: fontFamily);
 
   return base.copyWith(
     displayLarge: base.displayLarge?.copyWith(

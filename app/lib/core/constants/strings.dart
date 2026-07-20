@@ -315,14 +315,10 @@ class AppStrings {
   static const String patientProfile = 'Patient Profile';
   static const String doctorPortal = 'Doctor Portal';
   static const String legalSupport = 'LEGAL & SUPPORT';
-  static const String privacyPolicy = 'Privacy Policy';
-  static const String termsOfService = 'Terms of Service';
-  static const String helpCenter = 'Help Center';
   static const String contactUs = 'CONTACT US';
   static const String copyright = '© 2026 DocLink Marketplace. All rights reserved.';
   static const String doctorsTab = 'DOCTORS';
   static const String eliteTab = 'ELITE';
-  static const String noDoctorsFound = 'No doctors found. Pull to refresh.';
   static const String allCategories = 'All Categories';
   static const String professionalElite = 'Professional Elite';
   static const String eliteRecommended =
