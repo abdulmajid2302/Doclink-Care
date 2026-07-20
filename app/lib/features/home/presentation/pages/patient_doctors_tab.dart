@@ -104,10 +104,13 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: () => _load(query: _searchController.text.trim()),
-      child: CustomScrollView(
-        slivers: [
+    return ColoredBox(
+      color: AppColors.lightBackground,
+      child: RefreshIndicator(
+        onRefresh: () => _load(query: _searchController.text.trim()),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
           SliverToBoxAdapter(
             child: PatientWebHeader(
               onSignIn: () => PatientAuthGuard.ensureAuthenticated(context),
@@ -195,6 +198,7 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

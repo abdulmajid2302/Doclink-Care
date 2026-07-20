@@ -57,10 +57,13 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: CustomScrollView(
-        slivers: [
+    return ColoredBox(
+      color: AppColors.lightBackground,
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
           SliverToBoxAdapter(
             child: PatientWebHeader(
               onSignIn: () => PatientAuthGuard.ensureAuthenticated(context),
@@ -154,6 +157,7 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
+        ),
       ),
     );
   }

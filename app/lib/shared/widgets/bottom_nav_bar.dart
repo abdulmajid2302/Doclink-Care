@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/colors.dart';
 import '../../core/constants/strings.dart';
 
@@ -23,62 +22,40 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: AppConstants.bottomNavHeight,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border(top: BorderSide(color: AppColors.borderGray.withValues(alpha: 0.8))),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: List.generate(_items.length, (index) {
-          final item = _items[index];
-          final isActive = currentIndex == index;
-          return Expanded(
-            child: InkWell(
-              onTap: () => onItemTapped(index),
-              child: AnimatedContainer(
-                duration: AppConstants.tabTransition,
-                margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                decoration: BoxDecoration(
-                  color: isActive ? AppColors.docLinkBlue.withValues(alpha: 0.1) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isActive ? AppColors.docLinkBlue.withValues(alpha: 0.35) : Colors.transparent,
-                    width: 1.5,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      isActive ? item.activeIcon : item.icon,
-                      size: 22,
-                      color: isActive ? AppColors.docLinkBlue : AppColors.textLight,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.label,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                        color: isActive ? AppColors.docLinkBlue : AppColors.textLight,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    return NavigationBarTheme(
+      data: NavigationBarThemeData(
+        height: 68,
+        backgroundColor: AppColors.white,
+        indicatorColor: AppColors.docLinkBlue.withValues(alpha: 0.12),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 10,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            letterSpacing: 0.4,
+            color: selected ? AppColors.docLinkBlue : AppColors.textLight,
           );
         }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            size: 22,
+            color: selected ? AppColors.docLinkBlue : AppColors.textLight,
+          );
+        }),
+      ),
+      child: NavigationBar(
+        selectedIndex: currentIndex,
+        onDestinationSelected: onItemTapped,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: [
+          for (final item in _items)
+            NavigationDestination(
+              icon: Icon(item.icon),
+              selectedIcon: Icon(item.activeIcon),
+              label: item.label,
+            ),
+        ],
       ),
     );
   }

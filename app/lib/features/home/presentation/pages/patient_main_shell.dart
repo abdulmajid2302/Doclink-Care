@@ -49,9 +49,26 @@ class _PatientMainShellState extends State<PatientMainShell> {
       ],
       child: Scaffold(
         backgroundColor: AppColors.lightBackground,
-        body: IndexedStack(
-          index: _currentIndex,
-          children: screens,
+        body: SafeArea(
+          bottom: false,
+          child: IndexedStack(
+            index: _currentIndex,
+            sizing: StackFit.expand,
+            children: [
+              SizedBox.expand(
+                key: const ValueKey('home_tab'),
+                child: screens[0],
+              ),
+              SizedBox.expand(
+                key: const ValueKey('doctors_tab'),
+                child: screens[1],
+              ),
+              SizedBox.expand(
+                key: const ValueKey('elite_tab'),
+                child: screens[2],
+              ),
+            ],
+          ),
         ),
         floatingActionButton: _currentIndex == 0
             ? FloatingActionButton(
@@ -62,6 +79,7 @@ class _PatientMainShellState extends State<PatientMainShell> {
                 child: const Icon(Icons.smart_toy_outlined),
               )
             : null,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         bottomNavigationBar: BottomNavBar(
           currentIndex: _currentIndex,
           onItemTapped: _switchTab,

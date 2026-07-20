@@ -25,37 +25,47 @@ class PatientWebHeader extends StatelessWidget {
         children: [
           Image.asset(
             AppConstants.docLinkLogoAsset,
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             errorBuilder: (_, __, ___) =>
-                const Icon(Icons.local_hospital, color: AppColors.docLinkGreen, size: 36),
+                const Icon(Icons.local_hospital, color: AppColors.docLinkGreen, size: 32),
           ),
-          const SizedBox(width: 8),
-          RichText(
-            text: const TextSpan(
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1),
-              children: [
-                TextSpan(text: 'Doc', style: TextStyle(color: AppColors.docLinkGreen)),
-                TextSpan(text: 'Link', style: TextStyle(color: AppColors.docLinkBlue)),
-              ],
+          const SizedBox(width: 6),
+          Flexible(
+            child: RichText(
+              overflow: TextOverflow.ellipsis,
+              text: const TextSpan(
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1),
+                children: [
+                  TextSpan(text: 'Doc', style: TextStyle(color: AppColors.docLinkGreen)),
+                  TextSpan(text: 'Link', style: TextStyle(color: AppColors.docLinkBlue)),
+                ],
+              ),
             ),
           ),
-          const Spacer(),
-          OutlinedButton.icon(
+          const SizedBox(width: 4),
+          OutlinedButton(
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(AppStrings.chooseLanguage)),
               );
             },
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              minimumSize: const Size(44, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
               side: const BorderSide(color: AppColors.borderGray),
             ),
-            icon: const Icon(Icons.language, size: 16, color: AppColors.docLinkBlue),
-            label: const Text('EN', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.language, size: 14, color: AppColors.docLinkBlue),
+                SizedBox(width: 4),
+                Text('EN', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              ],
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           PopupMenuButton<String>(
             offset: const Offset(0, 44),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -75,33 +85,21 @@ class PatientWebHeader extends StatelessWidget {
               PopupMenuItem(value: 'doctor', child: Text(AppStrings.joinAsDoctor)),
             ],
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.docLinkBlue,
                 borderRadius: BorderRadius.circular(999),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.docLinkBlue.withValues(alpha: 0.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
               ),
-              child: Row(
+              child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.person_outline, color: AppColors.white, size: 18),
-                  const SizedBox(width: 6),
+                  Icon(Icons.person_outline, color: AppColors.white, size: 16),
+                  SizedBox(width: 4),
                   Text(
-                    AppStrings.joinUs,
-                    style: const TextStyle(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
+                    'Join',
+                    style: TextStyle(color: AppColors.white, fontWeight: FontWeight.w700, fontSize: 12),
                   ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down, color: AppColors.white, size: 18),
+                  Icon(Icons.keyboard_arrow_down, color: AppColors.white, size: 16),
                 ],
               ),
             ),

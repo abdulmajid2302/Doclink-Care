@@ -125,11 +125,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final previewDoctors = _allDoctors.take(6).toList();
 
-    return RefreshIndicator(
-      onRefresh: _loadDoctors,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
+    return ColoredBox(
+      color: AppColors.lightBackground,
+      child: RefreshIndicator(
+        onRefresh: _loadDoctors,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
           SliverToBoxAdapter(
             child: PatientWebHeader(
               onSignIn: () => PatientAuthGuard.ensureAuthenticated(context),
@@ -263,6 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
