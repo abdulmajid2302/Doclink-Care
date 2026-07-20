@@ -90,13 +90,13 @@ class PatientWebHeader extends StatelessWidget {
                 color: AppColors.docLinkBlue,
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.person_outline, color: AppColors.white, size: 16),
                   SizedBox(width: 4),
                   Text(
-                    'Join',
+                    AppStrings.joinUs,
                     style: TextStyle(color: AppColors.white, fontWeight: FontWeight.w700, fontSize: 12),
                   ),
                   Icon(Icons.keyboard_arrow_down, color: AppColors.white, size: 16),

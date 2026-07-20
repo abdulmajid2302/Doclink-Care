@@ -104,15 +104,17 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
+    return Container(
       color: AppColors.lightBackground,
+      width: double.infinity,
+      height: double.infinity,
       child: RefreshIndicator(
         onRefresh: () => _load(query: _searchController.text.trim()),
-        child: CustomScrollView(
+        child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-          SliverToBoxAdapter(
-            child: PatientWebHeader(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            PatientWebHeader(
               onSignIn: () => PatientAuthGuard.ensureAuthenticated(context),
               onSignUp: () => PatientAuthGuard.openSignUp(context),
               onJoinAsDoctor: () {
@@ -121,9 +123,7 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
                 );
               },
             ),
-          ),
-          SliverToBoxAdapter(
-            child: PatientSearchSection(
+            PatientSearchSection(
               controller: _searchController,
               onSearch: () => _load(query: _searchController.text.trim()),
               onNearMe: () => Navigator.of(context).push(
@@ -131,18 +131,14 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
               ),
               onCategory: _showCategories,
             ),
-          ),
-          SliverToBoxAdapter(child: _DirectoryHeader(count: _doctors.length)),
-          if (_loading)
-            const SliverToBoxAdapter(
-              child: Padding(
+            _DirectoryHeader(count: _doctors.length),
+            if (_loading)
+              const Padding(
                 padding: EdgeInsets.all(48),
                 child: Center(child: CircularProgressIndicator()),
-              ),
-            )
-          else if (_error != null)
-            SliverToBoxAdapter(
-              child: Padding(
+              )
+            else if (_error != null)
+              Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
@@ -151,24 +147,17 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
                     ElevatedButton(onPressed: _load, child: const Text('Retry')),
                   ],
                 ),
-              ),
-            )
-          else if (_doctors.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
+              )
+            else if (_doctors.isEmpty)
+              Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(AppStrings.noDoctorsFound, textAlign: TextAlign.center),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              sliver: SliverList.separated(
-                itemCount: _doctors.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final doctor = _doctors[index];
-                  return WebDoctorListCard(
+              )
+            else
+              ..._doctors.map(
+                (doctor) => Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: WebDoctorListCard(
                     doctor: doctor,
                     onBook: () => _bookDoctor(doctor),
                     onTap: () => Navigator.of(context).push(
@@ -176,12 +165,10 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
                         builder: (_) => DoctorDetailScreen(doctorId: doctor.id),
                       ),
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
-            ),
-          SliverToBoxAdapter(
-            child: PatientHomeFooter(
+            PatientHomeFooter(
               onFindDoctors: () {},
               onBookSessions: () => PatientAuthGuard.ensureAuthenticated(context),
               onAppointmentHistory: () => Navigator.of(context).push(
@@ -196,8 +183,7 @@ class _PatientDoctorsTabState extends State<PatientDoctorsTab> {
                 );
               },
             ),
-          ),
-        ],
+          ],
         ),
       ),
     );

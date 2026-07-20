@@ -25,20 +25,26 @@ class PatientMainShell extends StatefulWidget {
 
 class _PatientMainShellState extends State<PatientMainShell> {
   int _currentIndex = 0;
+  late final List<Widget> _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = [
+      HomeScreen(
+        key: const PageStorageKey<String>('patient_home'),
+        onSwitchToDoctors: () => _switchTab(1),
+        onSwitchToElite: () => _switchTab(2),
+      ),
+      const PatientDoctorsTab(key: PageStorageKey<String>('patient_doctors')),
+      const PatientEliteTab(key: PageStorageKey<String>('patient_elite')),
+    ];
+  }
 
   void _switchTab(int index) => setState(() => _currentIndex = index);
 
   @override
   Widget build(BuildContext context) {
-    final screens = [
-      HomeScreen(
-        onSwitchToDoctors: () => _switchTab(1),
-        onSwitchToElite: () => _switchTab(2),
-      ),
-      const PatientDoctorsTab(),
-      const PatientEliteTab(),
-    ];
-
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => getIt<HomeBloc>()..add(const GetHomeDataEvent())),
@@ -54,20 +60,7 @@ class _PatientMainShellState extends State<PatientMainShell> {
           child: IndexedStack(
             index: _currentIndex,
             sizing: StackFit.expand,
-            children: [
-              SizedBox.expand(
-                key: const ValueKey('home_tab'),
-                child: screens[0],
-              ),
-              SizedBox.expand(
-                key: const ValueKey('doctors_tab'),
-                child: screens[1],
-              ),
-              SizedBox.expand(
-                key: const ValueKey('elite_tab'),
-                child: screens[2],
-              ),
-            ],
+            children: _tabs,
           ),
         ),
         floatingActionButton: _currentIndex == 0
@@ -79,7 +72,6 @@ class _PatientMainShellState extends State<PatientMainShell> {
                 child: const Icon(Icons.smart_toy_outlined),
               )
             : null,
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         bottomNavigationBar: BottomNavBar(
           currentIndex: _currentIndex,
           onItemTapped: _switchTab,

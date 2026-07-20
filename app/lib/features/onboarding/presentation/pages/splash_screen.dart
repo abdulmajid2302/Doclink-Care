@@ -7,7 +7,7 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/constants/dimensions.dart';
 import '../../../../core/constants/strings.dart';
 
-/// Animated launch screen with gradient, rings, and logo reveal.
+/// Premium animated splash — logo reveal, glow, and smooth progress.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -16,56 +16,56 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
-  late final AnimationController _mainController;
-  late final AnimationController _pulseController;
+  late final AnimationController _introController;
+  late final AnimationController _glowController;
   late final Animation<double> _logoScale;
-  late final Animation<double> _logoFade;
-  late final Animation<double> _titleSlide;
-  late final Animation<double> _titleFade;
-  late final Animation<double> _ringRotation;
+  late final Animation<double> _logoOpacity;
+  late final Animation<double> _titleOpacity;
+  late final Animation<Offset> _titleSlide;
+  late final Animation<double> _shimmer;
   late final Animation<double> _progress;
 
   @override
   void initState() {
     super.initState();
-    _mainController = AnimationController(
+    _introController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
+      duration: const Duration(milliseconds: 3200),
     );
-    _pulseController = AnimationController(
+    _glowController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
 
-    _logoScale = Tween<double>(begin: 0.4, end: 1).animate(
+    _logoScale = Tween<double>(begin: 0.5, end: 1).animate(
       CurvedAnimation(
-        parent: _mainController,
-        curve: const Interval(0, 0.55, curve: Curves.elasticOut),
+        parent: _introController,
+        curve: const Interval(0, 0.45, curve: Curves.easeOutBack),
       ),
     );
-    _logoFade = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _mainController, curve: const Interval(0, 0.35, curve: Curves.easeOut)),
+    _logoOpacity = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _introController, curve: const Interval(0, 0.3, curve: Curves.easeOut)),
     );
-    _titleSlide = Tween<double>(begin: 36, end: 0).animate(
-      CurvedAnimation(parent: _mainController, curve: const Interval(0.35, 0.85, curve: Curves.easeOutCubic)),
+    _titleOpacity = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _introController, curve: const Interval(0.35, 0.65, curve: Curves.easeOut)),
     );
-    _titleFade = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _mainController, curve: const Interval(0.35, 0.75, curve: Curves.easeOut)),
+    _titleSlide = Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero).animate(
+      CurvedAnimation(parent: _introController, curve: const Interval(0.35, 0.7, curve: Curves.easeOutCubic)),
     );
-    _ringRotation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _mainController, curve: Curves.easeInOut),
+    _shimmer = Tween<double>(begin: -1.2, end: 1.2).animate(
+      CurvedAnimation(parent: _introController, curve: const Interval(0.5, 1, curve: Curves.easeInOut)),
     );
     _progress = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _mainController, curve: Curves.easeInOut),
+      CurvedAnimation(parent: _introController, curve: Curves.easeInOut),
     );
 
-    _mainController.forward();
+    _introController.forward();
   }
 
   @override
   void dispose() {
-    _mainController.dispose();
-    _pulseController.dispose();
+    _introController.dispose();
+    _glowController.dispose();
     super.dispose();
   }
 
@@ -73,98 +73,120 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   Widget build(BuildContext context) {
     return Scaffold(
       body: AnimatedBuilder(
-        animation: Listenable.merge([_mainController, _pulseController]),
+        animation: Listenable.merge([_introController, _glowController]),
         builder: (context, child) {
+          final glow = 0.12 + (_glowController.value * 0.1);
           return Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
+                  const Color(0xFFF0F9FF),
                   AppColors.white,
-                  AppColors.docLinkBlue.withValues(alpha: 0.08 + (_pulseController.value * 0.04)),
-                  AppColors.docLinkGreen.withValues(alpha: 0.06),
+                  AppColors.docLinkGreen.withValues(alpha: 0.07 + glow * 0.05),
                 ],
               ),
             ),
             child: Stack(
               alignment: Alignment.center,
               children: [
-                _AnimatedRing(
-                  size: 320,
-                  rotation: _ringRotation.value * math.pi * 2,
-                  color: AppColors.docLinkBlue.withValues(alpha: 0.12),
-                  strokeWidth: 2,
-                ),
-                _AnimatedRing(
-                  size: 260,
-                  rotation: -_ringRotation.value * math.pi * 1.5,
-                  color: AppColors.docLinkGreen.withValues(alpha: 0.15),
-                  strokeWidth: 1.5,
-                ),
-                _AnimatedRing(
-                  size: 200,
-                  rotation: _ringRotation.value * math.pi,
-                  color: AppColors.docLinkBlue.withValues(alpha: 0.2),
-                  strokeWidth: 1,
-                ),
+                ...List.generate(3, (i) {
+                  final size = 280.0 - (i * 40);
+                  return Transform.rotate(
+                    angle: _introController.value * math.pi * (i.isEven ? 1 : -1),
+                    child: Container(
+                      width: size,
+                      height: size,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.docLinkBlue.withValues(alpha: 0.08 + i * 0.04),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
                 Opacity(
-                  opacity: _logoFade.value,
+                  opacity: _logoOpacity.value,
                   child: Transform.scale(
                     scale: _logoScale.value,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _LogoBadge(pulse: _pulseController.value),
-                        const SizedBox(height: AppDimensions.xl),
-                        Opacity(
-                          opacity: _titleFade.value,
-                          child: Transform.translate(
-                            offset: Offset(0, _titleSlide.value),
-                            child: const _DocLinkTitle(),
+                    child: _LogoBadge(glow: glow),
+                  ),
+                ),
+                Positioned(
+                  top: MediaQuery.sizeOf(context).height * 0.58,
+                  left: 32,
+                  right: 32,
+                  child: SlideTransition(
+                    position: _titleSlide,
+                    child: FadeTransition(
+                      opacity: _titleOpacity,
+                      child: Column(
+                        children: [
+                          const _DocLinkTitle(),
+                          const SizedBox(height: AppDimensions.sm),
+                          Text(
+                            AppStrings.premiumMedicalAccess,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: AppColors.textGray,
+                                  fontWeight: FontWeight.w500,
+                                ),
                           ),
-                        ),
-                        const SizedBox(height: AppDimensions.sm),
-                        Opacity(
-                          opacity: _titleFade.value,
-                          child: Transform.translate(
-                            offset: Offset(0, _titleSlide.value),
-                            child: Text(
-                              AppStrings.premiumMedicalAccess,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                    color: AppColors.textGray,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 Positioned(
-                  left: 32,
-                  right: 32,
-                  bottom: 48,
+                  top: MediaQuery.sizeOf(context).height * 0.28,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: SizedBox(
+                      width: 150,
+                      height: 150,
+                      child: Transform.translate(
+                        offset: Offset(_shimmer.value * 80, 0),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.transparent,
+                                AppColors.docLinkBlue.withValues(alpha: 0.15),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 40,
+                  right: 40,
+                  bottom: 56,
                   child: Column(
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(999),
                         child: LinearProgressIndicator(
                           value: _progress.value,
-                          minHeight: 4,
+                          minHeight: 5,
                           backgroundColor: AppColors.borderLight,
                           color: AppColors.docLinkBlue,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       Text(
-                        'Loading your health portal…',
+                        'Preparing your patient portal…',
                         style: TextStyle(
-                          color: AppColors.textGray.withValues(alpha: 0.8),
-                          fontSize: 12,
+                          color: AppColors.textGray.withValues(alpha: 0.85),
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ],
@@ -179,71 +201,41 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   }
 }
 
-class _AnimatedRing extends StatelessWidget {
-  const _AnimatedRing({
-    required this.size,
-    required this.rotation,
-    required this.color,
-    required this.strokeWidth,
-  });
-
-  final double size;
-  final double rotation;
-  final Color color;
-  final double strokeWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: rotation,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: color, width: strokeWidth),
-        ),
-      ),
-    );
-  }
-}
-
 class _LogoBadge extends StatelessWidget {
-  const _LogoBadge({required this.pulse});
-  final double pulse;
+  const _LogoBadge({required this.glow});
+  final double glow;
 
   @override
   Widget build(BuildContext context) {
-    final glow = 0.15 + (pulse * 0.12);
     return Container(
-      width: 136,
-      height: 136,
+      width: 148,
+      height: 148,
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusXl + 10),
-        border: Border.all(color: AppColors.docLinkBlue.withValues(alpha: 0.2)),
+        borderRadius: BorderRadius.circular(36),
+        border: Border.all(color: AppColors.docLinkBlue.withValues(alpha: 0.15)),
         boxShadow: [
           BoxShadow(
             color: AppColors.docLinkBlue.withValues(alpha: glow),
-            blurRadius: 40 + (pulse * 12),
-            spreadRadius: pulse * 4,
-            offset: const Offset(0, 14),
+            blurRadius: 48,
+            spreadRadius: 4,
+            offset: const Offset(0, 16),
           ),
           BoxShadow(
-            color: AppColors.docLinkGreen.withValues(alpha: glow * 0.5),
-            blurRadius: 24,
-            spreadRadius: pulse * 2,
+            color: AppColors.docLinkGreen.withValues(alpha: glow * 0.4),
+            blurRadius: 32,
+            spreadRadius: 2,
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusXl + 6),
+        borderRadius: BorderRadius.circular(32),
         child: Image.asset(
           AppConstants.docLinkLogoAsset,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Icon(
+          errorBuilder: (_, __, ___) => const Icon(
             Icons.local_hospital_rounded,
-            size: 60,
+            size: 64,
             color: AppColors.docLinkBlue,
           ),
         ),
@@ -261,10 +253,9 @@ class _DocLinkTitle extends StatelessWidget {
       textAlign: TextAlign.center,
       text: TextSpan(
         style: Theme.of(context).textTheme.displayLarge?.copyWith(
-              fontSize: 42,
+              fontSize: 44,
               fontWeight: FontWeight.w800,
-              letterSpacing: -1.2,
-              color: AppColors.textDark,
+              letterSpacing: -1.5,
             ),
         children: const [
           TextSpan(text: 'Doc', style: TextStyle(color: AppColors.docLinkGreen)),

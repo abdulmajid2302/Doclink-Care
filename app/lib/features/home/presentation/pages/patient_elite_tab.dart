@@ -57,15 +57,17 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
+    return Container(
       color: AppColors.lightBackground,
+      width: double.infinity,
+      height: double.infinity,
       child: RefreshIndicator(
         onRefresh: _load,
-        child: CustomScrollView(
+        child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-          SliverToBoxAdapter(
-            child: PatientWebHeader(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            PatientWebHeader(
               onSignIn: () => PatientAuthGuard.ensureAuthenticated(context),
               onSignUp: () => PatientAuthGuard.openSignUp(context),
               onJoinAsDoctor: () {
@@ -74,9 +76,7 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
                 );
               },
             ),
-          ),
-          SliverToBoxAdapter(
-            child: PatientSearchSection(
+            PatientSearchSection(
               controller: _searchController,
               onSearch: () {},
               onNearMe: () => Navigator.of(context).push(
@@ -84,19 +84,14 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
               ),
               onCategory: () {},
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
+            Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Row(
                 children: [
                   Container(
                     width: 48,
                     height: 48,
-                    decoration: const BoxDecoration(
-                      color: AppColors.eliteGold,
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: const BoxDecoration(color: AppColors.eliteGold, shape: BoxShape.circle),
                     child: const Icon(Icons.star, color: AppColors.white),
                   ),
                   const SizedBox(width: 12),
@@ -113,7 +108,7 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
                         ),
                         Text(
                           AppStrings.eliteRecommended,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: AppColors.warningAmber,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -125,38 +120,32 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
                 ],
               ),
             ),
-          ),
-          if (_loading)
-            const SliverToBoxAdapter(
-              child: Padding(
+            if (_loading)
+              const Padding(
                 padding: EdgeInsets.all(48),
                 child: Center(child: CircularProgressIndicator()),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverGrid(
+              )
+            else
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   childAspectRatio: 0.72,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final doctor = _doctors[index];
-                    return WebEliteDoctorCard(
-                      doctor: doctor,
-                      onBook: () => _bookDoctor(doctor),
-                    );
-                  },
-                  childCount: _doctors.length,
-                ),
+                itemCount: _doctors.length,
+                itemBuilder: (context, index) {
+                  final doctor = _doctors[index];
+                  return WebEliteDoctorCard(
+                    doctor: doctor,
+                    onBook: () => _bookDoctor(doctor),
+                  );
+                },
               ),
-            ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-        ],
+          ],
         ),
       ),
     );

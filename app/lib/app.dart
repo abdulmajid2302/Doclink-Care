@@ -62,10 +62,16 @@ class _AppStartupGateState extends State<AppStartupGate> {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final authReady = state is! AuthInitial;
-        if (!_splashFinished || !authReady) {
-          return const SplashScreen();
-        }
-        return const PatientMainShell();
+        final showSplash = !_splashFinished || !authReady;
+
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 700),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: showSplash
+              ? const SplashScreen(key: ValueKey('splash'))
+              : const PatientMainShell(key: ValueKey('patient_home')),
+        );
       },
     );
   }
