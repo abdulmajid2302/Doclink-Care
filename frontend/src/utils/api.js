@@ -13,6 +13,7 @@ const PUBLIC_AUTH_PATHS = [
     '/api/patient/login',
     '/api/patient/signup',
     '/api/patient/google-login',
+    '/api/patient/phone-login',
     '/api/doctor/login',
     '/api/doctor/signup',
     '/api/clinic/assistant/login',
