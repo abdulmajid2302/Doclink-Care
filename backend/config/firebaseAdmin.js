@@ -1,10 +1,14 @@
-import admin from 'firebase-admin';
+import { initializeApp, getApps, getApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 
 /**
  * Firebase Admin — used only to VERIFY phone-auth ID tokens issued to the
  * frontend after a successful SMS OTP. Verification needs nothing more than
  * the project ID (signatures are checked against Google's public keys), so
  * no service-account JSON is required.
+ *
+ * Note: firebase-admin v14+ removed the legacy namespaced API (admin.apps /
+ * admin.app()), so we use the modular API here.
  */
 let app = null;
 
@@ -14,9 +18,7 @@ const getFirebaseApp = () => {
     if (!projectId) {
       throw new Error('FIREBASE_PROJECT_ID is not set in .env');
     }
-    app = admin.apps.length
-      ? admin.app()
-      : admin.initializeApp({ projectId });
+    app = getApps().length ? getApp() : initializeApp({ projectId });
   }
   return app;
 };
@@ -26,5 +28,5 @@ const getFirebaseApp = () => {
  * Throws if the token is invalid, expired, or from another project.
  */
 export const verifyFirebaseIdToken = async (idToken) => {
-  return getFirebaseApp().auth().verifyIdToken(idToken);
+  return getAuth(getFirebaseApp()).verifyIdToken(idToken);
 };

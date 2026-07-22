@@ -33,6 +33,8 @@ const httpServer = http.createServer(app);
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
   "https://doclink.life",
   "https://www.doclink.life",
   "https://doclink-api.vercel.app",
@@ -160,7 +162,7 @@ app.use(cors({
 
     if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
-    } else if (process.env.NODE_ENV === 'development' && origin.startsWith('http://localhost')) {
+    } else if (process.env.NODE_ENV === 'development' && (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1'))) {
       // Allow localhost in development
       console.log(`✅ [CORS] Development Access for: ${origin}`);
       callback(null, true);
