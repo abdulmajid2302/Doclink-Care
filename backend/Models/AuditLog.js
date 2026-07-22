@@ -61,8 +61,9 @@ const auditLogSchema = new mongoose.Schema(
 auditLogSchema.index({ createdAt: -1 });
 
 // --- Immutability guards: block updates and deletes at the model layer ---
-const blockMutation = function blockMutation(next) {
-  next(new Error('Audit log records are immutable and cannot be modified or deleted.'));
+// Mongoose 9: pre middleware no longer receives next(); throw instead.
+const blockMutation = function blockMutation() {
+  throw new Error('Audit log records are immutable and cannot be modified or deleted.');
 };
 
 auditLogSchema.pre('findOneAndUpdate', blockMutation);
@@ -74,11 +75,10 @@ auditLogSchema.pre('deleteOne', blockMutation);
 auditLogSchema.pre('deleteMany', blockMutation);
 
 // Prevent re-saving (updating) an already-persisted document.
-auditLogSchema.pre('save', function preventResave(next) {
+auditLogSchema.pre('save', function preventResave() {
   if (!this.isNew) {
-    return next(new Error('Audit log records are immutable and cannot be modified.'));
+    throw new Error('Audit log records are immutable and cannot be modified.');
   }
-  next();
 });
 
 const AuditLog = mongoose.model('AuditLog', auditLogSchema);
