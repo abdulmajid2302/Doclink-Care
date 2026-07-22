@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Smartphone, ShieldCheck, ChevronLeft } from 'lucide-react';
 import logo from "../../assets/logo.png";
@@ -28,6 +28,15 @@ const PatientLogin = () => {
   const [otpCode, setOtpCode] = useState('');
   const [otpConfirmation, setOtpConfirmation] = useState(null);
   const [otpLoading, setOtpLoading] = useState(false);
+  // Guards against duplicate SMS sends (double-click race + impatient resends)
+  const otpSendingRef = useRef(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const timer = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
@@ -123,16 +132,23 @@ const PatientLogin = () => {
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
+    // Ref-based guard: state updates are async, so a fast double-click can
+    // pass the `otpLoading` check twice and send two SMS. The ref flips
+    // synchronously, so the second click is always ignored.
+    if (otpSendingRef.current || resendCooldown > 0) return;
+    otpSendingRef.current = true;
     setOtpLoading(true);
     const loadingToast = toast.loading('Sending SMS code...');
     try {
       const confirmation = await sendPhoneOtp(phone);
       setOtpConfirmation(confirmation);
       setOtpCode('');
+      setResendCooldown(60); // block resends for 60s — SMS can take a minute to arrive
       toast.success('Code sent! Check your SMS messages.', { id: loadingToast });
     } catch (err) {
       toast.error(getPhoneAuthErrorMessage(err), { id: loadingToast });
     } finally {
+      otpSendingRef.current = false;
       setOtpLoading(false);
     }
   };
@@ -316,11 +332,13 @@ const PatientLogin = () => {
 
                 <button
                   type="submit"
-                  disabled={otpLoading || !phone.trim()}
+                  disabled={otpLoading || !phone.trim() || resendCooldown > 0}
                   className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
                 >
                   {otpLoading ? (
                     <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : resendCooldown > 0 ? (
+                    <>Wait {resendCooldown}s to resend</>
                   ) : (
                     <>
                       Send SMS Code <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
@@ -367,7 +385,9 @@ const PatientLogin = () => {
                   onClick={() => { setOtpConfirmation(null); setOtpCode(''); }}
                   className="w-full text-center text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
                 >
-                  Didn&apos;t get it? Change number or resend
+                  {resendCooldown > 0
+                    ? `Didn't get it? You can resend in ${resendCooldown}s`
+                    : "Didn't get it? Change number or resend"}
                 </button>
               </form>
             )}
