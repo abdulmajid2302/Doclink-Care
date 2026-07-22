@@ -1,22 +1,23 @@
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
-import { Mail, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User, Eye, EyeOff } from 'lucide-react';
+import { Smartphone, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
+import { sendPhoneOtp, confirmPhoneOtp, getPhoneAuthErrorMessage } from '../../utils/firebasePhone';
 
 const translations = {
     en: {
         backToLogin: "Back to Login",
         title: "Account Recovery",
-        step1Desc: "Find your practice profile to reset password.",
-        step2Desc: "We sent a verification code to your email.",
+        step1Desc: "Enter your registered phone number and PMDC to reset password.",
+        step2Desc: "We sent a verification code by SMS to your phone.",
         step3Desc: "Review identity and proceed.",
         step4Desc: "Create a strong new password.",
-        emailLabel: "Registered Email",
-        emailPlaceholder: "e.g. doctor@example.com",
+        emailLabel: "Registered Phone Number",
+        emailPlaceholder: "03001234567",
         pmdcLabel: "PMDC Number",
         pmdcPlaceholder: "6-10 Digit PMDC-ID",
         findAndSend: "Find & Send Verification",
@@ -34,8 +35,8 @@ const translations = {
         setNewPassword: "Set New Password",
         secureAuth: "Secure 256-bit encrypted authentication",
         errors: {
-            requiredFields: "Both Email and PMDC number are required",
-            accountLocated: "Account located! Verification code sent to your email.",
+            requiredFields: "Both phone number and PMDC number are required",
+            accountLocated: "Code sent by SMS to your phone!",
             accountNotFound: "Account not found",
             otpRequired: "Please enter the 6-digit verification code",
             otpIdentityVerified: "Identity Verified!",
@@ -49,12 +50,12 @@ const translations = {
     ur: {
         backToLogin: "لاگ ان پر واپس جائیں",
         title: "اکاؤنٹ کی بحالی",
-        step1Desc: "پاس ورڈ ری سیٹ کرنے کے لیے اپنی پروفائل تلاش کریں۔",
-        step2Desc: "ہم نے آپ کے ای میل پر ایک تصدیقی کوڈ بھیجا ہے۔",
+        step1Desc: "پاس ورڈ ری سیٹ کرنے کے لیے اپنا رجسٹرڈ فون نمبر اور پی ایم ڈی سی درج کریں۔",
+        step2Desc: "ہم نے آپ کے فون پر ایس ایم ایس کے ذریعے تصدیقی کوڈ بھیجا ہے۔",
         step3Desc: "شناخت کا جائزہ لیں اور آگے بڑھیں۔",
         step4Desc: "ایک مضبوط نیا پاس ورڈ بنائیں۔",
-        emailLabel: "رجسٹرڈ ای میل",
-        emailPlaceholder: "ڈاکٹر@مثال.کام",
+        emailLabel: "رجسٹرڈ فون نمبر",
+        emailPlaceholder: "03001234567",
         pmdcLabel: "پی ایم ڈی سی نمبر",
         pmdcPlaceholder: "6-10 ہندسوں کا پٹ ایم ڈی سی آئی ڈی",
         findAndSend: "تلاش کریں اور تصدیق بھیجیں",
@@ -72,8 +73,8 @@ const translations = {
         setNewPassword: "نیا پاس ورڈ سیٹ کریں",
         secureAuth: "محفوظ 256 بٹ انکرپٹڈ تصدیق",
         errors: {
-            requiredFields: "ای میل اور پی ایم ڈی سی نمبر دونوں درکار ہیں",
-            accountLocated: "اکاؤنٹ مل گیا! آپ کے ای میل پر تصدیقی کوڈ بھیج دیا گیا ہے۔",
+            requiredFields: "فون نمبر اور پی ایم ڈی سی نمبر دونوں درکار ہیں",
+            accountLocated: "آپ کے فون پر ایس ایم ایس کوڈ بھیج دیا گیا ہے!",
             accountNotFound: "اکاؤنٹ نہیں ملا",
             otpRequired: "براہ کرم 6 ہندسوں کا تصدیقی کوڈ درج کریں",
             otpIdentityVerified: "شناخت کی تصدیق ہو گئی!",
@@ -87,12 +88,12 @@ const translations = {
     sd: {
         backToLogin: "لاگ ان ڏانهن واپس",
         title: "اڪائونٽ بحالي",
-        step1Desc: "پاسورڊ ري سيٽ ڪرڻ لاءِ پنهنجي پروفائل ڳوليو.",
-        step2Desc: "اسان توهان جي اي ميل تي هڪ تصديقي ڪوڊ موڪليو آهي.",
+        step1Desc: "پاسورڊ ري سيٽ ڪرڻ لاءِ پنهنجو رجسٽرڊ فون نمبر ۽ پي ايم ڊي سي داخل ڪريو.",
+        step2Desc: "اسان توهان جي فون تي ايس ايم ايس ذريعي تصديقي ڪوڊ موڪليو آهي.",
         step3Desc: "سڃاڻپ جو جائزو وٺو ۽ اڳتي وڌو.",
         step4Desc: "هڪ مضبوط نئون پاسورڊ ٺاهيو.",
-        emailLabel: "رجسٽرڊ اي ميل",
-        emailPlaceholder: "مثال طور doctor@example.com",
+        emailLabel: "رجسٽرڊ فون نمبر",
+        emailPlaceholder: "03001234567",
         pmdcLabel: "پي ايم ڊي سي نمبر",
         pmdcPlaceholder: "6-10 انگن جو پي ايم ڊي سي آئي ڊي",
         findAndSend: "ڳوليو ۽ تصديق موڪليو",
@@ -110,8 +111,8 @@ const translations = {
         setNewPassword: "نئون پاسورڊ سيٽ ڪريو",
         secureAuth: "محفوظ 256-bit انڪرپٽ ٿيل تصديق",
         errors: {
-            requiredFields: "اي ميل ۽ پي ايم ڊي سي نمبر ٻئي گهربل آهن",
-            accountLocated: "اڪائونٽ ملي ويو! توهان جي اي ميل تي تصديقي ڪوڊ موڪليو ويو آهي.",
+            requiredFields: "فون نمبر ۽ پي ايم ڊي سي نمبر ٻئي گهربل آهن",
+            accountLocated: "توهان جي فون تي ايس ايم ايس ڪوڊ موڪليو ويو آهي!",
             accountNotFound: "اڪائونٽ نه مليو",
             otpRequired: "مهرباني ڪري 6 انگن جو تصديقي ڪوڊ داخل ڪريو",
             otpIdentityVerified: "سڃاڻپ جي تصديق ٿي وئي!",
@@ -130,75 +131,88 @@ const DoctorForgotPassword = () => {
     const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
     const t = translations[activeLang];
 
-    const [step, setStep] = useState(1); // 1: Search, 2: OTP, 3: Confirm, 4: Reset
+    const [step, setStep] = useState(1); // 1: Phone+PMDC, 2: SMS code, 3: Confirm, 4: Reset
     const [loading, setLoading] = useState(false);
 
-    const [email, setEmail] = useState('');
+    const [phone, setPhone] = useState('');
     const [pmdcNumber, setPmdcNumber] = useState('');
     const [otp, setOtp] = useState('');
+    const [otpConfirmation, setOtpConfirmation] = useState(null);
+    const [idToken, setIdToken] = useState(null);
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [doctorInfo, setDoctorInfo] = useState(null);
 
-    // Step 1: Find Account & Send OTP
-    const handleFindAndSendOTP = async (e) => {
+    // Guards against duplicate SMS sends (double-click race + impatient resends)
+    const otpSendingRef = useRef(false);
+    const [resendCooldown, setResendCooldown] = useState(0);
+
+    useEffect(() => {
+        if (resendCooldown <= 0) return undefined;
+        const timer = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [resendCooldown]);
+
+    // Step 1: Send SMS code via Firebase to the phone the doctor entered
+    const handleSendCode = async (e) => {
         e.preventDefault();
-        if (!email || !pmdcNumber) {
+        if (!phone || !pmdcNumber) {
             toast.error(t.errors.requiredFields);
             return;
         }
-
+        if (otpSendingRef.current || resendCooldown > 0) return;
+        otpSendingRef.current = true;
         setLoading(true);
         try {
-            // Find account
-            await api('/api/doctor/find-account', {
-                method: 'POST',
-                body: JSON.stringify({ email, pmdcNumber })
-            });
-
-            // Send OTP
-            await api('/api/doctor/send-otp', {
-                method: 'POST',
-                body: JSON.stringify({ email, pmdcNumber })
-            });
-
+            const confirmation = await sendPhoneOtp(phone);
+            setOtpConfirmation(confirmation);
+            setOtp('');
+            setResendCooldown(60);
             toast.success(t.errors.accountLocated);
             setStep(2);
         } catch (error) {
-            toast.error(getErrorMessage(error, t.errors.accountNotFound));
+            toast.error(getPhoneAuthErrorMessage(error));
         } finally {
+            otpSendingRef.current = false;
             setLoading(false);
         }
     };
 
-    // Step 2: Verify OTP
+    // Step 2: Confirm the SMS code with Firebase, then match phone + PMDC
     const handleVerifyOTP = async (e) => {
         e.preventDefault();
-        if (!otp) {
+        if (!otp || otp.trim().length !== 6) {
             toast.error(t.errors.otpRequired);
             return;
         }
 
         setLoading(true);
         try {
-            const res = await api('/api/doctor/verify-otp', {
+            const token = await confirmPhoneOtp(otpConfirmation, otp);
+            const res = await api('/api/doctor/verify-phone-reset', {
                 method: 'POST',
-                body: JSON.stringify({ email, pmdcNumber, otp })
+                body: JSON.stringify({ idToken: token, pmdcNumber })
             });
             if (res.success) {
+                setIdToken(token);
                 setDoctorInfo(res.data); // SECURELY RECEIVE INFO HERE
                 toast.success(t.errors.otpIdentityVerified);
                 setStep(3);
             }
         } catch (error) {
-            toast.error(getErrorMessage(error, t.errors.otpInvalid));
+            const message = error?.code ? getPhoneAuthErrorMessage(error) : getErrorMessage(error, t.errors.otpInvalid);
+            toast.error(message);
+            if (error?.code === 'auth/code-expired') {
+                setOtpConfirmation(null);
+                setStep(1);
+            }
         } finally {
             setLoading(false);
         }
     };
 
-    // Step 4: Reset Password
+    // Step 4: Reset Password with the Firebase-verified phone
     const handleResetPassword = async (e) => {
         e.preventDefault();
         if (newPassword !== confirmPassword) {
@@ -212,9 +226,9 @@ const DoctorForgotPassword = () => {
 
         setLoading(true);
         try {
-            const res = await api('/api/doctor/reset-password', {
+            const res = await api('/api/doctor/reset-password-phone', {
                 method: 'POST',
-                body: JSON.stringify({ email, pmdcNumber, otp, newPassword })
+                body: JSON.stringify({ idToken, pmdcNumber, newPassword })
             });
             if (res.success) {
                 toast.success(t.errors.resetSuccess);
@@ -251,19 +265,20 @@ const DoctorForgotPassword = () => {
                                 step === 3 ? t.step3Desc : t.step4Desc}
                     </p>
 
-                    {/* Step 1: Find Account */}
+                    {/* Step 1: Phone + PMDC */}
                     {step === 1 && (
-                        <form onSubmit={handleFindAndSendOTP} className="space-y-6">
+                        <form onSubmit={handleSendCode} className="space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-2">
                                     <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1 block">{t.emailLabel}</label>
                                     <div className="relative">
-                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
+                                        <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500" />
                                         <input
-                                            type="email"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
+                                            type="tel"
+                                            value={phone}
+                                            onChange={(e) => setPhone(e.target.value)}
                                             placeholder={t.emailPlaceholder}
+                                            autoComplete="tel"
                                             className="w-full pl-12 pr-4 py-4 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-blue-100 dark:focus:border-blue-900/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-bold text-slate-700 dark:text-slate-100 placeholder:text-slate-300 dark:placeholder:text-slate-600 shadow-sm"
                                         />
                                     </div>
@@ -286,10 +301,10 @@ const DoctorForgotPassword = () => {
 
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || resendCooldown > 0}
                                 className="w-full py-4 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-slate-200 dark:shadow-slate-950/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center disabled:opacity-50"
                             >
-                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : t.findAndSend}
+                                {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : resendCooldown > 0 ? `${resendCooldown}s` : t.findAndSend}
                             </button>
                         </form>
                     )}
@@ -298,7 +313,7 @@ const DoctorForgotPassword = () => {
                         <form onSubmit={handleVerifyOTP} className="space-y-6">
                             <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 mb-6 text-center">
                                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
-                                    {t.codeSentTo} <br /><span className="text-slate-950 dark:text-white font-black text-sm">{email}</span>
+                                    {t.codeSentTo} <br /><span className="text-slate-950 dark:text-white font-black text-sm" dir="ltr">{phone}</span>
                                 </p>
                             </div>
 
@@ -308,7 +323,9 @@ const DoctorForgotPassword = () => {
                                     type="text"
                                     maxLength="6"
                                     value={otp}
-                                    onChange={(e) => setOtp(e.target.value)}
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                                     placeholder={t.otpPlaceholder}
                                     className="w-full px-6 py-5 bg-slate-50 dark:bg-slate-800 border-2 border-transparent focus:border-[#38b6ff]/30 focus:bg-white dark:focus:bg-slate-700 rounded-2xl outline-none transition-all font-black text-2xl text-center text-slate-700 dark:text-slate-100 placeholder:text-slate-200 dark:placeholder:text-slate-700 tracking-[0.5em] shadow-sm"
                                 />
@@ -324,10 +341,10 @@ const DoctorForgotPassword = () => {
 
                             <button
                                 type="button"
-                                onClick={handleFindAndSendOTP}
+                                onClick={() => { setOtpConfirmation(null); setOtp(''); setStep(1); }}
                                 className="w-full text-slate-400 text-xs font-bold hover:text-[#38b6ff] transition-colors"
                             >
-                                {t.resendCode}
+                                {resendCooldown > 0 ? `${t.resendCode} (${resendCooldown}s)` : t.resendCode}
                             </button>
                         </form>
                     )}
@@ -410,6 +427,9 @@ const DoctorForgotPassword = () => {
                             </button>
                         </form>
                     )}
+
+                    {/* Invisible reCAPTCHA anchor for Firebase Phone Auth */}
+                    <div id="recaptcha-container"></div>
                 </div>
 
                 <p className="mt-8 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest">

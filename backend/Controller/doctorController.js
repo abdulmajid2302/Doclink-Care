@@ -19,7 +19,7 @@ import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
-// SMS Import removed per user request
+import { verifyFirebaseIdToken } from '../config/firebaseAdmin.js';
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -2193,6 +2193,126 @@ export const resetDoctorPassword = async (req, res) => {
       success: false,
       message: 'Failed to reset password'
     });
+  }
+};
+
+// --- Forgot password via Firebase phone SMS ---
+// The frontend sends the SMS code with Firebase and gets an ID token. We
+// verify the token, match phone + PMDC to the account, and reset the password.
+
+const decodeDoctorPhoneResetToken = async (idToken) => {
+  const decoded = await verifyFirebaseIdToken(idToken);
+  if (!decoded.phone_number) {
+    const err = new Error('Verification token does not contain a phone number');
+    err.status = 400;
+    throw err;
+  }
+  return normalizePhone(decoded.phone_number);
+};
+
+// After the SMS code is confirmed: return basic account info for the
+// identity-confirmation step.
+export const verifyDoctorPhoneResetToken = async (req, res) => {
+  try {
+    const { idToken, pmdcNumber } = req.body;
+    if (!idToken || !pmdcNumber) {
+      return res.status(400).json({ success: false, message: 'Phone verification token and PMDC number are required' });
+    }
+
+    let phone;
+    try {
+      phone = await decodeDoctorPhoneResetToken(idToken);
+    } catch (err) {
+      console.error('Doctor phone reset token verification failed:', err.message);
+      return res.status(err.status || 401).json({
+        success: false,
+        message: 'Phone verification failed. Please request a new code and try again.'
+      });
+    }
+
+    const doctor = await Doctor.findOne({
+      phone,
+      pmdcNumber: pmdcNumber.trim().toUpperCase()
+    });
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'No doctor account matches this phone number and PMDC number.'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { name: doctor.name, email: doctor.email }
+    });
+  } catch (error) {
+    console.error('Verify doctor phone reset token error:', error);
+    res.status(500).json({ success: false, message: 'Verification failed. Please try again.' });
+  }
+};
+
+// Final step: reset the password using the Firebase-verified phone + PMDC.
+export const resetDoctorPasswordWithPhone = async (req, res) => {
+  try {
+    const { idToken, pmdcNumber, newPassword } = req.body;
+
+    if (!idToken || !pmdcNumber || !newPassword) {
+      return res.status(400).json({ success: false, message: 'All fields are required' });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long'
+      });
+    }
+
+    let phone;
+    try {
+      phone = await decodeDoctorPhoneResetToken(idToken);
+    } catch (err) {
+      console.error('Doctor phone reset token verification failed:', err.message);
+      return res.status(err.status || 401).json({
+        success: false,
+        message: 'Phone verification failed. Please request a new code and try again.'
+      });
+    }
+
+    const doctor = await Doctor.findOne({
+      phone,
+      pmdcNumber: pmdcNumber.trim().toUpperCase()
+    });
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'No doctor account matches this phone number and PMDC number.'
+      });
+    }
+
+    const salt = await bcrypt.genSalt(12);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    // Use updateOne to bypass full document validation (old records may have validation issues)
+    await Doctor.updateOne(
+      { _id: doctor._id },
+      {
+        $set: { password: hashedPassword, otpAttempts: 0 },
+        $unset: { otp: "", otpExpiry: "" }
+      }
+    );
+
+    // Terminate all existing sessions so any previously issued tokens stop working
+    await revokeAllSessionsForUser(doctor._id, 'doctor');
+
+    await recordAudit({ action: 'doctor.password_reset', actorId: doctor._id, actorRole: 'doctor', actorEmail: doctor.email, req, metadata: { method: 'phone_sms' } });
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successfully. You can now login with your new password.'
+    });
+  } catch (error) {
+    console.error('Reset doctor password with phone error:', error);
+    res.status(500).json({ success: false, message: 'Failed to reset password' });
   }
 };
 
