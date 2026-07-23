@@ -132,7 +132,7 @@ class WebDoctorGridCard extends StatelessWidget {
                   ),
                   IconButton(
                     onPressed: () {},
-                    icon: const Icon(Icons.location_on_outlined, color: AppColors.textGray),
+                    icon: const Icon(Icons.location_on_outlined, color: AppColors.textSecondary),
                   ),
                   Expanded(
                     flex: 2,

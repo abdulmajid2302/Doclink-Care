@@ -141,7 +141,7 @@ class _ProfileSection extends StatelessWidget {
           child: Text(
             title,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.textGray,
+                  color: AppColors.textSecondary,
                 ),
           ),
         ),
@@ -171,7 +171,7 @@ class _ProfileTile extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: AppColors.brandBlue),
       title: Text(label),
-      trailing: const Icon(Icons.chevron_right, color: AppColors.textLight),
+      trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
       onTap: onTap,
     );
   }

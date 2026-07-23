@@ -51,14 +51,14 @@ class _CustomButtonState extends State<CustomButton> {
     final backgroundColor = !_isEnabled
         ? AppColors.disabledGray
         : _isPrimary
-            ? AppColors.primaryBlue
+            ? AppColors.docLinkBlue
             : Colors.transparent;
 
     final foregroundColor = !_isEnabled
         ? AppColors.white
         : _isPrimary
             ? AppColors.white
-            : AppColors.primaryBlue;
+            : AppColors.docLinkBlue;
 
     return SizedBox(
       width: widget.width ?? double.infinity,
@@ -74,12 +74,12 @@ class _CustomButtonState extends State<CustomButton> {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: backgroundColor,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
+              borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
               border: _isPrimary
                   ? null
                   : Border.all(
-                      color: !_isEnabled ? AppColors.disabledGray : AppColors.primaryBlue,
-                      width: 1.5,
+                      color: !_isEnabled ? AppColors.disabledGray : AppColors.docLinkBlue,
+                      width: 2,
                     ),
             ),
             child: Center(
@@ -96,8 +96,6 @@ class _CustomButtonState extends State<CustomButton> {
                       widget.text,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
                             color: foregroundColor,
                           ),
                     ),

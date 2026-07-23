@@ -40,7 +40,7 @@ class AuthDialogHelper {
                 child: Text(
                   AppStrings.retry,
                   style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.primaryBlue,
+                        color: AppColors.docLinkBlue,
                         fontWeight: FontWeight.w600,
                       ),
                 ),
@@ -50,7 +50,7 @@ class AuthDialogHelper {
               child: Text(
                 AppStrings.ok,
                 style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.primaryBlue,
+                      color: AppColors.docLinkBlue,
                       fontWeight: FontWeight.w600,
                     ),
               ),
@@ -80,7 +80,7 @@ class AuthDialogHelper {
             children: [
               const Icon(
                 Icons.check_circle_rounded,
-                color: AppColors.secondaryGreen,
+                color: AppColors.successGreen,
                 size: 28,
               ),
               const SizedBox(width: 8),
@@ -105,7 +105,7 @@ class AuthDialogHelper {
               child: Text(
                 continueLabel ?? AppStrings.ok,
                 style: Theme.of(dialogContext).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.primaryBlue,
+                      color: AppColors.docLinkBlue,
                       fontWeight: FontWeight.w600,
                     ),
               ),

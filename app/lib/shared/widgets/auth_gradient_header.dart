@@ -33,8 +33,8 @@ class AuthGradientHeader extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primaryDarkNavy,
-            AppColors.primaryBlue,
+            AppColors.docLinkBlueDark,
+            AppColors.docLinkBlue,
           ],
         ),
       ),

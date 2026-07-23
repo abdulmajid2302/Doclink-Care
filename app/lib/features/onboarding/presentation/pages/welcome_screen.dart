@@ -69,7 +69,7 @@ class WelcomeScreen extends StatelessWidget {
                     AppStrings.premiumMedicalAccess,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppColors.textGray,
+                          color: AppColors.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                   ),
@@ -146,7 +146,7 @@ class _DocLinkTitle extends StatelessWidget {
               fontSize: 40,
               fontWeight: FontWeight.w800,
               letterSpacing: -1.2,
-              color: AppColors.textDark,
+              color: AppColors.textPrimary,
             ),
         children: const [
           TextSpan(
@@ -220,7 +220,7 @@ class _RoleChoiceCard extends StatelessWidget {
                       title,
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textDark,
+                            color: AppColors.textPrimary,
                           ),
                     ),
                     const SizedBox(height: AppDimensions.xs),

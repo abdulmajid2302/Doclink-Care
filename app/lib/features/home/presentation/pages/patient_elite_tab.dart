@@ -58,7 +58,7 @@ class _PatientEliteTabState extends State<PatientEliteTab> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.lightBackground,
+      color: AppColors.bgSecondary,
       width: double.infinity,
       height: double.infinity,
       child: RefreshIndicator(

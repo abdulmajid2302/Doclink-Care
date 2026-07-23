@@ -136,7 +136,7 @@ class _RecordTile extends StatelessWidget {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: AppColors.lightBlueHighlight,
-          child: Icon(Icons.description, color: AppColors.primaryBlue),
+          child: Icon(Icons.description, color: AppColors.docLinkBlue),
         ),
         title: Text(title),
         subtitle: Text('$type • $subtitle'),

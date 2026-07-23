@@ -52,7 +52,7 @@ class ContactScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.lightBlueHighlight,
                 borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-                border: Border.all(color: AppColors.borderGray),
+                border: Border.all(color: AppColors.borderColor),
               ),
               alignment: Alignment.center,
               child: Text(AppStrings.comingSoon, style: Theme.of(context).textTheme.bodyLarge),
