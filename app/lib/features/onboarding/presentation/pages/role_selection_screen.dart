@@ -97,7 +97,7 @@ class _RoleCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-          border: Border.all(color: AppColors.borderGray),
+          border: Border.all(color: AppColors.borderColor),
         ),
         child: Row(
           children: [
@@ -112,7 +112,7 @@ class _RoleCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textGray),
+            const Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textSecondary),
           ],
         ),
       ),

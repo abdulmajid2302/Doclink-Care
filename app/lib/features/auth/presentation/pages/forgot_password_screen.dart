@@ -83,10 +83,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         final isLoading = state is AuthLoading;
 
         return Scaffold(
-          backgroundColor: AppColors.lightBackground,
+          backgroundColor: AppColors.bgSecondary,
           appBar: AppBar(
-            backgroundColor: AppColors.primaryDarkNavy,
-            foregroundColor: AppColors.white,
+            backgroundColor: AppColors.bgPrimary,
+            foregroundColor: AppColors.textPrimary,
             title: Text(AppStrings.resetPasswordTitle),
           ),
           body: SafeArea(

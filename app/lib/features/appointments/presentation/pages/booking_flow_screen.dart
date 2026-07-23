@@ -147,7 +147,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
               shape: BoxShape.circle,
             ),
             selectedDecoration: const BoxDecoration(
-              color: AppColors.primaryBlue,
+              color: AppColors.docLinkBlue,
               shape: BoxShape.circle,
             ),
             disabledDecoration: BoxDecoration(
@@ -197,9 +197,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                       label: Text(slot.displayTime),
                       selected: selected,
                       onSelected: (_) => setState(() => _selectedSlot = slot),
-                      selectedColor: AppColors.primaryBlue,
+                      selectedColor: AppColors.docLinkBlue,
                       labelStyle: TextStyle(
-                        color: selected ? AppColors.white : AppColors.textDark,
+                        color: selected ? AppColors.white : AppColors.textPrimary,
                       ),
                     );
                   },

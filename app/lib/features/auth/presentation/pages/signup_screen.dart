@@ -132,10 +132,10 @@ class _SignupScreenState extends State<SignupScreen>
         final isLoading = state is AuthLoading;
 
         return Scaffold(
-          backgroundColor: AppColors.lightBackground,
+          backgroundColor: AppColors.bgSecondary,
           appBar: AppBar(
-            backgroundColor: AppColors.primaryDarkNavy,
-            foregroundColor: AppColors.white,
+            backgroundColor: AppColors.bgPrimary,
+            foregroundColor: AppColors.textPrimary,
             title: Text(AppStrings.createAccount),
           ),
           body: SafeArea(
@@ -238,7 +238,7 @@ class _SignupScreenState extends State<SignupScreen>
                                           _acceptedTerms = value ?? false;
                                         });
                                       },
-                                activeColor: AppColors.primaryBlue,
+                                activeColor: AppColors.docLinkBlue,
                                 checkColor: AppColors.white,
                                 contentPadding: EdgeInsets.zero,
                                 controlAffinity: ListTileControlAffinity.leading,
@@ -261,7 +261,7 @@ class _SignupScreenState extends State<SignupScreen>
                                     AppStrings.alreadyHaveAccountSignIn,
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                          color: AppColors.primaryBlue,
+                                          color: AppColors.docLinkBlue,
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),

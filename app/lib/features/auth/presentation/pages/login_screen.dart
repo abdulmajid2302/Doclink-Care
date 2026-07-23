@@ -106,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen>
         final isLoading = state is AuthLoading;
 
         return Scaffold(
-          backgroundColor: AppColors.lightBackground,
+          backgroundColor: AppColors.bgSecondary,
           body: SafeArea(
             child: SingleChildScrollView(
               child: Column(
@@ -159,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen>
                                   child: Text(
                                     AppStrings.forgotPassword,
                                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                          color: AppColors.primaryBlue,
+                                          color: AppColors.docLinkBlue,
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),
@@ -179,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen>
                                     AppStrings.newToDocLinkCreateAccount,
                                     textAlign: TextAlign.center,
                                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                          color: AppColors.primaryBlue,
+                                          color: AppColors.docLinkBlue,
                                           fontWeight: FontWeight.w600,
                                         ),
                                   ),

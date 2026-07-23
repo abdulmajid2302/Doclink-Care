@@ -55,7 +55,7 @@ class QuickAccessCard extends StatelessWidget {
               Text(
                 title,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.navy,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
               ),

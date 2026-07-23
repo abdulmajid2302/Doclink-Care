@@ -220,7 +220,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _sectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(top: AppDimensions.md, bottom: AppDimensions.sm),
-      child: Text(title, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textGray)),
+      child: Text(title, style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.textSecondary)),
     );
   }
 

@@ -28,10 +28,10 @@ class PatientSearchSection extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.white,
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AppColors.borderGray),
+              border: Border.all(color: AppColors.borderColor),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.navy.withValues(alpha: 0.06),
+                  color: AppColors.slate900.withValues(alpha: 0.06),
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -47,7 +47,7 @@ class PatientSearchSection extends StatelessWidget {
                     decoration: InputDecoration(
                       hintText: AppStrings.searchDoctorsHint,
                       border: InputBorder.none,
-                      hintStyle: TextStyle(color: AppColors.textGray.withValues(alpha: 0.8)),
+                      hintStyle: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.8)),
                     ),
                     onSubmitted: (_) => onSearch(),
                   ),
@@ -111,12 +111,12 @@ class _FilterButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: AppColors.borderGray),
+            border: Border.all(color: AppColors.borderColor),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: AppColors.navy),
+              Icon(icon, size: 18, color: AppColors.slate900),
               const SizedBox(width: 8),
               Text(
                 label,

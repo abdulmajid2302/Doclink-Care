@@ -41,7 +41,7 @@ class HomePage extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.medical_services_outlined,
-                        color: AppColors.primaryBlue,
+                        color: AppColors.docLinkBlue,
                       ),
                     ),
                     const SizedBox(width: AppDimensions.lg),

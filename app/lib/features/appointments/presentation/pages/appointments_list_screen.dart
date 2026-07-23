@@ -64,7 +64,7 @@ class _AppointmentsListScreenState extends State<AppointmentsListScreen>
     }
 
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: AppColors.bgSecondary,
       appBar: AppBar(
         title: Text(AppStrings.myAppointments),
         bottom: TabBar(

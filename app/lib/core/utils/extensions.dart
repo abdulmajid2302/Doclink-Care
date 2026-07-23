@@ -85,7 +85,7 @@ extension BuildContextExtensions on BuildContext {
   void showInfoSnackBar(String message) {
     _showSnackBar(
       message: message,
-      backgroundColor: AppColors.primaryDarkNavy,
+      backgroundColor: AppColors.docLinkBlueDark,
     );
   }
 

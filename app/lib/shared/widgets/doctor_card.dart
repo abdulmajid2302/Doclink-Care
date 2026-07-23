@@ -113,7 +113,7 @@ class DoctorCard extends StatelessWidget {
                 ),
               Text(
                 '${AppStrings.consultationFee}: Rs ${doctor.consultationFee.toStringAsFixed(0)}',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.primaryBlue),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.docLinkBlue),
               ),
               const SizedBox(height: AppDimensions.md),
               Row(
@@ -154,14 +154,14 @@ class _Avatar extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.primaryBlue, width: 2),
+        border: Border.all(color: AppColors.docLinkBlue, width: 2),
       ),
       child: ClipOval(
         child: doctor.profileImage?.isNotEmpty == true
             ? CachedNetworkImage(
                 imageUrl: doctor.profileImage!,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => const ColoredBox(color: AppColors.lightBlueHighlight),
+                placeholder: (_, __) => const ColoredBox(color: AppColors.accentLight),
                 errorWidget: (_, __, ___) => _fallback(),
               )
             : _fallback(),
@@ -171,13 +171,13 @@ class _Avatar extends StatelessWidget {
 
   Widget _fallback() {
     return ColoredBox(
-      color: AppColors.lightBlueHighlight,
+      color: AppColors.accentLight,
       child: Center(
         child: Text(
           doctor.name.isNotEmpty ? doctor.name[0].toUpperCase() : 'D',
           style: const TextStyle(
-            color: AppColors.primaryBlue,
-            fontWeight: FontWeight.bold,
+            color: AppColors.docLinkBlue,
+            fontWeight: FontWeight.w900,
             fontSize: 24,
           ),
         ),
@@ -198,7 +198,7 @@ class _EliteBadge extends StatelessWidget {
       child: Text(
         AppStrings.eliteBadge,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.navy,
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.w700,
             ),
       ),

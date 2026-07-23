@@ -57,7 +57,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBackground,
+      backgroundColor: AppColors.bgSecondary,
       appBar: AppBar(title: Text(AppStrings.findDoctor)),
       body: Column(
         children: [

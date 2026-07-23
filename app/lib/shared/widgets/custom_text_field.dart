@@ -99,8 +99,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
         final borderColor = hasError
             ? AppColors.errorRed
             : _isFocused
-                ? AppColors.primaryBlue
-                : AppColors.borderGray;
+                ? AppColors.docLinkBlue
+                : AppColors.borderColor;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,17 +108,16 @@ class _CustomTextFieldState extends State<CustomTextField> {
             Text(
               widget.label,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textDark,
+                    color: AppColors.textPrimary,
                   ),
             ),
             const SizedBox(height: AppDimensions.sm),
             Container(
               height: AppConstants.fieldHeight,
               decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
+                color: AppColors.bgPrimary,
+                borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                 border: Border.all(
                   color: borderColor,
                   width: _isFocused || hasError ? 2 : 1,
@@ -131,8 +130,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 obscureText: _obscureText,
                 keyboardType: widget.keyboardType,
                 inputFormatters: widget.inputFormatters,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: AppColors.textDark,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: AppColors.textPrimary,
                     ),
                 onChanged: (value) {
                   fieldState.didChange(value);
@@ -140,8 +139,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 },
                 decoration: InputDecoration(
                   hintText: widget.hint,
-                  hintStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textLight,
+                  hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textTertiary,
                       ),
                   prefixIcon: widget.icon == null
                       ? null
@@ -150,8 +149,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                           color: hasError
                               ? AppColors.errorRed
                               : _isFocused
-                                  ? AppColors.primaryBlue
-                                  : AppColors.textGray,
+                                  ? AppColors.docLinkBlue
+                                  : AppColors.textSecondary,
                           size: 20,
                         ),
                   suffixIcon: widget.obscureText
@@ -163,7 +162,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                             _obscureText
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
-                            color: AppColors.textGray,
+                            color: AppColors.textSecondary,
                             size: 20,
                           ),
                         )

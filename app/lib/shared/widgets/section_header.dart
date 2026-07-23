@@ -31,7 +31,7 @@ class SectionHeader extends StatelessWidget {
                 Text(
                   title,
                   style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: AppColors.navy,
+                        color: AppColors.textPrimary,
                         fontWeight: FontWeight.w800,
                       ),
                 ),
