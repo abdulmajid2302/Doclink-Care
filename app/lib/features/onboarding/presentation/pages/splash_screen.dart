@@ -183,7 +183,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       Text(
                         'Preparing your patient portal…',
                         style: TextStyle(
-                          color: AppColors.textGray.withValues(alpha: 0.85),
+                          color: AppColors.textSecondary.withValues(alpha: 0.85),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.2,
