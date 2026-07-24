@@ -19,6 +19,11 @@ class AppDimensions {
   static const double radiusXl = 24;  // rounded-3xl
   static const double radiusXxl = 32; // rounded-[2rem]
 
+  // Legacy aliases used across older screens
+  static const double radiusSmall = radiusSm;
+  static const double radiusMedium = radiusMd;
+  static const double radiusLarge = radiusLg;
+
   // Component heights
   static const double buttonHeight = 48;
   static const double inputHeight = 48;

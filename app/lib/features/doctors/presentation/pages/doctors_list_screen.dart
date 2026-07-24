@@ -111,7 +111,7 @@ class _DoctorTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-          border: Border.all(color: AppColors.borderGray),
+          border: Border.all(color: AppColors.borderColor),
         ),
         child: Row(
           children: [

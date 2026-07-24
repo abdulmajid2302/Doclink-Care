@@ -56,7 +56,7 @@ class PasswordStrengthIndicator extends StatelessWidget {
                 height: 4,
                 margin: EdgeInsets.only(right: index == 2 ? 0 : AppDimensions.xs),
                 decoration: BoxDecoration(
-                  color: index <= activeIndex ? _color : AppColors.borderGray,
+                  color: index <= activeIndex ? _color : AppColors.borderColor,
                   borderRadius: BorderRadius.circular(AppDimensions.radiusSmall),
                 ),
               ),
