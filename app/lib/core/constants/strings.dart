@@ -310,6 +310,7 @@ class AppStrings {
   static const String docLinkTagline =
       'Connecting patients with the best healthcare professionals instantly. Your health, our priority.';
   static const String patientPortal = 'PATIENT PORTAL';
+  static const String medicalPortal = 'MEDICAL PORTAL';
   static const String quickLinksTitle = 'QUICK LINKS';
   static const String findDoctors = 'Find Doctors';
   static const String bookSessions = 'Book Sessions';
