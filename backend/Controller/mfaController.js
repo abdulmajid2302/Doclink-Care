@@ -174,7 +174,10 @@ export const verifyMfaLogin = async (req, res) => {
     const manualSecret = normalizeSecret(req.body?.mfaSecret);
 
     if (!mfaToken) {
-      return res.status(400).json({ success: false, message: 'MFA session expired. Please sign in again.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Missing MFA session. Go back, enter your password again, then enter your code right away.'
+      });
     }
     if (!totpCode && !backupCode) {
       return res.status(400).json({ success: false, message: 'Enter your authenticator code or a backup code' });
@@ -183,8 +186,14 @@ export const verifyMfaLogin = async (req, res) => {
     let decoded;
     try {
       decoded = verifyMfaPendingToken(mfaToken);
-    } catch {
-      return res.status(401).json({ success: false, message: 'MFA session expired. Please sign in again.' });
+    } catch (err) {
+      const expired = err?.name === 'TokenExpiredError';
+      return res.status(401).json({
+        success: false,
+        message: expired
+          ? 'MFA session timed out. Go back and sign in with your password again.'
+          : 'Invalid MFA session. Go back and sign in with your password again.'
+      });
     }
 
     const admin =
@@ -192,8 +201,14 @@ export const verifyMfaLogin = async (req, res) => {
       (decoded.email
         ? await Admin.findOne({ email: decoded.email.toLowerCase() }).select('+mfaSecret +mfaBackupCodes +mfaEnabled name email role')
         : null);
-    if (!admin || !admin.mfaEnabled) {
-      return res.status(401).json({ success: false, message: 'MFA session expired. Please sign in again.' });
+    if (!admin) {
+      return res.status(401).json({ success: false, message: 'Admin account not found. Please sign in again.' });
+    }
+    if (!admin.mfaEnabled) {
+      return res.status(401).json({
+        success: false,
+        message: 'MFA is turned off on your account. Go back and sign in with password only, or re-enable MFA in Security.'
+      });
     }
     if (!admin.mfaSecret && !manualSecret) {
       return res.status(403).json({

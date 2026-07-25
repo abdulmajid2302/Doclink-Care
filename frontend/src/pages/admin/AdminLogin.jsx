@@ -28,17 +28,19 @@ const AdminLogin = () => {
   const { isDark, toggleTheme } = useTheme();
   const { login } = useAuth();
 
-  // Clear any old session so MFA login is never skipped by a saved cookie/token
+  // Restore MFA step if user refreshed mid-login (do not wipe adminMfaToken)
   useEffect(() => {
-    (async () => {
-      try {
-        await api(`/api${ADMIN_PATH}/logout`, { method: 'POST' });
-      } catch {
-        // ignore
-      }
-      clearAuthStorage();
-      sessionStorage.removeItem('adminMfaToken');
-    })();
+    const savedMfa = sessionStorage.getItem('adminMfaToken');
+    if (savedMfa) {
+      setMfaToken(savedMfa);
+      setStep('mfa');
+    }
+  }, []);
+
+  // Clear stale cookies/local auth once on login page — never touch adminMfaToken
+  useEffect(() => {
+    clearAuthStorage();
+    api(`/api${ADMIN_PATH}/clear-session`, { method: 'POST', skipAuth: true }).catch(() => {});
   }, []);
 
   const finishLogin = (data) => {
@@ -63,8 +65,8 @@ const AdminLogin = () => {
       });
 
       if (data.requiresMfa && data.mfaToken) {
-        setMfaToken(data.mfaToken);
         sessionStorage.setItem('adminMfaToken', data.mfaToken);
+        setMfaToken(data.mfaToken);
         setStep("mfa");
         setMessage({ type: 'success', text: data.message || 'Enter your authenticator code to continue.' });
         return;
@@ -92,7 +94,16 @@ const AdminLogin = () => {
     setErrors(prev => ({ ...prev, mfa: '' }));
 
     try {
-      const body = { mfaToken: mfaToken || sessionStorage.getItem('adminMfaToken') };
+      const token = mfaToken || sessionStorage.getItem('adminMfaToken');
+      if (!token) {
+        setErrors(prev => ({
+          ...prev,
+          mfa: 'Login session lost. Click “Back to sign in”, enter your password again, then enter your code.'
+        }));
+        return;
+      }
+
+      const body = { mfaToken: token };
       if (useBackup) {
         body.backupCode = backupCode.trim();
       } else {
@@ -118,6 +129,7 @@ const AdminLogin = () => {
   const resetToCredentials = () => {
     setStep("credentials");
     setMfaToken("");
+    sessionStorage.removeItem('adminMfaToken');
     setMfaCode("");
     setBackupCode("");
     setUseBackup(false);

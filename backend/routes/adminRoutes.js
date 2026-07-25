@@ -3,6 +3,7 @@ import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 import {
   adminSignup,
   adminLogin,
+  clearAdminSession,
   adminLogout,
   getAdminProfile,
   getPendingDoctors,
@@ -47,6 +48,7 @@ const router = express.Router();
 // ✅ Public Routes
 router.post("/signup", adminSignup);
 router.post("/login", adminLogin);
+router.post("/clear-session", clearAdminSession);
 router.post("/mfa/verify-login", verifyMfaLogin);
 
 // ✅ Protected Admin Routes (all routes below require admin authentication)

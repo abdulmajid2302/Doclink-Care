@@ -19,6 +19,7 @@ const PUBLIC_AUTH_PATHS = [
     '/api/clinic/assistant/login',
     '/api/clinic/assistant/google-login',
     `/api${ADMIN_PATH}/login`,
+    `/api${ADMIN_PATH}/clear-session`,
     `/api${ADMIN_PATH}/signup`,
     `/api${ADMIN_PATH}/mfa/verify-login`,
 ];

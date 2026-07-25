@@ -151,6 +151,12 @@ export const adminLogin = async (req, res) => {
   }
 };
 
+/** POST /clear-session — clear auth cookies without requiring login (login page) */
+export const clearAdminSession = async (req, res) => {
+  clearAuthCookies(res);
+  res.json({ success: true, message: 'Session cleared' });
+};
+
 // ✅ Admin Logout
 
 export const adminLogout = async (req, res) => {
