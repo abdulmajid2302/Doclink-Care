@@ -16,6 +16,7 @@ const AdminSecurity = () => {
   const [mfaEnabled, setMfaEnabled] = useState(false);
   const [setupData, setSetupData] = useState(null);
   const [setupCode, setSetupCode] = useState('');
+  const [setupSecret, setSetupSecret] = useState('');
   const [backupCodes, setBackupCodes] = useState(null);
   const [disablePassword, setDisablePassword] = useState('');
   const [disableCode, setDisableCode] = useState('');
@@ -86,11 +87,15 @@ const AdminSecurity = () => {
     try {
       const res = await api(`/api${ADMIN_PATH}/mfa/verify-setup`, {
         method: 'POST',
-        body: { code: setupCode.replace(/\s/g, '') }
+        body: {
+          code: setupCode.replace(/\s/g, ''),
+          ...(setupSecret.trim() ? { mfaSecret: setupSecret.trim().replace(/\s/g, '') } : {})
+        }
       });
       setMfaEnabled(true);
       setSetupData(null);
       setSetupCode('');
+      setSetupSecret('');
       setBackupCodes(res.data?.backupCodes || []);
       toast.success('Two-factor authentication enabled');
     } catch (err) {
@@ -250,6 +255,16 @@ const AdminSecurity = () => {
                       placeholder="000000"
                       className="w-full max-w-xs py-3 px-4 text-center text-2xl font-black tracking-[0.4em] rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
                       required
+                    />
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block pt-2">
+                      Or paste MFA secret (optional — from above key or Atlas)
+                    </label>
+                    <input
+                      type="text"
+                      value={setupSecret}
+                      onChange={(e) => setSetupSecret(e.target.value.toUpperCase().replace(/\s/g, ''))}
+                      placeholder="MFA secret key"
+                      className="w-full py-3 px-4 font-mono text-xs rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
                     />
                     <div className="flex gap-3">
                       <button

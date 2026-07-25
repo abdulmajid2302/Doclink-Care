@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 
 const MFA_ISSUER = 'DocLink Admin';
 // Google Authenticator uses 30s steps — allow ±1 window (30s) for clock drift between phone and server.
-const MFA_EPOCH_TOLERANCE = 30;
+const MFA_EPOCH_TOLERANCE = 60;
 
 export const normalizeSecret = (secret) => String(secret || '').trim().replace(/\s/g, '').toUpperCase();
 

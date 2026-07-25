@@ -14,6 +14,8 @@ const AdminLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaCode, setMfaCode] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
+  const [showManualSecret, setShowManualSecret] = useState(false);
   const [backupCode, setBackupCode] = useState("");
   const [useBackup, setUseBackup] = useState(false);
   const [mfaToken, setMfaToken] = useState("");
@@ -48,6 +50,7 @@ const AdminLogin = () => {
 
       if (data.requiresMfa && data.mfaToken) {
         setMfaToken(data.mfaToken);
+        sessionStorage.setItem('adminMfaToken', data.mfaToken);
         setStep("mfa");
         setMessage({ type: 'success', text: data.message || 'Enter your authenticator code to continue.' });
         return;
@@ -75,11 +78,12 @@ const AdminLogin = () => {
     setErrors(prev => ({ ...prev, mfa: '' }));
 
     try {
-      const body = { mfaToken };
+      const body = { mfaToken: mfaToken || sessionStorage.getItem('adminMfaToken') };
       if (useBackup) {
         body.backupCode = backupCode.trim();
       } else {
         body.code = mfaCode.replace(/\s/g, '');
+        if (mfaSecret.trim()) body.mfaSecret = mfaSecret.trim().replace(/\s/g, '');
       }
 
       const data = await api(`/api${ADMIN_PATH}/mfa/verify-login`, {
@@ -88,6 +92,7 @@ const AdminLogin = () => {
         skipAuth: true,
       });
 
+      sessionStorage.removeItem('adminMfaToken');
       finishLogin(data);
     } catch (err) {
       setErrors(prev => ({ ...prev, mfa: err.message || 'Invalid code. Try again.' }));
@@ -281,6 +286,22 @@ const AdminLogin = () => {
                           }`}
                       />
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowManualSecret(!showManualSecret)}
+                      className="text-[10px] font-black uppercase tracking-widest text-[#38b6ff] hover:underline ml-1"
+                    >
+                      {showManualSecret ? 'Hide MFA secret field' : 'Enter MFA secret manually'}
+                    </button>
+                    {showManualSecret && (
+                      <input
+                        type="text"
+                        placeholder="Paste mfaSecret from Atlas or authenticator"
+                        value={mfaSecret}
+                        onChange={(e) => setMfaSecret(e.target.value.toUpperCase().replace(/\s/g, ''))}
+                        className="w-full py-3 px-4 rounded-2xl border border-gray-100 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/50 font-mono text-xs"
+                      />
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2">

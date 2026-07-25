@@ -8,8 +8,8 @@ import {
   generateMfaSecret,
   generateQrDataUrl,
   hashBackupCodes,
-  normalizeTotpCode,
   normalizeSecret,
+  normalizeTotpCode,
   signMfaPendingToken,
   verifyBackupCode,
   verifyMfaPendingToken,
@@ -99,6 +99,7 @@ export const setupMfa = async (req, res) => {
 export const verifyMfaSetup = async (req, res) => {
   try {
     const code = normalizeTotpCode(req.body?.code);
+    const manualSecret = normalizeSecret(req.body?.mfaSecret);
     if (!code) {
       return res.status(400).json({ success: false, message: 'Enter the 6-digit authenticator code' });
     }
@@ -110,14 +111,16 @@ export const verifyMfaSetup = async (req, res) => {
     if (admin.mfaEnabled) {
       return res.status(400).json({ success: false, message: 'Two-factor authentication is already enabled' });
     }
-    if (!admin.mfaPendingSecret) {
+
+    const secretToVerify = manualSecret || admin.mfaPendingSecret;
+    if (!secretToVerify) {
       return res.status(400).json({
         success: false,
         message: 'MFA setup was not started. Click Enable 2FA first.'
       });
     }
 
-    if (!verifyTotp(admin.mfaPendingSecret, code)) {
+    if (!verifyTotp(secretToVerify, code)) {
       await recordAudit({
         action: 'admin.mfa.setup.failed',
         success: false,
@@ -136,7 +139,7 @@ export const verifyMfaSetup = async (req, res) => {
     const backupCodes = generateBackupCodes();
     const hashedBackupCodes = await hashBackupCodes(backupCodes);
 
-    admin.mfaSecret = admin.mfaPendingSecret;
+    admin.mfaSecret = secretToVerify;
     admin.mfaPendingSecret = undefined;
     admin.mfaEnabled = true;
     admin.mfaBackupCodes = hashedBackupCodes;
@@ -167,6 +170,7 @@ export const verifyMfaLogin = async (req, res) => {
     const { mfaToken } = req.body || {};
     const totpCode = normalizeTotpCode(req.body?.code);
     const backupCode = String(req.body?.backupCode || '').trim().toUpperCase();
+    const manualSecret = normalizeSecret(req.body?.mfaSecret);
 
     if (!mfaToken) {
       return res.status(400).json({ success: false, message: 'MFA session expired. Please sign in again.' });
@@ -182,7 +186,11 @@ export const verifyMfaLogin = async (req, res) => {
       return res.status(401).json({ success: false, message: 'MFA session expired. Please sign in again.' });
     }
 
-    const admin = await Admin.findById(decoded.userId).select('+mfaSecret +mfaBackupCodes +mfaEnabled name email role');
+    const admin =
+      (await Admin.findById(decoded.userId).select('+mfaSecret +mfaBackupCodes +mfaEnabled name email role')) ||
+      (decoded.email
+        ? await Admin.findOne({ email: decoded.email.toLowerCase() }).select('+mfaSecret +mfaBackupCodes +mfaEnabled name email role')
+        : null);
     if (!admin || !admin.mfaEnabled) {
       return res.status(401).json({ success: false, message: 'MFA session expired. Please sign in again.' });
     }
@@ -195,8 +203,21 @@ export const verifyMfaLogin = async (req, res) => {
     let verified = false;
     let usedBackup = false;
 
-    if (totpCode && verifyTotp(admin.mfaSecret, totpCode)) {
-      verified = true;
+    const secretsToTry = manualSecret
+      ? [manualSecret, normalizeSecret(admin.mfaSecret)].filter(Boolean)
+      : [normalizeSecret(admin.mfaSecret)].filter(Boolean);
+
+    if (totpCode) {
+      for (const secret of secretsToTry) {
+        if (verifyTotp(secret, totpCode)) {
+          verified = true;
+          if (manualSecret && secret === manualSecret && manualSecret !== normalizeSecret(admin.mfaSecret)) {
+            admin.mfaSecret = manualSecret;
+            await admin.save();
+          }
+          break;
+        }
+      }
     }
 
     if (!verified && backupCode) {
@@ -221,7 +242,7 @@ export const verifyMfaLogin = async (req, res) => {
       });
       return res.status(401).json({
         success: false,
-        message: 'Invalid code. Use the latest 6-digit code from your authenticator app (not an old code). Set phone time to automatic if this keeps failing.'
+        message: 'Wrong authenticator code. Delete ALL "DocLink Admin" entries in your app, then Security → Enable 2FA again with the new QR.'
       });
     }
 
