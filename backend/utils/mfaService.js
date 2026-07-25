@@ -1,17 +1,19 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { authenticator } from 'otplib';
+import { generateSecret, generateURI, verifySync } from 'otplib';
 import QRCode from 'qrcode';
-
-authenticator.options = { window: 1 };
 
 const MFA_ISSUER = 'DocLink Admin';
 
-export const generateMfaSecret = () => authenticator.generateSecret();
+export const generateMfaSecret = () => generateSecret();
 
 export const buildOtpAuthUrl = (email, secret) =>
-  authenticator.keyuri(String(email).toLowerCase(), MFA_ISSUER, secret);
+  generateURI({
+    issuer: MFA_ISSUER,
+    label: String(email).toLowerCase(),
+    secret
+  });
 
 export const generateQrDataUrl = async (otpauthUrl) =>
   QRCode.toDataURL(otpauthUrl, { margin: 2, width: 220 });
@@ -20,7 +22,16 @@ export const verifyTotp = (secret, token) => {
   if (!secret || !token) return false;
   const normalized = String(token).replace(/\s/g, '');
   if (!/^\d{6}$/.test(normalized)) return false;
-  return authenticator.verify({ token: normalized, secret });
+  try {
+    const result = verifySync({
+      secret,
+      token: normalized,
+      epochTolerance: 1
+    });
+    return Boolean(result?.valid);
+  } catch {
+    return false;
+  }
 };
 
 export const generateBackupCodes = (count = 8) =>
