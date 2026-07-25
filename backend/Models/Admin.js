@@ -23,6 +23,24 @@ const adminSchema = new mongoose.Schema({
     role: {
         type: String,
         default: "admin"
+    },
+    mfaEnabled: {
+        type: Boolean,
+        default: false,
+        index: true
+    },
+    mfaSecret: {
+        type: String,
+        select: false
+    },
+    mfaPendingSecret: {
+        type: String,
+        select: false
+    },
+    mfaBackupCodes: {
+        type: [String],
+        select: false,
+        default: []
     }
 }, {
     timestamps: true

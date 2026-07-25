@@ -14,6 +14,7 @@ import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
 import { clearAuthCookies } from '../utils/authCookies.js';
+import { signMfaPendingToken } from '../utils/mfaService.js';
 
 const ADMIN_DOCTOR_UPDATE_FIELDS = [
   'name', 'email', 'phone', 'specialization', 'experience', 'consultationFee',
@@ -104,7 +105,24 @@ export const adminLogin = async (req, res) => {
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
-    // 4. Generate token
+    const adminWithMfa = await Admin.findById(adminUser._id).select('mfaEnabled name role email');
+    if (adminWithMfa?.mfaEnabled) {
+      const mfaToken = signMfaPendingToken(adminUser._id, cleanedEmail);
+      await recordAudit({
+        action: 'admin.login.mfa.required',
+        actorId: adminUser._id,
+        actorRole: 'admin',
+        actorEmail: cleanedEmail,
+        req
+      });
+      return res.json({
+        success: true,
+        requiresMfa: true,
+        mfaToken,
+        message: 'Enter the 6-digit code from your authenticator app'
+      });
+    }
+
     const token = generateToken(res, adminUser._id, 'admin');
     await createAuthSession(req, token);
     await recordAudit({ action: 'admin.login.success', actorId: adminUser._id, actorRole: 'admin', actorEmail: cleanedEmail, req });
@@ -117,7 +135,8 @@ export const adminLogin = async (req, res) => {
         _id: adminUser._id,
         name: adminUser.name,
         role: adminUser.role,
-        email: adminUser.email
+        email: adminUser.email,
+        mfaEnabled: false
       }
     });
   } catch (err) {
@@ -141,13 +160,16 @@ export const adminLogout = async (req, res) => {
 // ✅ Get Current Admin Profile
 export const getAdminProfile = async (req, res) => {
   try {
-    const user = await Admin.findById(req.user._id).select("-password");
+    const user = await Admin.findById(req.user._id).select("-password -mfaSecret -mfaPendingSecret -mfaBackupCodes");
     if (!user) {
       return res.status(404).json({ success: false, message: "Admin not found" });
     }
     res.json({
       success: true,
-      data: user
+      data: {
+        ...user.toObject(),
+        mfaEnabled: Boolean(user.mfaEnabled)
+      }
     });
   } catch (error) {
     console.error("Get admin profile error:", error);
