@@ -194,10 +194,11 @@ export const verifyMfaLogin = async (req, res) => {
     if (!admin || !admin.mfaEnabled) {
       return res.status(401).json({ success: false, message: 'MFA session expired. Please sign in again.' });
     }
-    if (!admin.mfaSecret) {
-      admin.mfaEnabled = false;
-      await admin.save();
-      return completeAdminLogin(req, res, admin, admin.email);
+    if (!admin.mfaSecret && !manualSecret) {
+      return res.status(403).json({
+        success: false,
+        message: 'MFA secret missing. Go back, sign in again, and use Enter MFA secret manually with your Atlas mfaSecret.'
+      });
     }
 
     let verified = false;
@@ -211,8 +212,9 @@ export const verifyMfaLogin = async (req, res) => {
       for (const secret of secretsToTry) {
         if (verifyTotp(secret, totpCode)) {
           verified = true;
-          if (manualSecret && secret === manualSecret && manualSecret !== normalizeSecret(admin.mfaSecret)) {
+          if (manualSecret && secret === manualSecret) {
             admin.mfaSecret = manualSecret;
+            admin.mfaEnabled = true;
             await admin.save();
           }
           break;

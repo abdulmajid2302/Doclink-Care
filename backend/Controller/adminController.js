@@ -107,7 +107,10 @@ export const adminLogin = async (req, res) => {
 
     const adminWithMfa = await Admin.findById(adminUser._id).select('+mfaEnabled +mfaSecret name role email');
     if (adminWithMfa?.mfaEnabled && !adminWithMfa?.mfaSecret) {
-      await Admin.updateOne({ _id: adminUser._id }, { $set: { mfaEnabled: false } });
+      return res.status(403).json({
+        success: false,
+        message: 'Admin MFA is misconfigured. Sign in is blocked until MFA is set up again from Security, or run npm run reset-admin-mfa.'
+      });
     }
     if (adminWithMfa?.mfaEnabled && adminWithMfa?.mfaSecret) {
       const mfaToken = signMfaPendingToken(adminUser._id, cleanedEmail);
@@ -139,7 +142,7 @@ export const adminLogin = async (req, res) => {
         name: adminUser.name,
         role: adminUser.role,
         email: adminUser.email,
-        mfaEnabled: false
+        mfaEnabled: Boolean(adminWithMfa?.mfaEnabled)
       }
     });
   } catch (err) {
