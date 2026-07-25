@@ -330,5 +330,3 @@ export const regenerateBackupCodes = async (req, res) => {
     return res.status(500).json({ success: false, message: 'Failed to regenerate backup codes' });
   }
 };
-
-export { signMfaPendingToken };
