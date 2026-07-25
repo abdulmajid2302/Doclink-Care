@@ -1,7 +1,10 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, Sun, Moon } from 'lucide-react';
+import {
+  CheckCircle, XCircle, User as UserIcon, Lock, ChevronLeft, Sun, Moon,
+  Shield, KeyRound
+} from 'lucide-react';
 import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/api";
 import { ADMIN_PATH } from "../../utils/config";
@@ -10,18 +13,31 @@ import logo from "../../assets/logo.png";
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [backupCode, setBackupCode] = useState("");
+  const [useBackup, setUseBackup] = useState(false);
+  const [mfaToken, setMfaToken] = useState("");
+  const [step, setStep] = useState("credentials");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-  const [errors, setErrors] = useState({ email: '', password: '' });
+  const [errors, setErrors] = useState({ email: '', password: '', mfa: '' });
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const { login } = useAuth();
 
-  const handleSubmit = async (e) => {
+  const finishLogin = (data) => {
+    login(data, 'admin');
+    setMessage({ type: 'success', text: 'Login successful! Redirecting...' });
+    setTimeout(() => {
+      navigate(`${ADMIN_PATH}/dashboard`);
+    }, 500);
+  };
+
+  const handleCredentialsSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMessage({ type: '', text: '' });
-    setErrors({ email: '', password: '' });
+    setErrors({ email: '', password: '', mfa: '' });
 
     try {
       const data = await api(`/api${ADMIN_PATH}/login`, {
@@ -30,26 +46,64 @@ const AdminLogin = () => {
         skipAuth: true,
       });
 
-      login(data, 'admin');
-      setMessage({ type: 'success', text: 'Login successful! Redirecting...' });
-      setTimeout(() => {
-        navigate(`${ADMIN_PATH}/dashboard`);
-      }, 500);
+      if (data.requiresMfa && data.mfaToken) {
+        setMfaToken(data.mfaToken);
+        setStep("mfa");
+        setMessage({ type: 'success', text: data.message || 'Enter your authenticator code to continue.' });
+        return;
+      }
+
+      finishLogin(data);
     } catch (err) {
       const field = err.field;
       if (field === 'password') {
         setErrors(prev => ({ ...prev, password: err.message }));
       } else if (field === 'email') {
-        setErrors({
-          email: err.message,
-          password: err.message
-        });
+        setErrors({ email: err.message, password: err.message });
       } else {
         setMessage({ type: 'error', text: err.message || 'Login failed. Please check your credentials.' });
       }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleMfaSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage({ type: '', text: '' });
+    setErrors(prev => ({ ...prev, mfa: '' }));
+
+    try {
+      const body = { mfaToken };
+      if (useBackup) {
+        body.backupCode = backupCode.trim();
+      } else {
+        body.code = mfaCode.replace(/\s/g, '');
+      }
+
+      const data = await api(`/api${ADMIN_PATH}/mfa/verify-login`, {
+        method: "POST",
+        body,
+        skipAuth: true,
+      });
+
+      finishLogin(data);
+    } catch (err) {
+      setErrors(prev => ({ ...prev, mfa: err.message || 'Invalid code. Try again.' }));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetToCredentials = () => {
+    setStep("credentials");
+    setMfaToken("");
+    setMfaCode("");
+    setBackupCode("");
+    setUseBackup(false);
+    setMessage({ type: '', text: '' });
+    setErrors({ email: '', password: '', mfa: '' });
   };
 
   return (
@@ -93,8 +147,26 @@ const AdminLogin = () => {
           <div className="absolute top-0 right-0 w-32 h-32 bg-gray-50 dark:bg-slate-800/50 rounded-bl-full -z-10 opacity-50 transition-colors"></div>
 
           <div className="relative">
-            <h2 className="text-xl font-black text-[#0f172a] dark:text-white mb-2 transition-colors">Secure Access</h2>
-            <p className="text-gray-400 text-sm font-medium mb-8">Enter your administrative credentials</p>
+            {step === "credentials" ? (
+              <>
+                <h2 className="text-xl font-black text-[#0f172a] dark:text-white mb-2 transition-colors">Secure Access</h2>
+                <p className="text-gray-400 text-sm font-medium mb-8">Enter your administrative credentials</p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="p-2 rounded-xl bg-[#38b6ff]/10 text-[#38b6ff]">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <h2 className="text-xl font-black text-[#0f172a] dark:text-white transition-colors">Two-Factor Auth</h2>
+                </div>
+                <p className="text-gray-400 text-sm font-medium mb-8">
+                  {useBackup
+                    ? 'Enter one of your saved backup codes'
+                    : 'Open your authenticator app and enter the 6-digit code'}
+                </p>
+              </>
+            )}
 
             {message.text && (
               <div className={`mb-6 p-4 rounded-2xl flex items-center space-x-3 animate-in fade-in slide-in-from-top-2 duration-300 ${message.type === 'success'
@@ -110,75 +182,170 @@ const AdminLogin = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                  Access Email
-                </label>
-                <div className="relative group">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
-                    <UserIcon className="w-5 h-5" />
+            {step === "credentials" ? (
+              <form onSubmit={handleCredentialsSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                    Access Email
+                  </label>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
+                      <UserIcon className="w-5 h-5" />
+                    </div>
+                    <input
+                      type="email"
+                      placeholder="admin@system.com"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setErrors(prev => ({ ...prev, email: '' }));
+                      }}
+                      required
+                      className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 placeholder:font-medium ${errors.email
+                        ? 'border-red-200 dark:border-red-900/50 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30 dark:bg-red-900/10'
+                        : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                        }`}
+                    />
                   </div>
-                  <input
-                    type="email"
-                    placeholder="admin@system.com"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      setErrors(prev => ({ ...prev, email: '' }));
-                    }}
-                    required
-                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 placeholder:font-medium ${errors.email
-                      ? 'border-red-200 dark:border-red-900/50 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30 dark:bg-red-900/10'
-                      : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
-                      }`}
-                  />
+                  {errors.email && (
+                    <p className="text-[10px] text-red-500 font-bold mt-1 ml-4 flex items-center gap-1 animate-in fade-in">
+                      <XCircle className="w-3 h-3" /> {errors.email}
+                    </p>
+                  )}
                 </div>
-                {errors.email && (
-                  <p className="text-[10px] text-red-500 font-bold mt-1 ml-4 flex items-center gap-1 animate-in fade-in">
-                    <XCircle className="w-3 h-3" /> {errors.email}
+
+                <div className="space-y-2">
+                  <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                    Password
+                  </label>
+                  <div className="relative group">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                    <input
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setErrors(prev => ({ ...prev, password: '' }));
+                      }}
+                      required
+                      className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 placeholder:font-medium ${errors.password
+                        ? 'border-red-200 dark:border-red-900/50 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30 dark:bg-red-900/10'
+                        : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                        }`}
+                    />
+                  </div>
+                  {errors.password && (
+                    <p className="text-[10px] text-red-500 font-bold mt-1 ml-4 flex items-center gap-1 animate-in fade-in">
+                      <XCircle className="w-3 h-3" /> {errors.password}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-4 bg-[#0f172a] dark:bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:opacity-90 transition-all disabled:opacity-50 active:scale-[0.98]"
+                >
+                  {loading ? 'Signing in…' : 'Sign In'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleMfaSubmit} className="space-y-6">
+                {!useBackup ? (
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                      Authenticator Code
+                    </label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
+                        <Shield className="w-5 h-5" />
+                      </div>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        placeholder="000000"
+                        value={mfaCode}
+                        onChange={(e) => {
+                          setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                          setErrors(prev => ({ ...prev, mfa: '' }));
+                        }}
+                        required={!useBackup}
+                        maxLength={6}
+                        className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-black text-2xl tracking-[0.4em] text-center text-[#0f172a] dark:text-white ${errors.mfa
+                          ? 'border-red-200 dark:border-red-900/50'
+                          : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                          }`}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
+                      Backup Code
+                    </label>
+                    <div className="relative group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
+                        <KeyRound className="w-5 h-5" />
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="XXXXXXXX"
+                        value={backupCode}
+                        onChange={(e) => {
+                          setBackupCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g, '').slice(0, 8));
+                          setErrors(prev => ({ ...prev, mfa: '' }));
+                        }}
+                        required={useBackup}
+                        className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-bold uppercase tracking-widest text-[#0f172a] dark:text-white ${errors.mfa
+                          ? 'border-red-200 dark:border-red-900/50'
+                          : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
+                          }`}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {errors.mfa && (
+                  <p className="text-[10px] text-red-500 font-bold ml-4 flex items-center gap-1">
+                    <XCircle className="w-3 h-3" /> {errors.mfa}
                   </p>
                 )}
-              </div>
 
-              <div className="space-y-2">
-                <label className="text-[11px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                  Password
-                </label>
-                <div className="relative group">
-                  <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors">
-                    <Lock className="w-5 h-5" />
-                  </div>
-                  <input
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setErrors(prev => ({ ...prev, password: '' }));
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-4 bg-[#0f172a] dark:bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:opacity-90 transition-all disabled:opacity-50 active:scale-[0.98]"
+                >
+                  {loading ? 'Verifying…' : 'Verify & Sign In'}
+                </button>
+
+                <div className="flex flex-col gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseBackup(!useBackup);
+                      setMfaCode('');
+                      setBackupCode('');
+                      setErrors(prev => ({ ...prev, mfa: '' }));
                     }}
-                    required
-                    className={`w-full pl-12 pr-4 py-4 bg-gray-50/50 dark:bg-slate-800/50 border rounded-2xl outline-none transition-all font-bold text-[#0f172a] dark:text-white placeholder:text-gray-300 dark:placeholder:text-gray-600 placeholder:font-medium ${errors.password
-                      ? 'border-red-200 dark:border-red-900/50 focus:ring-4 focus:ring-red-500/5 focus:border-red-400 bg-red-50/30 dark:bg-red-900/10'
-                      : 'border-gray-100 dark:border-slate-700 focus:ring-4 focus:ring-[#38b6ff]/5 focus:border-[#38b6ff]'
-                      }`}
-                  />
+                    className="text-[10px] font-black uppercase tracking-widest text-[#38b6ff] hover:underline"
+                  >
+                    {useBackup ? 'Use authenticator app instead' : 'Use a backup code instead'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetToCredentials}
+                    className="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-[#0f172a] dark:hover:text-white"
+                  >
+                    ← Back to sign in
+                  </button>
                 </div>
-                {errors.password && (
-                  <p className="text-[10px] text-red-500 font-bold mt-1 ml-4 flex items-center gap-1 animate-in fade-in">
-                    <XCircle className="w-3 h-3" /> {errors.password}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-4 bg-[#0f172a] dark:bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:opacity-90 transition-all disabled:opacity-50 active:scale-[0.98]"
-              >
-                {loading ? 'Signing in…' : 'Sign In'}
-              </button>
-            </form>
+              </form>
+            )}
           </div>
         </div>
       </div>

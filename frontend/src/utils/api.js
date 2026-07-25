@@ -20,6 +20,7 @@ const PUBLIC_AUTH_PATHS = [
     '/api/clinic/assistant/google-login',
     `/api${ADMIN_PATH}/login`,
     `/api${ADMIN_PATH}/signup`,
+    `/api${ADMIN_PATH}/mfa/verify-login`,
 ];
 
 /** Login page based on where the user is in the app — never use API URL paths */
