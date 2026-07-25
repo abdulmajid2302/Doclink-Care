@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -8,6 +8,7 @@ import {
 import { useTheme } from "../../contexts/ThemeContext";
 import api from "../../utils/api";
 import { ADMIN_PATH } from "../../utils/config";
+import { clearAuthStorage } from "../../utils/authStorage";
 import logo from "../../assets/logo.png";
 
 const AdminLogin = () => {
@@ -26,6 +27,19 @@ const AdminLogin = () => {
   const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
   const { login } = useAuth();
+
+  // Clear any old session so MFA login is never skipped by a saved cookie/token
+  useEffect(() => {
+    (async () => {
+      try {
+        await api(`/api${ADMIN_PATH}/logout`, { method: 'POST' });
+      } catch {
+        // ignore
+      }
+      clearAuthStorage();
+      sessionStorage.removeItem('adminMfaToken');
+    })();
+  }, []);
 
   const finishLogin = (data) => {
     login(data, 'admin');

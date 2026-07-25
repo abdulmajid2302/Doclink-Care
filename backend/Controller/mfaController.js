@@ -1,6 +1,6 @@
 import Admin from '../Models/Admin.js';
 import generateToken from '../utils/generateToken.js';
-import { createAuthSession } from '../utils/sessionService.js';
+import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
 import {
   buildOtpAuthUrl,
@@ -17,7 +17,7 @@ import {
 } from '../utils/mfaService.js';
 
 const completeAdminLogin = async (req, res, adminUser, actorEmail) => {
-  const token = generateToken(res, adminUser._id, 'admin');
+  const token = generateToken(res, adminUser._id, 'admin', { mfaVerified: true });
   await createAuthSession(req, token);
   await recordAudit({
     action: 'admin.login.success',
@@ -144,6 +144,7 @@ export const verifyMfaSetup = async (req, res) => {
     admin.mfaEnabled = true;
     admin.mfaBackupCodes = hashedBackupCodes;
     await admin.save();
+    await revokeAllSessionsForUser(admin._id, 'admin');
 
     await recordAudit({
       action: 'admin.mfa.enabled',

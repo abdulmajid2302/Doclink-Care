@@ -9,10 +9,10 @@ import { setAuthCookies } from './authCookies.js';
  * @param {String} role - User's role (admin, doctor, patient, assistant)
  * @returns {String} JWT token (includes jti for session tracking)
  */
-const generateToken = (res, userId, role) => {
+const generateToken = (res, userId, role, extraClaims = {}) => {
   const jti = newJti();
   const token = jwt.sign(
-    { userId, role, jti },
+    { userId, role, jti, ...extraClaims },
     process.env.JWT_SECRET,
     {
       expiresIn: process.env.JWT_EXPIRES_IN || '7d',

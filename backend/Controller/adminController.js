@@ -105,7 +105,7 @@ export const adminLogin = async (req, res) => {
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
-    const adminWithMfa = await Admin.findById(adminUser._id).select('+mfaEnabled +mfaSecret name role email');
+    const adminWithMfa = await Admin.findById(adminUser._id).select('name role email mfaEnabled +mfaSecret');
     if (adminWithMfa?.mfaEnabled && !adminWithMfa?.mfaSecret) {
       return res.status(403).json({
         success: false,

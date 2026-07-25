@@ -64,7 +64,14 @@ export const requireAuth = async (req, res, next) => {
         if (decoded.role === 'doctor') {
             req.user = await Doctor.findById(decoded.userId).select('-password');
         } else if (decoded.role === 'admin') {
-            req.user = await Admin.findById(decoded.userId).select('-password');
+            req.user = await Admin.findById(decoded.userId).select('-password +mfaEnabled');
+            if (req.user?.mfaEnabled && !decoded.mfaVerified) {
+                return res.status(401).json({
+                    success: false,
+                    message: 'MFA verification required. Please sign in again with your authenticator code.',
+                    code: 'MFA_REQUIRED'
+                });
+            }
         } else if (decoded.role === 'assistant') {
             req.user = await ClinicAssistant.findById(decoded.userId).select('-password');
             if (req.user && !req.user.isActive) {
