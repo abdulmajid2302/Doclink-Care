@@ -105,8 +105,11 @@ export const adminLogin = async (req, res) => {
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
-    const adminWithMfa = await Admin.findById(adminUser._id).select('mfaEnabled name role email');
-    if (adminWithMfa?.mfaEnabled) {
+    const adminWithMfa = await Admin.findById(adminUser._id).select('+mfaEnabled +mfaSecret name role email');
+    if (adminWithMfa?.mfaEnabled && !adminWithMfa?.mfaSecret) {
+      await Admin.updateOne({ _id: adminUser._id }, { $set: { mfaEnabled: false } });
+    }
+    if (adminWithMfa?.mfaEnabled && adminWithMfa?.mfaSecret) {
       const mfaToken = signMfaPendingToken(adminUser._id, cleanedEmail);
       await recordAudit({
         action: 'admin.login.mfa.required',

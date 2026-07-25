@@ -183,8 +183,13 @@ export const verifyMfaLogin = async (req, res) => {
     }
 
     const admin = await Admin.findById(decoded.userId).select('+mfaSecret +mfaBackupCodes +mfaEnabled name email role');
-    if (!admin || !admin.mfaEnabled || !admin.mfaSecret) {
-      return res.status(401).json({ success: false, message: 'Invalid MFA session. Please sign in again.' });
+    if (!admin || !admin.mfaEnabled) {
+      return res.status(401).json({ success: false, message: 'MFA session expired. Please sign in again.' });
+    }
+    if (!admin.mfaSecret) {
+      admin.mfaEnabled = false;
+      await admin.save();
+      return completeAdminLogin(req, res, admin, admin.email);
     }
 
     let verified = false;

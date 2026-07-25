@@ -71,7 +71,7 @@ export const signMfaPendingToken = (adminId, email) =>
       email: String(email).toLowerCase()
     },
     process.env.JWT_SECRET,
-    { expiresIn: '5m', algorithm: 'HS256' }
+    { expiresIn: '15m', algorithm: 'HS256' }
   );
 
 export const verifyMfaPendingToken = (token) => {
