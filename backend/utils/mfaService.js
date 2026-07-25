@@ -5,6 +5,10 @@ import { generateSecret, generateURI, verifySync } from 'otplib';
 import QRCode from 'qrcode';
 
 const MFA_ISSUER = 'DocLink Admin';
+// Google Authenticator uses 30s steps — allow ±1 window (30s) for clock drift between phone and server.
+const MFA_EPOCH_TOLERANCE = 30;
+
+export const normalizeSecret = (secret) => String(secret || '').trim().replace(/\s/g, '').toUpperCase();
 
 export const generateMfaSecret = () => generateSecret();
 
@@ -12,24 +16,26 @@ export const buildOtpAuthUrl = (email, secret) =>
   generateURI({
     issuer: MFA_ISSUER,
     label: String(email).toLowerCase(),
-    secret
+    secret: normalizeSecret(secret)
   });
 
 export const generateQrDataUrl = async (otpauthUrl) =>
   QRCode.toDataURL(otpauthUrl, { margin: 2, width: 220 });
 
 export const verifyTotp = (secret, token) => {
-  if (!secret || !token) return false;
+  const normalizedSecret = normalizeSecret(secret);
+  if (!normalizedSecret || !token) return false;
   const normalized = String(token).replace(/\s/g, '');
   if (!/^\d{6}$/.test(normalized)) return false;
   try {
     const result = verifySync({
-      secret,
+      secret: normalizedSecret,
       token: normalized,
-      epochTolerance: 1
+      epochTolerance: MFA_EPOCH_TOLERANCE
     });
     return Boolean(result?.valid);
-  } catch {
+  } catch (err) {
+    console.error('[MFA] TOTP verify error:', err.message);
     return false;
   }
 };

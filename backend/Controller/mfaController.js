@@ -9,6 +9,7 @@ import {
   generateQrDataUrl,
   hashBackupCodes,
   normalizeTotpCode,
+  normalizeSecret,
   signMfaPendingToken,
   verifyBackupCode,
   verifyMfaPendingToken,
@@ -74,7 +75,7 @@ export const setupMfa = async (req, res) => {
     }
 
     const secret = generateMfaSecret();
-    admin.mfaPendingSecret = secret;
+    admin.mfaPendingSecret = normalizeSecret(secret);
     await admin.save();
 
     const otpauthUrl = buildOtpAuthUrl(admin.email, secret);
@@ -126,7 +127,10 @@ export const verifyMfaSetup = async (req, res) => {
         req,
         metadata: { reason: 'invalid_code' }
       });
-      return res.status(400).json({ success: false, message: 'Invalid authenticator code. Try again.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid authenticator code. Use the latest 6-digit code and ensure your phone time is set to automatic.'
+      });
     }
 
     const backupCodes = generateBackupCodes();
@@ -210,7 +214,10 @@ export const verifyMfaLogin = async (req, res) => {
         req,
         metadata: { reason: backupCode ? 'invalid_backup_code' : 'invalid_totp' }
       });
-      return res.status(401).json({ success: false, message: 'Invalid code. Try again.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid code. Use the latest 6-digit code from your authenticator app (not an old code). Set phone time to automatic if this keeps failing.'
+      });
     }
 
     await recordAudit({
