@@ -21,6 +21,7 @@ const AdminLogin = () => {
   const [useBackup, setUseBackup] = useState(false);
   const [mfaToken, setMfaToken] = useState("");
   const [step, setStep] = useState("credentials");
+  const [sessionReady, setSessionReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [errors, setErrors] = useState({ email: '', password: '', mfa: '' });
@@ -28,23 +29,38 @@ const AdminLogin = () => {
   const { isDark, toggleTheme } = useTheme();
   const { login } = useAuth();
 
-  // Restore MFA step if user refreshed mid-login (do not wipe adminMfaToken)
+  // Clear stale cookies first, then restore MFA step if user refreshed mid-login
   useEffect(() => {
-    const savedMfa = sessionStorage.getItem('adminMfaToken');
-    if (savedMfa) {
-      setMfaToken(savedMfa);
-      setStep('mfa');
+    let active = true;
+    (async () => {
+      clearAuthStorage();
+      sessionStorage.removeItem('adminMfaToken');
+      try {
+        await api(`/api${ADMIN_PATH}/clear-session`, { method: 'POST', skipAuth: true });
+      } catch {
+        // ignore
+      }
+      if (!active) return;
+      setSessionReady(true);
+    })();
+    return () => { active = false; };
+  }, []);
+
+  // Show auth errors from redirect (e.g. session expired on dashboard)
+  useEffect(() => {
+    const authError = sessionStorage.getItem('authError');
+    if (authError) {
+      setMessage({ type: 'error', text: authError });
+      sessionStorage.removeItem('authError');
     }
   }, []);
 
-  // Clear stale cookies/local auth once on login page — never touch adminMfaToken
-  useEffect(() => {
-    clearAuthStorage();
-    api(`/api${ADMIN_PATH}/clear-session`, { method: 'POST', skipAuth: true }).catch(() => {});
-  }, []);
-
   const finishLogin = (data) => {
-    login(data, 'admin');
+    const ok = login(data, 'admin');
+    if (!ok || !data?.token) {
+      setMessage({ type: 'error', text: 'Login succeeded but session token was missing. Please try again.' });
+      return;
+    }
     setMessage({ type: 'success', text: 'Login successful! Redirecting...' });
     setTimeout(() => {
       navigate(`${ADMIN_PATH}/dashboard`);
@@ -53,6 +69,7 @@ const AdminLogin = () => {
 
   const handleCredentialsSubmit = async (e) => {
     e.preventDefault();
+    if (!sessionReady) return;
     setLoading(true);
     setMessage({ type: '', text: '' });
     setErrors({ email: '', password: '', mfa: '' });
@@ -277,10 +294,10 @@ const AdminLogin = () => {
 
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !sessionReady}
                   className="w-full py-4 bg-[#0f172a] dark:bg-[#38b6ff] text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:opacity-90 transition-all disabled:opacity-50 active:scale-[0.98]"
                 >
-                  {loading ? 'Signing in…' : 'Sign In'}
+                  {!sessionReady ? 'Preparing…' : loading ? 'Signing in…' : 'Sign In'}
                 </button>
               </form>
             ) : (

@@ -129,7 +129,7 @@ export const adminLogin = async (req, res) => {
       });
     }
 
-    const token = generateToken(res, adminUser._id, 'admin');
+    const token = generateToken(res, adminUser._id, 'admin', { mfaVerified: true });
     await createAuthSession(req, token);
     await recordAudit({ action: 'admin.login.success', actorId: adminUser._id, actorRole: 'admin', actorEmail: cleanedEmail, req });
 

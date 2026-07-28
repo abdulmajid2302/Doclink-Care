@@ -66,7 +66,7 @@ export const getMfaStatus = async (req, res) => {
 /** POST /mfa/setup — start TOTP enrollment (returns QR + manual key) */
 export const setupMfa = async (req, res) => {
   try {
-    const admin = await Admin.findById(req.user._id).select('+mfaEnabled +mfaSecret +mfaPendingSecret');
+    const admin = await Admin.findById(req.user._id).select('mfaEnabled +mfaSecret +mfaPendingSecret');
     if (!admin) {
       return res.status(404).json({ success: false, message: 'Admin not found' });
     }
@@ -104,7 +104,7 @@ export const verifyMfaSetup = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Enter the 6-digit authenticator code' });
     }
 
-    const admin = await Admin.findById(req.user._id).select('+mfaPendingSecret +mfaEnabled +mfaSecret +mfaBackupCodes');
+    const admin = await Admin.findById(req.user._id).select('mfaEnabled +mfaPendingSecret +mfaSecret +mfaBackupCodes');
     if (!admin) {
       return res.status(404).json({ success: false, message: 'Admin not found' });
     }
@@ -197,17 +197,23 @@ export const verifyMfaLogin = async (req, res) => {
     }
 
     const admin =
-      (await Admin.findById(decoded.userId).select('+mfaSecret +mfaBackupCodes +mfaEnabled name email role')) ||
+      (await Admin.findById(decoded.userId).select('name email role mfaEnabled +mfaSecret +mfaBackupCodes')) ||
       (decoded.email
-        ? await Admin.findOne({ email: decoded.email.toLowerCase() }).select('+mfaSecret +mfaBackupCodes +mfaEnabled name email role')
+        ? await Admin.findOne({ email: decoded.email.toLowerCase() }).select('name email role mfaEnabled +mfaSecret +mfaBackupCodes')
         : null);
     if (!admin) {
       return res.status(401).json({ success: false, message: 'Admin account not found. Please sign in again.' });
     }
-    if (!admin.mfaEnabled) {
+
+    const hasMfaSecret = Boolean(admin.mfaSecret || manualSecret);
+    if (!admin.mfaEnabled && hasMfaSecret) {
+      admin.mfaEnabled = true;
+      await admin.save();
+    }
+    if (!admin.mfaEnabled && !hasMfaSecret) {
       return res.status(401).json({
         success: false,
-        message: 'MFA is turned off on your account. Go back and sign in with password only, or re-enable MFA in Security.'
+        message: 'MFA is not set up on your account. Sign in with password only, or enable 2FA in Security.'
       });
     }
     if (!admin.mfaSecret && !manualSecret) {
@@ -292,7 +298,7 @@ export const disableMfa = async (req, res) => {
       });
     }
 
-    const admin = await Admin.findById(req.user._id).select('+password +mfaSecret +mfaEnabled +mfaBackupCodes +mfaPendingSecret');
+    const admin = await Admin.findById(req.user._id).select('password mfaEnabled +mfaSecret +mfaBackupCodes +mfaPendingSecret');
     if (!admin) {
       return res.status(404).json({ success: false, message: 'Admin not found' });
     }
@@ -350,7 +356,7 @@ export const regenerateBackupCodes = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Enter your authenticator code' });
     }
 
-    const admin = await Admin.findById(req.user._id).select('+mfaSecret +mfaEnabled +mfaBackupCodes');
+    const admin = await Admin.findById(req.user._id).select('mfaEnabled +mfaSecret +mfaBackupCodes');
     if (!admin?.mfaEnabled) {
       return res.status(400).json({ success: false, message: 'Enable MFA before regenerating backup codes' });
     }

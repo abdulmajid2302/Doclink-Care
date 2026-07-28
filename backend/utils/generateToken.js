@@ -12,7 +12,7 @@ import { setAuthCookies } from './authCookies.js';
 const generateToken = (res, userId, role, extraClaims = {}) => {
   const jti = newJti();
   const token = jwt.sign(
-    { userId, role, jti, ...extraClaims },
+    { userId: String(userId), role, jti, ...extraClaims },
     process.env.JWT_SECRET,
     {
       expiresIn: process.env.JWT_EXPIRES_IN || '7d',
