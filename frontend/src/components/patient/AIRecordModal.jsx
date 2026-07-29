@@ -191,6 +191,8 @@ const AIRecordModal = ({
     hasConfirmedLocation = false,
     confirmLocation,
     onRequestLocation,
+    onOpenPinPicker,
+    onConfirmPinLocation,
     onBookDoctor,
 }) => {
     const { language: lang } = useTranslation();
@@ -860,7 +862,19 @@ const AIRecordModal = ({
                             placeholder={t?.chooseCity || 'Choose your city'}
                         />
 
-                        <div className={`flex flex-col sm:flex-row gap-2.5 ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowLocationModal(false);
+                                    onOpenPinPicker?.();
+                                }}
+                                className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-[#38b6ff]/40 text-[#38b6ff] bg-[#38b6ff]/5 font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2"
+                            >
+                                <MapPin className="w-4 h-4" />
+                                Set exact pin on map
+                            </button>
+
+                            <div className={`flex flex-col sm:flex-row gap-2.5 ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
                             <button
                                 type="button"
                                 onClick={handleDetectLocation}

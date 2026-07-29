@@ -47,6 +47,7 @@ const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"
 const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
 const MyAppointments = lazy(() => import("../../components/patient/dashboard/MyAppointments"));
 const PatientProfileTab = lazy(() => import("../../components/patient/dashboard/PatientProfileTab"));
+const LocationPinPickerModal = lazy(() => import("../../components/patient/LocationPinPickerModal"));
 
 const TabLoader = () => (
   <div className="flex items-center justify-center py-24">
@@ -354,12 +355,15 @@ const PatientDashboard = () => {
   const [userCity, setUserCity] = useState("");
   const [locationStatus, setLocationStatus] = useState("idle"); // idle, found, fallback
   const [hasConfirmedLocation, setHasConfirmedLocation] = useState(false);
+  const [showPinPicker, setShowPinPicker] = useState(false);
+  const [userAddress, setUserAddress] = useState('');
 
   const applyLocationResult = (result) => {
     if (!result?.city) return;
 
     setUserCoords({ lat: result.lat, lng: result.lng });
     setUserCity(result.city);
+    if (result.address) setUserAddress(result.address);
 
     const isTrustedLocation = result.status === 'found' && result.source !== 'blocked';
     setLocationStatus(isTrustedLocation ? 'found' : 'fallback');
@@ -367,6 +371,19 @@ const PatientDashboard = () => {
       isTrustedLocation && (result.source === 'gps' || result.source === 'cache')
     );
   };
+
+  const confirmPinLocation = ({ lat, lng, city, address }) => {
+    setUserCoords({ lat, lng });
+    setUserCity(city);
+    setUserAddress(address || '');
+    setHasConfirmedLocation(true);
+    setLocationStatus('found');
+    setShowNearbyOnly(true);
+    saveLocation({ lat, lng, city, address });
+    toast.success(address ? `Pin set: ${address}` : `Location set: ${city}`);
+  };
+
+  const openPinPicker = () => setShowPinPicker(true);
 
   const refreshLocation = async (forceGps = false) => {
     setLocationStatus('detecting');
@@ -417,6 +434,15 @@ const PatientDashboard = () => {
     setLocationStatus('found');
     saveLocation({ ...coords, city: matched });
     toast.success(`Location set to ${matched}`);
+  };
+
+  /** Near Me → Foodpanda-style map pin picker */
+  const handleLocationClick = async () => {
+    if (showNearbyOnly) {
+      setShowNearbyOnly(false);
+      return;
+    }
+    openPinPicker();
   };
 
   useEffect(() => {
@@ -714,24 +740,6 @@ const PatientDashboard = () => {
 
   const handleLoadMoreDoctors = () => {
     setDoctorsLimit(prev => prev + 10);
-  };
-
-  const handleLocationClick = async () => {
-    if (showNearbyOnly) {
-      setShowNearbyOnly(false);
-      return;
-    }
-
-    const loadingId = toast.loading(t.locating);
-    const result = await refreshLocation(true);
-    toast.dismiss(loadingId);
-    setShowNearbyOnly(true);
-
-    if (result.source === 'gps' || result.source === 'cache') {
-      toast.success(t.nearbyFound);
-    } else {
-      toast.success(`Showing doctors near ${result.city}`);
-    }
   };
 
   const specialtyDict = {
@@ -1500,10 +1508,29 @@ const PatientDashboard = () => {
               hasConfirmedLocation={hasConfirmedLocation}
               confirmLocation={confirmLocation}
               onRequestLocation={refreshLocation}
+              onOpenPinPicker={openPinPicker}
+              onConfirmPinLocation={confirmPinLocation}
               onBookDoctor={(doc) => {
                 setShowAIModal(false);
                 handleBookAppointment(doc);
               }}
+            />
+          </Suspense>
+        )}
+
+        {showPinPicker && (
+          <Suspense fallback={null}>
+            <LocationPinPickerModal
+              isOpen={showPinPicker}
+              onClose={() => setShowPinPicker(false)}
+              onConfirm={confirmPinLocation}
+              initialLat={userCoords?.lat}
+              initialLng={userCoords?.lng}
+              initialCity={userCity}
+              isRTL={isRTL}
+              title={t.setLocation || 'Set your location'}
+              subtitle="Move the map — the pin marks your exact spot"
+              confirmLabel={t.confirmLocation || 'Confirm location'}
             />
           </Suspense>
         )}

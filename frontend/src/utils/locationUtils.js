@@ -5,6 +5,11 @@ const GEO_BLOCKED_KEY = 'doclink_geo_blocked';
 const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours
 const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
+/** Target accuracy similar to delivery/ride apps (meters). */
+const TARGET_ACCURACY_M = 50;
+const ACCEPTABLE_ACCURACY_M = 120;
+const PRECISE_GPS_MAX_WAIT_MS = 22000;
+
 export const DEFAULT_CITY = 'Karachi';
 
 /** Major Pakistani city centers for nearest-city detection */
@@ -32,6 +37,13 @@ const PK_CITY_COORDS = {
     Mardan: { lat: 34.1989, lng: 72.0451 },
     Mingora: { lat: 34.7717, lng: 72.3601 },
     Nawabshah: { lat: 26.2442, lng: 68.41 },
+    Jamshoro: { lat: 25.428, lng: 68.275 },
+    'Mirpur Khas': { lat: 25.527, lng: 69.011 },
+    Matiari: { lat: 25.597, lng: 68.447 },
+    'Tando Allahyar': { lat: 25.461, lng: 68.717 },
+    Dadu: { lat: 26.730, lng: 67.780 },
+    Badin: { lat: 24.655, lng: 68.837 },
+    Thatta: { lat: 24.747, lng: 67.923 },
     Okara: { lat: 30.8081, lng: 73.4458 },
     Sahiwal: { lat: 30.6656, lng: 73.1019 },
     'Rahim Yar Khan': { lat: 28.4202, lng: 70.2952 },
@@ -96,6 +108,18 @@ export const findNearestPakistaniCity = (lat, lng) => {
     return { city: nearestCity, distanceKm: minDistance };
 };
 
+/** Rough bounding box for Pakistan — reject obvious bad GPS / IP locations. */
+export const isCoordInPakistan = (lat, lng) =>
+    lat >= 23.4 && lat <= 37.2 && lng >= 60.5 && lng <= 77.8;
+
+export const clearSavedLocation = () => {
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch {
+        // ignore
+    }
+};
+
 export const getCityCoords = (city) => {
     const matched = resolveCityName(city) || DEFAULT_CITY;
     return PK_CITY_COORDS[matched] || PK_CITY_COORDS[DEFAULT_CITY];
@@ -116,13 +140,15 @@ export const getSavedLocation = () => {
     }
 };
 
-export const saveLocation = ({ lat, lng, city }) => {
+export const saveLocation = ({ lat, lng, city, address, accuracy }) => {
     try {
         const matched = resolveCityName(city) || city;
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
             lat,
             lng,
             city: matched,
+            address: address || null,
+            accuracy: typeof accuracy === 'number' ? accuracy : null,
             savedAt: Date.now(),
         }));
     } catch {
@@ -141,28 +167,50 @@ export const clearGeoBlocked = () => {
 };
 
 const reverseGeocodeGoogle = async (lat, lng) => {
-    if (!GOOGLE_MAPS_KEY) return '';
+    if (!GOOGLE_MAPS_KEY) return { city: '', address: '' };
 
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${GOOGLE_MAPS_KEY}&language=en`;
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${GOOGLE_MAPS_KEY}&language=en&region=pk`;
     const res = await fetch(url);
     const data = await res.json();
-    if (data.status !== 'OK' || !data.results?.length) return '';
+    if (data.status !== 'OK' || !data.results?.length) return { city: '', address: '' };
+
+    const formattedAddress = data.results[0]?.formatted_address || '';
 
     for (const result of data.results) {
         const components = result.address_components || [];
-        const priorityTypes = ['locality', 'postal_town', 'administrative_area_level_2', 'administrative_area_level_3'];
+        const province = components.find((c) =>
+            c.types.includes('administrative_area_level_1')
+        )?.long_name || '';
+
+        // Prefer locality — works for Hyderabad, Sindh
+        const priorityTypes = [
+            'locality',
+            'postal_town',
+            'administrative_area_level_2',
+            'administrative_area_level_3',
+            'sublocality',
+        ];
 
         for (const type of priorityTypes) {
             for (const component of components) {
-                if (component.types.includes(type)) {
-                    const matched = resolveCityName(component.long_name);
-                    if (matched) return matched;
+                if (!component.types.includes(type)) continue;
+                let matched = resolveCityName(component.long_name);
+                // Google sometimes returns "Hyderabad City" etc.
+                if (!matched && component.long_name) {
+                    matched = resolveCityName(component.long_name.replace(/\s+city$/i, ''));
+                }
+                if (matched) {
+                    // Avoid matching wrong "Hyderabad" if province is clearly not Sindh/Pakistan
+                    if (matched === 'Hyderabad' && province && !/sindh|pakistan/i.test(province)) {
+                        continue;
+                    }
+                    return { city: matched, address: formattedAddress };
                 }
             }
         }
     }
 
-    return '';
+    return { city: '', address: formattedAddress };
 };
 
 const reverseGeocodeNominatim = async (lat, lng) => {
@@ -208,32 +256,36 @@ const reverseGeocodeBigDataCloud = async (lat, lng) => {
     return '';
 };
 
-/** Pick the best city label for GPS coordinates. */
+/** Pick the best city label for GPS coordinates — GPS nearest city wins over geocoder. */
 export const resolveCityFromCoordinates = async (lat, lng) => {
     const nearest = findNearestPakistaniCity(lat, lng);
 
     let geocoded = '';
+    let address = '';
     try {
-        geocoded = await reverseGeocodeGoogle(lat, lng);
+        const google = await reverseGeocodeGoogle(lat, lng);
+        geocoded = google.city;
+        address = google.address;
         if (!geocoded) geocoded = await reverseGeocodeNominatim(lat, lng);
         if (!geocoded) geocoded = await reverseGeocodeBigDataCloud(lat, lng);
     } catch {
         geocoded = '';
     }
 
+    // Trust GPS: if user is within ~40 km of a known city center, use that city
+    if (nearest.distanceKm <= 40) {
+        return { city: nearest.city, address };
+    }
+
     if (geocoded) {
         const geocodeCenter = getCityCoords(geocoded);
         const distToGeocodedCity = haversineKm(lat, lng, geocodeCenter.lat, geocodeCenter.lng);
-
-        // Geocoded name matches GPS well — use it
-        if (distToGeocodedCity <= 45) return geocoded;
-
-        // Geocoded name is far from GPS — prefer nearest major city
-        if (nearest.distanceKm < distToGeocodedCity) return nearest.city;
-        return geocoded;
+        if (distToGeocodedCity <= 45) return { city: geocoded, address };
+        if (nearest.distanceKm < distToGeocodedCity) return { city: nearest.city, address };
+        return { city: geocoded, address };
     }
 
-    return nearest.city;
+    return { city: nearest.city, address };
 };
 
 export const requestGeolocation = (options = {}) => {
@@ -261,8 +313,75 @@ export const requestGeolocation = (options = {}) => {
     });
 };
 
+/**
+ * Foodpanda/InDrive-style GPS: watch position, keep best sample until accuracy is good or timeout.
+ * Uses device GPS on mobile; falls back to single read on desktop.
+ */
+export const acquirePreciseGpsCoordinates = ({ forceFresh = false } = {}) => {
+    if (!navigator.geolocation) {
+        return Promise.reject(Object.assign(new Error('unsupported'), { code: 0 }));
+    }
+
+    return new Promise((resolve, reject) => {
+        let best = null;
+        let watchId = null;
+        let settled = false;
+
+        const finish = (reading) => {
+            if (settled) return;
+            settled = true;
+            if (watchId != null) navigator.geolocation.clearWatch(watchId);
+            resolve(reading);
+        };
+
+        const fail = (err) => {
+            if (settled) return;
+            settled = true;
+            if (watchId != null) navigator.geolocation.clearWatch(watchId);
+            if (best) finish(best);
+            else reject(err);
+        };
+
+        const onReading = (pos) => {
+            const reading = {
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+                accuracy: pos.coords.accuracy,
+            };
+            if (!best || reading.accuracy < best.accuracy) {
+                best = reading;
+            }
+            if (best.accuracy <= TARGET_ACCURACY_M) {
+                finish(best);
+            }
+        };
+
+        watchId = navigator.geolocation.watchPosition(
+            onReading,
+            fail,
+            {
+                enableHighAccuracy: true,
+                maximumAge: forceFresh ? 0 : 30000,
+                timeout: PRECISE_GPS_MAX_WAIT_MS,
+            }
+        );
+
+        window.setTimeout(() => {
+            if (best) finish(best);
+            else fail(Object.assign(new Error('gps_timeout'), { code: 3 }));
+        }, PRECISE_GPS_MAX_WAIT_MS);
+    });
+};
+
 const acquireGpsCoordinates = async ({ forceFresh = false } = {}) => {
     const maximumAge = forceFresh ? 0 : 60000;
+
+    try {
+        const precise = await acquirePreciseGpsCoordinates({ forceFresh });
+        if (precise.accuracy <= ACCEPTABLE_ACCURACY_M) return precise;
+    } catch (firstError) {
+        if (firstError?.code === 1) throw firstError;
+    }
 
     try {
         return await requestGeolocation({
@@ -270,8 +389,8 @@ const acquireGpsCoordinates = async ({ forceFresh = false } = {}) => {
             timeout: 12000,
             maximumAge,
         });
-    } catch (firstError) {
-        if (firstError?.code === 1) throw firstError;
+    } catch (secondError) {
+        if (secondError?.code === 1) throw secondError;
 
         return requestGeolocation({
             enableHighAccuracy: false,
@@ -284,23 +403,34 @@ const acquireGpsCoordinates = async ({ forceFresh = false } = {}) => {
 export const resolveUserLocation = async ({ profileCity, forceGps = false } = {}) => {
     if (forceGps) {
         clearGeoBlocked();
+        clearSavedLocation();
     }
 
     if (!forceGps) {
         const saved = getSavedLocation();
         if (saved?.lat && saved?.lng && saved?.city) {
-            return {
-                lat: saved.lat,
-                lng: saved.lng,
-                city: saved.city,
-                status: 'found',
-                source: 'cache',
-            };
+            // Discard stale cache if saved city center is far from saved GPS point
+            const savedNearest = findNearestPakistaniCity(saved.lat, saved.lng);
+            const cacheMismatch = savedNearest.city !== saved.city && savedNearest.distanceKm <= 40;
+            if (!cacheMismatch) {
+                return {
+                    lat: saved.lat,
+                    lng: saved.lng,
+                    city: savedNearest.distanceKm <= 40 ? savedNearest.city : saved.city,
+                    address: saved.address || null,
+                    accuracy: saved.accuracy ?? null,
+                    status: 'found',
+                    source: 'cache',
+                };
+            }
+            clearSavedLocation();
         }
     }
 
+    const profileFallback = resolveCityName(profileCity) || '';
+
     if (!forceGps && isGeoBlocked()) {
-        const city = getFallbackCity(profileCity);
+        const city = profileFallback || DEFAULT_CITY;
         const coords = getCityCoords(city);
         return { ...coords, city, status: 'fallback', source: 'blocked' };
     }
@@ -308,14 +438,26 @@ export const resolveUserLocation = async ({ profileCity, forceGps = false } = {}
     try {
         const coords = await acquireGpsCoordinates({ forceFresh: forceGps });
 
-        const city = await resolveCityFromCoordinates(coords.lat, coords.lng);
-        saveLocation({ lat: coords.lat, lng: coords.lng, city });
+        if (!isCoordInPakistan(coords.lat, coords.lng)) {
+            throw Object.assign(new Error('outside_pakistan'), { code: 2 });
+        }
+
+        const { city, address } = await resolveCityFromCoordinates(coords.lat, coords.lng);
+        saveLocation({
+            lat: coords.lat,
+            lng: coords.lng,
+            city,
+            address,
+            accuracy: coords.accuracy,
+        });
         clearGeoBlocked();
 
         return {
             lat: coords.lat,
             lng: coords.lng,
             city,
+            address,
+            accuracy: coords.accuracy,
             status: 'found',
             source: 'gps',
         };
@@ -324,7 +466,7 @@ export const resolveUserLocation = async ({ profileCity, forceGps = false } = {}
             markGeoBlocked();
         }
 
-        const city = getFallbackCity(profileCity);
+        const city = profileFallback || DEFAULT_CITY;
         const coords = getCityCoords(city);
         return { ...coords, city, status: 'fallback', source: 'blocked' };
     }
