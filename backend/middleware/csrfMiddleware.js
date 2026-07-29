@@ -20,6 +20,19 @@ const PUBLIC_AUTH_PATHS = [
   `/api${adminApiPath}/mfa/verify-login`
 ];
 
+/**
+ * Public AI endpoints (no login required). Skip CSRF when cookie auth is present:
+ * production frontend (doclink.life) cannot read doclink_csrf set on the API host
+ * (onrender.com), so logged-in users would always get CSRF_FAILED without this.
+ */
+const PUBLIC_AI_PATHS = [
+  '/api/patient/ai-recommend',
+  '/api/patient/ai/help',
+  '/api/patient/ai/transcribe',
+  '/api/patient/ai/speech',
+  '/api/patient/ai'
+];
+
 const getRequestPath = (req) => {
   const url = req.originalUrl || req.url || '';
   const q = url.indexOf('?');
@@ -35,6 +48,7 @@ export const csrfProtection = (req, res, next) => {
 
   const path = getRequestPath(req);
   if (PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p))) return next();
+  if (PUBLIC_AI_PATHS.some((p) => path.startsWith(p))) return next();
 
   const hasBearer = Boolean(req.headers.authorization?.startsWith('Bearer '));
   if (hasBearer) return next();
