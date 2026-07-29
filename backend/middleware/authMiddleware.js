@@ -5,7 +5,7 @@ import Admin from '../Models/Admin.js';
 import ClinicAssistant from '../Models/ClinicAssistant.js';
 import { findActiveSessionByJti, touchSession, getClientIp } from '../utils/sessionService.js';
 import AuthSession from '../Models/AuthSession.js';
-import { getTokenFromRequest } from '../utils/authCookies.js';
+import { getTokenFromRequest, clearAuthCookies } from '../utils/authCookies.js';
 
 export const requireAuth = async (req, res, next) => {
     const token = getTokenFromRequest(req);
@@ -23,6 +23,7 @@ export const requireAuth = async (req, res, next) => {
             if (!session) {
                 const existing = await AuthSession.findOne({ jti: decoded.jti }).lean();
                 if (existing?.revokedAt) {
+                    clearAuthCookies(res);
                     return res.status(401).json({
                         success: false,
                         message: 'Session expired or signed out. Please sign in again.',
@@ -49,6 +50,7 @@ export const requireAuth = async (req, res, next) => {
                 }
             }
             if (!session) {
+                clearAuthCookies(res);
                 return res.status(401).json({
                     success: false,
                     message: 'Session expired or signed out. Please sign in again.',
@@ -65,6 +67,14 @@ export const requireAuth = async (req, res, next) => {
             req.user = await Doctor.findById(decoded.userId).select('-password');
         } else if (decoded.role === 'admin') {
             req.user = await Admin.findById(decoded.userId).select('-password');
+            if (req.user?.mfaEnabled && !decoded.mfaVerified) {
+                clearAuthCookies(res);
+                return res.status(401).json({
+                    success: false,
+                    message: 'MFA verification required. Please sign in again with your authenticator code.',
+                    code: 'MFA_REQUIRED'
+                });
+            }
         } else if (decoded.role === 'assistant') {
             req.user = await ClinicAssistant.findById(decoded.userId).select('-password');
             if (req.user && !req.user.isActive) {
@@ -94,7 +104,11 @@ export const requireAuth = async (req, res, next) => {
 
         req.userRole = decoded.role;
         return next();
-    } catch {
+    } catch (err) {
+        if (process.env.NODE_ENV !== 'production') {
+            console.error('[requireAuth]', err.message);
+        }
+        clearAuthCookies(res);
         return res.status(401).json({ success: false, message: 'Not authorized, token failed' });
     }
 };

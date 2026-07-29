@@ -62,6 +62,7 @@ const AdminPatients = lazy(() => import('./pages/admin/AdminPatients'));
 const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'));
 const AdminBroadcast = lazy(() => import('./pages/admin/AdminBroadcast'));
 const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
+const AdminSecurity = lazy(() => import('./pages/admin/AdminSecurity'));
 
 const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
@@ -191,6 +192,7 @@ function AppContent() {
           <Route path="/master-panel/analytics" element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
           <Route path="/master-panel/broadcast" element={<ProtectedRoute allowedRoles={['admin']}><AdminBroadcast /></ProtectedRoute>} />
           <Route path="/master-panel/reviews" element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
+          <Route path="/master-panel/security" element={<ProtectedRoute allowedRoles={['admin']}><AdminSecurity /></ProtectedRoute>} />
           {ADMIN_PATH !== '/master-panel' && (
             <>
               <Route path={`${ADMIN_PATH}/signup`} element={<AdminSignup />} />
@@ -201,6 +203,7 @@ function AppContent() {
               <Route path={`${ADMIN_PATH}/analytics`} element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
               <Route path={`${ADMIN_PATH}/broadcast`} element={<ProtectedRoute allowedRoles={['admin']}><AdminBroadcast /></ProtectedRoute>} />
               <Route path={`${ADMIN_PATH}/reviews`} element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
+              <Route path={`${ADMIN_PATH}/security`} element={<ProtectedRoute allowedRoles={['admin']}><AdminSecurity /></ProtectedRoute>} />
             </>
           )}
 

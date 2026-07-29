@@ -690,6 +690,114 @@ export const resetPassword = async (req, res) => {
   }
 };
 
+// --- Forgot password via Firebase phone SMS ---
+// The frontend sends the SMS code with Firebase (like phone login) and gets an
+// ID token. We verify the token, match the phone to the account, and reset.
+
+const decodePhoneResetToken = async (idToken) => {
+  const decoded = await verifyFirebaseIdToken(idToken);
+  if (!decoded.phone_number) {
+    const err = new Error('Verification token does not contain a phone number');
+    err.status = 400;
+    throw err;
+  }
+  return normalizePhone(decoded.phone_number);
+};
+
+// Step after the SMS code is confirmed: return basic account info so the
+// user can confirm their identity before setting a new password.
+export const verifyPhoneResetToken = async (req, res) => {
+  try {
+    const { idToken } = req.body;
+    if (!idToken) {
+      return res.status(400).json({ success: false, message: 'Phone verification token is required' });
+    }
+
+    let phone;
+    try {
+      phone = await decodePhoneResetToken(idToken);
+    } catch (err) {
+      console.error('Phone reset token verification failed:', err.message);
+      return res.status(err.status || 401).json({
+        success: false,
+        message: 'Phone verification failed. Please request a new code and try again.'
+      });
+    }
+
+    const patient = await Patient.findOne({ phone, role: 'patient' });
+    if (!patient || patient.isDeleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'No account is linked to this phone number.'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { name: patient.name, email: patient.email }
+    });
+  } catch (error) {
+    console.error('Verify phone reset token error:', error);
+    res.status(500).json({ success: false, message: 'Verification failed. Please try again.' });
+  }
+};
+
+// Final step: reset the password using the Firebase-verified phone number.
+export const resetPasswordWithPhone = async (req, res) => {
+  try {
+    const { idToken, newPassword } = req.body;
+
+    if (!idToken || !newPassword) {
+      return res.status(400).json({ success: false, message: 'All fields are required' });
+    }
+
+    if (!/.{8,}/.test(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 8 characters long.'
+      });
+    }
+
+    let phone;
+    try {
+      phone = await decodePhoneResetToken(idToken);
+    } catch (err) {
+      console.error('Phone reset token verification failed:', err.message);
+      return res.status(err.status || 401).json({
+        success: false,
+        message: 'Phone verification failed. Please request a new code and try again.'
+      });
+    }
+
+    const patient = await Patient.findOne({ phone, role: 'patient' });
+    if (!patient || patient.isDeleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'No account is linked to this phone number.'
+      });
+    }
+
+    patient.password = newPassword;
+    patient.otp = undefined;
+    patient.otpExpiry = undefined;
+    patient.otpAttempts = 0;
+    await patient.save();
+
+    // Terminate all existing sessions so any previously issued tokens stop working
+    await revokeAllSessionsForUser(patient._id, 'patient');
+
+    await recordAudit({ action: 'patient.password_reset', actorId: patient._id, actorRole: 'patient', actorEmail: patient.email, req, metadata: { method: 'phone_sms' } });
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successfully. Please login with your new password.'
+    });
+  } catch (error) {
+    console.error('Reset password with phone error:', error);
+    res.status(500).json({ success: false, message: 'Failed to reset password. Please try again.' });
+  }
+};
+
 // Patient Logout
 export const patientLogout = async (req, res) => {
   try {

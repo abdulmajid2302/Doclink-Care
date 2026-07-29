@@ -23,6 +23,8 @@ import {
   sendDoctorOTP,
   verifyDoctorOTP,
   resetDoctorPassword,
+  verifyDoctorPhoneResetToken,
+  resetDoctorPasswordWithPhone,
   getNotifications,
   markNotificationsRead,
   uploadProfileImage,
@@ -69,6 +71,8 @@ router.post('/find-account', findDoctorByEmailAndPmdc);
 router.post('/send-otp', sendDoctorOTP);
 router.post('/verify-otp', verifyDoctorOTP);
 router.post('/reset-password', resetDoctorPassword);
+router.post('/verify-phone-reset', verifyDoctorPhoneResetToken);
+router.post('/reset-password-phone', resetDoctorPasswordWithPhone);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
 router.get('/approved', getAllApprovedDoctors);

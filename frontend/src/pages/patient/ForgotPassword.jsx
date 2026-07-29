@@ -1,109 +1,92 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Phone, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, CheckCircle2, Search, User, MessageSquare } from 'lucide-react';
+import { Smartphone, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, CheckCircle2, User, MessageSquare } from 'lucide-react';
 import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
+import { sendPhoneOtp, confirmPhoneOtp, getPhoneAuthErrorMessage } from '../../utils/firebasePhone';
 
 const ForgotPassword = () => {
     const navigate = useNavigate();
-    const [step, setStep] = useState(1); // 1: Find & Send OTP, 2: Verify OTP, 3: Confirm Account, 4: Reset
+    const [step, setStep] = useState(1); // 1: Phone, 2: SMS code, 3: Confirm account, 4: New password
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [accountInfo, setAccountInfo] = useState(null);
-    const [formData, setFormData] = useState({
-        email: '',
-        otp: '',
-        newPassword: '',
-        confirmPassword: ''
-    });
+    const [phone, setPhone] = useState('');
+    const [otp, setOtp] = useState('');
+    const [otpConfirmation, setOtpConfirmation] = useState(null);
+    const [idToken, setIdToken] = useState(null);
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
 
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
-    };
-    // Step 1: Find Account & Send OTP
-    const handleFindAndSendOTP = async (e) => {
+    // Guards against duplicate SMS sends (double-click race + impatient resends)
+    const otpSendingRef = useRef(false);
+    const [resendCooldown, setResendCooldown] = useState(0);
+
+    useEffect(() => {
+        if (resendCooldown <= 0) return undefined;
+        const timer = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [resendCooldown]);
+
+    // Step 1: Send SMS code via Firebase to the phone the user entered
+    const handleSendCode = async (e) => {
         e.preventDefault();
-        if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            toast.error('Please enter a valid email address');
-            return;
-        }
+        if (otpSendingRef.current || resendCooldown > 0) return;
+        otpSendingRef.current = true;
         setLoading(true);
-        const loadingToast = toast.loading('Locating account & sending code...');
-
+        const loadingToast = toast.loading('Sending SMS code...');
         try {
-            // First find account
-            await api('/api/patient/find-account', {
-                method: 'POST',
-                body: JSON.stringify({ email: formData.email }),
-            });
-
-            // If found, send OTP
-            await api('/api/patient/send-otp', {
-                method: 'POST',
-                body: JSON.stringify({ email: formData.email }),
-            });
-
-            toast.success('Account verified! OTP sent to your email.', { id: loadingToast });
+            const confirmation = await sendPhoneOtp(phone);
+            setOtpConfirmation(confirmation);
+            setOtp('');
+            setResendCooldown(60);
+            toast.success('Code sent! Check your SMS messages.', { id: loadingToast });
             setStep(2);
-        } catch (error) {
-            toast.error(getErrorMessage(error, 'No account found with this email. Please check and try again.'), { id: loadingToast });
+        } catch (err) {
+            toast.error(getPhoneAuthErrorMessage(err), { id: loadingToast });
         } finally {
+            otpSendingRef.current = false;
             setLoading(false);
         }
     };
 
-    // Step 2: Send OTP
-    const handleSendOTP = async () => {
-        setLoading(true);
-        const loadingToast = toast.loading('Sending OTP...');
-
-        try {
-            await api('/api/patient/send-otp', {
-                method: 'POST',
-                body: JSON.stringify({ email: formData.email }),
-            });
-            toast.success('OTP sent to your email!', { id: loadingToast });
-            setStep(3);
-        } catch (error) {
-            toast.error(getErrorMessage(error, 'Could not send verification code. Please try again.'), { id: loadingToast });
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Step 2: Verify OTP
-    const handleVerifyOTP = async (e) => {
+    // Step 2: Confirm the SMS code with Firebase, then check the account exists
+    const handleVerifyCode = async (e) => {
         e.preventDefault();
-        if (formData.otp.length !== 6) {
-            toast.error('Please enter 6-digit OTP');
+        if (otp.trim().length !== 6) {
+            toast.error('Please enter the 6-digit code from the SMS');
             return;
         }
-
         setLoading(true);
-        const loadingToast = toast.loading('Verifying security code...');
-
+        const loadingToast = toast.loading('Verifying code...');
         try {
-            const response = await api('/api/patient/verify-otp', {
+            const token = await confirmPhoneOtp(otpConfirmation, otp);
+            const response = await api('/api/patient/verify-phone-reset', {
                 method: 'POST',
-                body: JSON.stringify({ email: formData.email, otp: formData.otp }),
+                body: JSON.stringify({ idToken: token }),
             });
-            // RECEIVE ACCOUNT INFO HERE SECURELY
+            setIdToken(token);
             setAccountInfo(response.data);
             toast.success('Identity verified!', { id: loadingToast });
             setStep(3);
-        } catch (error) {
-            toast.error(getErrorMessage(error, 'The code is incorrect or has expired. Please try again.'), { id: loadingToast });
+        } catch (err) {
+            const message = err?.code ? getPhoneAuthErrorMessage(err) : getErrorMessage(err, 'The code is incorrect or has expired. Please try again.');
+            toast.error(message, { id: loadingToast });
+            if (err?.code === 'auth/code-expired') {
+                setOtpConfirmation(null);
+                setStep(1);
+            }
         } finally {
             setLoading(false);
         }
     };
 
-    // Step 4: Reset Password
+    // Step 4: Reset password using the Firebase-verified phone
     const handleReset = async (e) => {
         e.preventDefault();
-        if (formData.newPassword !== formData.confirmPassword) {
+        if (newPassword !== confirmPassword) {
             toast.error('Passwords do not match');
             return;
         }
@@ -112,13 +95,9 @@ const ForgotPassword = () => {
         const loadingToast = toast.loading('Updating password...');
 
         try {
-            await api('/api/patient/reset-password', {
+            await api('/api/patient/reset-password-phone', {
                 method: 'POST',
-                body: JSON.stringify({
-                    email: formData.email,
-                    otp: formData.otp,
-                    newPassword: formData.newPassword
-                }),
+                body: JSON.stringify({ idToken, newPassword }),
             });
             toast.success('Password updated successfully!', { id: loadingToast });
             setTimeout(() => navigate('/patient/login'), 2000);
@@ -147,8 +126,8 @@ const ForgotPassword = () => {
                                     step === 3 ? 'Confirm Identity' : 'Secure Account'}
                         </h1>
                         <p className="text-gray-500 font-medium text-sm">
-                            {step === 1 ? 'Enter your registered email address' :
-                                step === 2 ? `Enter the 6-digit code sent to ${formData.email} ` :
+                            {step === 1 ? 'Enter your registered phone number' :
+                                step === 2 ? `Enter the 6-digit code sent by SMS to ${phone}` :
                                     step === 3 ? 'Does this look like your account?' : 'Create a new secure password'}
                         </p>
                     </div>
@@ -163,38 +142,40 @@ const ForgotPassword = () => {
                     </div>
 
                     {step === 1 && (
-                        <form onSubmit={handleFindAndSendOTP} className="space-y-6">
+                        <form onSubmit={handleSendCode} className="space-y-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700 ml-1">Email Address</label>
+                                <label className="text-sm font-semibold text-gray-700 ml-1">Phone Number</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <Mail className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
+                                        <Smartphone className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
                                     </div>
                                     <input
-                                        type="email"
-                                        name="email"
+                                        type="tel"
+                                        name="phone"
                                         required
-                                        value={formData.email}
-                                        onChange={handleChange}
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                        autoComplete="tel"
                                         className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 dark:border-[#38b6ff]/20 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] outline-none transition-all placeholder:text-gray-400 shadow-sm"
-                                        placeholder="email@example.com"
+                                        placeholder="03001234567"
                                     />
                                 </div>
+                                <p className="text-[11px] text-gray-400 font-medium ml-1">We&apos;ll send a 6-digit code by SMS to the number registered on your account.</p>
                             </div>
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={loading || !phone.trim() || resendCooldown > 0}
                                 className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all disabled:opacity-70 flex items-center justify-center gap-2 group"
                             >
-                                Send Security Code <MessageSquare className="h-5 w-5 group-hover:scale-110 transition-transform" />
+                                {resendCooldown > 0 ? `Wait ${resendCooldown}s to resend` : (<>Send SMS Code <MessageSquare className="h-5 w-5 group-hover:scale-110 transition-transform" /></>)}
                             </button>
                         </form>
                     )}
 
                     {step === 2 && (
-                        <form onSubmit={handleVerifyOTP} className="space-y-6">
+                        <form onSubmit={handleVerifyCode} className="space-y-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700 ml-1">6-Digit OTP</label>
+                                <label className="text-sm font-semibold text-gray-700 ml-1">6-Digit Code</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                         <ShieldCheck className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
@@ -204,27 +185,31 @@ const ForgotPassword = () => {
                                         name="otp"
                                         required
                                         maxLength={6}
-                                        value={formData.otp}
-                                        onChange={handleChange}
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        value={otp}
+                                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                                         className="w-full pl-12 pr-4 py-4 bg-gray-50/50 border border-gray-100 dark:border-[#38b6ff]/20 rounded-2xl focus:ring-4 focus:ring-[#38b6ff]/10 focus:border-[#38b6ff] outline-none transition-all text-center text-2xl font-bold tracking-[0.5em] placeholder:tracking-normal placeholder:text-gray-300 shadow-sm"
                                         placeholder="000000"
                                     />
                                 </div>
-                                <p className="text-center text-xs text-gray-400 font-medium mt-2">The code expires in 10 minutes</p>
+                                <p className="text-center text-xs text-gray-400 font-medium mt-2">Enter the code from the SMS we just sent</p>
                             </div>
                             <button
                                 type="submit"
-                                disabled={loading}
-                                className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
+                                disabled={loading || otp.length < 6}
+                                className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2 disabled:opacity-70"
                             >
                                 Verify Identity <CheckCircle2 className="h-5 w-5" />
                             </button>
                             <button
                                 type="button"
-                                onClick={handleSendOTP}
+                                onClick={() => { setOtpConfirmation(null); setOtp(''); setStep(1); }}
                                 className="w-full text-[#38b6ff] text-sm font-bold hover:text-[#2a9bdb] transition-colors"
                             >
-                                Did not get the code? Resend
+                                {resendCooldown > 0
+                                    ? `Didn't get it? You can resend in ${resendCooldown}s`
+                                    : 'Did not get the code? Change number or resend'}
                             </button>
                         </form>
                     )}
@@ -244,7 +229,7 @@ const ForgotPassword = () => {
                             <div className="space-y-3">
                                 <div className="flex gap-4">
                                     <button
-                                        onClick={() => setStep(1)}
+                                        onClick={() => { setOtpConfirmation(null); setOtp(''); setIdToken(null); setStep(1); }}
                                         className="flex-1 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 font-bold py-4 rounded-2xl transition-all"
                                     >
                                         Try Again
@@ -273,15 +258,18 @@ const ForgotPassword = () => {
                                         type={showPassword ? "text" : "password"}
                                         name="newPassword"
                                         required
-                                        value={formData.newPassword}
-                                        onChange={handleChange}
+                                        value={newPassword}
+                                        onChange={(e) => setNewPassword(e.target.value)}
                                         className="w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-blue-900/10 border border-gray-100 dark:border-blue-900/30 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all dark:text-blue-50"
                                         placeholder="••••••••"
                                     />
-                                    <div className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors"
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors"
                                     >
                                         {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                                    </div>
+                                    </button>
                                 </div>
                             </div>
                             <div className="space-y-2">
@@ -294,8 +282,8 @@ const ForgotPassword = () => {
                                         type={showPassword ? "text" : "password"}
                                         name="confirmPassword"
                                         required
-                                        value={formData.confirmPassword}
-                                        onChange={handleChange}
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
                                         className="w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-blue-900/10 border border-gray-100 dark:border-blue-900/30 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all dark:text-blue-50"
                                         placeholder="Repeat password"
                                     />
@@ -310,6 +298,9 @@ const ForgotPassword = () => {
                             </button>
                         </form>
                     )}
+
+                    {/* Invisible reCAPTCHA anchor for Firebase Phone Auth */}
+                    <div id="recaptcha-container"></div>
 
                     <div className="mt-8 text-center">
                         <Link to="/patient/login" className="text-blue-600 font-bold hover:text-blue-700 transition-colors inline-flex items-center gap-2">

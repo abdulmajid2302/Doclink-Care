@@ -14,6 +14,8 @@ import {
   getDoctorSlots,
   getDoctorReviews,
   resetPassword,
+  verifyPhoneResetToken,
+  resetPasswordWithPhone,
   findAccountByEmail,
   sendOTP,
   verifyOTP,
@@ -44,6 +46,8 @@ router.post('/login', patientLogin);
 router.post('/phone-login', phoneLogin);
 router.post('/google-login', googleLogin);
 router.post('/reset-password', resetPassword);
+router.post('/verify-phone-reset', verifyPhoneResetToken);
+router.post('/reset-password-phone', resetPasswordWithPhone);
 router.post('/find-account', findAccountByEmail);
 router.post('/send-otp', sendOTP);
 router.post('/verify-otp', verifyOTP);

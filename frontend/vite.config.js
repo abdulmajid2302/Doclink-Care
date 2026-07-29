@@ -23,7 +23,7 @@ export default defineConfig({
     // Firebase Phone Auth no longer accepts requests from a "localhost" origin
     // (auth/invalid-app-credential). Serve on 127.0.0.1 and open the app at
     // http://127.0.0.1:5173 — also add 127.0.0.1 to Firebase authorized domains.
-    host: '127.0.0.1',
+    host: 'localhost',
     proxy: {
       '/api': {
         target: 'http://localhost:5000',

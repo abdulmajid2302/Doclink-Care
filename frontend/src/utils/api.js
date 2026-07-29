@@ -19,7 +19,9 @@ const PUBLIC_AUTH_PATHS = [
     '/api/clinic/assistant/login',
     '/api/clinic/assistant/google-login',
     `/api${ADMIN_PATH}/login`,
+    `/api${ADMIN_PATH}/clear-session`,
     `/api${ADMIN_PATH}/signup`,
+    `/api${ADMIN_PATH}/mfa/verify-login`,
 ];
 
 /** Login page based on where the user is in the app — never use API URL paths */
@@ -56,10 +58,14 @@ const PUBLIC_PASSWORD_RECOVERY_PATHS = [
     '/api/patient/send-otp',
     '/api/patient/verify-otp',
     '/api/patient/reset-password',
+    '/api/patient/verify-phone-reset',
+    '/api/patient/reset-password-phone',
     '/api/doctor/find-account',
     '/api/doctor/send-otp',
     '/api/doctor/verify-otp',
     '/api/doctor/reset-password',
+    '/api/doctor/verify-phone-reset',
+    '/api/doctor/reset-password-phone',
     '/api/clinic/assistant/find-account',
     '/api/clinic/assistant/send-otp',
     '/api/clinic/assistant/verify-otp',
@@ -79,6 +85,14 @@ const isPublicApiPath = (path) => {
     if (path.startsWith('/api/patient/ai-recommend')) return true;
     if (path.startsWith('/api/patient/ai/')) return true;
     return false;
+};
+
+const clearServerAuthCookies = () => {
+    const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
+    fetch(`${baseUrl}/api${ADMIN_PATH}/clear-session`, {
+        method: 'POST',
+        credentials: 'include',
+    }).catch(() => {});
 };
 
 const api = async (endpoint, options = {}) => {
@@ -140,15 +154,20 @@ const api = async (endpoint, options = {}) => {
         const isPublicAuth = PUBLIC_AUTH_PATHS.some((p) => path.startsWith(p));
         const isPasswordRecovery = PUBLIC_PASSWORD_RECOVERY_PATHS.some((p) => path.startsWith(p));
 
-        if ((response.status === 401 || (response.status === 403 && (data.deleted || data.suspended))) && !isPublicAuth && !isPasswordRecovery) {
+        if ((response.status === 401 || (response.status === 403 && (data.deleted || data.suspended || data.code === 'CSRF_FAILED'))) && !isPublicAuth && !isPasswordRecovery) {
             const userRole = getTokenRole(token) || localStorage.getItem('authRole');
             clearAuthStorage();
+            clearServerAuthCookies();
 
             if ((token || hasCookieAuth) && isProtectedAppRoute()) {
                 if (data.deleted) {
                     sessionStorage.setItem('authError', data.message || 'Your account has been permanently removed by an administrator.');
                 } else if (data.suspended) {
                     sessionStorage.setItem('authError', data.message || 'Your account has been suspended. Please contact support.');
+                } else if (data.code === 'MFA_REQUIRED') {
+                    sessionStorage.setItem('authError', 'Please sign in again and enter your authenticator code.');
+                } else if (data.code === 'CSRF_FAILED') {
+                    sessionStorage.setItem('authError', 'Session conflict detected. Please sign in again.');
                 } else {
                     sessionStorage.setItem('authError', data.message || 'Your session has expired. Please sign in again.');
                 }
@@ -166,6 +185,9 @@ const api = async (endpoint, options = {}) => {
         }
 
         if ((response.status === 401 || response.status === 403) && isPublicAuth) {
+            if (data.code === 'CSRF_FAILED') {
+                clearServerAuthCookies();
+            }
             const error = new Error(data.message || 'Invalid email or password.');
             error.field = data.field;
             error.data = data;

@@ -3,6 +3,7 @@ import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 import {
   adminSignup,
   adminLogin,
+  clearAdminSession,
   adminLogout,
   getAdminProfile,
   getPendingDoctors,
@@ -33,12 +34,22 @@ import {
   getAuditLogs
 } from "../Controller/adminController.js";
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from "../Controller/sessionController.js";
+import {
+  getMfaStatus,
+  setupMfa,
+  verifyMfaSetup,
+  verifyMfaLogin,
+  disableMfa,
+  regenerateBackupCodes
+} from "../Controller/mfaController.js";
 
 const router = express.Router();
 
 // ✅ Public Routes
 router.post("/signup", adminSignup);
 router.post("/login", adminLogin);
+router.post("/clear-session", clearAdminSession);
+router.post("/mfa/verify-login", verifyMfaLogin);
 
 // ✅ Protected Admin Routes (all routes below require admin authentication)
 router.post("/logout", requireAuth, requireAdmin, adminLogout);
@@ -46,6 +57,11 @@ router.get("/sessions", requireAuth, requireAdmin, getMySessions);
 router.delete("/sessions/:id", requireAuth, requireAdmin, revokeMySession);
 router.post("/sessions/revoke-others", requireAuth, requireAdmin, revokeMyOtherSessions);
 router.get("/me", requireAuth, requireAdmin, getAdminProfile);
+router.get("/mfa/status", requireAuth, requireAdmin, getMfaStatus);
+router.post("/mfa/setup", requireAuth, requireAdmin, setupMfa);
+router.post("/mfa/verify-setup", requireAuth, requireAdmin, verifyMfaSetup);
+router.post("/mfa/disable", requireAuth, requireAdmin, disableMfa);
+router.post("/mfa/regenerate-backup-codes", requireAuth, requireAdmin, regenerateBackupCodes);
 router.get("/dashboard/stats", requireAuth, requireAdmin, getDashboardStats);
 
 // ✅ Analytics Route

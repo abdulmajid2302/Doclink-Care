@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { key: 'analytics', label: 'Analytics', icon: BarChart2, path: `${ADMIN_PATH}/analytics`, activeClass: 'bg-indigo-500 text-white', accent: 'bg-indigo-500', iconActive: 'bg-indigo-600' },
   { key: 'broadcast', label: 'Broadcast', icon: Megaphone, path: `${ADMIN_PATH}/broadcast`, activeClass: 'bg-amber-500 text-white', accent: 'bg-amber-500', iconActive: 'bg-amber-600' },
   { key: 'reviews', label: 'Reviews', icon: Star, path: `${ADMIN_PATH}/reviews`, activeClass: 'bg-rose-500 text-white', accent: 'bg-rose-500', iconActive: 'bg-rose-600' },
+  { key: 'security', label: 'Security', icon: Shield, path: `${ADMIN_PATH}/security`, activeClass: 'bg-emerald-600 text-white', accent: 'bg-emerald-600', iconActive: 'bg-emerald-700' },
 ];
 
 const AdminNavbar = ({ adminName, onLogout, currentPage }) => {
