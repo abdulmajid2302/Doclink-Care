@@ -11,7 +11,7 @@ const AI_UNAVAILABLE = 'AI assistant is temporarily unavailable. Please try agai
 const AI_TIMEOUT = 'AI took too long to respond. Please try again.';
 const AI_BUSY = 'AI is busy right now. Please wait a moment and try again.';
 const AI_MESSAGE_TOO_LONG = 'Your message is too long. Please shorten it and try again.';
-const AI_BAD_KEY = 'OpenAI API key is invalid or expired. Update OPENAI_API_KEY in backend/.env (use sk-proj-...), save, then restart the server.';
+const AI_BAD_KEY = 'OpenAI API key is invalid or expired. Set OPENAI_API_KEY to a sk-proj-... key in Render (production) or backend/.env (local), then redeploy/restart.';
 
 const envPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.env');
 
