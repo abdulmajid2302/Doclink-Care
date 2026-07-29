@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react"; // Refreshed imports for DocLink dashboard
+import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
 import { getStoredAuth } from "../../utils/authStorage";
@@ -30,7 +30,6 @@ import PatientMobileTabBar from "../../components/patient/PatientMobileTabBar";
 import BookingModal from "../../components/patient/BookingModal";
 import FeedbackModal from "../../components/patient/FeedbackModal";
 import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
-import AIRecordModal from "../../components/patient/AIRecordModal";
 import { useTranslation } from "../../contexts/TranslationContext";
 import Footer from "../../components/common/Footer";
 import AnnouncementBanner from "../../components/common/AnnouncementBanner";
@@ -38,14 +37,22 @@ import { resolveUserLocation, saveLocation, getCityCoords } from "../../utils/lo
 import { matchPakistaniCity } from "../../utils/pakistaniCities";
 import { doctorMatchesSearch, isLikelySpecialtySearch, getMatchingSpecialtyLabel } from "../../utils/doctorSearch";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
-import MyAppointments from "../../components/patient/dashboard/MyAppointments";
-import PatientProfileTab from "../../components/patient/dashboard/PatientProfileTab";
 import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
-import LabAnalyzerModal from "../../components/patient/LabAnalyzerModal";
 import logo from '../../assets/logo.png';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPopups';
+
+const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"));
+const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
+const MyAppointments = lazy(() => import("../../components/patient/dashboard/MyAppointments"));
+const PatientProfileTab = lazy(() => import("../../components/patient/dashboard/PatientProfileTab"));
+
+const TabLoader = () => (
+  <div className="flex items-center justify-center py-24">
+    <div className="w-10 h-10 border-4 border-[#38b6ff]/20 border-t-[#38b6ff] rounded-full animate-spin" />
+  </div>
+);
 
 const translations = {
   en: {
@@ -1417,22 +1424,26 @@ const PatientDashboard = () => {
 
           {/* VIEW 2: APPOINTMENTS */}
           {currentView === 'appointments' && (
-            <MyAppointments
-              appointments={myAppointments}
-              loading={myAppointmentsLoading}
-              onSwitchToDoctors={handleSwitchToDoctors}
-              onRefresh={fetchAppointments}
-              onViewProfile={handleViewProfile}
-            />
+            <Suspense fallback={<TabLoader />}>
+              <MyAppointments
+                appointments={myAppointments}
+                loading={myAppointmentsLoading}
+                onSwitchToDoctors={handleSwitchToDoctors}
+                onRefresh={fetchAppointments}
+                onViewProfile={handleViewProfile}
+              />
+            </Suspense>
           )}
 
           {/* VIEW 3: PROFILE */}
           {currentView === 'profile' && (
-            <PatientProfileTab
-              patient={patient}
-              setPatient={setPatient}
-              patientData={patientData}
-            />
+            <Suspense fallback={<TabLoader />}>
+              <PatientProfileTab
+                patient={patient}
+                setPatient={setPatient}
+                patientData={patientData}
+              />
+            </Suspense>
           )}
         </main>
 
@@ -1477,21 +1488,25 @@ const PatientDashboard = () => {
           doctorName={feedbackAppointment?.doctorName || 'Doctor'}
         />
 
-        <AIRecordModal
-          isOpen={showAIModal}
-          onClose={() => setShowAIModal(false)}
-          t={t}
-          isRTL={isRTL}
-          userCity={userCity}
-          locationStatus={locationStatus}
-          hasConfirmedLocation={hasConfirmedLocation}
-          confirmLocation={confirmLocation}
-          onRequestLocation={refreshLocation}
-          onBookDoctor={(doc) => {
-            setShowAIModal(false);
-            handleBookAppointment(doc);
-          }}
-        />
+        {showAIModal && (
+          <Suspense fallback={null}>
+            <AIRecordModal
+              isOpen={showAIModal}
+              onClose={() => setShowAIModal(false)}
+              t={t}
+              isRTL={isRTL}
+              userCity={userCity}
+              locationStatus={locationStatus}
+              hasConfirmedLocation={hasConfirmedLocation}
+              confirmLocation={confirmLocation}
+              onRequestLocation={refreshLocation}
+              onBookDoctor={(doc) => {
+                setShowAIModal(false);
+                handleBookAppointment(doc);
+              }}
+            />
+          </Suspense>
+        )}
 
         <BookingModal
           isOpen={showBookingModal}

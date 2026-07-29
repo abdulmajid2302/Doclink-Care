@@ -11,8 +11,6 @@ import toast from 'react-hot-toast';
 import { useTranslation } from '../../../contexts/TranslationContext';
 import aiHeroImage from "../../../assets/AI_image.png";
 import doctorConsultImage from "../../../assets/doctor_consult.png";
-import medicalJourneyImage from "../../../assets/medical_journey.png";
-import carePathwayBg from "../../../assets/care_pathway_bg.png";
 import carePathwayPortrait from "../../../assets/care_pathway_portrait.png";
 import {
     doctorMatchesSearch,
@@ -20,6 +18,8 @@ import {
     getMatchingSpecialtyLabel,
     matchesSpecialtyQuery,
 } from '../../../utils/doctorSearch';
+import OptimizedImage from '../../common/OptimizedImage';
+import { getProfileImageUrl } from '../../../utils/imageUrl';
 
 const specialtyDict = {
     // Urdu
@@ -282,14 +282,6 @@ const DoctorDiscovery = ({
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
     const [showEmergencyOnly, setShowEmergencyOnly] = useState(false);
 
-    const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
-
-    const getProfileImageUrl = (profileImage) => {
-        if (!profileImage) return null;
-        if (profileImage.startsWith('http')) return profileImage;
-        return `${formattedApiUrl}/${profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
-    };
-
     // Calculate distance for all doctors if nearby only is active
     const doctorsWithDistance = doctors.map(d => {
         if (showNearbyOnly && userCoords) {
@@ -439,7 +431,15 @@ const DoctorDiscovery = ({
                             </div>
                             <div className="hidden lg:flex relative w-72 h-72 xl:w-80 xl:h-80 shrink-0 items-center justify-center pointer-events-none -mr-4">
                                 <div className="absolute inset-0 bg-[#38b6ff]/20 blur-3xl rounded-full mix-blend-screen scale-150 group-hover:scale-[1.6] transition-transform duration-500" />
-                                <img src={aiHeroImage} alt="AI" className="w-full h-full object-contain relative z-10 animate-float drop-shadow-2xl scale-[1.15] group-hover:scale-[1.2] transition-transform duration-500" />
+                                <OptimizedImage
+                                    src={aiHeroImage}
+                                    alt="DocLink AI health assistant — symptom analysis and doctor recommendations"
+                                    title="AI Health Assistant"
+                                    width={320}
+                                    height={320}
+                                    loading="lazy"
+                                    className="w-full h-full object-contain relative z-10 animate-float drop-shadow-2xl scale-[1.15] group-hover:scale-[1.2] transition-transform duration-500"
+                                />
                             </div>
                         </div>
                     </div>
@@ -513,7 +513,12 @@ const DoctorDiscovery = ({
                             className="group relative overflow-hidden bg-[#38b6ff] rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 text-white cursor-pointer shadow-xl origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-2xl"
                         >
                             <div className={`absolute bottom-0 w-1/2 h-full opacity-20 pointer-events-none ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
-                                <img src={doctorConsultImage} className="object-cover h-full w-full" />
+                                <OptimizedImage
+                                    src={doctorConsultImage}
+                                    alt="Doctor consultation — instant telehealth support"
+                                    loading="lazy"
+                                    className="object-cover h-full w-full"
+                                />
                             </div>
                             <div className={`relative z-10 space-y-4 ${isRTL ? 'text-right' : 'text-left'}`}>
                                 <div className={`w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center ${isRTL ? 'mr-0 ml-auto' : ''}`}>
@@ -529,7 +534,12 @@ const DoctorDiscovery = ({
                     {showCareJourneyCard && (
                         <div className={`bg-white dark:bg-slate-900 rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-xl ${isRTL ? 'text-right' : 'text-left'}`}>
                             <div className={`absolute top-0 w-40 h-full opacity-10 ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
-                                <img src={carePathwayPortrait} className="object-cover h-full" />
+                                <OptimizedImage
+                                    src={carePathwayPortrait}
+                                    alt="Patient care journey — from symptoms to appointment"
+                                    loading="lazy"
+                                    className="object-cover h-full"
+                                />
                             </div>
                             <div className="relative z-10 space-y-6">
                                 <div className={`flex items-center gap-3 ${isRTL ? 'justify-end md:justify-start' : ''}`}>
@@ -594,7 +604,15 @@ const DoctorDiscovery = ({
                                     <div className="pointer-events-none absolute -bottom-12 -left-8 w-32 h-32 rounded-full bg-orange-100/30 blur-2xl" />
                                     <div className="relative z-10 w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white/90 shadow-md group-hover:scale-105 transition-transform duration-500 bg-slate-50">
                                         {doc.profileImage ? (
-                                            <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
+                                            <OptimizedImage
+                                                src={getProfileImageUrl(doc.profileImage, { width: 224 })}
+                                                alt={`Dr. ${doc.name} — ${doc.specialization || doc.specialty || 'medical specialist'}`}
+                                                title={`Dr. ${doc.name}`}
+                                                width={112}
+                                                height={112}
+                                                loading="lazy"
+                                                className="w-full h-full object-cover"
+                                            />
                                         ) : (
                                             <div className="w-full h-full flex items-center justify-center text-slate-300">
                                                 <User size={32} />
@@ -718,7 +736,15 @@ const DoctorDiscovery = ({
                                     <div className="shrink-0 relative">
                                         <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800 border-2 border-white/90 dark:border-slate-800 shadow-sm">
                                             {doc.profileImage ? (
-                                                <img src={getProfileImageUrl(doc.profileImage)} alt={doc.name} className="w-full h-full object-cover" />
+                                                <OptimizedImage
+                                                    src={getProfileImageUrl(doc.profileImage, { width: 192 })}
+                                                    alt={`Dr. ${doc.name} — ${doc.specialization || doc.specialty || 'medical specialist'}`}
+                                                    title={`Dr. ${doc.name}`}
+                                                    width={96}
+                                                    height={96}
+                                                    loading="lazy"
+                                                    className="w-full h-full object-cover"
+                                                />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center text-slate-300">
                                                     <User size={28} />

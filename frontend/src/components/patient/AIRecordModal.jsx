@@ -10,6 +10,8 @@ import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api, { API_URL } from '../../utils/api';
 import { useTranslation } from '../../contexts/TranslationContext';
 import CitySelect from '../common/CitySelect';
+import OptimizedImage from '../common/OptimizedImage';
+import { getProfileImageUrl as resolveProfileImage } from '../../utils/imageUrl';
 
 const translations = {
     en: {
@@ -113,13 +115,6 @@ const translations = {
     }
 };
 
-const formattedApiUrl = API_URL.replace(/\/$/, "");
-const getProfileImageUrl = (profileImage) => {
-    if (!profileImage) return null;
-    if (profileImage.startsWith('http')) return profileImage;
-    return `${formattedApiUrl}/${profileImage.replace(/\\/g, '/').replace(/^\//, '')}`;
-};
-
 const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
     const fee = doctor.consultationFee || doctor.displayFee || doctor.fee;
     const city = doctor.city || doctor.displayCity || 'Pakistan';
@@ -130,7 +125,15 @@ const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
                 <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                     <div className="w-14 h-14 rounded-2xl overflow-hidden bg-gradient-to-br from-slate-100 to-blue-50 border-2 border-[#38b6ff]/20 shrink-0">
                         {doctor.profileImage ? (
-                            <img src={getProfileImageUrl(doctor.profileImage)} alt={doctor.name} className="w-full h-full object-cover" />
+                            <OptimizedImage
+                                src={resolveProfileImage(doctor.profileImage, { width: 112 })}
+                                alt={`Dr. ${doctor.name} — ${doctor.specialization || doctor.specialty || 'recommended specialist'}`}
+                                title={`Dr. ${doctor.name}`}
+                                width={56}
+                                height={56}
+                                loading="lazy"
+                                className="w-full h-full object-cover"
+                            />
                         ) : (
                             <div className="w-full h-full flex items-center justify-center">
                                 <User className="w-7 h-7 text-[#38b6ff]/40" />
@@ -821,7 +824,7 @@ const AIRecordModal = ({
             {imagePreviewOpen && uploadedImage && (
                 <div className="absolute inset-0 z-[200] bg-black/90 flex items-center justify-center p-6" onClick={() => setImagePreviewOpen(false)}>
                     <button className="absolute top-5 right-5 text-white/70 hover:text-white" onClick={() => setImagePreviewOpen(false)}><X className="w-7 h-7" /></button>
-                    <img src={uploadedImage.preview} alt="Symptom" className="max-w-full max-h-full rounded-2xl object-contain shadow-2xl" onClick={e => e.stopPropagation()} />
+                    <img src={uploadedImage.preview} alt="Uploaded symptom photo for AI analysis" title="Symptom photo" className="max-w-full max-h-full rounded-2xl object-contain shadow-2xl" loading="lazy" decoding="async" onClick={e => e.stopPropagation()} />
                 </div>
             )}
 
@@ -932,7 +935,7 @@ const AIRecordModal = ({
                                             </div>
                                         )}
 
-                                        {msg.image && <img src={msg.image} className="w-48 h-48 object-cover rounded-2xl mb-4 shadow-md" alt="Symptom" />}
+                                        {msg.image && <img src={msg.image} className="w-48 h-48 object-cover rounded-2xl mb-4 shadow-md" alt="Symptom photo shared in chat" loading="lazy" decoding="async" />}
 
                                         {msg.analysis ? (
                                             <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 relative overflow-hidden group/box text-left">
@@ -1064,7 +1067,7 @@ const AIRecordModal = ({
                                                 onClick={() => setImagePreviewOpen(true)}
                                                 title="Click to preview image"
                                             >
-                                                <img src={uploadedImage.preview} className="w-full h-full object-cover" alt="Symptom" />
+                                                <img src={uploadedImage.preview} className="w-full h-full object-cover" alt="Symptom photo preview" loading="lazy" decoding="async" />
                                             </div>
                                             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#38b6ff] text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap shadow">
                                                 AI Ready

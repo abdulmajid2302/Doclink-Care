@@ -9,7 +9,7 @@ const uploadProfile = createUploader({
   allowedExts: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
   imageTransformation: [
     { width: 500, height: 500, crop: 'limit' },
-    { quality: 'auto' }
+    { quality: 'auto', fetch_format: 'auto' }
   ]
 });
 

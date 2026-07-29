@@ -15,8 +15,11 @@ const AI_BAD_KEY = 'OpenAI API key is invalid or expired. Update OPENAI_API_KEY 
 
 const envPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.env');
 
-/** Read OPENAI_API_KEY straight from backend/.env so Windows/system env cannot override it. */
+/** Read OPENAI_API_KEY — prefer process.env in production (Render/Vercel have no .env file). */
 const readOpenAIKeyFromFile = () => {
+    if (process.env.NODE_ENV === 'production') {
+        return '';
+    }
     try {
         const text = fs.readFileSync(envPath, 'utf8');
         const lines = text.split(/\r?\n/);
@@ -35,13 +38,14 @@ const readOpenAIKeyFromFile = () => {
 };
 
 export const getOpenAIClient = () => {
-    const apiKey = readOpenAIKeyFromFile() || process.env.OPENAI_API_KEY?.trim().replace(/^["']|["']$/g, '') || '';
+    const fromFile = readOpenAIKeyFromFile();
+    const fromEnv = process.env.OPENAI_API_KEY?.trim().replace(/^["']|["']$/g, '') || '';
+    const apiKey = fromFile || fromEnv;
     if (!apiKey) {
         const err = new Error('OPENAI_API_KEY is not configured on the server.');
         err.code = 'MISSING_API_KEY';
         throw err;
     }
-    // Keep process.env in sync for other modules
     process.env.OPENAI_API_KEY = apiKey;
     return new OpenAI({
         apiKey,

@@ -524,7 +524,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">{t.photoPreviewNote}</p>
                         </div>
                         <div className="flex justify-center">
-                            <img src={previewUrl} className="h-64 w-64 rounded-[3.5rem] object-cover ring-[12px] ring-slate-50 shadow-2xl" alt="" />
+                            <img src={previewUrl} className="h-64 w-64 rounded-[3.5rem] object-cover ring-[12px] ring-slate-50 shadow-2xl" alt="Profile photo preview before upload" width={256} height={256} loading="lazy" decoding="async" />
                         </div>
                         <div className={`flex gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <button

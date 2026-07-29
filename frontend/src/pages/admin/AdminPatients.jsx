@@ -336,8 +336,12 @@ const AdminPatients = () => {
                               {patient.profileImage ? (
                                 <img
                                   className="h-10 w-10 rounded-full object-cover border border-gray-200 dark:border-slate-700"
-                                  src={patient.profileImage.startsWith('http') ? patient.profileImage : `http://localhost:5000${patient.profileImage}`}
-                                  alt=""
+                                  src={patient.profileImage.startsWith('http') ? patient.profileImage : `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${patient.profileImage}`}
+                                  alt={patient.name ? `${patient.name} profile photo` : 'Patient profile photo'}
+                                  width={40}
+                                  height={40}
+                                  loading="lazy"
+                                  decoding="async"
                                 />
                               ) : (
                                 <div className="h-10 w-10 rounded-full border border-gray-200 dark:border-slate-700 bg-gray-50 flex items-center justify-center">
