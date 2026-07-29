@@ -17,7 +17,10 @@ if (result.error) {
   console.log(`[env] Loaded ${envPath}`);
   console.log(`[env] OPENAI_API_KEY prefix=${prefix}...${suffix} len=${key.length}`);
   if (key.startsWith('sk-svcac')) {
-    console.warn('[env] WARNING: OPENAI_API_KEY looks like an old service-account key (sk-svcacct). Replace it with a sk-proj- key in backend/.env, save the file, then restart.');
+    const where = process.env.NODE_ENV === 'production'
+      ? 'Render → Environment → OPENAI_API_KEY'
+      : 'backend/.env';
+    console.error(`[env] ERROR: OPENAI_API_KEY is an old sk-svcacct key (revoked by OpenAI). Replace it in ${where} with a sk-proj-... key, then redeploy/restart.`);
   }
 }
 

@@ -1,15 +1,7 @@
-import OpenAI from "openai";
 import MedicalDisease from "../Models/MedicalDisease.js";
+import { getOpenAIClient } from "./openaiClient.js";
 
-// Lazily instantiate the client so importing this module does not require the
-// API key to be present (e.g. during tests). The client is created on first use.
-let _openai = null;
-const getOpenAI = () => {
-    if (!_openai) {
-        _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    }
-    return _openai;
-};
+const getOpenAI = () => getOpenAIClient();
 
 /**
  * Extract symptoms from messy text using GPT
