@@ -11,6 +11,8 @@ import toast from 'react-hot-toast';
 import { beginLogoutOnce, showLogoutConfirmToast, showLogoutSuccessToast } from '../../utils/toastMessages';
 
 import logo from '../../assets/logo.png';
+import OptimizedImage from '../common/OptimizedImage';
+import { getProfileImageUrl } from '../../utils/imageUrl';
 
 
 const translations = {
@@ -162,11 +164,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
   const isUrdu = activeLang === 'ur';
 
   const formattedApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, "");
-  const getProfileImageUrl = (img) => {
-    if (!img) return null;
-    if (img.startsWith('http')) return img;
-    return `${formattedApiUrl}/${img.replace(/\\/g, '/').replace(/^\//, '')}`;
-  };
+  const profileThumb = (img) => getProfileImageUrl(img, { width: 80 });
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -249,9 +247,13 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
             className="flex items-center cursor-pointer group shrink-0 min-w-0"
             onClick={() => navigate('/patient')}
           >
-            <img
+            <OptimizedImage
               src={logo}
-              alt="DocLink Logo"
+              alt="DocLink — find doctors and book appointments in Pakistan"
+              title="DocLink home"
+              width={40}
+              height={40}
+              priority
               className="h-7 w-7 sm:h-10 sm:w-10 mr-1 sm:mr-3 rounded-lg sm:rounded-xl object-cover shadow-sm group-hover:scale-105 transition-transform shrink-0"
             />
             <span className="text-lg sm:text-2xl font-black tracking-tight text-[#7ed957] leading-none">
@@ -318,9 +320,13 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                     <div className="relative">
                       <div className="w-10 h-10 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow-md overflow-hidden ring-4 ring-slate-50 dark:ring-slate-900/50">
                         {(profileImage && !profileImage.includes('dicebear')) ? (
-                          <img
-                            src={getProfileImageUrl(profileImage)}
-                            alt="Profile"
+                          <OptimizedImage
+                            src={profileThumb(profileImage)}
+                            alt={patientName ? `${patientName} profile photo` : 'Patient profile photo'}
+                            title={patientName || 'Profile'}
+                            width={40}
+                            height={40}
+                            loading="lazy"
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -495,7 +501,7 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
             <div className="flex flex-col h-full min-h-0">
               <div className={`p-6 border-b border-gray-50 dark:border-slate-800 flex items-center justify-between shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
                 <div className={`flex items-center ${isRTL ? 'flex-row-reverse' : ''}`}>
-                  <img src={logo} alt="Logo" className={`w-8 h-8 rounded-lg ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                  <img src={logo} alt="DocLink logo" width={32} height={32} loading="lazy" decoding="async" className={`w-8 h-8 rounded-lg ${isRTL ? 'ml-2' : 'mr-2'}`} />
                   <span className="font-black text-[#7ed957] tracking-tight" dir="ltr">Doc<span className="text-[#38b6ff]">Link</span></span>
                 </div>
                 <button
@@ -512,9 +518,13 @@ const PatientNavbar = ({ isLoggedIn, patientName, profileImage, onLogout }) => {
                 <div className={`flex items-center space-x-3 ${isRTL ? 'space-x-reverse' : ''}`}>
                   <div className="w-14 h-14 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/20 overflow-hidden shrink-0">
                     {(profileImage && !profileImage.includes('dicebear')) ? (
-                      <img
-                        src={getProfileImageUrl(profileImage)}
-                        alt="Profile"
+                      <OptimizedImage
+                        src={profileThumb(profileImage)}
+                        alt={patientName ? `${patientName} profile photo` : 'Patient profile photo'}
+                        title={patientName || 'Profile'}
+                        width={56}
+                        height={56}
+                        loading="lazy"
                         className="w-full h-full object-cover"
                       />
                     ) : (

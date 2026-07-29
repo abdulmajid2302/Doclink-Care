@@ -13,7 +13,7 @@ const PageLoader = () => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-500">
     <div className="relative">
       <div className="w-24 h-24 bg-white dark:bg-slate-900 rounded-[2rem] shadow-2xl flex items-center justify-center border border-slate-100 dark:border-slate-800 animate-pulse">
-        <img src={logo} alt="DocLink" className="w-14 h-14 rounded-xl object-cover" />
+        <img src={logo} alt="DocLink — find doctors and book appointments in Pakistan" width={56} height={56} loading="eager" fetchPriority="high" decoding="async" className="w-14 h-14 rounded-xl object-cover" />
       </div>
       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-1">
         <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce"></div>
@@ -46,13 +46,13 @@ const DoctorClinicDesk = lazy(() => import('./pages/doctor/DoctorClinicDesk'));
 const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
 import AssistantLogin from './pages/assistant/AssistantLogin';
 import AssistantForgotPassword from './pages/assistant/AssistantForgotPassword';
-import AssistantDashboardLayout from './components/assistant/AssistantDashboardLayout';
-import AssistantHome from './pages/assistant/AssistantHome';
-import AssistantAppointments from './pages/assistant/AssistantAppointments';
-import AssistantSlotDesk from './pages/assistant/AssistantSlotDesk';
-import AssistantWalkIn from './pages/assistant/AssistantWalkIn';
-import AssistantPatients from './pages/assistant/AssistantPatients';
-import AssistantSettings from './pages/assistant/AssistantSettings';
+const AssistantDashboardLayout = lazy(() => import('./components/assistant/AssistantDashboardLayout'));
+const AssistantHome = lazy(() => import('./pages/assistant/AssistantHome'));
+const AssistantAppointments = lazy(() => import('./pages/assistant/AssistantAppointments'));
+const AssistantSlotDesk = lazy(() => import('./pages/assistant/AssistantSlotDesk'));
+const AssistantWalkIn = lazy(() => import('./pages/assistant/AssistantWalkIn'));
+const AssistantPatients = lazy(() => import('./pages/assistant/AssistantPatients'));
+const AssistantSettings = lazy(() => import('./pages/assistant/AssistantSettings'));
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -68,8 +68,7 @@ const PrivacyPolicy = lazy(() => import('./pages/legal/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/legal/TermsOfService'));
 const HelpCenter = lazy(() => import('./pages/legal/HelpCenter'));
 
-const HelpAIModal = lazy(() => import('./components/common/HelpAIModal'));
-const NarratorController = lazy(() => import('./components/common/NarratorController'));
+import DeferredGlobalAssistants from './components/common/DeferredGlobalAssistants';
 
 import ScrollToTop from './components/common/ScrollToTop';
 import IdleSessionGuard from './components/common/IdleSessionGuard';
@@ -214,8 +213,7 @@ function AppContent() {
           {/* Catch-all: correct mistaken URLs instead of showing 404 */}
           <Route path="*" element={<SmartRedirect />} />
         </Routes>
-        <HelpAIModal />
-        <NarratorController />
+        <DeferredGlobalAssistants />
       </Suspense>
     </>
   );
