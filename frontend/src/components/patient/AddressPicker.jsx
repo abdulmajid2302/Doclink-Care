@@ -3,6 +3,7 @@ import { GoogleMap, useJsApiLoader, Autocomplete, Marker, InfoWindow } from '@re
 import { MapPin, Target, Layers, Navigation, HelpCircle, CheckCircle2, Loader2, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
+import { acquirePreciseGpsCoordinates } from '../../utils/locationUtils';
 
 const libraries = ['places', 'marker'];
 const mapContainerStyle = {
@@ -167,36 +168,39 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
     }
   }, [onAddressSelect]);
 
-  const getCurrentLocation = () => {
+  const getCurrentLocation = async () => {
     if (!navigator.geolocation) {
       toast.error(TOAST.locationUnsupported);
       return;
     }
 
     setIsMapLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
+    try {
+      const position = await acquirePreciseGpsCoordinates({ forceFresh: true });
+      const lat = position.lat;
+      const lng = position.lng;
 
-        const latLng = {
-          latLng: {
-            lat: () => lat,
-            lng: () => lng
-          }
-        };
-        handleMapClick(latLng);
-
-        if (map) {
-          map.panTo({ lat, lng });
-          map.setZoom(16);
+      const latLng = {
+        latLng: {
+          lat: () => lat,
+          lng: () => lng
         }
-      },
-      (error) => {
-        setIsMapLoading(false);
-        toast.error(TOAST.locationDenied);
+      };
+      await handleMapClick(latLng);
+
+      if (map) {
+        map.panTo({ lat, lng });
+        map.setZoom(17);
       }
-    );
+
+      if (typeof position.accuracy === 'number') {
+        toast.success(`Location pinned (~${Math.round(position.accuracy)}m)`);
+      }
+    } catch {
+      toast.error(TOAST.locationDenied);
+    } finally {
+      setIsMapLoading(false);
+    }
   };
 
   if (loadError) {
