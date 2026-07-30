@@ -62,16 +62,33 @@ const timeToMinutes = (timeStr) => {
   return h * 60 + m;
 };
 
-export const calculateSlotsForDay = (start, end, visitDuration, dailyCap = '') => {
+export const calculateAutoSlotCount = (start, end, visitDuration) => {
   const startMins = timeToMinutes(start);
   const endMins = timeToMinutes(end);
   const duration = Math.max(parseInt(visitDuration, 10) || 10, 5);
   if (startMins === null || endMins === null || endMins <= startMins) return 0;
-  const autoCount = Math.floor((endMins - startMins) / duration);
-  const cap = parseInt(dailyCap, 10);
-  if (!Number.isNaN(cap) && cap > 0) return Math.min(autoCount, cap);
-  return autoCount;
+  return Math.floor((endMins - startMins) / duration);
 };
+
+/** Hybrid: custom max patients when set; otherwise auto from time ÷ visit duration. */
+export const resolveSessionSlots = (start, end, visitDuration, customCap = '') => {
+  const startMins = timeToMinutes(start);
+  const endMins = timeToMinutes(end);
+  const duration = Math.max(parseInt(visitDuration, 10) || 10, 5);
+  if (startMins === null || endMins === null || endMins <= startMins) {
+    return { maxSlots: 0, autoCount: 0, mode: 'auto' };
+  }
+  const windowMins = endMins - startMins;
+  const autoCount = Math.floor(windowMins / duration);
+  const cap = parseInt(customCap, 10);
+  if (!Number.isNaN(cap) && cap > 0) {
+    return { maxSlots: cap, autoCount, mode: 'custom' };
+  }
+  return { maxSlots: autoCount, autoCount, mode: 'auto' };
+};
+
+export const calculateSlotsForDay = (start, end, visitDuration, dailyCap = '') =>
+  resolveSessionSlots(start, end, visitDuration, dailyCap).maxSlots;
 
 /** Enabled time windows for a day (supports new blocks + legacy start/end) */
 export const getEnabledBlocks = (dayTiming) => {
@@ -205,36 +222,6 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
     }
   }, [initialTimings]);
 
-  useEffect(() => {
-    setTimings((prev) => {
-      let changed = false;
-      const updated = { ...prev };
-      Object.keys(updated).forEach((day) => {
-        const dayData = updated[day];
-        if (!dayData?.blocks) return;
-        const nextBlocks = { ...dayData.blocks };
-        BLOCK_KEYS.forEach((key) => {
-          const b = nextBlocks[key];
-          if (!b?.enabled || !b.start || !b.end) return;
-          const autoSlots = calculateSlotsForDay(b.start, b.end, sessionDuration, '');
-          const nextLimit = autoSlots > 0 ? autoSlots : '';
-          if (b.slotLimit !== nextLimit) {
-            nextBlocks[key] = { ...b, slotLimit: nextLimit };
-            changed = true;
-          }
-        });
-        if (changed) {
-          updated[day] = syncLegacyWindow({ ...dayData, blocks: nextBlocks });
-        }
-      });
-      if (changed) {
-        onTimingsChange?.(updated);
-        return updated;
-      }
-      return prev;
-    });
-  }, [sessionDuration]);
-
   const weeklyTotal = useMemo(
     () =>
       Object.values(timings).reduce(
@@ -274,8 +261,6 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
     }
 
     const blocks = defaultBlocks(true);
-    const morningSlots = calculateSlotsForDay(blocks.morning.start, blocks.morning.end, sessionDuration, '');
-    blocks.morning.slotLimit = morningSlots > 0 ? morningSlots : '';
     commit({
       ...timings,
       [day]: syncLegacyWindow({
@@ -300,11 +285,6 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
         }
       : { enabled: false, start: '', end: '', slotLimit: '' };
 
-    if (willEnable && nextBlock.start && nextBlock.end) {
-      const auto = calculateSlotsForDay(nextBlock.start, nextBlock.end, sessionDuration, '');
-      nextBlock.slotLimit = auto > 0 ? auto : '';
-    }
-
     const nextDay = syncLegacyWindow({
       ...dayData,
       isAvailable: true,
@@ -324,12 +304,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
 
   const updateBlockField = (day, blockKey, field, value) => {
     const dayData = timings[day];
-    let nextBlock = { ...dayData.blocks[blockKey], [field]: value };
-
-    if ((field === 'start' || field === 'end') && nextBlock.enabled && nextBlock.start && nextBlock.end) {
-      const auto = calculateSlotsForDay(nextBlock.start, nextBlock.end, sessionDuration, '');
-      nextBlock = { ...nextBlock, slotLimit: auto > 0 ? auto : '' };
-    }
+    const nextBlock = { ...dayData.blocks[blockKey], [field]: value };
 
     const nextDay = syncLegacyWindow({
       ...dayData,
@@ -350,7 +325,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
             <div>
               <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">Weekly Schedule</h2>
               <p className="text-xs text-gray-400 mt-0.5">
-                Set Morning, Evening, and/or Night hours per day — each optional · {sessionDuration} min/patient
+                Set clinic hours, then choose <strong className="font-semibold text-gray-500">max patients</strong> per session (or leave Auto from time)
               </p>
             </div>
           </div>
@@ -407,9 +382,16 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
                       const meta = BLOCK_META[blockKey];
                       const Icon = meta.icon;
                       const block = dayTiming.blocks?.[blockKey] || emptyBlock(blockKey, false);
+                      const autoCount = block.enabled
+                        ? calculateAutoSlotCount(block.start, block.end, sessionDuration)
+                        : 0;
                       const blockSlots = block.enabled
                         ? calculateSlotsForDay(block.start, block.end, sessionDuration, block.slotLimit)
                         : 0;
+                      const isCustomCap =
+                        block.slotLimit !== '' &&
+                        block.slotLimit != null &&
+                        parseInt(block.slotLimit, 10) > 0;
 
                       return (
                         <div
@@ -436,50 +418,59 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
                               </label>
                               {block.enabled && (
                                 <span className="text-[9px] font-black uppercase tracking-wider text-[#38b6ff] whitespace-nowrap">
-                                  {blockSlots} · {sessionDuration}m
+                                  {blockSlots} patients{isCustomCap ? '' : ' · auto'}
                                 </span>
                               )}
                             </div>
 
                             {block.enabled && (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <div className="flex items-center flex-1 min-w-[180px]">
-                                  <Clock className="w-3.5 h-3.5 text-gray-400 mr-1.5 shrink-0" />
-                                  <input
-                                    type="time"
-                                    value={block.start || ''}
-                                    onChange={(e) => updateBlockField(key, blockKey, 'start', e.target.value)}
-                                    className="flex-1 px-2 py-1.5 border border-gray-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium"
-                                  />
-                                  <span className="mx-1.5 text-gray-400 font-medium">–</span>
-                                  <input
-                                    type="time"
-                                    value={block.end || ''}
-                                    onChange={(e) => updateBlockField(key, blockKey, 'end', e.target.value)}
-                                    className="flex-1 px-2 py-1.5 border border-gray-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium"
-                                  />
-                                </div>
+                              <div className="flex flex-col gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <div
+                                    className="flex items-center bg-[#7ed957]/10 border border-[#7ed957]/40 rounded-lg px-2 order-first sm:order-none"
+                                    title="Max patients for this session — leave empty for auto from clinic hours"
+                                  >
+                                    <Users className="w-3.5 h-3.5 text-[#7ed957]" />
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      placeholder={autoCount > 0 ? `Auto (${autoCount})` : 'Auto'}
+                                      value={block.slotLimit === '' || block.slotLimit == null ? '' : block.slotLimit}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        updateBlockField(key, blockKey, 'slotLimit', val === '' ? '' : parseInt(val, 10));
+                                      }}
+                                      className="w-14 py-1.5 px-1 bg-transparent border-none outline-none focus:ring-0 text-xs font-bold text-gray-900 dark:text-slate-100 text-center placeholder:text-[#7ed957]/70"
+                                    />
+                                    <span className="text-[8px] uppercase font-black text-[#7ed957] tracking-tighter pl-1 border-l border-[#7ed957]/30">
+                                      Max
+                                    </span>
+                                  </div>
 
-                                <div
-                                  className="flex items-center bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg px-2"
-                                  title="Optional cap for this session"
-                                >
-                                  <Users className="w-3.5 h-3.5 text-gray-400" />
-                                  <input
-                                    type="number"
-                                    min="1"
-                                    placeholder="Auto"
-                                    value={block.slotLimit === '' || block.slotLimit == null ? '' : block.slotLimit}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      updateBlockField(key, blockKey, 'slotLimit', val === '' ? '' : parseInt(val, 10));
-                                    }}
-                                    className="w-12 py-1.5 px-1 bg-transparent border-none outline-none focus:ring-0 text-xs font-bold text-gray-900 dark:text-slate-100 text-center placeholder:text-gray-400"
-                                  />
-                                  <span className="text-[8px] uppercase font-black text-gray-400 tracking-tighter pl-1 border-l border-gray-100 dark:border-slate-700">
-                                    Cap
-                                  </span>
+                                  <div className="flex items-center flex-1 min-w-[180px]">
+                                    <Clock className="w-3.5 h-3.5 text-gray-400 mr-1.5 shrink-0" />
+                                    <input
+                                      type="time"
+                                      value={block.start || ''}
+                                      onChange={(e) => updateBlockField(key, blockKey, 'start', e.target.value)}
+                                      className="flex-1 px-2 py-1.5 border border-gray-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium"
+                                    />
+                                    <span className="mx-1.5 text-gray-400 font-medium">–</span>
+                                    <input
+                                      type="time"
+                                      value={block.end || ''}
+                                      onChange={(e) => updateBlockField(key, blockKey, 'end', e.target.value)}
+                                      className="flex-1 px-2 py-1.5 border border-gray-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#38b6ff]/20 focus:border-[#38b6ff] text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-800 text-xs sm:text-sm font-medium"
+                                    />
+                                  </div>
                                 </div>
+                                <p className="text-[10px] text-gray-400 dark:text-slate-500 px-0.5">
+                                  {isCustomCap
+                                    ? `Custom: ${blockSlots} patients in this session (${sessionDuration} min default visit).`
+                                    : autoCount > 0
+                                      ? `Auto: ${autoCount} patients from hours ÷ ${sessionDuration} min visit. Set Max to override.`
+                                      : 'Set clinic hours to calculate auto capacity.'}
+                                </p>
                               </div>
                             )}
                           </div>
@@ -487,7 +478,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
                       );
                     })}
                     <p className="text-[10px] text-gray-400 dark:text-slate-500 px-1">
-                      Enable only the sessions you sit — Morning, Evening, Night, or any mix.
+                      Max patients overrides auto slot count. Leave empty to use hours ÷ visit duration.
                     </p>
                   </div>
                 )}

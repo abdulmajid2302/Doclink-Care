@@ -127,21 +127,43 @@ export const normalizeTimings = (t) => {
     return parsed;
 };
 
-/** Auto slots from window ÷ session duration; optional daily cap via slotLimit */
-export const calculateSlotsForDay = (start, end, visitDuration, dailyCap = '') => {
+/** Time-based slot count (visit duration divides the window). */
+export const calculateAutoSlotCount = (start, end, visitDuration) => {
     const startMins = timeToMinutes(start);
     const endMins = timeToMinutes(end);
     const duration = Math.max(parseInt(visitDuration, 10) || 10, 5);
-
     if (startMins === null || endMins === null || endMins <= startMins) return 0;
-
-    const autoCount = Math.floor((endMins - startMins) / duration);
-    const cap = parseInt(dailyCap, 10);
-    if (!Number.isNaN(cap) && cap > 0) {
-        return Math.min(autoCount, cap);
-    }
-    return autoCount;
+    return Math.floor((endMins - startMins) / duration);
 };
+
+/**
+ * Hybrid session slots: custom patient count (slotLimit) wins when set;
+ * otherwise auto from time ÷ visit duration.
+ * Returns effective max patients and per-slot spacing for booking generation.
+ */
+export const resolveSessionSlots = (start, end, visitDuration, customCap = '') => {
+    const startMins = timeToMinutes(start);
+    const endMins = timeToMinutes(end);
+    const duration = Math.max(parseInt(visitDuration, 10) || 10, 5);
+    if (startMins === null || endMins === null || endMins <= startMins) {
+        return { maxSlots: 0, slotDuration: duration, mode: 'auto', autoCount: 0 };
+    }
+
+    const windowMins = endMins - startMins;
+    const autoCount = Math.floor(windowMins / duration);
+    const cap = parseInt(customCap, 10);
+
+    if (!Number.isNaN(cap) && cap > 0) {
+        const slotDuration = Math.max(5, Math.floor(windowMins / cap));
+        return { maxSlots: cap, slotDuration, mode: 'custom', autoCount };
+    }
+
+    return { maxSlots: autoCount, slotDuration: duration, mode: 'auto', autoCount };
+};
+
+/** Effective patient capacity for a session window (hybrid). */
+export const calculateSlotsForDay = (start, end, visitDuration, dailyCap = '') =>
+    resolveSessionSlots(start, end, visitDuration, dailyCap).maxSlots;
 
 export const calculateSlotsForDayTiming = (dayTiming, visitDuration) => {
     return getEnabledBlocks(dayTiming).reduce(
@@ -357,7 +379,13 @@ export const generateDoctorSlots = async (doctorId, daysAhead = 14, options = {}
                 const endMins = timeToMinutes(block.end);
                 if (startMins === null || endMins === null || endMins <= startMins) return;
 
-                const maxSlots = calculateSlotsForDay(block.start, block.end, visitDuration, block.slotLimit);
+                const { maxSlots, slotDuration } = resolveSessionSlots(
+                    block.start,
+                    block.end,
+                    visitDuration,
+                    block.slotLimit
+                );
+                if (maxSlots <= 0) return;
 
                 let cursor = new Date(currentDate);
                 cursor.setHours(Math.floor(startMins / 60), startMins % 60, 0, 0);
@@ -368,7 +396,7 @@ export const generateDoctorSlots = async (doctorId, daysAhead = 14, options = {}
                 let slotsGeneratedCount = 0;
                 while (
                     slotsGeneratedCount < maxSlots &&
-                    cursor.getTime() + visitDuration * 60000 <= endBoundary.getTime()
+                    cursor.getTime() + slotDuration * 60000 <= endBoundary.getTime()
                 ) {
                     const time24 = cursor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
                     const displayTime = cursor.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
@@ -376,7 +404,7 @@ export const generateDoctorSlots = async (doctorId, daysAhead = 14, options = {}
 
                     const slotStart = new Date(cursor);
                     const slotEnd = new Date(cursor);
-                    slotEnd.setMinutes(slotEnd.getMinutes() + visitDuration);
+                    slotEnd.setMinutes(slotEnd.getMinutes() + slotDuration);
 
                     const appointmentsForThisDate = appointmentMap[dateStr] || [];
                     const intersecting = appointmentsForThisDate.filter(app =>
@@ -400,13 +428,13 @@ export const generateDoctorSlots = async (doctorId, daysAhead = 14, options = {}
                             isBooked,
                             bookedCount: intersecting.length,
                             maxLimit: slotCapacity,
-                            duration: visitDuration,
+                            duration: slotDuration,
                             consultationFee: config.consultationFee
                         });
                         usedTimesForDay.add(slotKey);
                     }
 
-                    cursor.setMinutes(cursor.getMinutes() + visitDuration);
+                    cursor.setMinutes(cursor.getMinutes() + slotDuration);
                     slotsGeneratedCount++;
                     if (slotsGeneratedCount > 500) break;
                 }

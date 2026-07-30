@@ -12,7 +12,7 @@ import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
 import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
-import { isEmailUniqueGlobally } from '../utils/emailCheck.js';
+import { isEmailAllowedForAssistant } from '../utils/emailCheck.js';
 import { findPatientByEmailOrPhone, syncAppointmentsToPatient, mergePatientProfile } from '../utils/patientLinking.js';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
@@ -498,9 +498,9 @@ export const createAssistant = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
         }
 
-        const isUnique = await isEmailUniqueGlobally(email);
-        if (!isUnique) {
-            return res.status(409).json({ success: false, message: 'An account with this email already exists' });
+        const emailCheck = await isEmailAllowedForAssistant(email);
+        if (!emailCheck.allowed) {
+            return res.status(409).json({ success: false, message: emailCheck.message });
         }
 
         const assistant = await ClinicAssistant.create({
