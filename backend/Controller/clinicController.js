@@ -12,8 +12,11 @@ import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
 import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
-import { isEmailUniqueGlobally } from '../utils/emailCheck.js';
+import { isEmailAllowedForAssistant } from '../utils/emailCheck.js';
 import { findPatientByEmailOrPhone, syncAppointmentsToPatient, mergePatientProfile } from '../utils/patientLinking.js';
+
+/** Only doctors may create assistants; each doctor may have at most this many active accounts. */
+export const MAX_ASSISTANTS_PER_DOCTOR = 2;
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://doclink.life';
 
@@ -479,7 +482,12 @@ export const getAssistants = async (req, res) => {
             .select('-password')
             .sort({ createdAt: -1 });
 
-        res.json({ success: true, data: assistants });
+        res.json({
+            success: true,
+            data: assistants,
+            limit: MAX_ASSISTANTS_PER_DOCTOR,
+            count: assistants.length
+        });
     } catch (error) {
         console.error('Get assistants error:', error);
         res.status(500).json({ success: false, message: 'Failed to fetch assistants' });
@@ -498,9 +506,20 @@ export const createAssistant = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
         }
 
-        const isUnique = await isEmailUniqueGlobally(email);
-        if (!isUnique) {
-            return res.status(409).json({ success: false, message: 'An account with this email already exists' });
+        const emailCheck = await isEmailAllowedForAssistant(email);
+        if (!emailCheck.allowed) {
+            return res.status(409).json({ success: false, message: emailCheck.message });
+        }
+
+        const existingCount = await ClinicAssistant.countDocuments({
+            doctorId: req.user._id,
+            isDeleted: { $ne: true }
+        });
+        if (existingCount >= MAX_ASSISTANTS_PER_DOCTOR) {
+            return res.status(403).json({
+                success: false,
+                message: `You can have at most ${MAX_ASSISTANTS_PER_DOCTOR} clinic assistants. Remove one to add a new account.`
+            });
         }
 
         const assistant = await ClinicAssistant.create({
