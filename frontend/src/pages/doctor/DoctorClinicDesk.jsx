@@ -19,6 +19,8 @@ const TABS = [
     { key: 'schedule', label: 'Schedule', icon: Calendar },
 ];
 
+const MAX_ASSISTANTS_PER_DOCTOR = 2;
+
 const STATUS_CONFIG = {
     pending:   { bg: 'bg-amber-50 dark:bg-amber-950/30', text: 'text-amber-600', dot: 'bg-amber-400', badge: 'bg-amber-100 text-amber-600' },
     confirmed: { bg: 'bg-blue-50 dark:bg-blue-950/20',   text: 'text-blue-600',  dot: 'bg-blue-400',  badge: 'bg-blue-100 text-blue-600'  },
@@ -96,6 +98,10 @@ const DoctorClinicDesk = () => {
 
     const handleCreate = async (e) => {
         e.preventDefault();
+        if (assistants.length >= MAX_ASSISTANTS_PER_DOCTOR) {
+            toast.error(`Maximum ${MAX_ASSISTANTS_PER_DOCTOR} assistants allowed. Remove one to add another.`);
+            return;
+        }
         if (form.password.length < 6) {
             toast.error('Password must be at least 6 characters');
             return;
@@ -147,6 +153,8 @@ const DoctorClinicDesk = () => {
         toast.success('All credentials copied!');
     };
 
+    const atAssistantLimit = assistants.length >= MAX_ASSISTANTS_PER_DOCTOR;
+
     if (loading) {
         return (
             <DoctorDashboardLayout activePage="clinicDesk" doctor={doctor} onNavigate={handleNavigate}>
@@ -187,7 +195,13 @@ const DoctorClinicDesk = () => {
                         </button>
                         <button
                             onClick={openAddAssistant}
-                            className="flex items-center gap-2 px-4 py-2.5 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all shadow-lg shadow-[#7ed957]/20"
+                            disabled={atAssistantLimit}
+                            title={atAssistantLimit ? `Maximum ${MAX_ASSISTANTS_PER_DOCTOR} assistants allowed` : 'Add clinic assistant'}
+                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all shadow-lg ${
+                                atAssistantLimit
+                                    ? 'bg-gray-200 dark:bg-slate-800 text-gray-400 cursor-not-allowed shadow-none'
+                                    : 'bg-[#7ed957] text-white hover:bg-[#6bc84a] shadow-[#7ed957]/20'
+                            }`}
                         >
                             <UserPlus className="w-4 h-4" /> Add Assistant
                         </button>
@@ -397,10 +411,27 @@ const DoctorClinicDesk = () => {
                                 </div>
                                 <div>
                                     <h2 className="text-lg font-black text-[#0f172a] dark:text-white">Add Assistant</h2>
-                                    <p className="text-xs text-gray-400">Create login for clinic staff</p>
+                                    <p className="text-xs text-gray-400">
+                                        Create login for clinic staff · {assistants.length}/{MAX_ASSISTANTS_PER_DOCTOR} used
+                                    </p>
                                 </div>
                             </div>
 
+                            {atAssistantLimit ? (
+                                <div className="rounded-2xl border border-amber-200 dark:border-amber-900/40 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                    <div className="flex items-start gap-3">
+                                        <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                                        <div>
+                                            <p className="text-sm font-black text-amber-800 dark:text-amber-300">
+                                                Assistant limit reached
+                                            </p>
+                                            <p className="text-xs text-amber-700/80 dark:text-amber-400/80 mt-1 leading-relaxed">
+                                                Each doctor can have at most {MAX_ASSISTANTS_PER_DOCTOR} assistants. Remove an existing account to add a new one.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
                             <form onSubmit={handleCreate} className="space-y-4">
                                 <div>
                                     <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Full Name *</label>
@@ -464,6 +495,7 @@ const DoctorClinicDesk = () => {
                                     }
                                 </button>
                             </form>
+                            )}
 
                             {/* Credentials Card */}
                             {newCredentials && (
@@ -515,7 +547,7 @@ const DoctorClinicDesk = () => {
                                 <div>
                                     <h2 className="text-lg font-black text-[#0f172a] dark:text-white">Your Assistants</h2>
                                     <p className="text-xs text-gray-400">
-                                        {assistants.length} account(s) ·{' '}
+                                        {assistants.length}/{MAX_ASSISTANTS_PER_DOCTOR} account(s) ·{' '}
                                         <span className="text-[#7ed957]">{assistants.filter(a => a.isActive).length} active</span>
                                     </p>
                                 </div>
@@ -526,7 +558,8 @@ const DoctorClinicDesk = () => {
                                     <div className="text-center py-12 text-gray-400">
                                         <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
                                         <p className="text-sm font-bold">No assistants yet</p>
-                                        <p className="text-xs mt-1">Add clinic staff so they can manage walk-ins and bookings</p>
+                                        <p className="text-xs mt-1">Doctors can add up to {MAX_ASSISTANTS_PER_DOCTOR} clinic staff accounts</p>
+                                        {!atAssistantLimit && (
                                         <button
                                             type="button"
                                             onClick={openAddAssistant}
@@ -534,6 +567,7 @@ const DoctorClinicDesk = () => {
                                         >
                                             <UserPlus className="w-4 h-4" /> Add Assistant
                                         </button>
+                                        )}
                                     </div>
                                 ) : assistants.map(a => (
                                     <div key={a._id} className="p-4 bg-gray-50 dark:bg-slate-800/50 rounded-2xl border border-gray-100 dark:border-slate-700 flex items-center gap-3 hover:bg-gray-100/50 dark:hover:bg-slate-800 transition-all">
