@@ -1,6 +1,11 @@
 import { getOpenAIClient, getAIErrorMessage, OPENAI_MODEL, OPENAI_FAST_MODEL } from '../utils/openaiClient.js';
 import { buildDoctorPracticeContext } from '../utils/doctorAiContext.js';
-import { gatherLearningSources, getLearningSourceStatus } from '../utils/learningSources.js';
+import {
+  gatherLearningSources,
+  getLearningSourceStatus,
+  isLearningAiDebugEnabled,
+  logLearningDebug
+} from '../utils/learningSources.js';
 
 const normalizeHistory = (history = []) => {
   const messages = [];
@@ -40,7 +45,9 @@ export const getDoctorAIStatus = async (_req, res) => {
         learning: {
           openai: status.openai,
           tavily: status.tavily,
-          pubmed: status.ncbi
+          pubmed: status.pubmed,
+          europePmc: status.europePmc,
+          who: status.who
         }
       }
     });
@@ -74,7 +81,44 @@ export const getDoctorAIAssistant = async (req, res) => {
           : 'Match the user language/script (English or Roman Urdu).';
 
     if (mode === 'learn') {
-      const { sources, status, warnings } = await gatherLearningSources(String(message).trim());
+      const userQuestion = String(message).trim();
+      const pipelineStarted = Date.now();
+
+      if (isLearningAiDebugEnabled()) {
+        logLearningDebug('0/5 PIPELINE', {
+          step: 'Doctor asks → backend searches PubMed/Europe PMC/WHO/Tavily → OpenAI writes summary → UI shows answer + links',
+          doctorId: String(doctorId),
+          mode: 'learn',
+          question: userQuestion.slice(0, 200),
+          historyMessages: (history || []).length,
+          debugEnv: process.env.LEARNING_AI_DEBUG ?? '(default: on in development)'
+        });
+      }
+
+      const gatherStarted = Date.now();
+      const { sources, status, warnings, searchMeta, sourceQuality } = await gatherLearningSources(userQuestion);
+      const sourceGrounded = sources.length > 0;
+
+      if (isLearningAiDebugEnabled()) {
+        logLearningDebug('SOURCES → OPENAI (step 5/5 prep)', {
+          gatherMs: Date.now() - gatherStarted,
+          sourceCount: sources.length,
+          sourceGrounded,
+          answerMode: sourceGrounded
+            ? 'research-grounded (OpenAI summarizes fetched sources)'
+            : 'fallback (OpenAI general medical knowledge — no live sources)',
+          searchMeta,
+          sourceQuality,
+          integrations: status,
+          warnings: warnings.length ? warnings : undefined,
+          sourceLinks: sources.slice(0, 8).map((s, i) => ({
+            cite: i + 1,
+            provider: s.provider,
+            title: (s.title || '').slice(0, 80),
+            url: s.url
+          }))
+        });
+      }
 
       const sourceBlock = sources.length
         ? sources
@@ -94,12 +138,15 @@ If off-topic / admin / hacking / unrelated → clear refusal only (see HARD BOUN
 
 Rules:
 - Use SOURCE LIST when available; cite as [1], [2].
-- End with a short Sources section (title + public URL only).
+- ONLY cite a source if it clearly matches the doctor's question — skip irrelevant sources (e.g. dental "open bite" when they asked about surgical "open surgery").
+- If every source looks weak or off-topic, say sources were limited and answer cautiously from general medical knowledge.
+- End with a short Sources section (title + public URL only) listing ONLY sources you actually used.
 - Disclaimer once: "For learning only — verify with primary guidelines before clinical use."
-- Do NOT invent PubMed IDs or fake URLs.
+- Do NOT invent PubMed IDs, WHO URLs, or fake links.
+- Prefer WHO sources for global public-health guidelines; PubMed/Europe PMC for research papers.
 - Structure: Key points → Practical takeaway → Sources.
 - ${langHint}
-- Integrations: Tavily=${status.tavily ? 'on' : 'off'}, PubMed=${status.ncbi ? 'on' : 'off'}.
+- Integrations: PubMed=${status.pubmed ? 'on' : 'off'}, Europe PMC=${status.europePmc ? 'on' : 'off'}, WHO=${status.who ? 'on' : 'off'}, Tavily=${status.tavily ? 'on' : 'off'}.
 
 SOURCE LIST:
 ${sourceBlock}
@@ -111,18 +158,52 @@ ${sourceBlock}
         { role: 'user', content: String(message).trim() }
       ];
 
+      const model = OPENAI_FAST_MODEL || OPENAI_MODEL;
+      const openaiStarted = Date.now();
       const completion = await openai.chat.completions.create({
-        model: OPENAI_FAST_MODEL || OPENAI_MODEL,
+        model,
         messages,
         temperature: 0.3
       });
 
+      const reply = completion.choices[0].message.content;
+      const clientSources = sources.slice(0, 8);
+
+      if (isLearningAiDebugEnabled()) {
+        logLearningDebug('OPENAI RESPONSE (step 5/5 — AI wrote the text)', {
+          model,
+          openaiMs: Date.now() - openaiStarted,
+          promptTokens: completion.usage?.prompt_tokens,
+          completionTokens: completion.usage?.completion_tokens,
+          replyChars: reply?.length ?? 0,
+          replyPreview: String(reply || '').slice(0, 280),
+          note: 'Research links come from APIs above; OpenAI only writes the explanation'
+        });
+
+        logLearningDebug('5/5 RESPONSE → CLIENT (what the doctor sees)', {
+          totalMs: Date.now() - pipelineStarted,
+          sourceGrounded,
+          linksSentToUI: clientSources.length,
+          links: clientSources.map((s, i) => ({
+            n: i + 1,
+            from: s.provider,
+            title: (s.title || '').slice(0, 80),
+            url: s.url
+          })),
+          uiNote: clientSources.length
+            ? 'Doctor sees AI summary + clickable Sources section below the message'
+            : 'Doctor sees AI summary only — no source links (nothing returned from research APIs)'
+        });
+      }
+
       return res.json({
         success: true,
         mode: 'learn',
-        reply: completion.choices[0].message.content,
-        sources: sources.slice(0, 8),
+        reply,
+        sources: clientSources,
         integrations: status,
+        sourceQuality,
+        searchQuery: searchMeta?.searchQuery,
         warnings: warnings.length ? warnings : undefined
       });
     }
