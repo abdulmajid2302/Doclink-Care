@@ -18,6 +18,10 @@ const copy = {
     placeholderLearn: 'Ask a medical topic to study…',
     powered: 'DocLink Doctor AI · For clinical support & learning',
     sources: 'Sources',
+    researchHigh: 'Strong research match',
+    researchMedium: 'Moderate research match',
+    researchLow: 'Weak research match — verify sources',
+    researchedAs: 'Searched as',
     send: 'Send',
     online: 'Online',
     thinking: 'Thinking…',
@@ -35,6 +39,10 @@ const copy = {
     placeholderLearn: 'کوئی طبی موضوع پوچھیں…',
     powered: 'ڈاک لنک ڈاکٹر اے آئی',
     sources: 'ذرائع',
+    researchHigh: 'مضبوط تحقیقی نتائج',
+    researchMedium: 'درمیانہ تحقیقی نتائج',
+    researchLow: 'کمزور نتائج — ذرائع ضرور چیک کریں',
+    researchedAs: 'تلاش',
     send: 'بھیجیں',
     online: 'آن لائن',
     thinking: 'سوچ رہا ہے…',
@@ -52,10 +60,42 @@ const copy = {
     placeholderLearn: 'ڪو طبي موضوع پڇو…',
     powered: 'ڊاڪ لنڪ ڊاڪٽر اي آئي',
     sources: 'ذريعا',
+    researchHigh: 'مضبوط تحقيقي نتيجا',
+    researchMedium: 'وچولي تحقيقي نتيجا',
+    researchLow: 'ڪمزور نتيجا — ذريعا ضرور چيڪ ڪريو',
+    researchedAs: 'ڳولا',
     send: 'موڪليو',
     online: 'آن لائن',
     thinking: 'سوچي رهيو آهي…',
     fabLabel: 'ڊاڪٽر اي آئي'
+  }
+};
+
+const qualityLabel = (q, t) => {
+  if (q === 'high') return t.researchHigh;
+  if (q === 'medium') return t.researchMedium;
+  if (q === 'low') return t.researchLow;
+  return null;
+};
+
+const qualityClass = (q) => {
+  if (q === 'high') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+  if (q === 'medium') return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
+  if (q === 'low') return 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
+  return 'bg-slate-100 text-slate-600';
+};
+const providerLabel = (provider) => {
+  switch (provider) {
+    case 'pubmed':
+      return 'PubMed';
+    case 'europe_pmc':
+      return 'Europe PMC';
+    case 'who':
+      return 'WHO';
+    case 'tavily':
+      return 'Web';
+    default:
+      return 'Source';
   }
 };
 
@@ -130,12 +170,17 @@ const DoctorAIModal = () => {
       });
 
       if (data.success) {
+        if (mode === 'learn' && data.sourceQuality === 'low') {
+          toast('Research match is weak — please verify source links.', { icon: '⚠️' });
+        }
         setChatHistory((prev) => [
           ...prev,
           {
             role: 'model',
             parts: [{ text: data.reply }],
             sources: data.sources || [],
+            sourceQuality: data.sourceQuality,
+            searchQuery: data.searchQuery,
             snapshot: data.snapshot
           }
         ]);
@@ -291,6 +336,18 @@ const DoctorAIModal = () => {
                       }`}
                     >
                       {chat.parts?.[0]?.text}
+                      {mode === 'learn' && chat.sourceQuality && qualityLabel(chat.sourceQuality, t) && (
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <span className={`inline-flex px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-black uppercase tracking-wide ${qualityClass(chat.sourceQuality)}`}>
+                            {qualityLabel(chat.sourceQuality, t)}
+                          </span>
+                          {chat.searchQuery && (
+                            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-400">
+                              {t.researchedAs}: {chat.searchQuery}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {chat.sources?.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 space-y-2">
                           <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-slate-400">
@@ -305,7 +362,12 @@ const DoctorAIModal = () => {
                               className="flex items-start gap-2 text-xs sm:text-sm font-bold text-[#38b6ff] hover:underline"
                             >
                               <ExternalLink className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                              <span className="line-clamp-2">{s.title || s.url}</span>
+                              <span className="min-w-0">
+                                <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-black uppercase tracking-wide bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 align-middle">
+                                  {providerLabel(s.provider)}
+                                </span>
+                                <span className="line-clamp-2">{s.title || s.url}</span>
+                              </span>
                             </a>
                           ))}
                         </div>

@@ -96,7 +96,7 @@ export const getDoctorAIAssistant = async (req, res) => {
       }
 
       const gatherStarted = Date.now();
-      const { sources, status, warnings, searchMeta } = await gatherLearningSources(userQuestion);
+      const { sources, status, warnings, searchMeta, sourceQuality } = await gatherLearningSources(userQuestion);
       const sourceGrounded = sources.length > 0;
 
       if (isLearningAiDebugEnabled()) {
@@ -108,6 +108,7 @@ export const getDoctorAIAssistant = async (req, res) => {
             ? 'research-grounded (OpenAI summarizes fetched sources)'
             : 'fallback (OpenAI general medical knowledge — no live sources)',
           searchMeta,
+          sourceQuality,
           integrations: status,
           warnings: warnings.length ? warnings : undefined,
           sourceLinks: sources.slice(0, 8).map((s, i) => ({
@@ -137,7 +138,9 @@ If off-topic / admin / hacking / unrelated → clear refusal only (see HARD BOUN
 
 Rules:
 - Use SOURCE LIST when available; cite as [1], [2].
-- End with a short Sources section (title + public URL only).
+- ONLY cite a source if it clearly matches the doctor's question — skip irrelevant sources (e.g. dental "open bite" when they asked about surgical "open surgery").
+- If every source looks weak or off-topic, say sources were limited and answer cautiously from general medical knowledge.
+- End with a short Sources section (title + public URL only) listing ONLY sources you actually used.
 - Disclaimer once: "For learning only — verify with primary guidelines before clinical use."
 - Do NOT invent PubMed IDs, WHO URLs, or fake links.
 - Prefer WHO sources for global public-health guidelines; PubMed/Europe PMC for research papers.
@@ -199,6 +202,8 @@ ${sourceBlock}
         reply,
         sources: clientSources,
         integrations: status,
+        sourceQuality,
+        searchQuery: searchMeta?.searchQuery,
         warnings: warnings.length ? warnings : undefined
       });
     }
