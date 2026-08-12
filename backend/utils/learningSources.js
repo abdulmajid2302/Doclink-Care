@@ -3,6 +3,19 @@
  * PubMed (NCBI) · Europe PMC · WHO Health Topics · Tavily (web)
  */
 
+import {
+  QUERY_STOP_WORDS,
+  MEDICAL_TYPO_MAP,
+  ROMAN_URDU_MEDICAL,
+  PHRASE_TEXT_REPLACEMENTS,
+  MEDICAL_PHRASES,
+  MEDICAL_ABBREVS,
+  MEDICAL_SYNONYMS,
+  WHO_TOPIC_PRIORITY,
+  WHO_GENERIC_TERMS,
+  NEGATIVE_TITLE_RULES
+} from './medicalQueryLexicon.js';
+
 const EUROPE_PMC_SEARCH = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search';
 const WHO_HEALTH_TOPICS = 'https://www.who.int/api/whoreference/healthtopics';
 const WHO_BASE = 'https://www.who.int/health-topics';
@@ -50,136 +63,11 @@ const getNcbiKey = () =>
 
 const escapeOData = (value) => String(value || '').replace(/'/g, "''").slice(0, 120);
 
-const QUERY_STOP_WORDS = new Set([
-  'want', 'know', 'about', 'process', 'will', 'done', 'how', 'tell', 'explain',
-  'what', 'when', 'where', 'please', 'pealse', 'pls', 'like', 'this', 'that', 'would', 'could',
-  'should', 'into', 'through', 'been', 'being', 'have', 'has', 'had', 'does',
-  'the', 'and', 'for', 'with', 'from', 'your', 'mine', 'they', 'them', 'then',
-  'than', 'very', 'just', 'also', 'only', 'some', 'such', 'more', 'most',
-  'can', 'may', 'might', 'need', 'help', 'give', 'show', 'describe', 'understand',
-  'type', 'make', 'made', 'happen', 'happens', 'happened', 'happening',
-  'i', 'a', 'an', 'to', 'of', 'in', 'on', 'at', 'is', 'it', 'be', 'are', 'was',
-  'me', 'my', 'we', 'you', 'do', 'did', 'get', 'got', 'going', 'work', 'works',
-  'kya', 'hai', 'ho', 'ka', 'ki', 'ke', 'ko', 'se', 'mein', 'main', 'batao', 'bata', 'btao', 'btana'
-]);
-
-const MEDICAL_TYPO_MAP = {
-  surger: 'surgery',
-  sirgernry: 'surgery',
-  sirgery: 'surgery',
-  surjery: 'surgery',
-  surgerry: 'surgery',
-  surgury: 'surgery',
-  sergery: 'surgery',
-  opration: 'surgery',
-  operaton: 'surgery',
-  diabeties: 'diabetes',
-  diabete: 'diabetes',
-  diabets: 'diabetes',
-  hypertention: 'hypertension',
-  pneumonie: 'pneumonia',
-  laproscopic: 'laparoscopic',
-  laproscopy: 'laparoscopy',
-  ureterscopy: 'ureteroscopy',
-  appendicitus: 'appendicitis',
-  pealse: 'please',
-  asthama: 'asthma',
-  tuberclosis: 'tuberculosis',
-  hepatits: 'hepatitis',
-  cholecystitis: 'cholecystitis',
-  cholelithiasis: 'cholelithiasis'
-};
-
-/** Roman Urdu / common local terms → English medical search terms */
-const ROMAN_URDU_MEDICAL = {
-  shugar: 'diabetes',
-  sugar: 'diabetes',
-  diabet: 'diabetes',
-  bp: 'blood pressure',
-  dil: 'heart',
-  dila: 'heart',
-  gurda: 'kidney',
-  gurday: 'kidney',
-  pait: 'abdomen',
-  pet: 'abdomen',
-  operation: 'surgery',
-  ilaj: 'treatment',
-  dawai: 'medicine',
-  dawa: 'medicine',
-  bukhar: 'fever',
-  dama: 'asthma',
-  zukaam: 'pneumonia',
-  tezabiat: 'hypertension',
-  pathri: 'kidney stone',
-  stones: 'kidney stones'
-};
-
-const MEDICAL_SYNONYMS = {
-  'open surgery': ['laparotomy', 'open surgical procedure'],
-  surgery: ['surgical procedure', 'operative management'],
-  ureteroscopy: ['kidney stone endoscopy', 'URS'],
-  diabetes: ['diabetes mellitus', 'glycemic control'],
-  hypertension: ['high blood pressure', 'antihypertensive'],
-  pneumonia: ['lower respiratory infection', 'chest infection'],
-  appendicitis: ['acute appendicitis', 'appendectomy'],
-  'kidney stone': ['nephrolithiasis', 'urolithiasis'],
-  asthma: ['bronchial asthma', 'inhaled corticosteroid'],
-  tuberculosis: ['TB', 'mycobacterium tuberculosis']
-};
-
 const TRUSTED_MEDICAL_DOMAINS = [
   'nih.gov', 'ncbi.nlm.nih.gov', 'pubmed', 'who.int', 'cdc.gov', 'nhs.uk',
   'mayoclinic.org', 'clevelandclinic.org', 'medscape.com', 'uptodate.com',
   'cochrane.org', 'bmj.com', 'nejm.org', 'thelancet.com', 'europepmc.org',
   'acog.org', 'heart.org', 'diabetes.org', 'kidney.org'
-];
-
-/** Multi-word medical phrases kept together for better PubMed/Tavily search */
-const MEDICAL_PHRASES = [
-  'open surgery',
-  'laparoscopic surgery',
-  'minimally invasive surgery',
-  'heart surgery',
-  'brain surgery',
-  'kidney stone',
-  'kidney stones',
-  'blood pressure',
-  'heart failure',
-  'urinary tract infection',
-  'chronic kidney disease',
-  'myocardial infarction',
-  'diabetes mellitus',
-  'caesarean section',
-  'c section',
-  'general anesthesia',
-  'spinal anesthesia',
-  'acute appendicitis',
-  'coronary artery bypass',
-  'deep vein thrombosis',
-  'pulmonary embolism',
-  'rheumatoid arthritis',
-  'chronic obstructive pulmonary disease'
-];
-
-const WHO_GENERIC_TERMS = new Set([
-  'open', 'close', 'happen', 'surgery', 'procedure', 'treatment', 'clinical',
-  'management', 'general', 'patient', 'patients', 'doctor', 'doctors'
-]);
-
-const MEDICAL_ABBREVS = {
-  urs: 'ureteroscopy',
-  uti: 'urinary tract infection',
-  copd: 'copd',
-  ckd: 'chronic kidney disease',
-  mi: 'myocardial infarction',
-  hf: 'heart failure',
-  dm: 'diabetes mellitus',
-  htn: 'hypertension'
-};
-
-const WHO_TOPIC_PRIORITY = [
-  'kidney', 'diabetes', 'hypertension', 'cancer', 'tuberculosis', 'malaria', 'hepatitis',
-  'stroke', 'obesity', 'asthma', 'depression', 'pneumonia', 'hiv', 'influenza', 'covid'
 ];
 
 const normalizeToken = (word) => {
@@ -209,10 +97,12 @@ const expandKeywordsWithSynonyms = (keywords) => {
 
 const fixMedicalTyposInText = (text) => {
   let t = translateRomanUrdu(text);
-  t = t.replace(/\bopen\s+(?:sirgernry|sirgery|surger|surjery|surgury|surgery)\b/gi, 'open surgery');
+  for (const [pattern, replacement] of PHRASE_TEXT_REPLACEMENTS) {
+    t = t.replace(pattern, replacement);
+  }
   for (const [typo, fix] of Object.entries(MEDICAL_TYPO_MAP)) {
     if (typo === 'pealse') continue;
-    t = t.replace(new RegExp(`\\b${typo}\\b`, 'gi'), fix);
+    t = t.replace(new RegExp(`\\b${typo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), fix);
   }
   return t;
 };
@@ -345,12 +235,6 @@ const JUNK_URL_PATTERNS = [
   /\/publish\//i,
   /instructions-for-authors/i,
   /submit-your-paper/i
-];
-
-const NEGATIVE_TITLE_RULES = [
-  { need: ['open', 'surgery'], reject: /\bopen bite\b/i },
-  { need: ['kidney', 'ureteroscopy'], reject: /\btunicate\b/i },
-  { need: ['surgery'], reject: /^(editorial comment|revealing secrets)\.?$/i }
 ];
 
 const scoreSourceRelevance = (source, searchMeta) => {
