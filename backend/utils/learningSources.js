@@ -15,6 +15,18 @@ const getNcbiKey = () =>
 
 const escapeOData = (value) => String(value || '').replace(/'/g, "''").slice(0, 120);
 
+/** Use the main medical keyword for WHO topic title search (e.g. "diabetes type 2" → "diabetes"). */
+const simplifyWhoQueryTerm = (query) => {
+  const words = String(query || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/gi, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const stop = new Set(['type', 'what', 'about', 'tell', 'explain', 'the', 'and', 'for', 'with', 'from', 'have', 'does']);
+  const meaningful = words.filter((w) => w.length >= 4 && !stop.has(w));
+  return meaningful[0] || words.find((w) => w.length >= 3) || words[0] || '';
+};
+
 const learningFetch = (url, options = {}) =>
   fetch(url, {
     ...options,
@@ -192,13 +204,12 @@ export const searchEuropePmc = async (query, { maxResults = 5 } = {}) => {
  * https://www.who.int/api/whoreference/healthtopics
  */
 export const searchWhoHealthTopics = async (query, { maxResults = 4 } = {}) => {
-  const term = escapeOData(query.trim());
+  const term = escapeOData(simplifyWhoQueryTerm(query));
   if (!term) return { ok: true, results: [] };
 
   try {
-    const filter = `contains(Title,'${term}') or contains(Tab1Summary,'${term}') or contains(MetaDescription,'${term}')`;
     const params = new URLSearchParams({
-      $filter: filter,
+      $filter: `contains(Title,'${term}')`,
       $top: String(Math.min(Math.max(maxResults, 1), 10)),
       $format: 'json',
       $select: 'Title,Summary,Tab1Summary,ItemDefaultUrl,MetaDescription'
@@ -210,7 +221,12 @@ export const searchWhoHealthTopics = async (query, { maxResults = 4 } = {}) => {
     }
 
     const data = await res.json();
-    const items = data?.value || [];
+    const termLower = term.toLowerCase();
+    const items = (data?.value || []).filter((item) =>
+      String(item.Title || '').toLowerCase().includes(termLower)
+      || String(item.Tab1Summary || '').toLowerCase().includes(termLower)
+      || String(item.MetaDescription || '').toLowerCase().includes(termLower)
+    );
     const results = items.map((item) => {
       const path = item.ItemDefaultUrl || '';
       const url = path.startsWith('http')
