@@ -1,7 +1,11 @@
 /**
  * External learning sources for Doctor Learning AI.
- * Uses Tavily (web) + NCBI/PubMed when keys are present.
+ * PubMed (NCBI) · Europe PMC · WHO Health Topics · Tavily (web)
  */
+
+const EUROPE_PMC_SEARCH = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search';
+const WHO_HEALTH_TOPICS = 'https://www.who.int/api/whoreference/healthtopics';
+const WHO_BASE = 'https://www.who.int/health-topics';
 
 const getTavilyKey = () =>
   (process.env.TAVILY_API_KEY || process.env.TAVILY_KEY || '').trim();
@@ -9,9 +13,24 @@ const getTavilyKey = () =>
 const getNcbiKey = () =>
   (process.env.NCBI_API_KEY || process.env.PUBMED_API_KEY || process.env.NCBI_KEY || '').trim();
 
+const escapeOData = (value) => String(value || '').replace(/'/g, "''").slice(0, 120);
+
+const learningFetch = (url, options = {}) =>
+  fetch(url, {
+    ...options,
+    headers: {
+      'User-Agent': 'DocLink/1.0 (doctor-learning; contact@doclink.life)',
+      Accept: 'application/json',
+      ...(options.headers || {})
+    }
+  });
+
 export const getLearningSourceStatus = () => ({
   tavily: Boolean(getTavilyKey()),
   ncbi: Boolean(getNcbiKey()),
+  pubmed: true,
+  europePmc: true,
+  who: true,
   openai: Boolean(process.env.OPENAI_API_KEY?.trim())
 });
 
@@ -71,7 +90,7 @@ export const searchPubMed = async (query, { maxResults = 5 } = {}) => {
     });
     if (apiKey) searchParams.set('api_key', apiKey);
 
-    const searchRes = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?${searchParams}`);
+    const searchRes = await learningFetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?${searchParams}`);
     if (!searchRes.ok) {
       return { ok: false, results: [], error: `PubMed search HTTP ${searchRes.status}` };
     }
@@ -89,7 +108,7 @@ export const searchPubMed = async (query, { maxResults = 5 } = {}) => {
     });
     if (apiKey) summaryParams.set('api_key', apiKey);
 
-    const summaryRes = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${summaryParams}`);
+    const summaryRes = await learningFetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${summaryParams}`);
     if (!summaryRes.ok) {
       return { ok: false, results: [], error: `PubMed summary HTTP ${summaryRes.status}` };
     }
@@ -114,17 +133,150 @@ export const searchPubMed = async (query, { maxResults = 5 } = {}) => {
   }
 };
 
+/**
+ * Search Europe PMC — free, no API key (40M+ papers, open-access full text).
+ * https://europepmc.org/developers
+ */
+export const searchEuropePmc = async (query, { maxResults = 5 } = {}) => {
+  try {
+    const params = new URLSearchParams({
+      query: String(query).trim(),
+      format: 'json',
+      resultType: 'core',
+      pageSize: String(Math.min(Math.max(maxResults, 1), 25)),
+      sort: 'RELEVANCE'
+    });
+
+    const res = await learningFetch(`${EUROPE_PMC_SEARCH}?${params}`);
+    if (!res.ok) {
+      return { ok: false, results: [], error: `Europe PMC HTTP ${res.status}` };
+    }
+
+    const data = await res.json();
+    const items = data?.resultList?.result || [];
+    const results = items.map((item) => {
+      const pmid = item.pmid || item.id;
+      const pmcid = item.pmcid;
+      let url = '';
+      if (pmcid) url = `https://europepmc.org/article/PMC/${pmcid.replace(/^PMC/i, '')}`;
+      else if (pmid) url = `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`;
+      else if (item.doi) url = `https://doi.org/${item.doi}`;
+
+      const journal = item.journalInfo?.journal?.title || item.journalTitle || '';
+      const snippetParts = [
+        journal,
+        item.pubYear,
+        item.authorString?.split(',')[0],
+        item.isOpenAccess === 'Y' ? 'Open access' : null,
+        (item.abstractText || '').slice(0, 280)
+      ].filter(Boolean);
+
+      return {
+        title: item.title || 'Europe PMC article',
+        url,
+        snippet: snippetParts.join(' · ').slice(0, 400),
+        provider: 'europe_pmc',
+        pmid: pmid || undefined,
+        pmcid: pmcid || undefined
+      };
+    }).filter((r) => r.url);
+
+    return { ok: true, results };
+  } catch (error) {
+    return { ok: false, results: [], error: error.message || 'Europe PMC search failed' };
+  }
+};
+
+/**
+ * Search WHO official health topics — free OData API, no key required.
+ * https://www.who.int/api/whoreference/healthtopics
+ */
+export const searchWhoHealthTopics = async (query, { maxResults = 4 } = {}) => {
+  const term = escapeOData(query.trim());
+  if (!term) return { ok: true, results: [] };
+
+  try {
+    const filter = `contains(Title,'${term}') or contains(Tab1Summary,'${term}') or contains(MetaDescription,'${term}')`;
+    const params = new URLSearchParams({
+      $filter: filter,
+      $top: String(Math.min(Math.max(maxResults, 1), 10)),
+      $format: 'json',
+      $select: 'Title,Summary,Tab1Summary,ItemDefaultUrl,MetaDescription'
+    });
+
+    const res = await learningFetch(`${WHO_HEALTH_TOPICS}?${params}`);
+    if (!res.ok) {
+      return { ok: false, results: [], error: `WHO Health Topics HTTP ${res.status}` };
+    }
+
+    const data = await res.json();
+    const items = data?.value || [];
+    const results = items.map((item) => {
+      const path = item.ItemDefaultUrl || '';
+      const url = path.startsWith('http')
+        ? path
+        : `${WHO_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+
+      const snippet = (item.Tab1Summary || item.Summary || item.MetaDescription || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 400);
+
+      return {
+        title: `${item.Title || 'WHO health topic'} (WHO)`,
+        url,
+        snippet: snippet || 'Official WHO health topic page.',
+        provider: 'who'
+      };
+    }).filter((r) => r.url);
+
+    return { ok: true, results };
+  } catch (error) {
+    return { ok: false, results: [], error: error.message || 'WHO search failed' };
+  }
+};
+
+const dedupeSources = (lists) => {
+  const seen = new Set();
+  const merged = [];
+
+  for (const list of lists) {
+    for (const item of list || []) {
+      const key = item.pmid
+        ? `pmid:${item.pmid}`
+        : item.pmcid
+          ? `pmcid:${String(item.pmcid).toUpperCase()}`
+          : item.url?.toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+
+  return merged;
+};
+
 /** Combined learning sources for a doctor question */
 export const gatherLearningSources = async (query) => {
-  const [tavily, pubmed] = await Promise.all([
-    searchTavily(query, { maxResults: 4 }),
-    searchPubMed(query, { maxResults: 4 })
+  const [tavily, pubmed, europePmc, who] = await Promise.all([
+    searchTavily(query, { maxResults: 3 }),
+    searchPubMed(query, { maxResults: 3 }),
+    searchEuropePmc(query, { maxResults: 3 }),
+    searchWhoHealthTopics(query, { maxResults: 3 })
   ]);
 
-  const sources = [...(pubmed.results || []), ...(tavily.results || [])];
+  const sources = dedupeSources([
+    who.results,
+    pubmed.results,
+    europePmc.results,
+    tavily.results
+  ]).slice(0, 10);
+
   const warnings = [];
   if (!tavily.ok && tavily.error) warnings.push(tavily.error);
   if (!pubmed.ok && pubmed.error) warnings.push(pubmed.error);
+  if (!europePmc.ok && europePmc.error) warnings.push(europePmc.error);
+  if (!who.ok && who.error) warnings.push(who.error);
 
   return {
     sources,

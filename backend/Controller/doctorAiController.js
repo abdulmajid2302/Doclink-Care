@@ -40,7 +40,9 @@ export const getDoctorAIStatus = async (_req, res) => {
         learning: {
           openai: status.openai,
           tavily: status.tavily,
-          pubmed: status.ncbi
+          pubmed: status.pubmed,
+          europePmc: status.europePmc,
+          who: status.who
         }
       }
     });
@@ -96,10 +98,11 @@ Rules:
 - Use SOURCE LIST when available; cite as [1], [2].
 - End with a short Sources section (title + public URL only).
 - Disclaimer once: "For learning only — verify with primary guidelines before clinical use."
-- Do NOT invent PubMed IDs or fake URLs.
+- Do NOT invent PubMed IDs, WHO URLs, or fake links.
+- Prefer WHO sources for global public-health guidelines; PubMed/Europe PMC for research papers.
 - Structure: Key points → Practical takeaway → Sources.
 - ${langHint}
-- Integrations: Tavily=${status.tavily ? 'on' : 'off'}, PubMed=${status.ncbi ? 'on' : 'off'}.
+- Integrations: PubMed=${status.pubmed ? 'on' : 'off'}, Europe PMC=${status.europePmc ? 'on' : 'off'}, WHO=${status.who ? 'on' : 'off'}, Tavily=${status.tavily ? 'on' : 'off'}.
 
 SOURCE LIST:
 ${sourceBlock}

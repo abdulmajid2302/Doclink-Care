@@ -13,7 +13,7 @@ const copy = {
     welcomePractice:
       'I know your DocLink practice — profile, clinics, timings, slots, appointments, patients, and clinic assistants. Ask anything about your clinic (including how to add staff). Off-topic or admin questions will be declined. For medical study, use Learning mode.',
     welcomeLearn:
-      'I am your Learning AI. Ask a medical topic to study — I will summarize and attach trusted source links when available. Off-topic or admin questions will be declined. For your clinic data, use Practice mode.',
+      'I am your Learning AI. Ask a medical topic — I search PubMed, Europe PMC, WHO health topics, and trusted web sources, then summarize with citations. For your clinic data, use Practice mode.',
     placeholderPractice: 'e.g. How many slots left today? How do I update timings?',
     placeholderLearn: 'Ask a medical topic to study…',
     powered: 'DocLink Doctor AI · For clinical support & learning',
