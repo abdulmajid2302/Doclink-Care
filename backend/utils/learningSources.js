@@ -7,6 +7,41 @@ const EUROPE_PMC_SEARCH = 'https://www.ebi.ac.uk/europepmc/webservices/rest/sear
 const WHO_HEALTH_TOPICS = 'https://www.who.int/api/whoreference/healthtopics';
 const WHO_BASE = 'https://www.who.int/health-topics';
 
+const LOG_PREFIX = '[DoctorAI-Learn]';
+
+/** Set LEARNING_AI_DEBUG=0 in production to silence; on by default in development. */
+const shouldLogLearning = () => {
+  const flag = (process.env.LEARNING_AI_DEBUG || '').trim().toLowerCase();
+  if (flag === '0' || flag === 'false' || flag === 'off') return false;
+  if (flag === '1' || flag === 'true' || flag === 'on') return true;
+  return process.env.NODE_ENV !== 'production';
+};
+
+const logLearning = (step, payload = {}) => {
+  if (!shouldLogLearning()) return;
+  console.log(LOG_PREFIX, step, typeof payload === 'string' ? payload : JSON.stringify(payload, null, 0));
+};
+
+const summarizeSourceResults = (results = []) =>
+  results.map((r, i) => ({
+    n: i + 1,
+    provider: r.provider,
+    title: (r.title || '').slice(0, 80),
+    url: r.url
+  }));
+
+const logProviderResult = (provider, query, result, extra = {}) => {
+  if (!shouldLogLearning()) return;
+  console.log(LOG_PREFIX, `source:${provider}`, JSON.stringify({
+    query: String(query).slice(0, 120),
+    ok: result.ok,
+    count: result.results?.length ?? 0,
+    error: result.error || null,
+    ...extra,
+    hits: summarizeSourceResults(result.results || [])
+  }));
+};
+
 const getTavilyKey = () =>
   (process.env.TAVILY_API_KEY || process.env.TAVILY_KEY || '').trim();
 
@@ -15,17 +50,77 @@ const getNcbiKey = () =>
 
 const escapeOData = (value) => String(value || '').replace(/'/g, "''").slice(0, 120);
 
-/** Use the main medical keyword for WHO topic title search (e.g. "diabetes type 2" → "diabetes"). */
-const simplifyWhoQueryTerm = (query) => {
-  const words = String(query || '')
+const QUERY_STOP_WORDS = new Set([
+  'want', 'know', 'about', 'process', 'will', 'done', 'how', 'tell', 'explain',
+  'what', 'when', 'where', 'please', 'like', 'this', 'that', 'would', 'could',
+  'should', 'into', 'through', 'been', 'being', 'have', 'has', 'had', 'does',
+  'the', 'and', 'for', 'with', 'from', 'your', 'mine', 'they', 'them', 'then',
+  'than', 'very', 'just', 'also', 'only', 'some', 'such', 'more', 'most',
+  'can', 'may', 'might', 'need', 'help', 'give', 'show', 'describe', 'understand',
+  'type', 'make', 'made', 'i', 'a', 'an', 'to', 'of', 'in', 'on', 'at', 'is', 'it', 'be', 'are', 'was',
+  'me', 'my', 'we', 'you', 'do', 'did', 'get', 'got', 'going', 'work', 'works'
+]);
+
+const MEDICAL_ABBREVS = {
+  urs: 'ureteroscopy',
+  uti: 'urinary tract infection',
+  copd: 'copd',
+  ckd: 'chronic kidney disease',
+  mi: 'myocardial infarction',
+  hf: 'heart failure',
+  dm: 'diabetes mellitus',
+  htn: 'hypertension'
+};
+
+const WHO_TOPIC_PRIORITY = [
+  'kidney', 'diabetes', 'hypertension', 'cancer', 'tuberculosis', 'malaria', 'hepatitis',
+  'stroke', 'obesity', 'asthma', 'depression', 'pneumonia', 'hiv', 'influenza', 'covid'
+];
+
+const normalizeToken = (word) => {
+  if (word === 'surger') return 'surgery';
+  if (word === 'renal') return 'kidney';
+  return word;
+};
+
+/**
+ * Turn conversational doctor questions into search keywords.
+ * e.g. "i want to know about kidney URS surgery" → { searchQuery: "kidney ureteroscopy surgery", whoTerm: "kidney" }
+ */
+export const extractMedicalSearchQuery = (query) => {
+  const original = String(query || '').trim();
+  const words = original
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/gi, ' ')
     .split(/\s+/)
     .filter(Boolean);
-  const stop = new Set(['type', 'what', 'about', 'tell', 'explain', 'the', 'and', 'for', 'with', 'from', 'have', 'does']);
-  const meaningful = words.filter((w) => w.length >= 4 && !stop.has(w));
-  return meaningful[0] || words.find((w) => w.length >= 3) || words[0] || '';
+
+  const expanded = [];
+  for (const w of words) {
+    if (QUERY_STOP_WORDS.has(w)) continue;
+    if (MEDICAL_ABBREVS[w]) {
+      expanded.push(...MEDICAL_ABBREVS[w].split(/\s+/));
+      continue;
+    }
+    if (w.length < 3) continue;
+    expanded.push(normalizeToken(w));
+  }
+
+  const keywords = [...new Set(expanded)];
+  const searchQuery = keywords.slice(0, 6).join(' ') || original;
+
+  const whoTerm =
+    keywords.find((k) => WHO_TOPIC_PRIORITY.includes(k))
+    || keywords.find((k) => k.length >= 4 && !['surgery', 'procedure', 'treatment', 'management', 'clinical'].includes(k))
+    || keywords.find((k) => k.length >= 4)
+    || keywords[0]
+    || '';
+
+  return { original, searchQuery, whoTerm, keywords };
 };
+
+/** @deprecated use extractMedicalSearchQuery().whoTerm */
+const simplifyWhoQueryTerm = (query) => extractMedicalSearchQuery(query).whoTerm;
 
 const learningFetch = (url, options = {}) =>
   fetch(url, {
@@ -36,6 +131,11 @@ const learningFetch = (url, options = {}) =>
       ...(options.headers || {})
     }
   });
+
+export const isLearningAiDebugEnabled = shouldLogLearning;
+
+/** Shared logger for Doctor Learning AI (controller + sources). */
+export const logLearningDebug = logLearning;
 
 export const getLearningSourceStatus = () => ({
   tavily: Boolean(getTavilyKey()),
@@ -203,9 +303,12 @@ export const searchEuropePmc = async (query, { maxResults = 5 } = {}) => {
  * Search WHO official health topics — free OData API, no key required.
  * https://www.who.int/api/whoreference/healthtopics
  */
-export const searchWhoHealthTopics = async (query, { maxResults = 4 } = {}) => {
-  const term = escapeOData(simplifyWhoQueryTerm(query));
-  if (!term) return { ok: true, results: [] };
+export const searchWhoHealthTopics = async (query, { maxResults = 4, whoTerm: whoTermOverride } = {}) => {
+  const term = escapeOData(whoTermOverride || extractMedicalSearchQuery(query).whoTerm);
+  if (!term) {
+    logProviderResult('who', query, { ok: true, results: [] }, { whoTerm: '', skipped: 'empty term' });
+    return { ok: true, results: [] };
+  }
 
   try {
     const params = new URLSearchParams({
@@ -246,9 +349,13 @@ export const searchWhoHealthTopics = async (query, { maxResults = 4 } = {}) => {
       };
     }).filter((r) => r.url);
 
-    return { ok: true, results };
+    const output = { ok: true, results };
+    logProviderResult('who', query, output, { whoTerm: term });
+    return output;
   } catch (error) {
-    return { ok: false, results: [], error: error.message || 'WHO search failed' };
+    const output = { ok: false, results: [], error: error.message || 'WHO search failed' };
+    logProviderResult('who', query, output, { whoTerm: term });
+    return output;
   }
 };
 
@@ -274,12 +381,41 @@ const dedupeSources = (lists) => {
 
 /** Combined learning sources for a doctor question */
 export const gatherLearningSources = async (query) => {
+  const trimmedQuery = String(query || '').trim();
+  const { searchQuery, whoTerm, keywords } = extractMedicalSearchQuery(trimmedQuery);
+  const startedAt = Date.now();
+  const status = getLearningSourceStatus();
+
+  logLearning('1/4 START data gathering', {
+    originalQuery: trimmedQuery,
+    searchQuery,
+    whoTerm,
+    keywords,
+    integrations: status
+  });
+
   const [tavily, pubmed, europePmc, who] = await Promise.all([
-    searchTavily(query, { maxResults: 3 }),
-    searchPubMed(query, { maxResults: 3 }),
-    searchEuropePmc(query, { maxResults: 3 }),
-    searchWhoHealthTopics(query, { maxResults: 3 })
+    searchTavily(trimmedQuery, { maxResults: 3 }).then((r) => {
+      logProviderResult('tavily', trimmedQuery, r);
+      return r;
+    }),
+    searchPubMed(searchQuery, { maxResults: 3 }).then((r) => {
+      logProviderResult('pubmed', searchQuery, r, { ncbiKey: Boolean(getNcbiKey()), originalQuery: trimmedQuery });
+      return r;
+    }),
+    searchEuropePmc(searchQuery, { maxResults: 3 }).then((r) => {
+      logProviderResult('europe_pmc', searchQuery, r, { originalQuery: trimmedQuery });
+      return r;
+    }),
+    searchWhoHealthTopics(trimmedQuery, { maxResults: 3, whoTerm })
   ]);
+
+  logLearning('2/4 RAW counts (before dedupe)', {
+    who: who.results?.length ?? 0,
+    pubmed: pubmed.results?.length ?? 0,
+    europe_pmc: europePmc.results?.length ?? 0,
+    tavily: tavily.results?.length ?? 0
+  });
 
   const sources = dedupeSources([
     who.results,
@@ -294,9 +430,33 @@ export const gatherLearningSources = async (query) => {
   if (!europePmc.ok && europePmc.error) warnings.push(europePmc.error);
   if (!who.ok && who.error) warnings.push(who.error);
 
+  logLearning('3/4 FINAL sources (after dedupe)', {
+    total: sources.length,
+    byProvider: sources.reduce((acc, s) => {
+      acc[s.provider] = (acc[s.provider] || 0) + 1;
+      return acc;
+    }, {}),
+    sources: summarizeSourceResults(sources)
+  });
+
+  if (warnings.length) {
+    logLearning('WARN source errors', warnings);
+  }
+
+  logLearning('4/4 DONE data gathering', {
+    ms: Date.now() - startedAt,
+    finalSourceCount: sources.length
+  });
+
   return {
     sources,
-    status: getLearningSourceStatus(),
-    warnings
+    status,
+    warnings,
+    searchMeta: {
+      originalQuery: trimmedQuery,
+      searchQuery,
+      whoTerm,
+      keywords
+    }
   };
 };
