@@ -18,7 +18,8 @@ export const QUERY_STOP_WORDS = new Set([
   'bataiye', 'bataye', 'bataen', 'krna', 'karna', 'krni', 'karni', 'krne', 'karne',
   'hota', 'hoti', 'hote', 'hain', 'han', 'haan', 'nahi', 'nahe', 'konsa', 'konse',
   'wala', 'wali', 'wale', 'sy', 'say', 'sath', 'aur', 'or', 'ya', 'yaa', 'lekin',
-  'lakin', 'magar', 'agar', 'jab', 'tab', 'kuch', 'koi', 'sab', 'sub', 'bohat', 'boht', 'zyada'
+  'lakin', 'magar', 'agar', 'jab', 'tab', 'kuch', 'koi', 'sab', 'sub', 'bohat', 'boht', 'zyada',
+  'means', 'mean', 'clarify', 'actually', 'correct', 'wrong', 'sorry', 'thanks', 'thank'
 ]);
 
 /** Common misspellings → correct English medical term */
@@ -86,7 +87,38 @@ export const MEDICAL_TYPO_MAP = {
   vaccin: 'vaccine', vacine: 'vaccine', vacination: 'vaccination',
   antibiotc: 'antibiotic', antibiotik: 'antibiotic', antibotic: 'antibiotic',
   analgesic: 'analgesic', anelgesic: 'analgesic',
-  corticosteriod: 'corticosteroid', corticosteriod: 'corticosteroid'
+  corticosteriod: 'corticosteroid', corticosteriod: 'corticosteroid',
+  // Cardiology
+  angina: 'angina', angena: 'angina', angin: 'angina',
+  palpitaton: 'palpitations', palpitation: 'palpitations',
+  // More GI
+  hernia: 'hernia', harnia: 'hernia', harniya: 'hernia',
+  fissure: 'anal fissure', fistula: 'fistula', fistula: 'fistula',
+  // Dermatology
+  eczema: 'eczema', excema: 'eczema', psorisis: 'psoriasis', psoraisis: 'psoriasis',
+  scabies: 'scabies', scabeis: 'scabies',
+  // ENT
+  tonsilitis: 'tonsillitis', tonsillitis: 'tonsillitis', sinusitis: 'sinusitis',
+  otitis: 'otitis media', earache: 'otitis media',
+  // Ophthalmology
+  cataract: 'cataract', catract: 'cataract', glaucoma: 'glaucoma', glucoma: 'glaucoma',
+  // Pediatrics / neonatal
+  jaundice: 'jaundice', jaundies: 'jaundice', jondis: 'jaundice',
+  // Oncology
+  tumour: 'tumor', tumar: 'tumor', tumur: 'tumor', malignency: 'malignancy',
+  // Renal
+  dialysis: 'dialysis', dyalisis: 'dialysis', dialisis: 'dialysis',
+  // Misc common clinic typos
+  alergy: 'allergy', alergic: 'allergy', alergies: 'allergy',
+  asthamatic: 'asthma', diabetic: 'diabetes', hypertensive: 'hypertension',
+  pregnency: 'pregnancy', miscarrage: 'miscarriage', aborton: 'abortion',
+  fracture: 'fracture', frature: 'fracture', fractur: 'fracture',
+  seizure: 'seizure', siezure: 'seizure', siezures: 'seizures',
+  stroke: 'stroke', strock: 'stroke', brainstroke: 'stroke',
+  covid: 'covid 19', corona: 'covid 19', coronavirus: 'covid 19',
+  dengue: 'dengue fever', denge: 'dengue fever', dngue: 'dengue fever',
+  typhoid: 'typhoid fever', tyfoid: 'typhoid fever', typhide: 'typhoid fever',
+  malaria: 'malaria', maleria: 'malaria', malarial: 'malaria'
 };
 
 /** Roman Urdu / Urdu script transliteration → English medical terms */
@@ -133,13 +165,39 @@ export const ROMAN_URDU_MEDICAL = {
   cancer: 'cancer', sugar: 'diabetes', thyroid: 'thyroid',
   hepatitis: 'hepatitis', jaundice: 'jaundice', ictus: 'stroke',
   malaria: 'malaria', dengue: 'dengue', typhoid: 'typhoid',
-  tb: 'tuberculosis', khasi: 'tuberculosis cough'
+  tb: 'tuberculosis', khasi: 'tuberculosis cough',
+  // Sindhi (Roman) — common in Sindh clinic talk
+  khan: 'fever', khanu: 'fever', dard: 'pain', dardu: 'pain',
+  wajib: 'treatment', ilaajk: 'treatment', shuger: 'diabetes',
+  gurdo: 'kidney', gurdaan: 'kidney', paitjo: 'abdomen',
+  bwasir: 'hemorrhoids', bavasir: 'hemorrhoids', maso: 'hemorrhoids',
+  dam: 'asthma', damo: 'asthma', khansi: 'cough', zukam: 'common cold',
+  hamaljo: 'pregnancy', hamalni: 'pregnancy', dawa: 'medicine',
+  // Specialty words doctors use
+  cardiology: 'cardiology', cardiologist: 'cardiology',
+  nephrology: 'nephrology', nephrologist: 'nephrology',
+  urology: 'urology', urologist: 'urology',
+  gastroenterology: 'gastroenterology', gastro: 'gastroenterology',
+  pulmonology: 'pulmonology', pulmonologist: 'pulmonology',
+  dermatology: 'dermatology', dermatologist: 'dermatology',
+  neurology: 'neurology', neurologist: 'neurology',
+  orthopedics: 'orthopedics', orthopedic: 'orthopedics', ortho: 'orthopedics',
+  gynecology: 'gynecology', gynaecology: 'gynecology', obgyn: 'obstetrics gynecology',
+  psychiatry: 'psychiatry', psychiatrist: 'psychiatry',
+  endocrinology: 'endocrinology', ent: 'otolaryngology',
+  ophthalmology: 'ophthalmology', ophthalmologist: 'ophthalmology',
+  pediatrics: 'pediatrics', paediatrics: 'pediatrics',
+  oncology: 'oncology', oncologist: 'oncology',
+  radiology: 'radiology', pathology: 'pathology',
+  anesthesiology: 'anesthesiology', anaesthesia: 'anesthesia',
+  generalphysician: 'general medicine', gp: 'general medicine'
 };
 
 /** Text-level phrase replacements (applied before token split) */
 export const PHRASE_TEXT_REPLACEMENTS = [
   [/\bopen\s+(?:sirgernry|sirgery|surger|surjery|surgury|surgery)\b/gi, 'open surgery'],
-  [/\b(?:piels|piel|pyles|pilse|bawaseer|baawaseer|masay|maasay)\b/gi, 'hemorrhoids'],
+  [/\b(?:piels|piel|pyles|pilse|bawaseer|baawaseer|masay|maasay|bwasir|bavasir|maso)\b/gi, 'hemorrhoids'],
+  [/\b(?:hemorroids|hemmorhoids|hemoroids|hemeroids)\b/gi, 'hemorrhoids'],
   [/\b(?:kidney|gurda|gurday)\s+(?:pathri|patheri|stone|stones)\b/gi, 'kidney stone'],
   [/\b(?:high|tez)\s+bp\b/gi, 'hypertension'],
   [/\b(?:shugar|sugar)\s+(?:ka|ki)?\s*(?:ilaj|ilaaj|treatment)?\b/gi, 'diabetes treatment'],
@@ -147,7 +205,20 @@ export const PHRASE_TEXT_REPLACEMENTS = [
   [/\b(?:blood|khoon)\s+(?:pressure|presher)\b/gi, 'blood pressure'],
   [/\bc\s*section\b/gi, 'caesarean section'],
   [/\b(?:urs|u\.r\.s\.?)\s+(?:surgery|procedure)?\b/gi, 'ureteroscopy'],
-  [/\bkidney\s+urs\b/gi, 'kidney ureteroscopy']
+  [/\bkidney\s+urs\b/gi, 'kidney ureteroscopy'],
+  [/\b(?:typhoid|tyfoid|typhide)\s+(?:fever|ka|ki|ilaj)?\b/gi, 'typhoid fever'],
+  [/\b(?:dengue|denge|dngue)\s+(?:fever|ka|ki|ilaj)?\b/gi, 'dengue fever'],
+  [/\b(?:malaria|maleria)\s+(?:fever|ka|ki|ilaj|treatment)?\b/gi, 'malaria treatment'],
+  [/\b(?:hepatitis|hepetitis)\s+([abce])\b/gi, 'hepatitis $1'],
+  [/\b(?:caesarean|c\s*section|c\s*sec)\b/gi, 'caesarean section'],
+  [/\b(?:dil|heart)\s+(?:ka|ki)?\s*(?:dard|attack|problem)\b/gi, 'heart disease'],
+  [/\b(?:sugar|shugar|diabetes)\s+(?:control|management|ilaj|treatment)\b/gi, 'diabetes management'],
+  [/\b(?:bp|blood\s+pressure)\s+(?:control|management|high|low)\b/gi, 'blood pressure management'],
+  [/\b(?:appendix|appendicitis)\s+(?:pain|surgery|operation)?\b/gi, 'acute appendicitis'],
+  [/\b(?:gurda|kidney)\s+(?:pathri|stone|failure|dard)\b/gi, 'kidney disease'],
+  [/\b(?:bukhar|fever|khan)\s+(?:ka|ki)?\s*(?:ilaj|treatment|reason)\b/gi, 'fever management'],
+  [/\b(?:qabz|constipation)\s+(?:ka|ki)?\s*(?:ilaj|treatment)\b/gi, 'constipation treatment'],
+  [/\b(?:dast|diarrhea|diarrhoea)\s+(?:ka|ki)?\s*(?:ilaj|treatment)\b/gi, 'diarrhea treatment']
 ];
 
 export const MEDICAL_PHRASES = [
@@ -170,7 +241,28 @@ export const MEDICAL_PHRASES = [
   'ectopic pregnancy', 'polycystic ovary syndrome', 'endometriosis',
   'skin infection', 'cellulitis', 'diabetic ulcer', 'pressure ulcer',
   'malaria treatment', 'dengue fever', 'typhoid fever', 'hepatitis b',
-  'hepatitis c', 'hiv aids', 'covid 19', 'tuberculosis treatment'
+  'hepatitis c', 'hiv aids', 'covid 19', 'tuberculosis treatment',
+  'anal fissure', 'anal fistula', 'inguinal hernia', 'umbilical hernia',
+  'acute cholecystitis', 'gallstone disease', 'fatty liver disease',
+  'cirrhosis liver', 'portal hypertension', 'variceal bleeding',
+  'acute otitis media', 'chronic sinusitis', 'acute tonsillitis',
+  'cataract surgery', 'glaucoma treatment', 'diabetic retinopathy',
+  'acute gout', 'rheumatoid arthritis', 'osteoarthritis knee',
+  'spinal cord injury', 'traumatic brain injury', 'subdural hematoma',
+  'acute pyelonephritis', 'benign prostatic hyperplasia', 'renal colic',
+  'ectopic pregnancy', 'preeclampsia', 'eclampsia', 'gestational diabetes',
+  'neonatal sepsis', 'bronchiolitis infant', 'febrile seizure',
+  'anaphylaxis management', 'anaphylactic shock', 'status asthmaticus',
+  'acute myocardial infarction', 'unstable angina', 'cardiac arrest',
+  'deep vein thrombosis', 'pulmonary embolism', 'acute stroke',
+  'septic shock', 'diabetic foot ulcer', 'pressure injury',
+  'skin abscess', 'necrotizing fasciitis', 'cellulitis treatment',
+  'peptic ulcer bleeding', 'upper gi bleed', 'lower gi bleed',
+  'acute liver failure', 'hepatic encephalopathy', 'acute pancreatitis',
+  'inflammatory bowel disease', 'crohn disease', 'ulcerative colitis',
+  'iron deficiency anemia', 'sickle cell disease', 'thalassemia major',
+  'hypothyroidism treatment', 'hyperthyroidism treatment', 'diabetic ketoacidosis',
+  'hyponatremia management', 'hyperkalemia emergency', 'diabetic hyperosmolar state'
 ];
 
 export const MEDICAL_ABBREVS = {
@@ -186,8 +278,15 @@ export const MEDICAL_ABBREVS = {
   saa: 'subarachnoid hemorrhage', ich: 'intracerebral hemorrhage',
   esrd: 'end stage renal disease', aki: 'acute kidney injury',
   nsaid: 'nsaid', ssri: 'ssri', tb: 'tuberculosis', hiv: 'hiv',
-  hbv: 'hepatitis b', hcv: 'hepatitis c', mri: 'mri', ct: 'ct scan',
-  ecg: 'electrocardiogram', echo: 'echocardiography'
+  hbv: 'hepatitis b', hcv: 'hepatitis c',
+  mri: 'magnetic resonance imaging', ct: 'computed tomography',
+  ecg: 'electrocardiogram', echo: 'echocardiography',
+  iv: 'intravenous', im: 'intramuscular', sc: 'subcutaneous',
+  po: 'oral medication', prn: 'as needed', bd: 'twice daily',
+  tds: 'three times daily', qds: 'four times daily', od: 'once daily',
+  stat: 'immediate', ivf: 'intravenous fluids', npo: 'nil per oral',
+  cbc: 'complete blood count', lft: 'liver function test', rft: 'renal function test',
+  abg: 'arterial blood gas', cxr: 'chest xray', usg: 'ultrasound'
 };
 
 export const MEDICAL_SYNONYMS = {
@@ -256,3 +355,77 @@ export const NEGATIVE_TITLE_RULES = [
   { need: ['hemorrhoids', 'piles'], reject: /\bdesgarros de piel\b|\bskin.?to.?skin\b|\bmarsi\b|\bpiel\b/i },
   { need: ['hemorrhoids', 'piles'], reject: /\bskin tear\b/i }
 ];
+
+/** Levenshtein distance for fuzzy typo matching (doctor chat typos). */
+const levenshtein = (a, b) => {
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+};
+
+const FUZZY_LOOKUP_KEYS = [
+  ...Object.keys(MEDICAL_TYPO_MAP),
+  ...Object.keys(ROMAN_URDU_MEDICAL),
+  ...Object.keys(MEDICAL_ABBREVS),
+  ...Object.keys(MEDICAL_SYNONYMS)
+];
+
+/**
+ * Resolve one token: exact typo map → Roman Urdu/Sindhi → abbreviation → fuzzy match.
+ */
+export const resolveMedicalToken = (word) => {
+  const w = String(word || '').toLowerCase().trim();
+  if (!w || w.length < 3) return null;
+  if (MEDICAL_TYPO_MAP[w]) return MEDICAL_TYPO_MAP[w];
+  if (ROMAN_URDU_MEDICAL[w]) return ROMAN_URDU_MEDICAL[w];
+  if (MEDICAL_ABBREVS[w]) return MEDICAL_ABBREVS[w];
+  if (MEDICAL_SYNONYMS[w]) return w;
+
+  if (w.length >= 4 && w.length <= 14) {
+    let bestKey = null;
+    let bestDist = w.length <= 6 ? 2 : 3;
+    for (const key of FUZZY_LOOKUP_KEYS) {
+      if (Math.abs(key.length - w.length) > bestDist) continue;
+      const dist = levenshtein(w, key);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestKey = key;
+      }
+    }
+    if (bestKey) {
+      return MEDICAL_TYPO_MAP[bestKey] || ROMAN_URDU_MEDICAL[bestKey] || MEDICAL_ABBREVS[bestKey] || bestKey;
+    }
+  }
+  return null;
+};
+
+/** Pick the best clean string for PubMed/Tavily (avoid junk AND synonyms noise). */
+export const buildCoreSearchQuery = (keywords, coreKeywords) => {
+  const pool = (coreKeywords.length ? coreKeywords : keywords).filter(Boolean);
+  const phrase = pool.find((k) => k.includes(' ') && k.length >= 8);
+  if (phrase) return phrase;
+
+  const whoHit = pool.find((k) => WHO_TOPIC_PRIORITY.includes(k.split(/\s+/)[0]));
+  if (whoHit) return whoHit.split(/\s+/)[0];
+
+  const meaningful = pool.filter(
+    (k) => !k.includes(' ')
+      && k.length >= 4
+      && !WHO_GENERIC_TERMS.has(k)
+      && !QUERY_STOP_WORDS.has(k)
+  );
+  if (meaningful.length) return meaningful.slice(0, 3).join(' ');
+
+  return pool.slice(0, 3).join(' ') || '';
+};
