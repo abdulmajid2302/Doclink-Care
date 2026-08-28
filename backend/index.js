@@ -12,9 +12,13 @@ import { fileURLToPath } from "url";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { mongoSanitize, xssClean, preventHPP } from "./middleware/securityMiddleware.js";
+import { validateEnvironmentSecurity } from "./config/envCheck.js";
 
 import http from "http";
 import { initSocket } from "./config/socket.js";
+
+// Run environment secret hygiene check on startup
+validateEnvironmentSecurity();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

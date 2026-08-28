@@ -114,10 +114,8 @@ router.get('/announcements', (req, res) => {
 router.post('/clinics/request-deletion', requireAuth, requireDoctor, requestClinicDeletionOTP);
 router.post('/clinics/verify-deletion', requireAuth, requireDoctor, verifyClinicDeletionOTP);
 
-// Admin routes (commented but ready)
-// router.get('/all', requireAdmin, getAllDoctors);
-// router.put('/:id/approval', requireAdmin, updateApprovalStatus);
-// router.get('/:id/license', requireAdmin, downloadLicense);
+// Protected verification document download endpoint (IDOR protected)
+router.get('/:id/license', requireAuth, downloadLicense);
 
 // ⚠️ Wildcard route MUST be last to avoid intercepting named routes above
 router.get('/:id', getDoctorById);

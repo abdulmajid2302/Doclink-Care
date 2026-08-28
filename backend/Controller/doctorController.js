@@ -1225,7 +1225,7 @@ export const logout = async (req, res) => {
   });
 };
 
-// Download license file
+// Download license file (IDOR protected, time-bound signed Cloudinary URLs)
 export const downloadLicense = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id);
@@ -1237,20 +1237,49 @@ export const downloadLicense = async (req, res) => {
       });
     }
 
-    // If it's a Cloudinary URL, redirect to it
+    // IDOR Protection: Only Admin or the owning Doctor can download verification documents
+    const isOwner = req.user && String(req.user._id) === String(doctor._id);
+    const isAdmin = req.user && (req.user.role === 'admin' || req.user.role === 'superadmin');
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized. Access to medical verification documents is restricted.'
+      });
+    }
+
+    // Cloudinary signed URL generation for private/authenticated assets
     if (doctor.verificationDocument.path.startsWith('http')) {
+      const publicId = doctor.verificationDocument.filename || doctor.verificationDocument.public_id;
+      if (publicId && process.env.CLOUDINARY_API_SECRET) {
+        try {
+          const { v2 as cloudinary } = await import('cloudinary');
+          const isImage = !(doctor.verificationDocument.path.endsWith('.pdf'));
+          const signedUrl = cloudinary.url(publicId, {
+            resource_type: isImage ? 'image' : 'raw',
+            type: 'authenticated',
+            sign_url: true,
+            expires_at: Math.floor(Date.now() / 1000) + 300 // 5-minute time-bound link
+          });
+          return res.redirect(signedUrl);
+        } catch (signErr) {
+          console.warn('Cloudinary signed URL fallback:', signErr.message);
+        }
+      }
       return res.redirect(doctor.verificationDocument.path);
     }
 
     const filePath = path.isAbsolute(doctor.verificationDocument.path)
       ? doctor.verificationDocument.path
       : path.join(__dirname, '..', doctor.verificationDocument.path);
+
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({
         success: false,
         message: 'License file not found on server'
       });
     }
+
     res.download(filePath, doctor.verificationDocument.filename);
   } catch (error) {
     console.error('Download license error:', error);

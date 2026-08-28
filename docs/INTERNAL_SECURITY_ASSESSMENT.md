@@ -54,14 +54,14 @@ All API routes mapped to authentication and authorization policies:
 
 ---
 
-### Priority 6: File Upload Security
+### Priority 6: File Upload Security & Cloudinary Asset Isolation
 * **Binary Signature Verification:** Uploaded file buffers are inspected for real magic numbers (JPEG `FF D8 FF`, PNG `89 50 4E 47`, GIF `GIF8`, WEBP `RIFF...WEBP`, PDF `%PDF-`) in [fileSignature.js](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/utils/fileSignature.js).
-* **Storage Isolation:** Production images and license documents uploaded to Cloudinary, isolating local file systems.
+* **Storage Isolation & Signed Downloads:** Production images and license documents uploaded to Cloudinary. License downloads on `/api/doctor/:id/license` enforce strict RBAC/IDOR authorization (Admin or owning Doctor only) and generate time-bound signed Cloudinary URLs ([doctorController.js:L1228-L1260](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/Controller/doctorController.js#L1228-L1260)).
 
 ---
 
-### Priority 7: Secrets & API Keys Audit
-* **Audit Result:** Verified zero hardcoded secrets in git tracked source code. All keys (`JWT_SECRET`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `ADMIN_SECRET_KEY`, `MONGODB_URI`) are injected strictly via `.env` variables at runtime.
+### Priority 7: Secrets Hygiene & Boot Scanner
+* **Automated Boot Scanner:** Added startup security scanner [envCheck.js](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/config/envCheck.js) invoked during server boot in [index.js](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/index.js). Scans environment keys, blocks weak/default JWT secrets, and halts server startup in production if insecure credentials are used.
 
 ---
 
