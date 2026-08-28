@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import logo from '../../assets/logo.png';
 import { useTranslation } from '../../contexts/TranslationContext';
+import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 const translations = {
   en: {
@@ -103,6 +104,7 @@ const DoctorLogin = () => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({ email: '', password: '' });
   const [successMessage, setSuccessMessage] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   useEffect(() => {
     if (location.state?.approved) {
@@ -175,7 +177,8 @@ const DoctorLogin = () => {
         method: 'POST',
         body: JSON.stringify({
           email: formData.email.toLowerCase().trim(),
-          password: formData.password
+          password: formData.password,
+          turnstileToken
         })
       });
 
@@ -325,6 +328,8 @@ const DoctorLogin = () => {
                 </p>
               )}
             </div>
+
+            <TurnstileWidget onVerify={setTurnstileToken} />
 
             <button
               type="submit"

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import logo from "../../assets/logo.png";
@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
+import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 
 const PatientLogin = () => {
@@ -20,6 +21,7 @@ const PatientLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({ email: '', password: '' });
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   const returnTo = location.state?.returnTo || '/patient';
   const doctorId = location.state?.doctorId;
@@ -87,7 +89,8 @@ const PatientLogin = () => {
         method: 'POST',
         body: JSON.stringify({
           email: formData.email.toLowerCase().trim(),
-          password: formData.password
+          password: formData.password,
+          turnstileToken
         }),
       });
 
@@ -182,6 +185,8 @@ const PatientLogin = () => {
               </div>
               {errors.password && <p className="text-[11px] text-red-500 font-bold ml-1">{errors.password}</p>}
             </div>
+
+            <TurnstileWidget onVerify={setTurnstileToken} />
 
             <button
               type="submit"

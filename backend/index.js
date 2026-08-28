@@ -128,7 +128,7 @@ app.use(cors({
       return callback(null, true);
     }
 
-    if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV === 'development') {
+    if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
     } else {
       console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);

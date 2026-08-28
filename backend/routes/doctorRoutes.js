@@ -68,7 +68,7 @@ const logFormData = (req, res, next) => {
 
 // Public routes
 router.post('/signup', upload.single('license'), logFormData, verifyCaptcha, signup);
-router.post('/login', login);
+router.post('/login', verifyCaptcha, login);
 router.post('/find-account', findDoctorByEmailAndPmdc);
 router.post('/send-otp', verifyCaptcha, sendDoctorOTP);
 router.post('/verify-otp', verifyDoctorOTP);

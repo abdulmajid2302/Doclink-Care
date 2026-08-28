@@ -44,8 +44,8 @@ router.use((req, res, next) => {
 
 // Public routes
 router.post('/signup', verifyCaptcha, patientSignup);
-router.post('/login', patientLogin);
-router.post('/phone-login', phoneLogin);
+router.post('/login', verifyCaptcha, patientLogin);
+router.post('/phone-login', verifyCaptcha, phoneLogin);
 router.post('/google-login', googleLogin);
 router.post('/reset-password', verifyCaptcha, resetPassword);
 router.post('/verify-phone-reset', verifyPhoneResetToken);
