@@ -2140,10 +2140,11 @@ export const resetDoctorPassword = async (req, res) => {
       });
     }
 
-    if (newPassword.length < 8) {
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long'
+        message: 'Password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
@@ -2289,10 +2290,11 @@ export const resetDoctorPasswordWithPhone = async (req, res) => {
       return res.status(400).json({ success: false, message: 'All fields are required' });
     }
 
-    if (newPassword.length < 8) {
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long'
+        message: 'Password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 

@@ -17,8 +17,9 @@ This document presents the **Internal Security Assessment** for the DocLink heal
 
 ## 16-Priority Hardening Matrix & Code Evidence
 
-### Priority 1: Authentication
-* **Password Hashing:** Passwords hashed with `bcrypt` (10 salt rounds) using pre-save Mongoose hooks.
+### Priority 1: Authentication & Password Hardening
+* **Password Hashing:** Passwords hashed with `bcrypt` (10-12 salt rounds) using pre-save Mongoose hooks.
+* **Strict Password Complexity Policies:** Re-aligned backend validations for patient registration, doctor registration, and all password reset endpoints (`patientController.js`, `doctorController.js`, `personalDetailsValidator.js`) to strictly require at least 8 characters, containing uppercase letters, lowercase letters, and numbers.
 * **Cryptographic OTP Generation:** Password reset OTP generation upgraded from `Math.random` to `crypto.randomInt(100000, 999999)` in [patientController.js](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/Controller/patientController.js#L506-L508).
 * **JWT & Session Revocation:** Tokens signed with explicit `HS256` algorithm pinning. Session tracking backed by MongoDB `AuthSession` model (`jti` claim). Logout explicitly revokes session rows.
 * **TOTP Admin 2FA:** Supported via `otplib` with backup code hashing ([mfaController.js](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/Controller/mfaController.js)).

@@ -136,12 +136,12 @@ export const patientSignup = async (req, res) => {
     // The patient record will be created in the User collection independently.
 
 
-    // Enhanced Validation
-    const passwordRegex = /.{6,}/;
+    // Strong password validation (at least 8 characters, with uppercase, lowercase, and numbers)
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     if (!passwordRegex.test(password)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters long.'
+        message: 'Password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
@@ -610,12 +610,12 @@ export const resetPassword = async (req, res) => {
       });
     }
 
-    // Secure password validation
-    const passwordRegex = /.{8,}/;
+    // Secure password validation (at least 8 characters, with uppercase, lowercase, and numbers)
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'New password must be at least 8 characters long.'
+        message: 'New password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
@@ -752,10 +752,11 @@ export const resetPasswordWithPhone = async (req, res) => {
       return res.status(400).json({ success: false, message: 'All fields are required' });
     }
 
-    if (!/.{8,}/.test(newPassword)) {
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'New password must be at least 8 characters long.'
+        message: 'New password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
