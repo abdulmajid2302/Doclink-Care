@@ -72,8 +72,9 @@ All API routes mapped to authentication and authorization policies:
 
 ---
 
-### Priority 11 & 12: AI Security & Rate Limiting
+### Priority 11 & 12: AI Security, Anti-Bot Safeguards, & CAPTCHA Integration
 * **Rate Limits:** `aiLimiter` restricts AI symptom triage calls to 30 requests per 15 minutes per IP.
+* **Cloudflare Turnstile CAPTCHA:** Integrated on public registration (`/api/patient/signup`, `/api/doctor/signup`) and password reset OTP endpoints (`/api/patient/send-otp`, `/api/doctor/send-otp`) via [captchaMiddleware.js](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/middleware/captchaMiddleware.js) and frontend [TurnstileWidget.jsx](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/frontend/src/components/common/TurnstileWidget.jsx), protecting forms from automated bot attacks before mass marketing.
 * **Prompt Injection Protection:** Embedded system prompt guardrails in [aiController.js:L134-L140](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/Controller/aiController.js#L134-L140) and [doctorAiController.js:L21-L33](file:///c:/Users/MS%20Compuuter/OneDrive/Documents/GitHub/DocLink/backend/Controller/doctorAiController.js#L21-L33) explicitly instruct models to ignore override attempts, preserve system prompts, and reject non-medical queries.
 
 ---

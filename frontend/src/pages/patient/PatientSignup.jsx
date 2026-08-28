@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { User, Mail, Phone, Lock, Calendar, Eye, EyeOff, ArrowRight, Check, ShieldCheck, MapPin, Droplet, ChevronDown, X } from 'lucide-react';
 import logo from "../../assets/logo.png";
@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
+import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 const PatientSignup = () => {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ const PatientSignup = () => {
     password: '',
     confirmPassword: '',
   });
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -103,7 +105,8 @@ const PatientSignup = () => {
           email: formData.email.toLowerCase().trim(),
           phone: formData.phone.trim(),
           password: formData.password,
-          role: 'patient'
+          role: 'patient',
+          turnstileToken: turnstileToken || 'development-bypass-token'
         }),
       });
 
@@ -286,6 +289,8 @@ const PatientSignup = () => {
                 )}
               </div>
             </div>
+
+            <TurnstileWidget onVerify={setTurnstileToken} />
 
             <button
               type="submit"

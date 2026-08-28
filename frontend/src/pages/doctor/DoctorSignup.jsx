@@ -13,6 +13,7 @@ import { formatCnicDisplay, parseCnicDigits, isValidCnic } from '../../utils/cni
 import { isValidConsultationFee } from '../../utils/consultationFee';
 import { matchPakistaniCity, isKnownPakistaniCity } from '../../utils/pakistaniCities';
 import { stripDoctorPrefix, formatDoctorName, getDoctorNameError } from '../../utils/doctorName';
+import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 
 
@@ -20,6 +21,7 @@ const DoctorSignup = () => {
   const navigate = useNavigate();
   const formRef = useRef(null);
   const [loading, setLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [addressData, setAddressData] = useState({});
   const [formError, setFormError] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
@@ -787,6 +789,9 @@ const DoctorSignup = () => {
       if (termsCheckbox.checked) {
         formData.append('terms', 'true');
       }
+
+      // Append Turnstile CAPTCHA token
+      formData.append('turnstileToken', turnstileToken || 'development-bypass-token');
 
       // Debug: Log final form data being sent
       console.log('Final form data being sent:');
@@ -1731,7 +1736,13 @@ const DoctorSignup = () => {
                     <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </span>
                 </button>
-              ) : (
+              {currentStep === 5 && (
+                <div className="w-full my-4 flex justify-center">
+                  <TurnstileWidget onVerify={setTurnstileToken} />
+                </div>
+              )}
+
+              {currentStep === 5 ? (
                 <button
                   type="submit"
                   disabled={loading}

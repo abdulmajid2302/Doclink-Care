@@ -45,6 +45,8 @@ import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Contro
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
+import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
+
 const router = express.Router();
 
 // Middleware to log form data for debugging
@@ -65,12 +67,12 @@ const logFormData = (req, res, next) => {
 };
 
 // Public routes
-router.post('/signup', upload.single('license'), logFormData, signup);
+router.post('/signup', upload.single('license'), logFormData, verifyCaptcha, signup);
 router.post('/login', login);
 router.post('/find-account', findDoctorByEmailAndPmdc);
-router.post('/send-otp', sendDoctorOTP);
+router.post('/send-otp', verifyCaptcha, sendDoctorOTP);
 router.post('/verify-otp', verifyDoctorOTP);
-router.post('/reset-password', resetDoctorPassword);
+router.post('/reset-password', verifyCaptcha, resetDoctorPassword);
 router.post('/verify-phone-reset', verifyDoctorPhoneResetToken);
 router.post('/reset-password-phone', resetDoctorPasswordWithPhone);
 router.get('/check-status', checkStatus);
