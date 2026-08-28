@@ -1,0 +1,129 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.4.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:4942131e-e08d-4b78-a727-f22d7dd0380f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-08-28T21:33:00Z",
+    "tools": [
+      {
+        "vendor": "DocLink Security Team",
+        "name": "DocLink-SBOM-Generator",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "DocLink Healthcare Platform",
+      "version": "1.0.0",
+      "description": "Full-stack AI-powered healthcare platform connecting patients with verified doctors in Pakistan"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "express",
+      "version": "5.2.1",
+      "description": "Fast, unopinionated, minimalist web framework for Node.js",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/express@5.2.1"
+    },
+    {
+      "type": "library",
+      "name": "mongoose",
+      "version": "9.0.2",
+      "description": "Mongoose MongoDB ODM",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/mongoose@9.0.2"
+    },
+    {
+      "type": "library",
+      "name": "jsonwebtoken",
+      "version": "9.0.3",
+      "description": "JSON Web Token implementation for Node.js",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/jsonwebtoken@9.0.3"
+    },
+    {
+      "type": "library",
+      "name": "bcrypt",
+      "version": "6.0.0",
+      "description": "A library to help you hash passwords",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/bcrypt@6.0.0"
+    },
+    {
+      "type": "library",
+      "name": "helmet",
+      "version": "8.1.0",
+      "description": "Help secure Express apps with various HTTP headers",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/helmet@8.1.0"
+    },
+    {
+      "type": "library",
+      "name": "express-rate-limit",
+      "version": "8.2.1",
+      "description": "Basic rate-limiting middleware for Express",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/express-rate-limit@8.2.1"
+    },
+    {
+      "type": "library",
+      "name": "socket.io",
+      "version": "4.8.3",
+      "description": "Real-time bidirectional event-based communication",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/socket.io@4.8.3"
+    },
+    {
+      "type": "library",
+      "name": "@google/generative-ai",
+      "version": "0.24.1",
+      "description": "Google Generative AI SDK",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }],
+      "purl": "pkg:npm/%40google/generative-ai@0.24.1"
+    },
+    {
+      "type": "library",
+      "name": "openai",
+      "version": "6.25.0",
+      "description": "OpenAI Node.js API Library",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }],
+      "purl": "pkg:npm/openai@6.25.0"
+    },
+    {
+      "type": "library",
+      "name": "otplib",
+      "version": "13.4.1",
+      "description": "Time-based One-Time Password (TOTP) Library",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/otplib@13.4.1"
+    },
+    {
+      "type": "library",
+      "name": "google-auth-library",
+      "version": "10.6.2",
+      "description": "Google's officially supported Node.js client library for OAuth 2.0 and OpenID Connect",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }],
+      "purl": "pkg:npm/google-auth-library@10.6.2"
+    },
+    {
+      "type": "library",
+      "name": "react",
+      "version": "19.0.0",
+      "description": "React is a JavaScript library for building user interfaces",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/react@19.0.0"
+    },
+    {
+      "type": "library",
+      "name": "vite",
+      "version": "7.0.0",
+      "description": "Next Generation Frontend Tooling",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "purl": "pkg:npm/vite@7.0.0"
+    }
+  ]
+}
