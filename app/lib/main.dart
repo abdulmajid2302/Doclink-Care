@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+<<<<<<< HEAD
 import 'package:provider/provider.dart';
 
 import 'core/api/api_client.dart';
@@ -23,4 +24,20 @@ Future<void> main() async {
       child: DocLinkApp(router: router),
     ),
   );
+=======
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+import 'app.dart';
+import 'service_locator.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (_) {
+    // Falls back to ApiConfig.baseUrl when .env is missing.
+  }
+  setupServiceLocator();
+  runApp(const MyApp());
+>>>>>>> d1bd6b1e3c8405dc75ea1290634beb4313df6f4a
 }
