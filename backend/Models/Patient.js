@@ -90,6 +90,14 @@ const patientSchema = new mongoose.Schema({
     deletedAt: {
         type: Date,
         default: null
+    },
+    loginAttempts: {
+        type: Number,
+        default: 0
+    },
+    lockoutUntil: {
+        type: Date,
+        default: null
     }
 }, {
     timestamps: true

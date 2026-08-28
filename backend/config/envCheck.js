@@ -36,6 +36,12 @@ export const validateEnvironmentSecurity = () => {
     if (!process.env.MONGODB_URI) {
       issues.push('MONGODB_URI is missing in production.');
     }
+    const fieldKey = (process.env.FIELD_ENCRYPTION_KEY || '').trim();
+    if (!fieldKey) {
+      issues.push('FIELD_ENCRYPTION_KEY is missing in production.');
+    } else if (fieldKey.length !== 64 || !/^[0-9a-fA-F]{64}$/.test(fieldKey)) {
+      issues.push('FIELD_ENCRYPTION_KEY must be a 64-character hex string (32 bytes).');
+    }
   }
 
   if (issues.length > 0) {

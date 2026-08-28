@@ -319,14 +319,36 @@ export const patientLogin = async (req, res) => {
       });
     }
 
+    // Check if account is currently locked out
+    if (patient.lockoutUntil && patient.lockoutUntil > new Date()) {
+      const minutesRemaining = Math.ceil((patient.lockoutUntil - new Date()) / (1000 * 60));
+      await recordAudit({ action: 'patient.login.blocked_lockout', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req });
+      return res.status(429).json({
+        success: false,
+        message: `Account temporarily locked due to repeated failed login attempts. Please try again in ${minutesRemaining} minute(s).`
+      });
+    }
+
     // Check password
     const isMatch = await patient.comparePassword(password);
     if (!isMatch) {
-      await recordAudit({ action: 'patient.login.failed', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
+      patient.loginAttempts = (patient.loginAttempts || 0) + 1;
+      if (patient.loginAttempts >= 5) {
+        patient.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes lockout
+      }
+      await patient.save();
+      await recordAudit({ action: 'patient.login.failed', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password', attempts: patient.loginAttempts } });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
       });
+    }
+
+    // Reset lockout counters on successful login
+    if (patient.loginAttempts > 0 || patient.lockoutUntil) {
+      patient.loginAttempts = 0;
+      patient.lockoutUntil = null;
+      await patient.save();
     }
 
     // Check if account is suspended
