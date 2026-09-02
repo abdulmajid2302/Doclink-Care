@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { normalizePhone } from '../utils/phoneNormalization.js';
+import { encryptField, decryptField } from '../utils/encryption.js';
 
 
 const normalizeTimings = (t) => {
@@ -511,6 +512,14 @@ const doctorSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
     index: true
+  },
+  loginAttempts: {
+    type: Number,
+    default: 0
+  },
+  lockoutUntil: {
+    type: Date,
+    default: null
   }
 }, {
   timestamps: true,
@@ -601,6 +610,14 @@ doctorSchema.pre('save', async function () {
     }
   }
 
+  // Encrypt PII fields (CNIC, passcode) before saving to database
+  if (this.isModified('cnic') && this.cnic) {
+    this.cnic = encryptField(this.cnic);
+  }
+  if (this.isModified('passcode') && this.passcode) {
+    this.passcode = encryptField(this.passcode);
+  }
+
   // Hash password if it's modified (only for new documents or when password changes)
   if (this.isModified('password')) {
     try {
@@ -610,6 +627,12 @@ doctorSchema.pre('save', async function () {
       throw error;
     }
   }
+});
+
+// Post-init hook: Decrypt CNIC and passcode when loading from database
+doctorSchema.post('init', function () {
+  if (this.cnic) this.cnic = decryptField(this.cnic);
+  if (this.passcode) this.passcode = decryptField(this.passcode);
 });
 
 // Method to compare password

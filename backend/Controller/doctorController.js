@@ -682,14 +682,36 @@ export const login = async (req, res) => {
       });
     }
 
+    // Check if account is currently locked out
+    if (doctor.lockoutUntil && doctor.lockoutUntil > new Date()) {
+      const minutesRemaining = Math.ceil((doctor.lockoutUntil - new Date()) / (1000 * 60));
+      await recordAudit({ action: 'doctor.login.blocked_lockout', success: false, actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
+      return res.status(429).json({
+        success: false,
+        message: `Account temporarily locked due to repeated failed login attempts. Please try again in ${minutesRemaining} minute(s).`
+      });
+    }
+
     // Check password
     const isMatch = await doctor.comparePassword(password);
     if (!isMatch) {
-      await recordAudit({ action: 'doctor.login.failed', success: false, actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
+      doctor.loginAttempts = (doctor.loginAttempts || 0) + 1;
+      if (doctor.loginAttempts >= 5) {
+        doctor.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes lockout
+      }
+      await doctor.save();
+      await recordAudit({ action: 'doctor.login.failed', success: false, actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password', attempts: doctor.loginAttempts } });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
       });
+    }
+
+    // Reset lockout counters on successful login
+    if (doctor.loginAttempts > 0 || doctor.lockoutUntil) {
+      doctor.loginAttempts = 0;
+      doctor.lockoutUntil = null;
+      await doctor.save();
     }
 
     // Check if account is suspended
@@ -1225,7 +1247,7 @@ export const logout = async (req, res) => {
   });
 };
 
-// Download license file
+// Download license file (IDOR protected, time-bound signed Cloudinary URLs)
 export const downloadLicense = async (req, res) => {
   try {
     const doctor = await Doctor.findById(req.params.id);
@@ -1237,20 +1259,49 @@ export const downloadLicense = async (req, res) => {
       });
     }
 
-    // If it's a Cloudinary URL, redirect to it
+    // IDOR Protection: Only Admin or the owning Doctor can download verification documents
+    const isOwner = req.user && String(req.user._id) === String(doctor._id);
+    const isAdmin = req.user && (req.user.role === 'admin' || req.user.role === 'superadmin');
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized. Access to medical verification documents is restricted.'
+      });
+    }
+
+    // Cloudinary signed URL generation for private/authenticated assets
     if (doctor.verificationDocument.path.startsWith('http')) {
+      const publicId = doctor.verificationDocument.filename || doctor.verificationDocument.public_id;
+      if (publicId && process.env.CLOUDINARY_API_SECRET) {
+        try {
+          const { v2 as cloudinary } = await import('cloudinary');
+          const isImage = !(doctor.verificationDocument.path.endsWith('.pdf'));
+          const signedUrl = cloudinary.url(publicId, {
+            resource_type: isImage ? 'image' : 'raw',
+            type: 'authenticated',
+            sign_url: true,
+            expires_at: Math.floor(Date.now() / 1000) + 300 // 5-minute time-bound link
+          });
+          return res.redirect(signedUrl);
+        } catch (signErr) {
+          console.warn('Cloudinary signed URL fallback:', signErr.message);
+        }
+      }
       return res.redirect(doctor.verificationDocument.path);
     }
 
     const filePath = path.isAbsolute(doctor.verificationDocument.path)
       ? doctor.verificationDocument.path
       : path.join(__dirname, '..', doctor.verificationDocument.path);
+
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({
         success: false,
         message: 'License file not found on server'
       });
     }
+
     res.download(filePath, doctor.verificationDocument.filename);
   } catch (error) {
     console.error('Download license error:', error);
@@ -2111,10 +2162,11 @@ export const resetDoctorPassword = async (req, res) => {
       });
     }
 
-    if (newPassword.length < 8) {
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long'
+        message: 'Password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
@@ -2260,10 +2312,11 @@ export const resetDoctorPasswordWithPhone = async (req, res) => {
       return res.status(400).json({ success: false, message: 'All fields are required' });
     }
 
-    if (newPassword.length < 8) {
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long'
+        message: 'Password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 

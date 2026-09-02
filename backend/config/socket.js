@@ -102,6 +102,36 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
             socket.join(roleRoom(socket.data.role));
         }
 
+        // WebSockets security guard: Rate Limiter & Message Capping
+        const maxEventsPerMinute = 120;
+        const maxMessageSize = 20 * 1024; // 20KB limit
+        let eventTimestamps = [];
+
+        socket.use(([event, ...args], next) => {
+            // 1. Message size check
+            try {
+                const serialized = JSON.stringify({ event, args });
+                if (serialized.length > maxMessageSize) {
+                    console.warn(`🔒 [Socket.IO] DISCONNECT: Packet size exceeded 20KB limit from socketId=${socket.id}`);
+                    socket.emit("error", { message: "Packet size exceeded 20KB limit." });
+                    return socket.disconnect(true);
+                }
+            } catch (err) {
+                return next(new Error("Invalid packet payload serialization."));
+            }
+
+            // 2. Rate limit check (rolling 1-minute window)
+            const now = Date.now();
+            eventTimestamps = eventTimestamps.filter(t => now - t < 60000);
+            if (eventTimestamps.length >= maxEventsPerMinute) {
+                console.warn(`🔒 [Socket.IO] DISCONNECT: Rate limit exceeded (>120/min) from socketId=${socket.id}`);
+                socket.emit("error", { message: "Rate limit exceeded. Too many requests." });
+                return socket.disconnect(true);
+            }
+            eventTimestamps.push(now);
+            next();
+        });
+
         socket.on("disconnect", () => {});
     });
 

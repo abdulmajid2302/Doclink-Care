@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { normalizePhone } from "../utils/phoneNormalization.js";
+import { encryptField, decryptField } from "../utils/encryption.js";
 
 const patientSchema = new mongoose.Schema({
     name: {
@@ -19,7 +20,7 @@ const patientSchema = new mongoose.Schema({
     password: {
         type: String,
         required: [true, "Password is required"],
-        minlength: [6, "Password must be at least 6 characters"]
+        minlength: [8, "Password must be at least 8 characters"]
     },
     phone: {
         type: String,
@@ -89,6 +90,14 @@ const patientSchema = new mongoose.Schema({
     deletedAt: {
         type: Date,
         default: null
+    },
+    loginAttempts: {
+        type: Number,
+        default: 0
+    },
+    lockoutUntil: {
+        type: Date,
+        default: null
     }
 }, {
     timestamps: true
@@ -106,6 +115,12 @@ patientSchema.pre("save", async function () {
         const salt = await bcrypt.genSalt(10);
         this.password = await bcrypt.hash(this.password, salt);
     }
+});
+
+// Post-init hook: No PII fields currently on Patient, placeholder for future FLE
+patientSchema.post('init', function () {
+    // Currently no encrypted PII fields on Patient schema beyond password
+    // Add decryptField calls here if CNIC or health ID fields are added
 });
 
 // Compare password method

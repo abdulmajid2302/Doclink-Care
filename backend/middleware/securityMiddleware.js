@@ -1,17 +1,21 @@
 /**
  * Custom Express 5-compatible Security Middlewares
- * Replaces express-mongo-sanitize, xss-clean, and hpp to avoid Express 5's read-only query property errors.
+ * Protects against NoSQL Injection, XSS Script Injection, HTTP Parameter Pollution, and Prototype Pollution.
  */
 
-// Recursive NoSQL query injection sanitization (removes keys starting with $)
-const sanitizeNoSQLObj = (obj) => {
-  if (obj && typeof obj === 'object') {
-    for (const key in obj) {
-      if (key.startsWith('$')) {
-        delete obj[key];
-      } else {
-        sanitizeNoSQLObj(obj[key]);
-      }
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+// Recursive NoSQL query injection & prototype pollution sanitization
+const sanitizeNoSQLObj = (obj, visited = new WeakSet()) => {
+  if (!obj || typeof obj !== 'object') return;
+  if (visited.has(obj)) return;
+  visited.add(obj);
+
+  for (const key of Object.keys(obj)) {
+    if (FORBIDDEN_KEYS.has(key) || key.startsWith('$')) {
+      delete obj[key];
+    } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+      sanitizeNoSQLObj(obj[key], visited);
     }
   }
 };
@@ -23,7 +27,7 @@ export const mongoSanitize = (req, res, next) => {
   next();
 };
 
-// Basic HTML escaping to prevent XSS attacks
+// HTML escaping to prevent stored and reflected XSS attacks
 const escapeHTML = (str) => {
   if (typeof str !== 'string') return str;
   return str
@@ -35,14 +39,20 @@ const escapeHTML = (str) => {
     .replace(/\//g, '&#x2F;');
 };
 
-const sanitizeXSSObj = (obj) => {
-  if (obj && typeof obj === 'object') {
-    for (const key in obj) {
-      if (typeof obj[key] === 'string') {
-        obj[key] = escapeHTML(obj[key]);
-      } else {
-        sanitizeXSSObj(obj[key]);
-      }
+const sanitizeXSSObj = (obj, visited = new WeakSet()) => {
+  if (!obj || typeof obj !== 'object') return;
+  if (visited.has(obj)) return;
+  visited.add(obj);
+
+  for (const key of Object.keys(obj)) {
+    if (FORBIDDEN_KEYS.has(key)) {
+      delete obj[key];
+      continue;
+    }
+    if (typeof obj[key] === 'string') {
+      obj[key] = escapeHTML(obj[key]);
+    } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+      sanitizeXSSObj(obj[key], visited);
     }
   }
 };
@@ -54,10 +64,10 @@ export const xssClean = (req, res, next) => {
   next();
 };
 
-// HTTP Parameter Pollution protection (keeps only the last value if an array is received)
+// HTTP Parameter Pollution protection (selects the canonical last value if an array parameter is passed)
 export const preventHPP = (req, res, next) => {
-  if (req.query) {
-    for (const key in req.query) {
+  if (req.query && typeof req.query === 'object') {
+    for (const key of Object.keys(req.query)) {
       if (Array.isArray(req.query[key])) {
         req.query[key] = req.query[key][req.query[key].length - 1];
       }
@@ -65,3 +75,4 @@ export const preventHPP = (req, res, next) => {
   }
   next();
 };
+

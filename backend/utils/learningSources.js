@@ -13,7 +13,9 @@ import {
   MEDICAL_SYNONYMS,
   WHO_TOPIC_PRIORITY,
   WHO_GENERIC_TERMS,
-  NEGATIVE_TITLE_RULES
+  NEGATIVE_TITLE_RULES,
+  resolveMedicalToken,
+  buildCoreSearchQuery
 } from './medicalQueryLexicon.js';
 
 const EUROPE_PMC_SEARCH = 'https://www.ebi.ac.uk/europepmc/webservices/rest/search';
@@ -71,9 +73,9 @@ const TRUSTED_MEDICAL_DOMAINS = [
 ];
 
 const normalizeToken = (word) => {
+  const resolved = resolveMedicalToken(word);
+  if (resolved) return resolved;
   const w = String(word || '').toLowerCase();
-  if (MEDICAL_TYPO_MAP[w]) return MEDICAL_TYPO_MAP[w];
-  if (/^s[iu]r[g]?[eaynr]{2,}$/.test(w) && w.length >= 5 && w.length <= 12) return 'surgery';
   if (w === 'renal') return 'kidney';
   return w;
 };
@@ -168,12 +170,18 @@ export const extractMedicalSearchQuery = (query) => {
       continue;
     }
     if (w.length < 3) continue;
-    expanded.push(normalizeToken(w));
+    const normalized = normalizeToken(w);
+    if (normalized.includes(' ')) {
+      expanded.push(...normalized.split(/\s+/));
+    } else {
+      expanded.push(normalized);
+    }
   }
 
   const keywords = expandKeywordsWithSynonyms([...new Set(expanded.filter(Boolean))]);
-  const coreKeywords = keywords.filter((k) => !Object.values(MEDICAL_SYNONYMS).flat().includes(k));
-  const searchQuery = (coreKeywords.length ? coreKeywords : keywords).slice(0, 6).join(' ') || original;
+  const synonymValues = new Set(Object.values(MEDICAL_SYNONYMS).flat());
+  const coreKeywords = keywords.filter((k) => !synonymValues.has(k));
+  const searchQuery = buildCoreSearchQuery(keywords, coreKeywords) || original;
 
   const whoTerm = pickWhoTerm(keywords);
 

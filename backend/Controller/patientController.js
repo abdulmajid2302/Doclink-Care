@@ -136,12 +136,12 @@ export const patientSignup = async (req, res) => {
     // The patient record will be created in the User collection independently.
 
 
-    // Enhanced Validation
-    const passwordRegex = /.{6,}/;
+    // Strong password validation (at least 8 characters, with uppercase, lowercase, and numbers)
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     if (!passwordRegex.test(password)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters long.'
+        message: 'Password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
@@ -319,14 +319,36 @@ export const patientLogin = async (req, res) => {
       });
     }
 
+    // Check if account is currently locked out
+    if (patient.lockoutUntil && patient.lockoutUntil > new Date()) {
+      const minutesRemaining = Math.ceil((patient.lockoutUntil - new Date()) / (1000 * 60));
+      await recordAudit({ action: 'patient.login.blocked_lockout', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req });
+      return res.status(429).json({
+        success: false,
+        message: `Account temporarily locked due to repeated failed login attempts. Please try again in ${minutesRemaining} minute(s).`
+      });
+    }
+
     // Check password
     const isMatch = await patient.comparePassword(password);
     if (!isMatch) {
-      await recordAudit({ action: 'patient.login.failed', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
+      patient.loginAttempts = (patient.loginAttempts || 0) + 1;
+      if (patient.loginAttempts >= 5) {
+        patient.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes lockout
+      }
+      await patient.save();
+      await recordAudit({ action: 'patient.login.failed', success: false, actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password', attempts: patient.loginAttempts } });
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
       });
+    }
+
+    // Reset lockout counters on successful login
+    if (patient.loginAttempts > 0 || patient.lockoutUntil) {
+      patient.loginAttempts = 0;
+      patient.lockoutUntil = null;
+      await patient.save();
     }
 
     // Check if account is suspended
@@ -503,8 +525,9 @@ export const sendOTP = async (req, res) => {
       }
     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit OTP
+    const crypto = await import('crypto');
+    const otp = crypto.randomInt(100000, 999999).toString();
     const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
 
     patient.otp = otp;
@@ -609,12 +632,12 @@ export const resetPassword = async (req, res) => {
       });
     }
 
-    // Secure password validation
-    const passwordRegex = /.{8,}/;
+    // Secure password validation (at least 8 characters, with uppercase, lowercase, and numbers)
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'New password must be at least 8 characters long.'
+        message: 'New password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
@@ -751,10 +774,11 @@ export const resetPasswordWithPhone = async (req, res) => {
       return res.status(400).json({ success: false, message: 'All fields are required' });
     }
 
-    if (!/.{8,}/.test(newPassword)) {
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(newPassword)) {
       return res.status(400).json({
         success: false,
-        message: 'New password must be at least 8 characters long.'
+        message: 'New password must be at least 8 characters long and contain uppercase, lowercase, and numbers.'
       });
     }
 
