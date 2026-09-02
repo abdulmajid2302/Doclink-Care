@@ -37,6 +37,16 @@ jobs:
 
     - name: Run Unit Tests
       run: npm run test
+      env:
+        NODE_ENV: test
+        # Dummy JWT secret for tests (not a real secret)
+        JWT_SECRET: test-jwt-secret-for-ci-only-minimum-16-chars
+        # Tell mongodb-memory-server where to cache the mongod binary
+        MONGOMS_PREFER_GLOBAL_PATH: '0'
+        MONGOMS_CACHE_PATH: /tmp/mongodb-binaries
+        # Pin a known-working mongod version to avoid download failures
+        MONGOMS_VERSION: '7.0.14'
+
 
   frontend-checks:
     name: Frontend Build & Lint Checks
