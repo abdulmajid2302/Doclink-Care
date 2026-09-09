@@ -45,6 +45,9 @@ import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPo
 
 const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"));
 const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
+const AskDoctorModal = lazy(() => import("../../components/patient/AskDoctorModal"));
+const EmergencyAlertModal = lazy(() => import("../../components/patient/EmergencyAlertModal"));
+const PatientQuestionsListModal = lazy(() => import("../../components/patient/PatientQuestionsListModal"));
 const MyAppointments = lazy(() => import("../../components/patient/dashboard/MyAppointments"));
 const PatientProfileTab = lazy(() => import("../../components/patient/dashboard/PatientProfileTab"));
 const LocationPinPickerModal = lazy(() => import("../../components/patient/LocationPinPickerModal"));
@@ -318,6 +321,11 @@ const PatientDashboard = () => {
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
+  const [showAskDoctorModal, setShowAskDoctorModal] = useState(false);
+  const [showEmergencyModal, setShowEmergencyModal] = useState(false);
+  const [emergencyModalData, setEmergencyModalData] = useState(null);
+  const [emergencyIncidentId, setEmergencyIncidentId] = useState(null);
+  const [showQuestionsListModal, setShowQuestionsListModal] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileInitialTab, setProfileInitialTab] = useState('overview');
 
@@ -1276,6 +1284,22 @@ const PatientDashboard = () => {
                 setUserCoords={setUserCoords}
                 hideHero={false} // RESTORED HERO BANNER
                 showInstantDoctorCard={true}
+                onAskDoctorClick={() => {
+                  if (!isLoggedIn) {
+                    toast.error('Please login or register to ask a doctor.');
+                    navigate('/patient/login');
+                    return;
+                  }
+                  setShowAskDoctorModal(true);
+                }}
+                onViewMyQuestionsClick={() => {
+                  if (!isLoggedIn) {
+                    toast.error('Please login to view your questions.');
+                    navigate('/patient/login');
+                    return;
+                  }
+                  setShowQuestionsListModal(true);
+                }}
                 onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 onDiseaseClick={(disease) => {
                   setSearchTerm(disease.searchTerm);
@@ -1568,6 +1592,44 @@ const PatientDashboard = () => {
           onClose={() => { handleReceiptClose(); fetchAppointments(); }}
           appointment={autoReceiptAppointment}
         />
+
+        {showAskDoctorModal && (
+          <Suspense fallback={null}>
+            <AskDoctorModal
+              isOpen={showAskDoctorModal}
+              onClose={() => setShowAskDoctorModal(false)}
+              onEmergencyDetected={(guidance, incidentId) => {
+                setEmergencyModalData(guidance);
+                setEmergencyIncidentId(incidentId);
+                setShowEmergencyModal(true);
+              }}
+              onQuestionSubmitted={() => {
+                // optionally refresh or show in list
+              }}
+            />
+          </Suspense>
+        )}
+
+        {showEmergencyModal && (
+          <Suspense fallback={null}>
+            <EmergencyAlertModal
+              isOpen={showEmergencyModal}
+              onClose={() => setShowEmergencyModal(false)}
+              emergencyData={emergencyModalData}
+              incidentId={emergencyIncidentId}
+            />
+          </Suspense>
+        )}
+
+        {showQuestionsListModal && (
+          <Suspense fallback={null}>
+            <PatientQuestionsListModal
+              isOpen={showQuestionsListModal}
+              onClose={() => setShowQuestionsListModal(false)}
+              onAskNewQuestion={() => setShowAskDoctorModal(true)}
+            />
+          </Suspense>
+        )}
         <PatientMobileTabBar
           currentView={currentView}
           onNavigate={navigateToView}

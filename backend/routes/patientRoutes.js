@@ -31,6 +31,12 @@ import { getAIRecommendation, transcribeAudio, getAIHelp, getSpeech, analyzeLabR
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
 import uploadAudio from '../config/multerAudio.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
+import {
+  checkQuestionSafety,
+  submitQuestion,
+  getPatientQuestions,
+  acknowledgeEmergencyAction
+} from '../Controller/healthQuestionController.js';
 
 import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
 
@@ -83,6 +89,10 @@ router.post('/ai/transcribe', uploadAudio.single('audio'), transcribeAudio);
 // router.post('/ai/analyze-report', analyzeLabReport);
 router.post('/ai/help', getAIHelp);
 router.post('/ai/speech', getSpeech);
-router.get('/ai/speech', getSpeech);
+// Health Question & Emergency Safety Routes
+router.post('/questions/check-safety', requireAuth, requirePatient, checkQuestionSafety);
+router.post('/questions', requireAuth, requirePatient, submitQuestion);
+router.get('/questions', requireAuth, requirePatient, getPatientQuestions);
+router.post('/questions/emergency-ack', requireAuth, requirePatient, acknowledgeEmergencyAction);
 
 export default router;

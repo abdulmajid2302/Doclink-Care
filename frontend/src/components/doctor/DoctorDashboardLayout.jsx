@@ -15,7 +15,8 @@ import {
     HeartPulse,
     Sparkles,
     AlertCircle,
-    Loader2
+    Loader2,
+    MessageSquare
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -61,6 +62,7 @@ const translations = {
         emergencyOn: "Emergency On",
         emergencyOff: "Emergency Off",
         emergencyHint: "Available for urgent bookings",
+        questions: "Patient Questions",
     },
     ur: {
         dashboard: "ڈیش بورڈ",
@@ -69,6 +71,7 @@ const translations = {
         clinics: "کلینکس",
         clinicDesk: "کلینک ڈیسک",
         reviews: "جائزے",
+        questions: "مریضوں کے سوالات",
         profile: "پروفائل",
         settings: "ترتیبات",
         mainMenu: "مین مینو",
@@ -100,6 +103,7 @@ const translations = {
         clinics: "ڪلينڪس",
         clinicDesk: "ڪلينڪ ڊesk",
         reviews: "جائزا",
+        questions: "مريضن جا سوال",
         profile: "پروفائل",
         settings: "سيٽنگون",
         mainMenu: "مين مينيو",
@@ -133,6 +137,7 @@ const DOCTOR_ROUTES = {
     clinics: '/doctor/clinics',
     clinicDesk: '/doctor/clinic-desk',
     reviews: '/doctor/reviews',
+    questions: '/doctor/questions',
     profile: '/doctor/profile',
     settings: '/doctor/settings',
 };
@@ -379,6 +384,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         <SidebarItem icon={Building2} label={t.clinics} active={activePage === 'clinics'} onClick={() => handleNavigate('clinics')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={ClipboardList} label={t.clinicDesk} active={activePage === 'clinicDesk'} onClick={() => handleNavigate('clinicDesk')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Star} label={t.reviews} active={activePage === 'reviews'} onClick={() => handleNavigate('reviews')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={MessageSquare} label={t.questions} active={activePage === 'questions'} onClick={() => handleNavigate('questions')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={User} label={t.profile} active={activePage === 'profile'} onClick={() => handleNavigate('profile')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Settings} label={t.settings} active={activePage === 'settings'} onClick={() => handleNavigate('settings')} language={language} isLocal={isLocal} />
 

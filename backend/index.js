@@ -35,10 +35,22 @@ if (process.env.NODE_ENV === 'development') {
     });
   });
 }
+// CORS Configuration - Hardened for Security
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
+  "https://doclink.life",
+  "https://www.doclink.life",
+  "https://doclink-api.vercel.app",
+  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
+];
+
 const httpServer = http.createServer(app);
 
-// Initialize Socket.io
-initSocket(httpServer);
+// Initialize Socket.io with allowed origins
+initSocket(httpServer, allowedOrigins);
 
 // Security middleware - Hardened Content Security Policy (ASVS v5.0 V3.4 compliance)
 app.use(helmet({
@@ -57,6 +69,39 @@ app.use(helmet({
     }
   },
   crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile app / curl) with audit logging
+    if (!origin) {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🌐 [CORS] Non-browser request accepted (No Origin)');
+      }
+      return callback(null, true);
+    }
+
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
+      callback(new Error('Access blocked by CORS policy: Non-authorized origin.'));
+    }
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Origin",
+    "Cookie",
+    "X-CSRF-Token",
+    "x-csrf-token",
+    "X-Doclink-Admin-Key",
+    "x-doclink-admin-key"
+  ]
 }));
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -107,38 +152,6 @@ app.use("/api/doctor/ai", aiLimiter);
 
 const adminPath = process.env.ADMIN_PATH || "/admin";
 app.use(`/api${adminPath}/login`, loginLimiter);
-
-// CORS Configuration - Hardened for Security
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "https://doclink.life",
-  "https://www.doclink.life",
-  "https://doclink-api.vercel.app",
-  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
-];
-
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile app / curl) with audit logging
-    if (!origin) {
-      if (process.env.NODE_ENV === 'development') {
-        console.log('🌐 [CORS] Non-browser request accepted (No Origin)');
-      }
-      return callback(null, true);
-    }
-
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
-      callback(new Error('Access blocked by CORS policy: Non-authorized origin.'));
-    }
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin", "Cookie"]
-}));
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));

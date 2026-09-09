@@ -42,6 +42,12 @@ import {
 import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getDoctorAIAssistant, getDoctorAIStatus } from '../Controller/doctorAiController.js';
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
+import {
+  getDoctorQuestions,
+  acceptQuestion,
+  respondToQuestion,
+  getDoctorEmergencyAlerts
+} from '../Controller/healthQuestionController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 
@@ -113,6 +119,12 @@ router.get('/announcements', (req, res) => {
 // Clinic management
 router.post('/clinics/request-deletion', requireAuth, requireDoctor, requestClinicDeletionOTP);
 router.post('/clinics/verify-deletion', requireAuth, requireDoctor, verifyClinicDeletionOTP);
+
+// Health Questions & Emergency Alerts (Patient identity completely hidden)
+router.get('/questions', requireAuth, requireDoctor, getDoctorQuestions);
+router.put('/questions/:id/accept', requireAuth, requireDoctor, acceptQuestion);
+router.put('/questions/:id/respond', requireAuth, requireDoctor, respondToQuestion);
+router.get('/questions/emergency-alerts', requireAuth, requireDoctor, getDoctorEmergencyAlerts);
 
 // Protected verification document download endpoint (IDOR protected)
 router.get('/:id/license', requireAuth, downloadLicense);

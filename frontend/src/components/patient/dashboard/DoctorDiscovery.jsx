@@ -270,6 +270,8 @@ const DoctorDiscovery = ({
     showCareJourneyCard = false,
     showLabAnalyzerCard = false,
     onShowLabModal = null,
+    onAskDoctorClick = null,
+    onViewMyQuestionsClick = null,
     showHealthInsightsCard = false,
     limitCount = null,
     onShowMoreDoctors = null,
@@ -420,13 +422,39 @@ const DoctorDiscovery = ({
                                 <p className="text-slate-400 group-hover:text-slate-300 font-medium text-xs sm:text-sm md:text-base max-w-md mx-auto md:mx-0 leading-relaxed transition-colors">
                                     {t.aiDescription}
                                 </p>
-                                <div className="pt-1">
+                                <div className="pt-1 space-y-2">
                                     <div className="group/input relative flex flex-col sm:flex-row items-stretch sm:items-center bg-[#1e293b]/80 backdrop-blur-md group-hover:bg-[#1e293b] border border-white/10 group-hover:border-[#38b6ff]/40 rounded-2xl sm:rounded-full p-2 gap-2 sm:gap-0 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0">
                                         <span className="flex-1 px-3 sm:px-4 py-1.5 sm:py-0 text-slate-400 group-hover:text-white font-bold truncate text-xs sm:text-sm text-center sm:text-left transition-colors">{t.iFeel}</span>
                                         <span className="bg-[#38b6ff] group-hover:bg-[#2e9ee0] text-white px-4 sm:px-6 py-2.5 rounded-xl sm:rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#38b6ff]/30 transition-all flex items-center justify-center gap-2 w-full sm:w-auto shrink-0">
                                             <Bot size={14} /> {t.askAI}
                                         </span>
                                     </div>
+                                    {onAskDoctorClick && (
+                                        <div className="flex items-center gap-2 justify-center md:justify-start">
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onAskDoctorClick();
+                                                }}
+                                                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-full font-black uppercase text-[10px] tracking-wider shadow-md shadow-emerald-500/20 transition-all flex items-center gap-1.5 active:scale-95"
+                                            >
+                                                <Stethoscope size={13} /> Ask a Doctor (24h Response)
+                                            </button>
+                                            {onViewMyQuestionsClick && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        onViewMyQuestionsClick();
+                                                    }}
+                                                    className="bg-white/10 hover:bg-white/20 text-slate-200 px-3.5 py-2 rounded-full font-bold uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5"
+                                                >
+                                                    <MessageSquare size={13} /> My Questions
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             <div className="hidden lg:flex relative w-72 h-72 xl:w-80 xl:h-80 shrink-0 items-center justify-center pointer-events-none -mr-4">
@@ -505,8 +533,53 @@ const DoctorDiscovery = ({
             )}
 
             {/* QUICK HELP CARDS */}
-            {(showInstantDoctorCard || showCareJourneyCard) && (
-                <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 mb-10 lg:mb-16">
+            {(showInstantDoctorCard || showCareJourneyCard || onAskDoctorClick) && (
+                <div className={`max-w-7xl mx-auto px-4 grid grid-cols-1 ${onAskDoctorClick ? 'md:grid-cols-2 lg:grid-cols-3' : 'lg:grid-cols-2'} gap-4 lg:gap-6 mb-10 lg:mb-16`}>
+                    {onAskDoctorClick && (
+                        <div
+                            onClick={onAskDoctorClick}
+                            className="group relative overflow-hidden bg-gradient-to-br from-[#0f172a] to-[#1e293b] rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 text-white cursor-pointer shadow-xl border border-indigo-500/20 origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-2xl hover:border-indigo-500/50 flex flex-col justify-between"
+                        >
+                            <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-600/15 blur-[60px] pointer-events-none" />
+                            <div className={`relative z-10 space-y-4 ${isRTL ? 'text-right' : 'text-left'}`}>
+                                <div className="flex items-center justify-between">
+                                    <div className={`w-12 h-12 bg-indigo-500/20 border border-indigo-500/30 rounded-2xl flex items-center justify-center text-indigo-400 ${isRTL ? 'mr-0 ml-auto' : ''}`}>
+                                        <Stethoscope size={24} />
+                                    </div>
+                                    <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black text-[9px] uppercase tracking-wider">
+                                        100% Anonymous
+                                    </span>
+                                </div>
+                                <div>
+                                    <h3 className="text-2xl font-black uppercase tracking-tight">Ask a Doctor</h3>
+                                    <p className="text-slate-300 font-medium text-xs mt-1 leading-relaxed">
+                                        Submit health questions with symptoms. Specialist responds within 24h.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="relative z-10 pt-4 flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    className="bg-[#38b6ff] hover:bg-[#2fa0e4] text-white px-4 py-2 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-[#38b6ff]/20 transition-all flex items-center gap-1.5"
+                                >
+                                    <span>Ask Question</span>
+                                    <ArrowRight size={12} />
+                                </button>
+                                {onViewMyQuestionsClick && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onViewMyQuestionsClick();
+                                        }}
+                                        className="bg-white/10 hover:bg-white/20 text-slate-200 px-3 py-2 rounded-xl font-bold uppercase text-[10px] tracking-wider transition-all"
+                                    >
+                                        My Inquiries
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
                     {showInstantDoctorCard && (
                         <div
                             onClick={onInstantDoctorClick}
