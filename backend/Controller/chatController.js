@@ -9,9 +9,54 @@ import { sendChatNotificationEmail } from "../config/emailService.js";
 
 const isObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
+// Rate limiter for chat endpoints (per user)
+const chatRateLimiter = new Map();
+const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
+const RATE_LIMIT_MAX_REQUESTS = 30; // 30 requests per minute per user
+const RATE_LIMIT_CLEANUP_INTERVAL = 5 * 60 * 1000;
+
+// Cleanup rate limiter entries
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, data] of chatRateLimiter) {
+    if (now - data.windowStart > RATE_LIMIT_WINDOW * 2) {
+      chatRateLimiter.delete(key);
+    }
+  }
+}, RATE_LIMIT_CLEANUP_INTERVAL);
+
+const checkRateLimit = (userId) => {
+  const now = Date.now();
+  const key = `chat:${userId}`;
+  const record = chatRateLimiter.get(key);
+
+  if (!record || now - record.windowStart > RATE_LIMIT_WINDOW) {
+    chatRateLimiter.set(key, { windowStart: now, count: 1 });
+    return true;
+  }
+
+  if (record.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return false;
+  }
+
+  record.count++;
+  return true;
+};
+
 // Per-thread email throttle (15 min) to avoid notification spam.
 const chatEmailThrottle = new Map();
 const CHAT_EMAIL_THROTTLE_MS = 15 * 60 * 1000;
+
+// Cleanup expired throttle entries every 5 minutes to prevent memory leak
+const THROTTLE_CLEANUP_INTERVAL = 5 * 60 * 1000;
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, timestamp] of chatEmailThrottle) {
+    if (now - timestamp > CHAT_EMAIL_THROTTLE_MS) {
+      chatEmailThrottle.delete(key);
+    }
+  }
+}, THROTTLE_CLEANUP_INTERVAL);
 
 const notifyChatEmail = (key, args) => {
   const now = Date.now();
@@ -22,6 +67,16 @@ const notifyChatEmail = (key, args) => {
 };
 
 const safe = (v) => (v && v.trim ? v.trim() : "");
+
+// Sanitize text to prevent XSS - remove potential HTML/script tags
+const sanitizeText = (text) => {
+  if (!text) return "";
+  return text
+    .replace(/<[^>]*>/g, "") // Remove HTML tags
+    .replace(/javascript:/gi, "") // Remove javascript: protocol
+    .replace(/on\w+\s*=/gi, "") // Remove event handlers
+    .trim();
+};
 
 const getDoctorSummary = (doc) => ({
   id: String(doc._id),
@@ -170,6 +225,11 @@ export const patientListThreads = async (req, res) => {
 
 export const patientOpenThread = async (req, res) => {
   try {
+    // Rate limit check
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+
     const doctorId = req.body?.doctorId;
     if (!isObjectId(doctorId)) {
       return res.status(400).json({ success: false, message: "Invalid doctor selection." });
@@ -238,6 +298,11 @@ export const patientGetThread = async (req, res) => {
 
 export const patientSendMessage = async (req, res) => {
   try {
+    // Rate limit check
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+
     const found = await fetchThreadForParticipant(req);
     if (!found || !found.isPatient) {
       return res.status(403).json({ success: false, message: "Access denied." });
@@ -377,6 +442,11 @@ export const doctorGetThread = async (req, res) => {
 
 export const doctorSendMessage = async (req, res) => {
   try {
+    // Rate limit check
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+
     const found = await fetchThreadForParticipant(req);
     if (!found || !found.isDoctor) {
       return res.status(403).json({ success: false, message: "Access denied." });
@@ -396,19 +466,19 @@ export const doctorSendMessage = async (req, res) => {
     const kind = medicalReply ? "medical" : "text";
     const meds = Array.isArray(medicalReply?.medications)
       ? medicalReply.medications.slice(0, 30).map((m) => ({
-          name: safe(m.name).slice(0, 200),
-          dosage: safe(m.dosage).slice(0, 200),
-          timing: safe(m.timing).slice(0, 200),
-          duration: safe(m.duration).slice(0, 200),
-          notes: safe(m.notes).slice(0, 500)
+          name: sanitizeText(safe(m.name).slice(0, 200)),
+          dosage: sanitizeText(safe(m.dosage).slice(0, 200)),
+          timing: sanitizeText(safe(m.timing).slice(0, 200)),
+          duration: sanitizeText(safe(m.duration).slice(0, 200)),
+          notes: sanitizeText(safe(m.notes).slice(0, 500))
         }))
       : [];
     const cleanReply = medicalReply
       ? {
-          diagnosis: safe(medicalReply.diagnosis).slice(0, 3000),
+          diagnosis: sanitizeText(safe(medicalReply.diagnosis).slice(0, 3000)),
           medications: meds,
-          advice: safe(medicalReply.advice).slice(0, 3000),
-          followUp: safe(medicalReply.followUp).slice(0, 1000)
+          advice: sanitizeText(safe(medicalReply.advice).slice(0, 3000)),
+          followUp: sanitizeText(safe(medicalReply.followUp).slice(0, 1000))
         }
       : null;
 
@@ -530,6 +600,11 @@ const createAttachmentMessage = async (found, reader, req, res) => {
 
 export const patientUploadChatImage = async (req, res) => {
   try {
+    // Rate limit check
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+
     const found = await fetchThreadForParticipant(req);
     if (!found || !found.isPatient) {
       return res.status(403).json({ success: false, message: "Access denied." });
@@ -543,6 +618,11 @@ export const patientUploadChatImage = async (req, res) => {
 
 export const doctorUploadChatImage = async (req, res) => {
   try {
+    // Rate limit check
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+
     const found = await fetchThreadForParticipant(req);
     if (!found || !found.isDoctor) {
       return res.status(403).json({ success: false, message: "Access denied." });

@@ -140,14 +140,20 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
         // is verified against the thread before forwarding, so an attacker can
         // only spoof their own typing state for a thread they belong to.
         socket.on("chat:typing", async (payload = {}) => {
+            // Reject if not authenticated
+            if (!socket.data.authenticated) return;
+
             const { threadId, isTyping } = payload;
             if (!mongoose.Types.ObjectId.isValid(threadId)) return;
 
             try {
                 const thread = await ChatThread.findById(threadId)
-                    .select("patientId doctorId")
+                    .select("patientId doctorId status")
                     .lean();
                 if (!thread) return;
+
+                // Reject if thread is closed
+                if (thread.status === "closed") return;
 
                 const senderId = socket.data.userId;
                 let peerId = null;

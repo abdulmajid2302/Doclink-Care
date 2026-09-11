@@ -8,6 +8,50 @@ import { emitToUser, emitToRole } from "../config/socket.js";
 const isObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 const safe = (v) => (v && v.trim ? v.trim() : "");
 
+// Sanitize text to prevent XSS - remove potential HTML/script tags
+const sanitizeText = (text) => {
+  if (!text) return "";
+  return text
+    .replace(/<[^>]*>/g, "") // Remove HTML tags
+    .replace(/javascript:/gi, "") // Remove javascript: protocol
+    .replace(/on\w+\s*=/gi, "") // Remove event handlers
+    .trim();
+};
+
+// Rate limiter for question board endpoints (per user)
+const questionRateLimiter = new Map();
+const RATE_LIMIT_WINDOW = 60 * 1000; // 1 minute
+const RATE_LIMIT_MAX_REQUESTS = 10; // 10 requests per minute per user (stricter for questions)
+const RATE_LIMIT_CLEANUP_INTERVAL = 5 * 60 * 1000;
+
+// Cleanup rate limiter entries
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, data] of questionRateLimiter) {
+    if (now - data.windowStart > RATE_LIMIT_WINDOW * 2) {
+      questionRateLimiter.delete(key);
+    }
+  }
+}, RATE_LIMIT_CLEANUP_INTERVAL);
+
+const checkRateLimit = (userId) => {
+  const now = Date.now();
+  const key = `question:${userId}`;
+  const record = questionRateLimiter.get(key);
+
+  if (!record || now - record.windowStart > RATE_LIMIT_WINDOW) {
+    questionRateLimiter.set(key, { windowStart: now, count: 1 });
+    return true;
+  }
+
+  if (record.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return false;
+  }
+
+  record.count++;
+  return true;
+};
+
 const requireEligibleDoctor = (req, res) => {
   const doc = req.user;
   if (!doc || doc.isApproved !== true || doc.verificationStatus !== "approved") {
@@ -85,6 +129,11 @@ const notifyDoctors = (event, payload) => {
 
 export const askQuestion = async (req, res) => {
   try {
+    // Rate limit check
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+
     const { title, body, category } = req.body || {};
     if (!safe(title)) {
       return res.status(400).json({ success: false, message: "Title is required." });
@@ -102,9 +151,9 @@ export const askQuestion = async (req, res) => {
         age: getPatientAge(patient.dateOfBirth),
         gender: patient.gender || "other"
       },
-      title: safe(title).slice(0, 300),
-      body: safe(body).slice(0, 5000),
-      category: safe(category).slice(0, 100),
+      title: sanitizeText(safe(title).slice(0, 300)),
+      body: sanitizeText(safe(body).slice(0, 5000)),
+      category: sanitizeText(safe(category).slice(0, 100)),
       isUrgent: scan.isUrgent
     });
 
@@ -317,6 +366,11 @@ export const getQuestionForDoctor = async (req, res) => {
 
 export const answerQuestion = async (req, res) => {
   try {
+    // Rate limit check
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+
     const doc = requireEligibleDoctor(req, res);
     if (!doc) return;
 
@@ -338,7 +392,7 @@ export const answerQuestion = async (req, res) => {
       return res.status(400).json({ success: false, message: "You have already answered this question." });
     }
 
-    const body = safe(req.body?.body);
+    const body = sanitizeText(safe(req.body?.body));
     if (!body) {
       return res.status(400).json({ success: false, message: "Answer text is required." });
     }
