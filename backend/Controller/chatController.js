@@ -1,0 +1,575 @@
+import mongoose from "mongoose";
+import ChatThread from "../Models/ChatThread.js";
+import ChatMessage from "../Models/ChatMessage.js";
+import Patient from "../Models/Patient.js";
+import Doctor from "../Models/Doctor.js";
+import { scanForUrgency } from "../utils/safetyScanner.js";
+import { emitToUser } from "../config/socket.js";
+import { sendChatNotificationEmail } from "../config/emailService.js";
+
+const isObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+// Per-thread email throttle (15 min) to avoid notification spam.
+const chatEmailThrottle = new Map();
+const CHAT_EMAIL_THROTTLE_MS = 15 * 60 * 1000;
+
+const notifyChatEmail = (key, args) => {
+  const now = Date.now();
+  const last = chatEmailThrottle.get(key) || 0;
+  if (now - last < CHAT_EMAIL_THROTTLE_MS) return;
+  chatEmailThrottle.set(key, now);
+  void sendChatNotificationEmail(args);
+};
+
+const safe = (v) => (v && v.trim ? v.trim() : "");
+
+const getDoctorSummary = (doc) => ({
+  id: String(doc._id),
+  name: doc.name,
+  specialization: doc.specialization || "",
+  consultationFee: doc.consultationFee || 0,
+  clinicName: doc.clinicName || "",
+  profileImage: doc.profileImage || "",
+  city: doc.city || ""
+});
+
+const getPatientAge = (dateOfBirth) => {
+  if (!dateOfBirth) return null;
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
+  const diff = Date.now() - dob.getTime();
+  return Math.max(0, Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000)));
+};
+
+const getPatientMask = (patient) => ({
+  age: getPatientAge(patient.dateOfBirth),
+  gender: patient.gender || "other"
+});
+
+const fetchThreadForParticipant = async (req) => {
+  const threadId = req.params.id;
+  if (!isObjectId(threadId)) return null;
+
+  const thread = await ChatThread.findById(threadId);
+  if (!thread) return null;
+
+  const userId = String(req.user._id);
+  const isPatient = String(thread.patientId) === userId;
+  const isDoctor = String(thread.doctorId) === userId;
+  if (!isPatient && !isDoctor) return null;
+
+  return { thread, isPatient, isDoctor };
+};
+
+const toMessagePayload = (msg) => ({
+  id: String(msg._id),
+  threadId: String(msg.threadId),
+  senderId: String(msg.senderId),
+  senderRole: msg.senderRole,
+  text: msg.text,
+  kind: msg.kind,
+  attachment: msg.attachment || null,
+  medicalReply: msg.medicalReply || null,
+  isUrgent: msg.isUrgent,
+  readByPatient: msg.readByPatient,
+  readByDoctor: msg.readByDoctor,
+  readAt: msg.readAt || null,
+  createdAt: msg.createdAt,
+  updatedAt: msg.updatedAt
+});
+
+const readerField = (readerRole) =>
+  readerRole === "doctor" ? "readByDoctor" : "readByPatient";
+
+/**
+ * Mark all incoming messages as read, clear the thread unread counter, and
+ * broadcast a real-time "seen" event to the writer so their sent bubbles
+ * update to "Seen ✓".
+ */
+const markThreadRead = async (thread, readerRole, notifyTargetId) => {
+  const writerRole = readerRole === "doctor" ? "patient" : "doctor";
+  const unreadFilter = { threadId: thread._id, senderRole: writerRole, [readerField(readerRole)]: false };
+  const unread = await ChatMessage.find(unreadFilter).select("_id").lean();
+  if (unread.length === 0) return;
+
+  await ChatMessage.updateMany(unreadFilter, {
+    $set: { [readerField(readerRole)]: true, readAt: new Date() }
+  });
+
+  thread[`unread${readerRole === "doctor" ? "Doctor" : "Patient"}`] = 0;
+  await thread.save();
+
+  notifySocket("chat:read", notifyTargetId, {
+    threadId: String(thread._id),
+    readerRole,
+    messageIds: unread.map((m) => String(m._id))
+  });
+};
+
+const normalizePreview = (text, medicalReply) => {
+  if (text && text.trim()) return text.slice(0, 500);
+  if (medicalReply) return "[Medical reply / prescription sent]";
+  return "";
+};
+
+const notifySocket = (event, targetId, payload) => {
+  try {
+    emitToUser(targetId, event, payload);
+  } catch (err) {
+    console.error(`[Chat] socket emit ${event} failed:`, err.message);
+  }
+};
+
+const assertParticipantMessagePayload = (body) => {
+  const text = safe(body.text);
+  const medicalReply = body.medicalReply || null;
+  if (!text && !medicalReply) {
+    const error = new Error("Message text is required.");
+    error.status = 400;
+    throw error;
+  }
+  if (text && text.length > 5000) {
+    const error = new Error("Message is too long.");
+    error.status = 400;
+    throw error;
+  }
+  return { text, medicalReply };
+};
+
+/* ------------------------------------------------------------------ */
+/* PATIENT SIDE                                                        */
+/* ------------------------------------------------------------------ */
+
+export const patientListThreads = async (req, res) => {
+  try {
+    const threads = await ChatThread.find({ patientId: req.user._id })
+      .sort({ lastMessageAt: -1 })
+      .populate("doctorId", "name specialization consultationFee clinicName profileImage city")
+      .lean();
+
+    const data = await Promise.all(
+      threads.map(async (t) => ({
+        threadId: String(t._id),
+        doctor: getDoctorSummary(t.doctorId || {}),
+        status: t.status,
+        urgent: t.urgent,
+        unreadCount: t.unreadPatient || 0,
+        lastMessagePreview: t.lastMessagePreview || "",
+        lastSenderId: t.lastSenderId ? String(t.lastSenderId) : null,
+        lastMessageAt: t.lastMessageAt,
+        createdAt: t.createdAt
+      }))
+    );
+
+    return res.json({ success: true, message: "Chats loaded.", data });
+  } catch (err) {
+    console.error("[Chat] patientListThreads error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load chats." });
+  }
+};
+
+export const patientOpenThread = async (req, res) => {
+  try {
+    const doctorId = req.body?.doctorId;
+    if (!isObjectId(doctorId)) {
+      return res.status(400).json({ success: false, message: "Invalid doctor selection." });
+    }
+
+    const doctor = await Doctor.findById(doctorId).lean();
+    if (!doctor || doctor.role === "deleted_doctor" || doctor.isDeleted) {
+      return res.status(404).json({ success: false, message: "Doctor not found." });
+    }
+
+    let thread = await ChatThread.findOne({ patientId: req.user._id, doctorId });
+    if (!thread) {
+      thread = await ChatThread.create({ patientId: req.user._id, doctorId });
+    }
+
+    await markThreadRead(thread, "patient", thread.doctorId);
+
+    const messages = await ChatMessage.find({ threadId: thread._id })
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return res.json({
+      success: true,
+      message: "Chat opened.",
+      data: {
+        threadId: String(thread._id),
+        doctor: getDoctorSummary(doctor),
+        messages: messages.map(toMessagePayload)
+      }
+    });
+  } catch (err) {
+    console.error("[Chat] patientOpenThread error:", err);
+    return res.status(500).json({ success: false, message: "Failed to open chat." });
+  }
+};
+
+export const patientGetThread = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isPatient) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    const { thread } = found;
+
+    await markThreadRead(thread, "patient", thread.doctorId);
+
+    const messages = await ChatMessage.find({ threadId: thread._id })
+      .sort({ createdAt: 1 })
+      .lean();
+    const doctor = await Doctor.findById(thread.doctorId).lean();
+
+    return res.json({
+      success: true,
+      message: "Messages loaded.",
+      data: {
+        threadId: String(thread._id),
+        doctor: doctor ? getDoctorSummary(doctor) : null,
+        messages: messages.map(toMessagePayload)
+      }
+    });
+  } catch (err) {
+    console.error("[Chat] patientGetThread error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load messages." });
+  }
+};
+
+export const patientSendMessage = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isPatient) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    if (found.thread.status === "closed") {
+      return res.status(400).json({ success: false, message: "This chat has been closed." });
+    }
+
+    let payload;
+    try {
+      payload = assertParticipantMessagePayload(req.body);
+    } catch (err) {
+      return res.status(err.status || 400).json({ success: false, message: err.message });
+    }
+    if (payload.medicalReply) {
+      return res.status(400).json({ success: false, message: "Patients can only send text messages." });
+    }
+
+    const scan = scanForUrgency(payload.text);
+    const message = await ChatMessage.create({
+      threadId: found.thread._id,
+      senderId: req.user._id,
+      senderRole: "patient",
+      text: payload.text,
+      kind: "text",
+      isUrgent: scan.isUrgent
+    });
+
+    found.thread.unreadDoctor = (found.thread.unreadDoctor || 0) + 1;
+    if (scan.isUrgent) found.thread.urgent = true;
+    found.thread.lastSenderId = req.user._id;
+    found.thread.lastMessagePreview = payload.text.slice(0, 500);
+    found.thread.lastMessageAt = new Date();
+    await found.thread.save();
+
+    notifySocket("chat:message", found.thread.doctorId, {
+      threadId: String(found.thread._id),
+      message: toMessagePayload(message)
+    });
+    notifySocket("chat:threadUpdated", found.thread.doctorId, {
+      threadId: String(found.thread._id),
+      urgent: found.thread.urgent,
+      lastMessagePreview: found.thread.lastMessagePreview,
+      lastMessageAt: found.thread.lastMessageAt,
+      unreadCount: found.thread.unreadDoctor
+    });
+
+    const doctor = await Doctor.findById(found.thread.doctorId).lean();
+    notifyChatEmail(`doctor:${String(found.thread._id)}`, {
+      toEmail: doctor?.email,
+      toName: doctor?.name || "Doctor",
+      subject: scan.isUrgent ? "URGENT: New patient message - DocLink" : "You have a new patient message - DocLink",
+      preview: payload.text,
+      urgent: scan.isUrgent,
+      ctaUrl: "/doctor/chats"
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: scan.isUrgent
+        ? "Message sent. It was flagged as urgent for the doctor's attention."
+        : "Message sent.",
+      data: { threadId: String(found.thread._id), message: toMessagePayload(message), scan }
+    });
+  } catch (err) {
+    console.error("[Chat] patientSendMessage error:", err);
+    return res.status(500).json({ success: false, message: "Failed to send message." });
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* DOCTOR SIDE                                                         */
+/* ------------------------------------------------------------------ */
+
+export const doctorListThreads = async (req, res) => {
+  try {
+    const threads = await ChatThread.find({ doctorId: req.user._id })
+      .sort({ lastMessageAt: -1 })
+      .populate("patientId", "name dateOfBirth gender role isDeleted")
+      .lean();
+
+    const data = await Promise.all(
+      threads.map(async (t) => {
+        const p = t.patientId || {};
+        const hidden = p.role === "deleted_patient" || p.isDeleted;
+        return {
+          threadId: String(t._id),
+          patientMask: hidden ? { age: null, gender: "other" } : getPatientMask(p),
+          status: t.status,
+          urgent: t.urgent,
+          unreadCount: t.unreadDoctor || 0,
+          lastMessagePreview: t.lastMessagePreview || "",
+          lastSenderId: t.lastSenderId ? String(t.lastSenderId) : null,
+          lastMessageAt: t.lastMessageAt,
+          createdAt: t.createdAt
+        };
+      })
+    );
+
+    return res.json({ success: true, message: "Chats loaded.", data });
+  } catch (err) {
+    console.error("[Chat] doctorListThreads error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load chats." });
+  }
+};
+
+export const doctorGetThread = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isDoctor) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    const { thread } = found;
+
+    await markThreadRead(thread, "doctor", thread.patientId);
+
+    const messages = await ChatMessage.find({ threadId: thread._id })
+      .sort({ createdAt: 1 })
+      .lean();
+    const patient = await Patient.findById(thread.patientId).lean();
+
+    return res.json({
+      success: true,
+      message: "Messages loaded.",
+      data: {
+        threadId: String(thread._id),
+        patientMask: patient ? getPatientMask(patient) : { age: null, gender: "other" },
+        status: thread.status,
+        messages: messages.map(toMessagePayload)
+      }
+    });
+  } catch (err) {
+    console.error("[Chat] doctorGetThread error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load messages." });
+  }
+};
+
+export const doctorSendMessage = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isDoctor) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    if (found.thread.status === "closed") {
+      return res.status(400).json({ success: false, message: "This chat has been closed." });
+    }
+
+    let payload;
+    try {
+      payload = assertParticipantMessagePayload(req.body);
+    } catch (err) {
+      return res.status(err.status || 400).json({ success: false, message: err.message });
+    }
+
+    const medicalReply = payload.medicalReply || null;
+    const kind = medicalReply ? "medical" : "text";
+    const meds = Array.isArray(medicalReply?.medications)
+      ? medicalReply.medications.slice(0, 30).map((m) => ({
+          name: safe(m.name).slice(0, 200),
+          dosage: safe(m.dosage).slice(0, 200),
+          timing: safe(m.timing).slice(0, 200),
+          duration: safe(m.duration).slice(0, 200),
+          notes: safe(m.notes).slice(0, 500)
+        }))
+      : [];
+    const cleanReply = medicalReply
+      ? {
+          diagnosis: safe(medicalReply.diagnosis).slice(0, 3000),
+          medications: meds,
+          advice: safe(medicalReply.advice).slice(0, 3000),
+          followUp: safe(medicalReply.followUp).slice(0, 1000)
+        }
+      : null;
+
+    const message = await ChatMessage.create({
+      threadId: found.thread._id,
+      senderId: req.user._id,
+      senderRole: "doctor",
+      text: payload.text,
+      kind,
+      medicalReply: cleanReply,
+      isUrgent: false
+    });
+
+    found.thread.unreadPatient = (found.thread.unreadPatient || 0) + 1;
+    found.thread.lastSenderId = req.user._id;
+    found.thread.lastMessagePreview = (payload.text || (cleanReply ? "[Medical prescription sent]" : "")).slice(0, 500);
+    found.thread.lastMessageAt = new Date();
+    await found.thread.save();
+
+    notifySocket("chat:message", found.thread.patientId, {
+      threadId: String(found.thread._id),
+      message: toMessagePayload(message)
+    });
+    notifySocket("chat:threadUpdated", found.thread.patientId, {
+      threadId: String(found.thread._id),
+      lastMessagePreview: found.thread.lastMessagePreview,
+      lastMessageAt: found.thread.lastMessageAt,
+      unreadCount: found.thread.unreadPatient
+    });
+
+    const patient = await Patient.findById(found.thread.patientId).lean();
+    notifyChatEmail(`patient:${String(found.thread._id)}`, {
+      toEmail: patient?.email,
+      toName: patient?.name || "Patient",
+      subject: kind === "medical" ? "Your doctor sent a prescription - DocLink" : "Your doctor replied - DocLink",
+      preview: normalizePreview(payload.text, cleanReply),
+      urgent: false,
+      ctaUrl: `/patient?chat=1&thread=${String(found.thread._id)}`
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Message sent.",
+      data: { threadId: String(found.thread._id), message: toMessagePayload(message) }
+    });
+  } catch (err) {
+    console.error("[Chat] doctorSendMessage error:", err);
+    return res.status(500).json({ success: false, message: "Failed to send message." });
+  }
+};
+
+const buildAttachmentUrl = (req) =>
+  process.env.USE_CLOUDINARY === "true"
+    ? req.file.path
+    : `/uploads/chat/${req.file.filename}`;
+
+const createAttachmentMessage = async (found, reader, req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ success: false, message: "No image file received." });
+  }
+  if (found.thread.status === "closed") {
+    return res.status(400).json({ success: false, message: "This chat has been closed." });
+  }
+  const writer = reader === "patient" ? "doctor" : "patient";
+
+  const attachment = {
+    url: buildAttachmentUrl(req),
+    filename: req.file.originalname || "photo.jpg",
+    mimeType: req.file.mimetype || "image/jpeg",
+    size: req.file.size || 0
+  };
+
+  const message = await ChatMessage.create({
+    threadId: found.thread._id,
+    senderId: req.user._id,
+    senderRole: reader,
+    text: "",
+    kind: "image",
+    attachment
+  });
+
+  found.thread[`unread${writer === "doctor" ? "Doctor" : "Patient"}`] =
+    (found.thread[`unread${writer === "doctor" ? "Doctor" : "Patient"}`] || 0) + 1;
+  found.thread.lastSenderId = req.user._id;
+  found.thread.lastMessagePreview = "[Photo attached]";
+  found.thread.lastMessageAt = new Date();
+  await found.thread.save();
+
+  const targetId = reader === "patient" ? found.thread.doctorId : found.thread.patientId;
+  notifySocket("chat:message", targetId, {
+    threadId: String(found.thread._id),
+    message: toMessagePayload(message)
+  });
+  notifySocket("chat:threadUpdated", targetId, {
+    threadId: String(found.thread._id),
+    lastMessagePreview: found.thread.lastMessagePreview,
+    lastMessageAt: found.thread.lastMessageAt,
+    unreadCount: found.thread[`unread${writer === "doctor" ? "Doctor" : "Patient"}`]
+  });
+
+  const target = reader === "patient"
+    ? await Doctor.findById(found.thread.doctorId).lean()
+    : await Patient.findById(found.thread.patientId).lean();
+  notifyChatEmail(`${writer}:${String(found.thread._id)}`, {
+    toEmail: target?.email,
+    toName: target?.name || (writer === "doctor" ? "Doctor" : "Patient"),
+    subject: writer === "doctor" ? "A patient sent you a photo - DocLink" : "Your doctor shared an attachment - DocLink",
+    preview: "Photo attached to your conversation.",
+    urgent: false,
+    ctaUrl: writer === "doctor" ? "/doctor/chats" : `/patient?chat=1&thread=${String(found.thread._id)}`
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: "Photo sent.",
+    data: { threadId: String(found.thread._id), message: toMessagePayload(message) }
+  });
+};
+
+export const patientUploadChatImage = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isPatient) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    return await createAttachmentMessage(found, "patient", req, res);
+  } catch (err) {
+    console.error("[Chat] patientUploadChatImage error:", err);
+    return res.status(500).json({ success: false, message: "Failed to send photo." });
+  }
+};
+
+export const doctorUploadChatImage = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isDoctor) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    return await createAttachmentMessage(found, "doctor", req, res);
+  } catch (err) {
+    console.error("[Chat] doctorUploadChatImage error:", err);
+    return res.status(500).json({ success: false, message: "Failed to send photo." });
+  }
+};
+
+export const doctorCloseThread = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isDoctor) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    found.thread.status = "closed";
+    await found.thread.save();
+
+    notifySocket("chat:closed", found.thread.patientId, {
+      threadId: String(found.thread._id)
+    });
+
+    return res.json({ success: true, message: "Chat closed.", data: { threadId: String(found.thread._id) } });
+  } catch (err) {
+    console.error("[Chat] doctorCloseThread error:", err);
+    return res.status(500).json({ success: false, message: "Failed to close chat." });
+  }
+};

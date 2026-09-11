@@ -672,5 +672,74 @@ export const sendDoctorWelcomeEmail = async (doctorEmail, doctorName) => {
   }
 };
 
+// Send chat message notification email (doctor or patient)
+export const sendChatNotificationEmail = async ({
+  toEmail,
+  toName,
+  subject = 'New message - DocLink',
+  preview = '',
+  urgent = false,
+  ctaUrl = '/doctor/chats'
+}) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Skipping chat notification email.');
+    return { success: false, error: 'Email service not configured' };
+  }
+  if (!toEmail) return { success: false, error: 'No recipient email' };
+
+  const accent = urgent ? '#dc2626' : '#38b6ff';
+  const headline = urgent ? 'URGENT message' : 'New message';
+  const baseUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+  const link = `${baseUrl}${ctaUrl}`;
+  const snippet = (preview || '').slice(0, 240);
+
+  try {
+    const mailOptions = {
+      from: `DocLink <${getFromAddress()}>`,
+      to: toEmail,
+      replyTo: 'contact@doclink.life',
+      subject,
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background-color: #ffffff;">
+          <div style="background-color: ${accent}; padding: 30px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 24px;">${headline}</h1>
+          </div>
+          <div style="padding: 30px; color: #475569;">
+            <p style="font-size: 16px; margin-top: 0;">Hello <strong>${toName}</strong>,</p>
+            <p style="font-size: 15px; line-height: 1.6;">
+              You have a new message in your DocLink health chat.
+              ${urgent ? '<strong style="color: #dc2626;">Please open it as soon as possible.</strong>' : ''}
+            </p>
+            ${snippet ? `
+              <div style="background-color: #f8fafc; border-left: 4px solid ${accent}; border-radius: 8px; padding: 16px; margin: 24px 0; color: #334155; font-size: 14px; line-height: 1.6; white-space: pre-line;">
+                ${snippet}
+              </div>
+            ` : ''}
+            <div style="text-align: center; margin-top: 30px;">
+              <a href="${link}" style="background-color: ${accent}; color: white; padding: 12px 28px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600;">
+                Open Chat
+              </a>
+            </div>
+            <p style="font-size: 13px; color: #94a3b8; margin-top: 28px;">
+              For medical emergencies, always call 1122 immediately instead of waiting for a chat reply.
+            </p>
+          </div>
+          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
+              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
+            </p>
+          </div>
+        </div>
+      `
+    };
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Chat notification email sent to', toEmail, ':', info.messageId);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending chat notification email:', error);
+    return { success: false, error: error.message };
+  }
+};
+
 export default transporter;
 

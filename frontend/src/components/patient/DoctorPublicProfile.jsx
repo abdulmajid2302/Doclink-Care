@@ -110,6 +110,7 @@ const translations = {
         patientExperience: "Patient Experience",
         patientReviews: "Patient Reviews",
         bookAppointment: "Book Appointment",
+        chatWithDoctor: "Chat with Doctor",
         about: "About",
         specialization: "Specialization",
         academicCredentials: "Academic Credentials",
@@ -167,6 +168,7 @@ const translations = {
         patientExperience: "مریض کا تجربہ",
         patientReviews: "مریضوں کی رائے",
         bookAppointment: "اپوائنٹمنٹ بک کریں",
+        chatWithDoctor: "ڈاکٹر سے چیٹ کریں",
         about: "تعارف",
         specialization: "تخصص (Specialization)",
         academicCredentials: "تعلیمی اسناد",
@@ -224,6 +226,7 @@ const translations = {
         patientExperience: "مريض جو تجربو",
         patientReviews: "مريضن جا تاثرات",
         bookAppointment: "اپائنٽمينٽ بڪ ڪريو",
+        chatWithDoctor: "ڊاڪٽر سان چيٽ ڪريو",
         about: "بابت",
         specialization: "خاص مهارت",
         academicCredentials: "تعليمي اسناد",
@@ -275,7 +278,7 @@ const translations = {
     }
 };
 
-const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, initialTab = 'overview' }) => {
+const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, onChat, initialTab = 'overview' }) => {
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = translations[activeLang];
@@ -812,6 +815,20 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, i
                             <Calendar className="w-4 h-4" />
                             <span>{t.bookAppointment}</span>
                         </button>
+
+                        {onChat && (
+                            <button
+                                onClick={() => {
+                                    if (onChat) onChat();
+                                    else onClose();
+                                }}
+                                className={`px-4 md:px-6 py-3 md:py-3.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-xs md:text-sm transition-all flex items-center justify-center gap-1.5 active:scale-[0.98] border border-slate-200 dark:border-slate-700 ${isRTL ? 'flex-row-reverse' : ''}`}
+                                title={t.chatWithDoctor}
+                            >
+                                <MessageSquare className="w-4 h-4" />
+                                <span className="hidden sm:inline">{t.chatWithDoctor}</span>
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

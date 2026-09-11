@@ -271,7 +271,7 @@ const DoctorDiscovery = ({
     showLabAnalyzerCard = false,
     onShowLabModal = null,
     onAskDoctorClick = null,
-    onViewMyQuestionsClick = null,
+    onAskAllDoctorsClick = null,
     showHealthInsightsCard = false,
     limitCount = null,
     onShowMoreDoctors = null,
@@ -439,20 +439,8 @@ const DoctorDiscovery = ({
                                                 }}
                                                 className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-full font-black uppercase text-[10px] tracking-wider shadow-md shadow-emerald-500/20 transition-all flex items-center gap-1.5 active:scale-95"
                                             >
-                                                <Stethoscope size={13} /> Ask a Doctor (24h Response)
+                                                <Stethoscope size={13} /> Chat with a Doctor
                                             </button>
-                                            {onViewMyQuestionsClick && (
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        onViewMyQuestionsClick();
-                                                    }}
-                                                    className="bg-white/10 hover:bg-white/20 text-slate-200 px-3.5 py-2 rounded-full font-bold uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5"
-                                                >
-                                                    <MessageSquare size={13} /> My Questions
-                                                </button>
-                                            )}
                                         </div>
                                     )}
                                 </div>
@@ -533,57 +521,72 @@ const DoctorDiscovery = ({
             )}
 
             {/* QUICK HELP CARDS */}
-            {(showInstantDoctorCard || showCareJourneyCard || onAskDoctorClick) && (
-                <div className={`max-w-7xl mx-auto px-4 grid grid-cols-1 ${onAskDoctorClick ? 'md:grid-cols-2 lg:grid-cols-3' : 'lg:grid-cols-2'} gap-4 lg:gap-6 mb-10 lg:mb-16`}>
+            {(showInstantDoctorCard || showCareJourneyCard || onAskDoctorClick || onAskAllDoctorsClick) && (
+                <div className={`max-w-7xl mx-auto px-4 grid grid-cols-1 ${(onAskDoctorClick || onAskAllDoctorsClick) ? 'md:grid-cols-2 lg:grid-cols-3' : 'lg:grid-cols-2'} gap-4 lg:gap-6 mb-10 lg:mb-16`}>
+                    {onAskAllDoctorsClick && (
+                        <div
+                            onClick={onAskAllDoctorsClick}
+                            className="group relative overflow-hidden bg-gradient-to-br from-[#0f172a] to-[#1e293b] rounded-[2rem] p-6 text-white cursor-pointer shadow-xl border border-emerald-500/20 transition-all duration-500 ease-out hover:scale-[1.02] hover:shadow-2xl hover:border-emerald-500/50 flex flex-col min-h-[200px]"
+                        >
+                            <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-600/15 blur-[60px] pointer-events-none" />
+                            <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
+                                <div>
+                                    <div className={`flex items-center justify-between mb-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        <div className="w-12 h-12 bg-emerald-500/20 border border-emerald-500/30 rounded-2xl flex items-center justify-center text-emerald-400">
+                                            <MessageSquare size={22} />
+                                        </div>
+                                        <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black text-[9px] uppercase tracking-wider">
+                                            Multi-Expert
+                                        </span>
+                                    </div>
+                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight">Ask All Doctors</h3>
+                                    <p className="text-slate-400 font-medium text-xs mt-2 leading-relaxed">
+                                        Post one question — get answers from every verified doctor. Your identity stays hidden.
+                                    </p>
+                                </div>
+                                <div className="pt-4 mt-auto">
+                                    <button type="button" className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-emerald-500/20 transition-all flex items-center gap-1.5 active:scale-95">
+                                        <span>Ask Now</span>
+                                        <ArrowRight size={12} />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     {onAskDoctorClick && (
                         <div
                             onClick={onAskDoctorClick}
-                            className="group relative overflow-hidden bg-gradient-to-br from-[#0f172a] to-[#1e293b] rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 text-white cursor-pointer shadow-xl border border-indigo-500/20 origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-2xl hover:border-indigo-500/50 flex flex-col justify-between"
+                            className="group relative overflow-hidden bg-gradient-to-br from-[#0f172a] to-[#1e293b] rounded-[2rem] p-6 text-white cursor-pointer shadow-xl border border-indigo-500/20 transition-all duration-500 ease-out hover:scale-[1.02] hover:shadow-2xl hover:border-indigo-500/50 flex flex-col min-h-[200px]"
                         >
                             <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-600/15 blur-[60px] pointer-events-none" />
-                            <div className={`relative z-10 space-y-4 ${isRTL ? 'text-right' : 'text-left'}`}>
-                                <div className="flex items-center justify-between">
-                                    <div className={`w-12 h-12 bg-indigo-500/20 border border-indigo-500/30 rounded-2xl flex items-center justify-center text-indigo-400 ${isRTL ? 'mr-0 ml-auto' : ''}`}>
-                                        <Stethoscope size={24} />
-                                    </div>
-                                    <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black text-[9px] uppercase tracking-wider">
-                                        100% Anonymous
-                                    </span>
-                                </div>
+                            <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
                                 <div>
-                                    <h3 className="text-2xl font-black uppercase tracking-tight">Ask a Doctor</h3>
-                                    <p className="text-slate-300 font-medium text-xs mt-1 leading-relaxed">
-                                        Submit health questions with symptoms. Specialist responds within 24h.
+                                    <div className={`flex items-center justify-between mb-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                        <div className="w-12 h-12 bg-indigo-500/20 border border-indigo-500/30 rounded-2xl flex items-center justify-center text-indigo-400">
+                                            <Stethoscope size={22} />
+                                        </div>
+                                        <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-black text-[9px] uppercase tracking-wider">
+                                            Identity Hidden
+                                        </span>
+                                    </div>
+                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight">Chat with a Doctor</h3>
+                                    <p className="text-slate-400 font-medium text-xs mt-2 leading-relaxed">
+                                        Message a doctor privately for trusted advice. Only your age and gender are shared.
                                     </p>
                                 </div>
-                            </div>
-                            <div className="relative z-10 pt-4 flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    className="bg-[#38b6ff] hover:bg-[#2fa0e4] text-white px-4 py-2 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-[#38b6ff]/20 transition-all flex items-center gap-1.5"
-                                >
-                                    <span>Ask Question</span>
-                                    <ArrowRight size={12} />
-                                </button>
-                                {onViewMyQuestionsClick && (
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onViewMyQuestionsClick();
-                                        }}
-                                        className="bg-white/10 hover:bg-white/20 text-slate-200 px-3 py-2 rounded-xl font-bold uppercase text-[10px] tracking-wider transition-all"
-                                    >
-                                        My Inquiries
+                                <div className="pt-4 mt-auto">
+                                    <button type="button" className="bg-[#38b6ff] hover:bg-[#2fa0e4] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-[#38b6ff]/20 transition-all flex items-center gap-1.5 active:scale-95">
+                                        <span>Start Chat</span>
+                                        <ArrowRight size={12} />
                                     </button>
-                                )}
+                                </div>
                             </div>
                         </div>
                     )}
                     {showInstantDoctorCard && (
                         <div
                             onClick={onInstantDoctorClick}
-                            className="group relative overflow-hidden bg-[#38b6ff] rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 text-white cursor-pointer shadow-xl origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-2xl"
+                            className="group relative overflow-hidden bg-[#38b6ff] rounded-[2rem] p-6 text-white cursor-pointer shadow-xl transition-all duration-500 ease-out hover:scale-[1.02] hover:shadow-2xl flex flex-col min-h-[200px]"
                         >
                             <div className={`absolute bottom-0 w-1/2 h-full opacity-20 pointer-events-none ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <OptimizedImage
@@ -593,19 +596,27 @@ const DoctorDiscovery = ({
                                     className="object-cover h-full w-full"
                                 />
                             </div>
-                            <div className={`relative z-10 space-y-4 ${isRTL ? 'text-right' : 'text-left'}`}>
-                                <div className={`w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center ${isRTL ? 'mr-0 ml-auto' : ''}`}>
-                                    <Phone size={24} />
-                                </div>
+                            <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
                                 <div>
-                                    <h3 className="text-2xl font-black uppercase tracking-tight">{t.talkToDoctor}</h3>
-                                    <p className="text-white/80 font-bold uppercase text-[10px] tracking-widest">{t.instantConsultHub}</p>
+                                    <div className="mb-4">
+                                        <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+                                            <Phone size={22} />
+                                        </div>
+                                    </div>
+                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight">{t.talkToDoctor}</h3>
+                                    <p className="text-white/70 font-bold uppercase text-[10px] tracking-widest mt-2">{t.instantConsultHub}</p>
+                                </div>
+                                <div className="pt-4 mt-auto">
+                                    <button type="button" className="bg-white hover:bg-white/90 text-[#38b6ff] px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md transition-all flex items-center gap-1.5 active:scale-95">
+                                        <span>Open Consult</span>
+                                        <ArrowRight size={12} />
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     )}
                     {showCareJourneyCard && (
-                        <div className={`bg-white dark:bg-slate-900 rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-8 border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden origin-center transition-all duration-500 ease-out hover:scale-[1.03] hover:shadow-xl ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div className={`bg-white dark:bg-slate-900 rounded-[2rem] p-6 border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all duration-500 ease-out hover:scale-[1.02] hover:shadow-xl flex flex-col min-h-[200px] ${isRTL ? 'text-right' : 'text-left'}`}>
                             <div className={`absolute top-0 w-40 h-full opacity-10 ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <OptimizedImage
                                     src={carePathwayPortrait}
@@ -614,12 +625,16 @@ const DoctorDiscovery = ({
                                     className="object-cover h-full"
                                 />
                             </div>
-                            <div className="relative z-10 space-y-6">
-                                <div className={`flex items-center gap-3 ${isRTL ? 'justify-end md:justify-start' : ''}`}>
-                                    <ShieldCheck className="text-emerald-500" />
-                                    <span className="text-[10px] sm:text-[12px] font-black uppercase tracking-widest text-slate-400">{t.yourJourney}</span>
+                            <div className="relative z-10 flex-1 flex flex-col justify-between">
+                                <div>
+                                    <div className={`flex items-center gap-3 mb-4 ${isRTL ? 'justify-end' : ''}`}>
+                                        <ShieldCheck className="text-emerald-500" size={18} />
+                                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t.yourJourney}</span>
+                                    </div>
+                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight text-slate-900 dark:text-white">{t.yourJourney}</h3>
+                                    <p className="text-slate-400 font-medium text-xs mt-2 leading-relaxed">From symptoms to care — we guide you every step.</p>
                                 </div>
-                                <div className={`flex gap-3 lg:gap-4 xl:gap-5 ${isRTL ? 'flex-row-reverse lg:flex-row' : ''}`}>
+                                <div className={`flex gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     {[
                                         { Icon: Activity, name: isRTL ? 'علامات' : 'Symptoms' },
                                         { Icon: User, name: isRTL ? 'ڈاکٹر' : 'Match' },
@@ -627,10 +642,10 @@ const DoctorDiscovery = ({
                                         { Icon: Calendar, name: isRTL ? 'وقت' : 'Care' }
                                     ].map(({ Icon, name }, i) => (
                                         <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
-                                            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center text-[#38b6ff] shrink-0">
-                                                <Icon size={16} />
+                                            <div className="w-9 h-9 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex items-center justify-center text-[#38b6ff] shrink-0">
+                                                <Icon size={14} />
                                             </div>
-                                            <span className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-wide truncate max-w-full">{name}</span>
+                                            <span className="text-[8px] font-black text-slate-400 uppercase tracking-wide truncate max-w-full">{name}</span>
                                             <span className="text-[7px] font-bold text-slate-300">0{i + 1}</span>
                                         </div>
                                     ))}

@@ -6,6 +6,8 @@ import Admin from "../Models/Admin.js";
 import ClinicAssistant from "../Models/ClinicAssistant.js";
 import { findActiveSessionByJti } from "../utils/sessionService.js";
 import { TOKEN_COOKIE } from "../utils/authCookies.js";
+import ChatThread from "../Models/ChatThread.js";
+import mongoose from "mongoose";
 
 let io;
 
@@ -133,6 +135,35 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
         });
 
         socket.on("disconnect", () => {});
+
+        // Relay "chat:typing" status between thread participants. The sender
+        // is verified against the thread before forwarding, so an attacker can
+        // only spoof their own typing state for a thread they belong to.
+        socket.on("chat:typing", async (payload = {}) => {
+            const { threadId, isTyping } = payload;
+            if (!mongoose.Types.ObjectId.isValid(threadId)) return;
+
+            try {
+                const thread = await ChatThread.findById(threadId)
+                    .select("patientId doctorId")
+                    .lean();
+                if (!thread) return;
+
+                const senderId = socket.data.userId;
+                let peerId = null;
+                if (String(thread.patientId) === senderId) peerId = thread.doctorId;
+                else if (String(thread.doctorId) === senderId) peerId = thread.patientId;
+                if (!peerId) return;
+
+                io.to(userRoom(String(peerId))).emit("chat:typing", {
+                    threadId: String(threadId),
+                    peerRole: socket.data.role,
+                    isTyping: Boolean(isTyping)
+                });
+            } catch (err) {
+                console.error("[Socket.IO] chat:typing relay failed:", err.message);
+            }
+        });
     });
 
     return io;
