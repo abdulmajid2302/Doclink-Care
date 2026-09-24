@@ -1275,7 +1275,7 @@ export const downloadLicense = async (req, res) => {
       const publicId = doctor.verificationDocument.filename || doctor.verificationDocument.public_id;
       if (publicId && process.env.CLOUDINARY_API_SECRET) {
         try {
-          const { v2 as cloudinary } = await import('cloudinary');
+          const { v2: cloudinary } = await import('cloudinary');
           const isImage = !(doctor.verificationDocument.path.endsWith('.pdf'));
           const signedUrl = cloudinary.url(publicId, {
             resource_type: isImage ? 'image' : 'raw',

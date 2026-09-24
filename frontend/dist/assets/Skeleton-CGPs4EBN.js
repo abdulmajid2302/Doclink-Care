@@ -1,0 +1,1 @@
+import{j as l}from"./index-Dy3Bxm0_.js";import"./vendor-react-DczAvnXK.js";const c=({className:e="",variant:s="rect",...t})=>{const r="animate-pulse bg-gray-200 dark:bg-slate-800",a={circle:"rounded-full",rect:"rounded-lg",text:"rounded h-4 w-full"};return l.jsx("div",{className:`${r} ${a[s]} ${e}`,...t})};export{c as S};

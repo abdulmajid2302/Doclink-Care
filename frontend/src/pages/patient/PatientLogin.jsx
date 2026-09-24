@@ -128,7 +128,7 @@ const PatientLogin = () => {
               <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
             </div>
             <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 mb-2 tracking-tight">
-              <span className="text-[#38b6ff]">Patient</span> Login
+              <span className="text-[#1a73e8]">Patient</span> Login
             </h1>
             <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">Secure Healthcare Gateway</p>
           </div>
@@ -191,7 +191,7 @@ const PatientLogin = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
+              className="w-full bg-[#1a73e8] hover:bg-[#1557b0] text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
             >
               {loading ? (
                 <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>

@@ -42,8 +42,37 @@ import {
 import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getDoctorAIAssistant, getDoctorAIStatus } from '../Controller/doctorAiController.js';
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
+import {
+  doctorListThreads,
+  doctorGetThread,
+  doctorSendMessage,
+  doctorCloseThread,
+  doctorUploadChatImage
+} from '../Controller/chatController.js';
+import {
+  postEmergencyCase,
+  getMyPostedCases,
+  getOpenCasesForSpecialists,
+  getMyAssignedCases,
+  getMyResolutions,
+  getMyBids,
+  getCaseDetail,
+  placeBid,
+  acceptBid,
+  cancelCase,
+  startCall,
+  endCall,
+  documentOutcome
+} from '../Controller/emergencyController.js';
+import {
+  listOpenQuestions,
+  getQuestionForDoctor,
+  answerQuestion,
+  listMyBoardAnswers
+} from '../Controller/questionBoardController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
+import chatUpload from '../config/chatUpload.js';
 
 import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
 
@@ -113,6 +142,34 @@ router.get('/announcements', (req, res) => {
 // Clinic management
 router.post('/clinics/request-deletion', requireAuth, requireDoctor, requestClinicDeletionOTP);
 router.post('/clinics/verify-deletion', requireAuth, requireDoctor, verifyClinicDeletionOTP);
+
+// Patient-Doctor Chat (async messaging, patient identity masked)
+router.get('/chats', requireAuth, requireDoctor, doctorListThreads);
+router.get('/chats/:id', requireAuth, requireDoctor, doctorGetThread);
+router.post('/chats/:id/messages', requireAuth, requireDoctor, doctorSendMessage);
+router.post('/chats/:id/upload', requireAuth, requireDoctor, chatUpload.single('image'), doctorUploadChatImage);
+router.put('/chats/:id/close', requireAuth, requireDoctor, doctorCloseThread);
+
+// Ask All Doctors — medical Q&A board (answers are sealed between doctors)
+router.get('/questions/my-answers', requireAuth, requireDoctor, listMyBoardAnswers);
+router.get('/questions', requireAuth, requireDoctor, listOpenQuestions);
+router.get('/questions/:id', requireAuth, requireDoctor, getQuestionForDoctor);
+router.post('/questions/:id/answer', requireAuth, requireDoctor, answerQuestion);
+
+// Emergency Response Network (doctor-to-doctor)
+router.post('/emergency/cases', requireAuth, requireDoctor, postEmergencyCase);
+router.get('/emergency/cases', requireAuth, requireDoctor, getOpenCasesForSpecialists);
+router.get('/emergency/cases/:id', requireAuth, requireDoctor, getCaseDetail);
+router.post('/emergency/cases/:id/bids', requireAuth, requireDoctor, placeBid);
+router.post('/emergency/cases/:id/bids/:bidId/accept', requireAuth, requireDoctor, acceptBid);
+router.put('/emergency/cases/:id/cancel', requireAuth, requireDoctor, cancelCase);
+router.post('/emergency/cases/:id/call/start', requireAuth, requireDoctor, startCall);
+router.post('/emergency/cases/:id/call/end', requireAuth, requireDoctor, endCall);
+router.post('/emergency/cases/:id/outcome', requireAuth, requireDoctor, documentOutcome);
+router.get('/emergency/my-cases', requireAuth, requireDoctor, getMyPostedCases);
+router.get('/emergency/my-assigned', requireAuth, requireDoctor, getMyAssignedCases);
+router.get('/emergency/my-resolutions', requireAuth, requireDoctor, getMyResolutions);
+router.get('/emergency/my-bids', requireAuth, requireDoctor, getMyBids);
 
 // Protected verification document download endpoint (IDOR protected)
 router.get('/:id/license', requireAuth, downloadLicense);

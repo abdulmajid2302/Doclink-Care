@@ -191,6 +191,7 @@ const PatientDoctors = () => {
     const [isSpecialtyOpen, setIsSpecialtyOpen] = useState(false);
     const [showBookingModal, setShowBookingModal] = useState(false);
     const [selectedDoctor, setSelectedDoctor] = useState(null);
+    const [bookingInitialUrgent, setBookingInitialUrgent] = useState(false);
     const [showProfileModal, setShowProfileModal] = useState(false);
     const [profileDoctor, setProfileDoctor] = useState(null);
     const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
@@ -267,11 +268,12 @@ const PatientDoctors = () => {
         }
     };
 
-    const handleBookAppointment = async (doctorOrId) => {
+    const handleBookAppointment = async (doctorOrId, urgent = false) => {
         if (!isLoggedIn) { toast.error(t.pleaseLogin); navigate('/patient/login'); return; }
         const doctorId = typeof doctorOrId === 'object' ? (doctorOrId.id || doctorOrId._id) : doctorOrId;
         const cached = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => (d.id || d._id) === doctorId);
         setSelectedDoctor(cached || null);
+        setBookingInitialUrgent(urgent);
         setShowBookingModal(true);
         try { const res = await api(`/api/doctor/${doctorId}`); if (res.success) setSelectedDoctor(res.data); } catch { }
     };
@@ -465,13 +467,14 @@ const PatientDoctors = () => {
             <Footer role="patient" />
 
             {/* MODALS */}
-            <BookingModal isOpen={showBookingModal} onClose={() => setShowBookingModal(false)} onConfirm={handleConfirmBooking} doctor={selectedDoctor} />
+            <BookingModal isOpen={showBookingModal} onClose={() => setShowBookingModal(false)} onConfirm={handleConfirmBooking} doctor={selectedDoctor} initialUrgent={bookingInitialUrgent} />
             <DoctorPublicProfile
                 isOpen={showProfileModal}
                 onClose={() => setShowProfileModal(false)}
                 doctor={profileDoctor}
                 loading={profileLoading}
                 onBook={() => { if (profileDoctor) { setShowProfileModal(false); handleBookAppointment(profileDoctor.id || profileDoctor._id); } }}
+                onBookUrgent={() => { if (profileDoctor) { setShowProfileModal(false); handleBookAppointment(profileDoctor.id || profileDoctor._id, true); } }}
             />
             <AppointmentReceipt isOpen={!!autoReceiptAppointment} onClose={() => setAutoReceiptAppointment(null)} appointment={autoReceiptAppointment} />
         </div>

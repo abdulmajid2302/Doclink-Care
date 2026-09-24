@@ -6,8 +6,24 @@ import Admin from "../Models/Admin.js";
 import ClinicAssistant from "../Models/ClinicAssistant.js";
 import { findActiveSessionByJti } from "../utils/sessionService.js";
 import { TOKEN_COOKIE } from "../utils/authCookies.js";
+import ChatThread from "../Models/ChatThread.js";
+import mongoose from "mongoose";
 
 let io;
+
+// Track anonymous connections for rate limiting
+const anonymousConnections = new Map();
+const ANONYMOUS_RATE_LIMIT = 10; // Max anonymous connections per IP
+const ANONYMOUS_CLEANUP_INTERVAL = 60 * 1000;
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, data] of anonymousConnections) {
+    if (now - data.windowStart > 120000) {
+      anonymousConnections.delete(ip);
+    }
+  }
+}, ANONYMOUS_CLEANUP_INTERVAL);
 
 const parseCookieHeader = (cookieHeader = "") => {
     const out = {};
@@ -66,10 +82,9 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
                 cookies[TOKEN_COOKIE] ||
                 null;
 
-            // Anonymous connections may receive public broadcasts only.
+            // Block anonymous connections - all chat users must be authenticated
             if (!token) {
-                socket.data.authenticated = false;
-                return next();
+                return next(new Error("Socket.IO: authentication required"));
             }
 
             const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
@@ -99,7 +114,7 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
     io.on("connection", (socket) => {
         if (socket.data.authenticated) {
             socket.join(userRoom(socket.data.userId));
-            socket.join(roleRoom(socket.data.role));
+            // Note: We don't join role rooms to prevent broadcasting to all users
         }
 
         // WebSockets security guard: Rate Limiter & Message Capping
@@ -132,7 +147,53 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
             next();
         });
 
+        // Prevent unauthorized room joins
+        socket.on("join", (room) => {
+            console.warn(`🔒 [Socket.IO] Unauthorized room join attempt: ${room} from socketId=${socket.id}`);
+            // Don't allow clients to join arbitrary rooms
+        });
+
         socket.on("disconnect", () => {});
+
+        // Relay "chat:typing" status between thread participants. The sender
+        // is verified against the thread before forwarding, so an attacker can
+        // only spoof their own typing state for a thread they belong to.
+        socket.on("chat:typing", async (payload = {}) => {
+            // Reject if not authenticated
+            if (!socket.data.authenticated) return;
+
+            const { threadId, isTyping } = payload;
+
+            // Validate threadId is a valid ObjectId
+            if (!threadId || typeof threadId !== 'string' || !mongoose.Types.ObjectId.isValid(threadId)) return;
+
+            // Validate isTyping is a boolean
+            if (typeof isTyping !== 'boolean') return;
+
+            try {
+                const thread = await ChatThread.findById(threadId)
+                    .select("patientId doctorId status")
+                    .lean();
+                if (!thread) return;
+
+                // Reject if thread is closed
+                if (thread.status === "closed") return;
+
+                const senderId = socket.data.userId;
+                let peerId = null;
+                if (String(thread.patientId) === senderId) peerId = thread.doctorId;
+                else if (String(thread.doctorId) === senderId) peerId = thread.patientId;
+                if (!peerId) return;
+
+                io.to(userRoom(String(peerId))).emit("chat:typing", {
+                    threadId: String(threadId),
+                    peerRole: socket.data.role,
+                    isTyping: Boolean(isTyping)
+                });
+            } catch (err) {
+                console.error("[Socket.IO] chat:typing relay failed:", err.message);
+            }
+        });
     });
 
     return io;

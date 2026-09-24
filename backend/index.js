@@ -13,6 +13,11 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { mongoSanitize, xssClean, preventHPP } from "./middleware/securityMiddleware.js";
 import { validateEnvironmentSecurity } from "./config/envCheck.js";
+import { auditLogger, errorLogger } from "./middleware/auditLogger.js";
+import { initializeRedis, generalRedisLimiter, authRedisLimiter } from "./middleware/redisRateLimiter.js";
+import { publicLimiter, loginLimiter as ipLoginLimiter, signupLimiter as ipSignupLimiter, directoryLimiter } from "./middleware/ipRateLimiter.js";
+import { cspMiddleware, cspReportHandler, frontendCSP } from "./middleware/cspMiddleware.js";
+import { csrfProtection } from "./middleware/csrfMiddleware.js";
 
 import http from "http";
 import { initSocket } from "./config/socket.js";
@@ -35,10 +40,22 @@ if (process.env.NODE_ENV === 'development') {
     });
   });
 }
+// CORS Configuration - Hardened for Security
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174",
+  "https://doclink.life",
+  "https://www.doclink.life",
+  "https://doclink-api.vercel.app",
+  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
+];
+
 const httpServer = http.createServer(app);
 
-// Initialize Socket.io
-initSocket(httpServer);
+// Initialize Socket.io with allowed origins
+initSocket(httpServer, allowedOrigins);
 
 // Security middleware - Hardened Content Security Policy (ASVS v5.0 V3.4 compliance)
 app.use(helmet({
@@ -59,9 +76,53 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
+// Enhanced CSP middleware (works alongside Helmet for additional control)
+app.use(frontendCSP);
+
+// Audit logging middleware - logs all API requests
+app.use(auditLogger);
+
+// CSRF protection for state-changing operations
+app.use(csrfProtection);
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile app / curl) with audit logging
+    if (!origin) {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🌐 [CORS] Non-browser request accepted (No Origin)');
+      }
+      return callback(null, true);
+    }
+
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
+      callback(new Error('Access blocked by CORS policy: Non-authorized origin.'));
+    }
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Origin",
+    "Cookie",
+    "X-CSRF-Token",
+    "x-csrf-token",
+    "X-Doclink-Admin-Key",
+    "x-doclink-admin-key"
+  ]
+}));
+
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Rate limiting configurations (Hardened for Anti-Scraping & AI API Protection)
+// Using both in-memory (express-rate-limit) and Redis-backed limiters for defense in depth
+
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 200,
@@ -92,7 +153,7 @@ const aiLimiter = rateLimit({
   message: { success: false, message: 'Too many AI requests detected. Please wait a few minutes before submitting more queries.' }
 });
 
-// Apply limiters
+// Apply in-memory rate limiters (fallback)
 app.use("/api", generalLimiter);
 app.use("/api/doctor/approved", scraperLimiter);
 app.use("/api/patient/signup", signupLimiter);
@@ -108,37 +169,14 @@ app.use("/api/doctor/ai", aiLimiter);
 const adminPath = process.env.ADMIN_PATH || "/admin";
 app.use(`/api${adminPath}/login`, loginLimiter);
 
-// CORS Configuration - Hardened for Security
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "https://doclink.life",
-  "https://www.doclink.life",
-  "https://doclink-api.vercel.app",
-  "https://doclink-git-main-abdulmajidtangris-projects.vercel.app"
-];
+// Apply IP-based rate limiters for public endpoints
+app.use("/api/doctor/approved", directoryLimiter);
+app.use("/api/doctor", publicLimiter);
+app.use("/api/patient/login", ipLoginLimiter);
+app.use("/api/patient/signup", ipSignupLimiter);
 
-app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile app / curl) with audit logging
-    if (!origin) {
-      if (process.env.NODE_ENV === 'development') {
-        console.log('🌐 [CORS] Non-browser request accepted (No Origin)');
-      }
-      return callback(null, true);
-    }
-
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
-      callback(new Error('Access blocked by CORS policy: Non-authorized origin.'));
-    }
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin", "Cookie"]
-}));
+// CSP violation report endpoint
+app.post("/api/csp-report", cspReportHandler);
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
@@ -169,6 +207,9 @@ app.use((req, res) => {
   res.status(404).json({ success: false, message: `Endpoint ${req.originalUrl} not found` });
 });
 
+// Error logging middleware
+app.use(errorLogger);
+
 app.use((err, req, res, next) => {
   console.error('💥 Server Error:', err.message);
   res.status(err.status || 500).json({
@@ -177,10 +218,23 @@ app.use((err, req, res, next) => {
   });
 });
 if (process.env.NODE_ENV !== "test") {
-  connectDB().then(() => {
+  connectDB().then(async () => {
+    // Initialize Redis connection for rate limiting (if configured)
+    await initializeRedis();
+
     createAdmin();
     const PORT = process.env.PORT || 5000;
-    httpServer.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+    httpServer.listen(PORT, () => {
+      console.log(`🚀 Server running on port ${PORT}`);
+      console.log('🔒 Security middleware enabled:');
+      console.log('   - Helmet (CSP, security headers)');
+      console.log('   - Enhanced CSP middleware');
+      console.log('   - CSRF protection');
+      console.log('   - Audit logging');
+      console.log('   - Rate limiting (in-memory + IP-based)');
+      console.log('   - XSS protection');
+      console.log('   - NoSQL injection protection');
+    });
   }).catch(err => {
     console.error('❌ Connection failure:', err);
     process.exit(1);

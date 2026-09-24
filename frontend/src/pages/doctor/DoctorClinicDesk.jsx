@@ -56,6 +56,7 @@ const DoctorClinicDesk = () => {
             dashboard: '/doctor/home', appointments: '/doctor/appointments',
             patients: '/doctor/patients', clinics: '/doctor/clinics',
             clinicDesk: '/doctor/clinic-desk', reviews: '/doctor/reviews',
+            chats: '/doctor/chats', emergency: '/doctor/emergency',
             profile: '/doctor/profile', settings: '/doctor/settings'
         };
         navigate(routes[page] || '/doctor/home');

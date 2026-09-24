@@ -1,0 +1,95 @@
+import mongoose from "mongoose";
+
+const medicationSchema = new mongoose.Schema(
+  {
+    name: { type: String, trim: true, required: true, maxlength: 200 },
+    dosage: { type: String, trim: true, maxlength: 200 },
+    timing: { type: String, trim: true, maxlength: 200 },
+    duration: { type: String, trim: true, maxlength: 200 },
+    notes: { type: String, trim: true, maxlength: 500 }
+  },
+  { _id: false }
+);
+
+const attachmentSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true, maxlength: 1000 },
+    filename: { type: String, trim: true, maxlength: 255 },
+    mimeType: { type: String, maxlength: 100 },
+    size: { type: Number, max: 6 * 1024 * 1024 }
+  },
+  { _id: false }
+);
+
+const medicalReplySchema = new mongoose.Schema(
+  {
+    diagnosis: { type: String, trim: true, maxlength: 3000 },
+    medications: [medicationSchema],
+    advice: { type: String, trim: true, maxlength: 3000 },
+    followUp: { type: String, trim: true, maxlength: 1000 }
+  },
+  { _id: false }
+);
+
+const chatMessageSchema = new mongoose.Schema(
+  {
+    threadId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ChatThread",
+      required: true,
+      index: true
+    },
+    senderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+      index: true
+    },
+    senderRole: {
+      type: String,
+      enum: ["patient", "doctor"],
+      required: true
+    },
+    text: {
+      type: String,
+      trim: true,
+      maxlength: 5000,
+      default: ""
+    },
+    kind: {
+      type: String,
+      enum: ["text", "medical", "image"],
+      default: "text"
+    },
+    attachment: {
+      type: attachmentSchema,
+      default: null
+    },
+    medicalReply: {
+      type: medicalReplySchema,
+      default: null
+    },
+    isUrgent: {
+      type: Boolean,
+      default: false
+    },
+    readByPatient: {
+      type: Boolean,
+      default: false
+    },
+    readByDoctor: {
+      type: Boolean,
+      default: false
+    },
+    readAt: {
+      type: Date,
+      default: null
+    }
+  },
+  { timestamps: true }
+);
+
+chatMessageSchema.index({ threadId: 1, createdAt: 1 });
+
+const ChatMessage = mongoose.model("ChatMessage", chatMessageSchema);
+
+export default ChatMessage;

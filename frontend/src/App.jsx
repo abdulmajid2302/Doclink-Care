@@ -16,9 +16,9 @@ const PageLoader = () => (
         <img src={logo} alt="DocLink — find doctors and book appointments in Pakistan" width={56} height={56} loading="eager" fetchPriority="high" decoding="async" className="w-14 h-14 rounded-xl object-cover" />
       </div>
       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-1">
-        <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce"></div>
+        <div className="w-1.5 h-1.5 bg-[#1a73e8] rounded-full animate-bounce"></div>
         <div className="w-1.5 h-1.5 bg-[#7ed957] rounded-full animate-bounce [animation-delay:0.2s]"></div>
-        <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce [animation-delay:0.4s]"></div>
+        <div className="w-1.5 h-1.5 bg-[#1a73e8] rounded-full animate-bounce [animation-delay:0.4s]"></div>
       </div>
     </div>
   </div>
@@ -44,6 +44,9 @@ const ManageClinics = lazy(() => import('./pages/doctor/ManageClinics'));
 const DoctorForgotPassword = lazy(() => import('./pages/doctor/DoctorForgotPassword'));
 const DoctorClinicDesk = lazy(() => import('./pages/doctor/DoctorClinicDesk'));
 const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
+const DoctorChats = lazy(() => import('./pages/doctor/DoctorChats'));
+const DoctorEmergency = lazy(() => import('./pages/doctor/DoctorEmergency'));
+const DoctorQuestions = lazy(() => import('./pages/doctor/DoctorQuestions'));
 import AssistantLogin from './pages/assistant/AssistantLogin';
 import AssistantForgotPassword from './pages/assistant/AssistantForgotPassword';
 const AssistantDashboardLayout = lazy(() => import('./components/assistant/AssistantDashboardLayout'));
@@ -158,6 +161,9 @@ function AppContent() {
           <Route path="/doctor/clinics" element={<ProtectedRoute allowedRoles={['doctor']}><ManageClinics /></ProtectedRoute>} />
           <Route path="/doctor/clinic-desk" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorClinicDesk /></ProtectedRoute>} />
           <Route path="/doctor/reviews" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorReviews /></ProtectedRoute>} />
+          <Route path="/doctor/chats" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorChats /></ProtectedRoute>} />
+          <Route path="/doctor/emergency" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorEmergency /></ProtectedRoute>} />
+          <Route path="/doctor/questions" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorQuestions /></ProtectedRoute>} />
           <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
 
           {/* Assistant / Clinic Desk Routes */}

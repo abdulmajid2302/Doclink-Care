@@ -29,8 +29,23 @@ import {
 import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getAIRecommendation, transcribeAudio, getAIHelp, getSpeech, analyzeLabReport } from '../Controller/aiController.js';
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
+import {
+  patientListThreads,
+  patientOpenThread,
+  patientGetThread,
+  patientSendMessage,
+  patientUploadChatImage
+} from '../Controller/chatController.js';
 import uploadAudio from '../config/multerAudio.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
+import chatUpload from '../config/chatUpload.js';
+import {
+  askQuestion,
+  listMyQuestions,
+  getMyQuestionDetail,
+  markAnswerHelpful,
+  closeQuestion
+} from '../Controller/questionBoardController.js';
 
 import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
 
@@ -83,6 +98,19 @@ router.post('/ai/transcribe', uploadAudio.single('audio'), transcribeAudio);
 // router.post('/ai/analyze-report', analyzeLabReport);
 router.post('/ai/help', getAIHelp);
 router.post('/ai/speech', getSpeech);
-router.get('/ai/speech', getSpeech);
+
+// Patient-Doctor Chat (async messaging, identity masked for doctor)
+router.get('/chats', requireAuth, requirePatient, patientListThreads);
+router.post('/chats', requireAuth, requirePatient, patientOpenThread);
+router.get('/chats/:id', requireAuth, requirePatient, patientGetThread);
+router.post('/chats/:id/messages', requireAuth, requirePatient, patientSendMessage);
+router.post('/chats/:id/upload', requireAuth, requirePatient, chatUpload.single('image'), patientUploadChatImage);
+
+// Ask All Doctors — medical Q&A board
+router.get('/questions', requireAuth, requirePatient, listMyQuestions);
+router.post('/questions', requireAuth, requirePatient, askQuestion);
+router.get('/questions/:id', requireAuth, requirePatient, getMyQuestionDetail);
+router.put('/questions/:id/answers/:answerId/helpful', requireAuth, requirePatient, markAnswerHelpful);
+router.put('/questions/:id/close', requireAuth, requirePatient, closeQuestion);
 
 export default router;

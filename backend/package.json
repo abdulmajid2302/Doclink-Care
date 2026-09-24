@@ -40,6 +40,7 @@
     "otplib": "^13.4.1",
     "path-to-regexp": "^8.3.0",
     "qrcode": "^1.5.4",
+    "redis": "^4.7.1",
     "socket.io": "^4.8.3",
     "twilio": "^5.12.2",
     "xss-clean": "^0.1.4"

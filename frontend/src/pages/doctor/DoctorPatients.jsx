@@ -228,6 +228,9 @@ const DoctorPatients = () => {
                 else if (page === 'patients') navigate('/doctor/patients'); // Self
                 else if (page === 'clinics') navigate('/doctor/clinics');
                 else if (page === 'reviews') navigate('/doctor/reviews');
+                else if (page === 'chats') navigate('/doctor/chats');
+                else if (page === 'emergency') navigate('/doctor/emergency');
+                else if (page === 'questions') navigate('/doctor/questions');
                 else if (page === 'profile') navigate('/doctor/profile');
                 else if (page === 'settings') navigate('/doctor/settings');
             }}

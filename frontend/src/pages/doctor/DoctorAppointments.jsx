@@ -420,6 +420,9 @@ const DoctorAppointments = () => {
                 else if (page === 'patients') navigate('/doctor/patients');
                 if (page === 'clinics') navigate('/doctor/clinics', { replace: false });
                 if (page === 'reviews') navigate('/doctor/reviews', { replace: false });
+                if (page === 'chats') navigate('/doctor/chats', { replace: false });
+                if (page === 'emergency') navigate('/doctor/emergency', { replace: false });
+                if (page === 'questions') navigate('/doctor/questions', { replace: false });
                 if (page === 'settings') navigate('/doctor/settings', { replace: false });
             }}
             doctor={doctor}

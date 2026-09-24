@@ -189,6 +189,12 @@ const DoctorHome = () => {
       navigate('/doctor/clinic-desk', { replace: false });
     } else if (page === 'reviews') {
       navigate('/doctor/reviews', { replace: false });
+    } else if (page === 'chats') {
+      navigate('/doctor/chats', { replace: false });
+    } else if (page === 'emergency') {
+      navigate('/doctor/emergency', { replace: false });
+    } else if (page === 'questions') {
+      navigate('/doctor/questions', { replace: false });
     } else if (page === 'settings') {
       navigate('/doctor/settings', { replace: false });
     } else if (page === 'profile') {

@@ -22,7 +22,8 @@ import {
   Globe,
   FileUp,
   Zap,
-  Image as ImageIcon
+  Image as ImageIcon,
+  AlertTriangle
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import PatientNavbar from "../../components/patient/PatientNavbar";
@@ -45,13 +46,15 @@ import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPo
 
 const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"));
 const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
+const PatientChatDrawer = lazy(() => import("../../components/patient/PatientChatDrawer"));
+const PatientQuestionBoard = lazy(() => import("../../components/patient/PatientQuestionBoard"));
 const MyAppointments = lazy(() => import("../../components/patient/dashboard/MyAppointments"));
 const PatientProfileTab = lazy(() => import("../../components/patient/dashboard/PatientProfileTab"));
 const LocationPinPickerModal = lazy(() => import("../../components/patient/LocationPinPickerModal"));
 
 const TabLoader = () => (
   <div className="flex items-center justify-center py-24">
-    <div className="w-10 h-10 border-4 border-[#38b6ff]/20 border-t-[#38b6ff] rounded-full animate-spin" />
+    <div className="w-10 h-10 border-4 border-[#1a73e8]/20 border-t-[#1a73e8] rounded-full animate-spin" />
   </div>
 );
 
@@ -239,6 +242,16 @@ const PatientDashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Open the chat drawer directly from an email CTA (?chat=1&thread=<id>)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('chat') === '1') {
+      setShowChatDrawer(true);
+      const threadId = params.get('thread');
+      if (threadId) setChatInitialThread(threadId);
+    }
+  }, []);
+
   const { language: lang } = useTranslation();
   const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
   const t = translations[activeLang];
@@ -314,12 +327,18 @@ const PatientDashboard = () => {
   // Modal states
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [bookingInitialUrgent, setBookingInitialUrgent] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
+  const [showChatDrawer, setShowChatDrawer] = useState(false);
+  const [chatDoctorId, setChatDoctorId] = useState(null);
+  const [chatInitialThread, setChatInitialThread] = useState(null);
+  const [showQuestionBoard, setShowQuestionBoard] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileInitialTab, setProfileInitialTab] = useState('overview');
+  const [showEmergencyPanel, setShowEmergencyPanel] = useState(false);
 
   const {
     feedbackAppointment,
@@ -675,7 +694,7 @@ const PatientDashboard = () => {
     }
   };
 
-  const handleBookAppointment = async (doctorOrId) => {
+  const handleBookAppointment = async (doctorOrId, urgent = false) => {
     if (!isLoggedIn) {
       toast.error('Please sign in to book an appointment.');
       navigate('/patient/login');
@@ -690,6 +709,7 @@ const PatientDashboard = () => {
       : doctors.find(d => (d.id || d._id) === doctorId);
 
     setSelectedDoctor(cachedDoctor || null);
+    setBookingInitialUrgent(urgent);
     setShowBookingModal(true); // Modal opens IMMEDIATELY
     try {
       const res = await api(`/api/doctor/${doctorId}`);
@@ -961,7 +981,7 @@ const PatientDashboard = () => {
             >
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto">
-                <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
+                <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-[#1a73e8] text-white flex items-center justify-center shadow-lg shadow-[#1a73e8]/20 transform active:scale-95 transition-transform shrink-0">
                   <Activity className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
                 <div className={`${isRTL ? 'text-right' : 'text-left'}`}>
@@ -969,14 +989,14 @@ const PatientDashboard = () => {
                     {isRTL ? (
                       <>
                         {t.hi}،{' '}
-                        <span className="text-[#38b6ff]">
+                        <span className="text-[#1a73e8]">
                           {patient.name ? translateName(patient.name.split(' ')[0], activeLang) : t.friend}
                         </span>
                       </>
                     ) : (
                       <>
                         {t.hi},{' '}
-                        <span className="text-[#38b6ff]">
+                        <span className="text-[#1a73e8]">
                           {patient.name ? patient.name.split(' ')[0] : t.friend}
                         </span>
                       </>
@@ -997,7 +1017,7 @@ const PatientDashboard = () => {
                 <button
                   onClick={() => navigateToView('home')}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'home'
-                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
+                    ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                     }`}
                 >
@@ -1008,7 +1028,7 @@ const PatientDashboard = () => {
                 <button
                   onClick={() => navigateToView('doctors')}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'doctors'
-                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
+                    ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                     }`}
                 >
@@ -1034,7 +1054,7 @@ const PatientDashboard = () => {
                     <button
                       onClick={() => navigateToView('appointments')}
                       className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'appointments'
-                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
+                        ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
                         : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         }`}
                     >
@@ -1045,7 +1065,7 @@ const PatientDashboard = () => {
                     <button
                       onClick={() => navigateToView('profile')}
                       className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'profile'
-                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
+                        ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
                         : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         }`}
                     >
@@ -1065,9 +1085,9 @@ const PatientDashboard = () => {
                 <div className={`max-w-4xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col ${isHeaderScrolled ? 'gap-1.5' : 'gap-2.5 sm:gap-3 lg:gap-4'}`}>
 
                   {/* SEARCH BAR */}
-                  <div className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
+                  <div className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#1a73e8]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
                     <div className="flex-1 flex items-center px-3 sm:px-4 md:px-7 min-w-0">
-                      <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff] shrink-0" />
+                      <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#1a73e8] shrink-0" />
                       <input
                         type="text"
                         placeholder={isMobileView ? t.searchPlaceholderMobile : t.searchPlaceholder}
@@ -1088,7 +1108,7 @@ const PatientDashboard = () => {
                       <div className="relative h-9 md:h-10" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                          className={`h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'} ${isRTL ? 'flex-row-reverse' : ''}`}
+                          className={`h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#1a73e8]/5 border-[#1a73e8]/30 text-[#1a73e8]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'} ${isRTL ? 'flex-row-reverse' : ''}`}
                         >
                           <LayoutGrid className="w-3.5 h-3.5" />
                           <span className={`${isRTL ? 'text-[12px]' : 'text-[10px]'} font-black uppercase tracking-widest whitespace-nowrap`}>
@@ -1111,8 +1131,8 @@ const PatientDashboard = () => {
                                     setIsSpecialtyOpen(false);
                                   }}
                                   className={`w-full text-left px-6 py-3.5 text-xs font-bold transition-all ${(selectedSpecialty === 'all' && s === 'All Specialties') || selectedSpecialty === s.toLowerCase()
-                                    ? 'text-[#38b6ff] bg-[#38b6ff]/5'
-                                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff]'
+                                    ? 'text-[#1a73e8] bg-[#1a73e8]/5'
+                                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#1a73e8]'
                                     }`}
                                 >
                                   {getSimplifiedName(s)}
@@ -1127,8 +1147,8 @@ const PatientDashboard = () => {
                       <button
                         onClick={handleLocationClick}
                         className={`h-9 md:h-10 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-500 border ${showNearbyOnly
-                          ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-500/20'
-                          : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:text-[#38b6ff]'}`}
+                          ? 'bg-[#1a73e8] text-white border-[#1a73e8] shadow-lg shadow-blue-500/20'
+                          : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:text-[#1a73e8]'}`}
                       >
                         <Navigation className={`w-4 h-4 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
                         <span className="text-[10px] font-black uppercase tracking-widest">
@@ -1142,7 +1162,7 @@ const PatientDashboard = () => {
                       <div className="absolute top-full left-0 right-0 mt-4 bg-white dark:bg-slate-950 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[90] animate-in fade-in slide-in-from-top-4 duration-500">
                         <div className="p-4 px-8 border-b border-slate-50 dark:border-slate-800 bg-slate-50/30 flex justify-between items-center">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{t.clinicalMatches}</p>
-                          <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#38b6ff] hover:underline uppercase tracking-widest">{t.dismiss}</button>
+                          <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#1a73e8] hover:underline uppercase tracking-widest">{t.dismiss}</button>
                         </div>
                         <div className="p-3 max-h-[400px] overflow-y-auto">
                           {(() => {
@@ -1177,14 +1197,14 @@ const PatientDashboard = () => {
                                 }}
                                 className="w-full flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all text-left group"
                               >
-                                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#38b6ff] font-bold">
+                                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#1a73e8] font-bold">
                                   {doc.name.charAt(0)}
                                 </div>
                                 <div className="flex-1">
                                   <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight">{t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}</p>
                                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{getSimplifiedName(doc.specialty)}</p>
                                 </div>
-                                <ArrowRight className="w-4 h-4 text-[#38b6ff] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
+                                <ArrowRight className="w-4 h-4 text-[#1a73e8] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
                               </button>
                             ));
                           })()}
@@ -1198,7 +1218,7 @@ const PatientDashboard = () => {
                     <button
                       onClick={handleLocationClick}
                       className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border transition-all duration-300 min-w-0 ${showNearbyOnly
-                        ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-400/30'
+                        ? 'bg-[#1a73e8] text-white border-[#1a73e8] shadow-lg shadow-blue-400/30'
                         : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800'}`}
                     >
                       <Navigation className={`w-3.5 h-3.5 shrink-0 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
@@ -1236,7 +1256,7 @@ const PatientDashboard = () => {
                             key={s}
                             onClick={() => { setSelectedSpecialty(s === 'All Specialties' ? 'all' : s.toLowerCase()); setIsSpecialtyOpen(false); }}
                             className={`w-full text-left px-5 py-3.5 rounded-2xl text-xs font-bold transition-all ${(selectedSpecialty === 'all' && s === 'All Specialties') || selectedSpecialty === s.toLowerCase()
-                              ? 'text-[#38b6ff] bg-[#38b6ff]/5'
+                              ? 'text-[#1a73e8] bg-[#1a73e8]/5'
                               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                               }`}
                           >
@@ -1276,6 +1296,23 @@ const PatientDashboard = () => {
                 setUserCoords={setUserCoords}
                 hideHero={false} // RESTORED HERO BANNER
                 showInstantDoctorCard={true}
+                onAskDoctorClick={() => {
+                  if (!isLoggedIn) {
+                    toast.error('Please login or register to chat with a doctor.');
+                    navigate('/patient/login');
+                    return;
+                  }
+                  setChatDoctorId(null);
+                  setShowChatDrawer(true);
+                }}
+                onAskAllDoctorsClick={() => {
+                  if (!isLoggedIn) {
+                    toast.error('Please login or register to ask doctors.');
+                    navigate('/patient/login');
+                    return;
+                  }
+                  setShowQuestionBoard(true);
+                }}
                 onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 onDiseaseClick={(disease) => {
                   setSearchTerm(disease.searchTerm);
@@ -1299,7 +1336,7 @@ const PatientDashboard = () => {
             <div className="space-y-6">
               {/* Optional: Add a specialized header if it was redirected from a disease */}
               {searchTerm && (
-                <div className="bg-[#38b6ff] rounded-[2rem] p-8 text-white mb-8 relative overflow-hidden">
+                <div className="bg-[#1a73e8] rounded-[2rem] p-8 text-white mb-8 relative overflow-hidden">
                   <div className="relative z-10">
                     <h2 className="text-3xl font-black uppercase tracking-tighter">{t.eliteSpecialists.replace('{search}', searchTerm)}</h2>
                     <p className="text-sm font-bold opacity-80 uppercase tracking-widest mt-1">{t.showingTopResults}</p>
@@ -1332,7 +1369,7 @@ const PatientDashboard = () => {
           {/* VIEW 2: TOP RATED (ELITE PROFESSIONALS) */}
           {currentView === 'top-rated' && (
             <div className="space-y-6">
-              <div className="bg-gradient-to-r from-amber-500 to-amber-700 rounded-[2.5rem] p-8 md:p-12 text-white mb-8 relative overflow-hidden shadow-2xl">
+              <div className="bg-amber-500 rounded-[2.5rem] p-8 md:p-12 text-white mb-8 relative overflow-hidden shadow-2xl">
                 <div className="relative z-10">
                   <div className="inline-flex items-center gap-2 bg-white/20 px-3 py-1.5 rounded-full mb-4 outline outline-1 outline-white/30 backdrop-blur-md">
                     <span className="relative flex h-2 w-2">
@@ -1377,20 +1414,20 @@ const PatientDashboard = () => {
               {/* Back Control */}
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
-                className="flex items-center gap-3 text-slate-400 hover:text-[#38b6ff] mb-8 font-black uppercase tracking-widest text-[10px] transition-colors"
+                className="flex items-center gap-3 text-slate-400 hover:text-[#1a73e8] mb-8 font-black uppercase tracking-widest text-[10px] transition-colors"
               >
                 <ArrowRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
                 {t.backToDashboard}
               </button>
 
               {/* Exclusive Disease Header */}
-              <div className="bg-white dark:bg-slate-900 rounded-[3rem] p-10 md:p-16 mb-12 border border-slate-100 dark:border-slate-800 shadow-2xl relative overflow-hidden">
+              <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-10 md:p-16 mb-12 border border-slate-200 dark:border-slate-800 shadow-lg relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
-                  <Stethoscope className="w-64 h-64 text-[#38b6ff]" />
+                  <Stethoscope className="w-64 h-64 text-[#1a73e8]" />
                 </div>
                 <div className="relative z-10 max-w-2xl">
-                  <div className="inline-flex items-center gap-3 bg-[#38b6ff]/10 text-[#38b6ff] px-4 py-2 rounded-full mb-6 border border-[#38b6ff]/20">
-                    <div className="w-2 h-2 rounded-full bg-[#38b6ff] animate-pulse" />
+                  <div className="inline-flex items-center gap-3 bg-[#1a73e8]/10 text-[#1a73e8] px-4 py-2 rounded-full mb-6 border border-[#1a73e8]/20">
+                    <div className="w-2 h-2 rounded-full bg-[#1a73e8] animate-pulse" />
                     <span className="text-[10px] font-black uppercase tracking-widest">{t.specializedCareHub}</span>
                   </div>
                   <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6" dangerouslySetInnerHTML={{ __html: t.bestDoctorsFor.replace('{disease}', activeDisease?.name || 'Your Condition') }} />
@@ -1457,32 +1494,104 @@ const PatientDashboard = () => {
 
 
 
-        {/* FLOATING ACTION GROUP (AI + SCROLL TO TOP) */}
-        <div className={`fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-3 sm:right-6 md:right-8 z-[100] transition-all duration-700 space-y-2 md:space-y-4 ${showScrollTop ? 'translate-x-0 opacity-100' : 'translate-x-32 opacity-0'}`}>
+        {/* FLOATING ACTION GROUP (Scroll + Emergency + AI) */}
+        <div className={`fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-3 sm:right-6 md:right-8 z-[100] transition-all duration-700 flex flex-col-reverse items-center gap-2 md:gap-3 ${showScrollTop ? 'translate-x-0 opacity-100' : 'translate-x-32 opacity-0'}`}>
           {/* SCROLL TO TOP BUTTON */}
           <button
             onClick={scrollToTop}
-            className="group flex items-center justify-center p-2 md:p-4 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-xl md:rounded-2xl shadow-lg md:shadow-xl hover:scale-110 active:scale-95 transition-all duration-300"
+            className="group flex items-center justify-center p-2 md:p-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-xl md:rounded-2xl shadow-lg md:shadow-xl hover:scale-110 active:scale-95 transition-all duration-300"
             title="Scroll to Top"
           >
-            <ArrowUp className="w-3.5 h-3.5 md:w-6 md:h-6 text-slate-400 group-hover:text-[#38b6ff] group-hover:-translate-y-1 transition-all" />
+            <ArrowUp className="w-3.5 h-3.5 md:w-5 md:h-5 text-slate-400 group-hover:text-[#1a73e8] group-hover:-translate-y-1 transition-all" />
           </button>
+
+          {/* EMERGENCY BUTTON */}
+          <div className="relative group">
+            <button
+              onClick={() => setShowEmergencyPanel(prev => !prev)}
+              className="flex items-center justify-center p-2.5 md:p-3.5 bg-[#dc2626] rounded-xl md:rounded-2xl shadow-[0_8px_24px_rgba(220,38,38,0.35)] hover:shadow-[0_12px_32px_rgba(220,38,38,0.45)] hover:scale-110 active:scale-95 transition-all duration-300"
+              title="Emergency Quick Access"
+            >
+              <AlertTriangle className="w-4 h-4 md:w-5 md:h-5 text-white" />
+            </button>
+
+            {/* Desktop Label */}
+            <span className="absolute right-full mr-3 px-2.5 py-1 bg-red-600 text-white text-[9px] font-black uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap hidden md:block shadow-lg">
+              Emergency
+            </span>
+
+            {/* Emergency Quick Panel */}
+            {showEmergencyPanel && (
+              <div className="absolute bottom-full mb-3 right-0 w-60 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-red-100 dark:border-red-900/30 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">
+                <div className="p-3 bg-red-500 text-white">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4" />
+                    <span className="text-xs font-black uppercase tracking-wider">Emergency</span>
+                  </div>
+                </div>
+                <div className="p-2 space-y-1">
+                  <button
+                    onClick={() => {
+                      setShowEmergencyPanel(false);
+                      window.open('tel:1122', '_self');
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors text-left group/item"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 group-hover/item:bg-red-500 group-hover/item:text-white transition-colors">
+                      <span className="text-sm font-bold">1122</span>
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">Call Emergency (1122)</p>
+                      <p className="text-[10px] text-slate-400">Edhi / Rescue services</p>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowEmergencyPanel(false);
+                      setCurrentView('doctors');
+                      window.location.hash = 'doctors';
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors text-left group/item"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 group-hover/item:bg-red-500 group-hover/item:text-white transition-colors">
+                      <AlertTriangle className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">Find Emergency Doctors</p>
+                      <p className="text-[10px] text-slate-400">Doctors on emergency duty now</p>
+                    </div>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowEmergencyPanel(false);
+                      setShowAIModal(true);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors text-left group/item"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 group-hover/item:bg-red-500 group-hover/item:text-white transition-colors">
+                      <Bot className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">AI Symptom Check</p>
+                      <p className="text-[10px] text-slate-400">Describe symptoms instantly</p>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* AI ASSISTANT BUTTON — hidden on Doctors tab */}
           {currentView !== 'doctors' && (
           <button
             onClick={openAIModal}
-            className="flex items-center justify-center p-2.5 md:p-5 bg-[#38b6ff] rounded-xl md:rounded-3xl shadow-[0_12px_30px_rgba(56,182,255,0.35)] md:shadow-[0_20px_50px_rgba(56,182,255,0.4)] hover:scale-110 active:scale-95 transition-all duration-300 border-2 border-white/20 group relative"
+            className="flex items-center justify-center p-2.5 md:p-3.5 bg-[#1a73e8] rounded-xl md:rounded-2xl shadow-[0_8px_24px_rgba(26,115,232,0.35)] hover:shadow-[0_12px_32px_rgba(26,115,232,0.45)] hover:scale-110 active:scale-95 transition-all duration-300 group relative"
             title="Open AI Assistant"
           >
-            <div className="relative">
-              <Bot className="w-4 h-4 md:w-7 md:h-7 text-white animate-pulse" />
-              <div className="absolute inset-0 bg-white/20 rounded-full animate-ping opacity-50" />
-            </div>
-
+            <Bot className="w-4 h-4 md:w-5 md:h-5 text-white" />
             {/* Desktop Label */}
-            <span className="absolute right-full mr-4 px-3 py-1.5 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap hidden md:block border border-white/10">
-              AI Health Analysis
+            <span className="absolute right-full mr-3 px-2.5 py-1 bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap hidden md:block shadow-lg">
+              AI Assistant
             </span>
           </button>
           )}
@@ -1540,6 +1649,7 @@ const PatientDashboard = () => {
           onClose={() => setShowBookingModal(false)}
           onConfirm={handleConfirmBooking}
           doctor={selectedDoctor}
+          initialUrgent={bookingInitialUrgent}
         />
 
         <DoctorPublicProfile
@@ -1552,6 +1662,19 @@ const PatientDashboard = () => {
             if (profileDoctor) {
               setShowProfileModal(false);
               handleBookAppointment(profileDoctor.id || profileDoctor._id);
+            }
+          }}
+          onBookUrgent={() => {
+            if (profileDoctor) {
+              setShowProfileModal(false);
+              handleBookAppointment(profileDoctor.id || profileDoctor._id, true);
+            }
+          }}
+          onChat={() => {
+            if (profileDoctor) {
+              setShowProfileModal(false);
+              setChatDoctorId(profileDoctor.id || profileDoctor._id);
+              setShowChatDrawer(true);
             }
           }}
         />
@@ -1568,6 +1691,25 @@ const PatientDashboard = () => {
           onClose={() => { handleReceiptClose(); fetchAppointments(); }}
           appointment={autoReceiptAppointment}
         />
+
+        {showChatDrawer && (
+          <Suspense fallback={null}>
+            <PatientChatDrawer
+              isOpen={showChatDrawer}
+              onClose={() => setShowChatDrawer(false)}
+              doctorId={chatDoctorId}
+              initialThreadId={chatInitialThread}
+            />
+          </Suspense>
+        )}
+        {showQuestionBoard && (
+          <Suspense fallback={null}>
+            <PatientQuestionBoard
+              isOpen={showQuestionBoard}
+              onClose={() => setShowQuestionBoard(false)}
+            />
+          </Suspense>
+        )}
         <PatientMobileTabBar
           currentView={currentView}
           onNavigate={navigateToView}
