@@ -188,6 +188,24 @@ const assertParticipantMessagePayload = (body) => {
     error.status = 400;
     throw error;
   }
+
+  // Validate text doesn't contain suspicious patterns
+  if (text) {
+    const suspiciousPatterns = [
+      /<script/i,
+      /javascript:/i,
+      /on\w+\s*=/i,
+      /data:text\/html/i
+    ];
+    for (const pattern of suspiciousPatterns) {
+      if (pattern.test(text)) {
+        const error = new Error("Invalid message content.");
+        error.status = 400;
+        throw error;
+      }
+    }
+  }
+
   return { text, medicalReply };
 };
 

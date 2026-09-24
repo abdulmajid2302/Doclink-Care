@@ -9,8 +9,14 @@ const healthQuestionSchema = new mongoose.Schema(
       index: true
     },
     patientMask: {
-      age: { type: Number, min: 0, max: 120, default: null },
+      age: { type: Number, min: 0, max: 120, required: true },
       gender: { type: String, enum: ["male", "female", "other"], default: "other" }
+    },
+    lastDisease: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: ""
     },
     title: {
       type: String,

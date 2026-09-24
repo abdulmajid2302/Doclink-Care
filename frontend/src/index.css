@@ -43,37 +43,51 @@
 :root {
   color-scheme: light !important;
   --bg-primary: #ffffff;
-  --bg-secondary: #f9fafb;
-  --bg-tertiary: #f3f4f6;
-  --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --text-tertiary: #9ca3af;
-  --border-color: #e5e7eb;
-  --border-light: #f3f4f6;
-  --shadow-sm: rgba(0, 0, 0, 0.05);
-  --shadow-md: rgba(0, 0, 0, 0.1);
-  --shadow-lg: rgba(0, 0, 0, 0.15);
-  --accent-primary: #38b6ff;
-  --accent-hover: #2196f3;
-  --accent-light: #e3f2fd;
+  --bg-secondary: #f8fafc;
+  --bg-tertiary: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary: #94a3b8;
+  --border-color: #e2e8f0;
+  --border-light: #f1f5f9;
+  --shadow-sm: rgba(15, 23, 42, 0.04);
+  --shadow-md: rgba(15, 23, 42, 0.08);
+  --shadow-lg: rgba(15, 23, 42, 0.12);
+  --accent-primary: #1a73e8;
+  --accent-hover: #1557b0;
+  --accent-light: #e8f0fe;
+  --medical-blue: #1a73e8;
+  --medical-blue-light: #e8f0fe;
+  --medical-blue-dark: #0d47a1;
+  --verified-green: #4ade80;
+  --verified-green-light: #f0fdf4;
+  --emergency-red: #dc2626;
+  --emergency-red-light: #fef2f2;
 }
 
 /* Neutralize .dark class to keep light theme */
 .dark {
   --bg-primary: #ffffff !important;
-  --bg-secondary: #f9fafb !important;
-  --bg-tertiary: #f3f4f6 !important;
-  --text-primary: #111827 !important;
-  --text-secondary: #6b7280 !important;
-  --text-tertiary: #9ca3af !important;
-  --border-color: #e5e7eb !important;
-  --border-light: #f3f4f6 !important;
-  --accent-primary: #38b6ff !important;
-  --accent-hover: #2196f3 !important;
-  --accent-light: #e3f2fd !important;
-  --shadow-sm: rgba(0, 0, 0, 0.05) !important;
-  --shadow-md: rgba(0, 0, 0, 0.1) !important;
-  --shadow-lg: rgba(0, 0, 0, 0.15) !important;
+  --bg-secondary: #f8fafc !important;
+  --bg-tertiary: #f1f5f9 !important;
+  --text-primary: #0f172a !important;
+  --text-secondary: #475569 !important;
+  --text-tertiary: #94a3b8 !important;
+  --border-color: #e2e8f0 !important;
+  --border-light: #f1f5f9 !important;
+  --accent-primary: #1a73e8 !important;
+  --accent-hover: #1557b0 !important;
+  --accent-light: #e8f0fe !important;
+  --medical-blue: #1a73e8 !important;
+  --medical-blue-light: #e8f0fe !important;
+  --medical-blue-dark: #0d47a1 !important;
+  --verified-green: #4ade80 !important;
+  --verified-green-light: #f0fdf4 !important;
+  --emergency-red: #dc2626 !important;
+  --emergency-red-light: #fef2f2 !important;
+  --shadow-sm: rgba(15, 23, 42, 0.04) !important;
+  --shadow-md: rgba(15, 23, 42, 0.08) !important;
+  --shadow-lg: rgba(15, 23, 42, 0.12) !important;
 }
 
 /* Custom Animations */
@@ -181,15 +195,15 @@
 
 @keyframes pulse-blue {
   0% {
-    box-shadow: 0 0 0 0 rgba(56, 182, 255, 0.4);
+    box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.4);
   }
 
   70% {
-    box-shadow: 0 0 0 15px rgba(56, 182, 255, 0);
+    box-shadow: 0 0 0 15px rgba(26, 115, 232, 0);
   }
 
   100% {
-    box-shadow: 0 0 0 0 rgba(56, 182, 255, 0);
+    box-shadow: 0 0 0 0 rgba(26, 115, 232, 0);
   }
 }
 
@@ -283,10 +297,44 @@
 
 /* Smooth theme transitions */
 * {
-  transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Healthcare Design System Utilities */
+.healthcare-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.healthcare-card:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  border-color: #cbd5e1;
+}
+
+.healthcare-btn-primary {
+  background: #1a73e8;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 10px 24px;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(26, 115, 232, 0.2);
+}
+
+.healthcare-btn-primary:hover {
+  background: #1557b0;
+  box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+  transform: translateY(-1px);
+}
+
+.healthcare-btn-primary:active {
+  transform: translateY(0);
 }
 
 /* Root shell — prevents horizontal page scroll on all viewports */
@@ -382,18 +430,18 @@ svg {
 }
 
 .admin-scroll::-webkit-scrollbar-thumb {
-  background: #38b6ff;
+  background: #1a73e8;
   border-radius: 99px;
 }
 
 .admin-scroll::-webkit-scrollbar-thumb:hover {
-  background: #2a9bdb;
+  background: #1557b0;
 }
 
 /* Firefox */
 .admin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #38b6ff transparent;
+  scrollbar-color: #1a73e8 transparent;
 }
 
 /* ── No scrollbar utility (hidden but scrollable) ────── */
@@ -418,12 +466,12 @@ svg {
 }
 
 .premium-card-hover {
-  transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1) !important;
+  transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1) !important;
 }
 
 .group:hover .premium-card-hover {
-  transform: translateY(-8px);
-  box-shadow: 0 40px 80px -20px rgba(56, 182, 255, 0.15);
+  transform: translateY(-6px);
+  box-shadow: 0 40px 80px -20px rgba(26, 115, 232, 0.12);
 }
 
 /* ── Patient dashboard: sticky header collapse (smooth, professional) ── */
@@ -652,11 +700,11 @@ html {
 
 .patient-bottom-tab-bar__tab.is-active {
   background: #ffffff;
-  color: #38b6ff;
+  color: #1a73e8;
   border-color: rgb(241 245 249);
   box-shadow:
     0 1px 3px rgba(15, 23, 42, 0.08),
-    0 4px 12px rgba(56, 182, 255, 0.08);
+    0 4px 12px rgba(26, 115, 232, 0.08);
 }
 
 .dark .patient-bottom-tab-bar__tab.is-active {
@@ -770,7 +818,7 @@ html {
 
 .goog-te-gadget-simple {
   background-color: #ffffff !important;
-  border: 2px solid #38b6ff !important;
+  border: 2px solid #1a73e8 !important;
   /* Slightly thicker border */
   padding: 6px 14px !important;
   border-radius: 14px !important;
@@ -785,24 +833,24 @@ html {
 
 @keyframes pulse-border {
   0% {
-    box-shadow: 0 0 0 0 rgba(56, 182, 255, 0.4);
+    box-shadow: 0 0 0 0 rgba(26, 115, 232, 0.4);
   }
 
   70% {
-    box-shadow: 0 0 0 10px rgba(56, 182, 255, 0);
+    box-shadow: 0 0 0 10px rgba(26, 115, 232, 0);
   }
 
   100% {
-    box-shadow: 0 0 0 0 rgba(56, 182, 255, 0);
+    box-shadow: 0 0 0 0 rgba(26, 115, 232, 0);
   }
 }
 
 .goog-te-gadget-simple:hover {
   background-color: #ffffff !important;
-  border-color: #7ed957 !important;
+  border-color: #10b981 !important;
   /* Changes to green on hover */
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 8px 20px rgba(56, 182, 255, 0.2) !important;
+  box-shadow: 0 8px 20px rgba(26, 115, 232, 0.2) !important;
   animation: none;
 }
 

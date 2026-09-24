@@ -193,7 +193,8 @@ export const createRedisRateLimiter = (options = {}) => {
     max = 100,
     message = { success: false, message: 'Too many requests, please try again later.' },
     keyGenerator = (req) => {
-      const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip;
+      const forwarded = req.headers['x-forwarded-for'];
+      const clientIp = forwarded ? forwarded.split(',')[0].trim() : (req.socket?.remoteAddress || 'unknown');
       const userId = req.user?._id || req.user?.userId || '';
       return userId ? `user:${userId}` : `ip:${clientIp}`;
     },

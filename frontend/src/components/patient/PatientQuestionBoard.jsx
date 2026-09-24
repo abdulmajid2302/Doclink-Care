@@ -133,6 +133,8 @@ const PatientQuestionBoard = ({ isOpen, onClose }) => {
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [category, setCategory] = useState('');
+    const [age, setAge] = useState('');
+    const [lastDisease, setLastDisease] = useState('');
     const [posting, setPosting] = useState(false);
     const detailReloadRef = useRef(null);
 
@@ -201,8 +203,13 @@ const PatientQuestionBoard = ({ isOpen, onClose }) => {
     const submitQuestion = async () => {
         const titleTxt = title.trim();
         const bodyTxt = body.trim();
+        const ageNum = parseInt(age, 10);
         if (!titleTxt || !bodyTxt) {
             toast.error('Please fill in the title and details.');
+            return;
+        }
+        if (!age || isNaN(ageNum) || ageNum < 0 || ageNum > 120) {
+            toast.error('Please provide your age (0-120).');
             return;
         }
         if (posting) return;
@@ -210,11 +217,19 @@ const PatientQuestionBoard = ({ isOpen, onClose }) => {
         try {
             const res = await api('/api/patient/questions', {
                 method: 'POST',
-                body: JSON.stringify({ title: titleTxt, body: bodyTxt, category: category.trim() })
+                body: JSON.stringify({
+                    title: titleTxt,
+                    body: bodyTxt,
+                    category: category.trim(),
+                    age: ageNum,
+                    lastDisease: lastDisease.trim()
+                })
             });
             setTitle('');
             setBody('');
             setCategory('');
+            setAge('');
+            setLastDisease('');
             if (res?.data?.question) {
                 openDetail(res.data.question.questionId);
             } else {
@@ -306,6 +321,12 @@ const PatientQuestionBoard = ({ isOpen, onClose }) => {
                                     </span>
                                 </div>
                                 <h2 className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-snug">{activeQuestion?.title}</h2>
+                                <div className="flex items-center gap-3 mt-1.5">
+                                    <span className="text-[10px] font-bold text-slate-400">Age: {activeQuestion?.patientMask?.age || 'N/A'}</span>
+                                    {activeQuestion?.lastDisease && (
+                                        <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">Last Disease: {activeQuestion.lastDisease}</span>
+                                    )}
+                                </div>
                                 <div className="h-px bg-slate-200 dark:bg-slate-700 my-3" />
                                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{activeQuestion?.body}</p>
                                 {activeQuestion?.status === 'resolved' ? (
@@ -383,6 +404,30 @@ const PatientQuestionBoard = ({ isOpen, onClose }) => {
                                     placeholder={t.titlePh}
                                     className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-800 dark:text-slate-200 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/20"
                                 />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5">Age *</label>
+                                    <input
+                                        type="number"
+                                        value={age}
+                                        onChange={(e) => setAge(e.target.value)}
+                                        min={0}
+                                        max={120}
+                                        placeholder="Your age"
+                                        className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-800 dark:text-slate-200 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5">Last Disease</label>
+                                    <input
+                                        value={lastDisease}
+                                        onChange={(e) => setLastDisease(e.target.value)}
+                                        maxLength={500}
+                                        placeholder="e.g. Diabetes, Asthma"
+                                        className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-800 dark:text-slate-200 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                    />
+                                </div>
                             </div>
                             <div>
                                 <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1.5">{t.bodyLabel}</label>

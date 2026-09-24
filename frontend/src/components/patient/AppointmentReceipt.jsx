@@ -329,12 +329,12 @@ const AppointmentReceipt = ({ isOpen, onClose, appointment }) => {
                             <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1.5">{t.physician}</p>
                             <div className={`flex items-start gap-1.5 ${isRTL ? 'justify-start' : 'justify-end'}`}>
                                 <div className={isRTL ? 'text-left' : 'text-right'}>
-                                    <p className="text-xs font-black text-[#38b6ff] uppercase leading-tight">
+                                    <p className="text-xs font-black text-[#1a73e8] uppercase leading-tight">
                                         {isRTL ? `${doctorDisplayName} ${t.dr}` : `${t.dr} ${doctorDisplayName}`}
                                     </p>
                                     <p className="text-[9px] text-slate-500 mt-0.5 italic">{specialization}</p>
                                 </div>
-                                <Shield className="w-3 h-3 text-[#38b6ff] mt-0.5 shrink-0" />
+                                <Shield className="w-3 h-3 text-[#1a73e8] mt-0.5 shrink-0" />
                             </div>
                         </div>
                     </div>

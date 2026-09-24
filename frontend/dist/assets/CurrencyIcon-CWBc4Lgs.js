@@ -1,1 +1,0 @@
-import{j as n}from"./index-BoI3gbCD.js";import"./vendor-react-DczAvnXK.js";const c=({className:e="w-5 h-5",...t})=>n.jsx("div",{className:`${e} flex items-center justify-center font-black text-[10px] leading-none select-none tracking-tighter`,...t,children:"Rs"});export{c as C};

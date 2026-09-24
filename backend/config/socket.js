@@ -11,6 +11,20 @@ import mongoose from "mongoose";
 
 let io;
 
+// Track anonymous connections for rate limiting
+const anonymousConnections = new Map();
+const ANONYMOUS_RATE_LIMIT = 10; // Max anonymous connections per IP
+const ANONYMOUS_CLEANUP_INTERVAL = 60 * 1000;
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, data] of anonymousConnections) {
+    if (now - data.windowStart > 120000) {
+      anonymousConnections.delete(ip);
+    }
+  }
+}, ANONYMOUS_CLEANUP_INTERVAL);
+
 const parseCookieHeader = (cookieHeader = "") => {
     const out = {};
     String(cookieHeader)
@@ -68,10 +82,9 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
                 cookies[TOKEN_COOKIE] ||
                 null;
 
-            // Anonymous connections may receive public broadcasts only.
+            // Block anonymous connections - all chat users must be authenticated
             if (!token) {
-                socket.data.authenticated = false;
-                return next();
+                return next(new Error("Socket.IO: authentication required"));
             }
 
             const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
@@ -101,7 +114,7 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
     io.on("connection", (socket) => {
         if (socket.data.authenticated) {
             socket.join(userRoom(socket.data.userId));
-            socket.join(roleRoom(socket.data.role));
+            // Note: We don't join role rooms to prevent broadcasting to all users
         }
 
         // WebSockets security guard: Rate Limiter & Message Capping
@@ -134,6 +147,12 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
             next();
         });
 
+        // Prevent unauthorized room joins
+        socket.on("join", (room) => {
+            console.warn(`🔒 [Socket.IO] Unauthorized room join attempt: ${room} from socketId=${socket.id}`);
+            // Don't allow clients to join arbitrary rooms
+        });
+
         socket.on("disconnect", () => {});
 
         // Relay "chat:typing" status between thread participants. The sender
@@ -144,7 +163,12 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
             if (!socket.data.authenticated) return;
 
             const { threadId, isTyping } = payload;
-            if (!mongoose.Types.ObjectId.isValid(threadId)) return;
+
+            // Validate threadId is a valid ObjectId
+            if (!threadId || typeof threadId !== 'string' || !mongoose.Types.ObjectId.isValid(threadId)) return;
+
+            // Validate isTyping is a boolean
+            if (typeof isTyping !== 'boolean') return;
 
             try {
                 const thread = await ChatThread.findById(threadId)

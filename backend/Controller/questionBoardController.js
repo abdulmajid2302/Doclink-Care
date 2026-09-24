@@ -86,6 +86,7 @@ const getQuestionMask = (q) => q.patientMask || { age: null, gender: "other" };
 const getQuestionSummary = (q, opts = {}) => ({
   questionId: String(q._id),
   patientMask: getQuestionMask(q),
+  lastDisease: q.lastDisease || "",
   title: q.title,
   body: q.body,
   category: q.category || "",
@@ -134,12 +135,18 @@ export const askQuestion = async (req, res) => {
       return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
     }
 
-    const { title, body, category } = req.body || {};
+    const { title, body, category, age, lastDisease } = req.body || {};
     if (!safe(title)) {
       return res.status(400).json({ success: false, message: "Title is required." });
     }
     if (!safe(body)) {
       return res.status(400).json({ success: false, message: "Please describe your question." });
+    }
+
+    // Age is required
+    const patientAge = parseInt(age, 10);
+    if (!age || isNaN(patientAge) || patientAge < 0 || patientAge > 120) {
+      return res.status(400).json({ success: false, message: "Please provide your age (0-120)." });
     }
 
     const patient = req.user;
@@ -148,9 +155,10 @@ export const askQuestion = async (req, res) => {
     const question = await HealthQuestion.create({
       patientId: patient._id,
       patientMask: {
-        age: getPatientAge(patient.dateOfBirth),
+        age: patientAge,
         gender: patient.gender || "other"
       },
+      lastDisease: sanitizeText(safe(lastDisease).slice(0, 500)),
       title: sanitizeText(safe(title).slice(0, 300)),
       body: sanitizeText(safe(body).slice(0, 5000)),
       category: sanitizeText(safe(category).slice(0, 100)),

@@ -15,7 +15,7 @@ import { mongoSanitize, xssClean, preventHPP } from "./middleware/securityMiddle
 import { validateEnvironmentSecurity } from "./config/envCheck.js";
 import { auditLogger, errorLogger } from "./middleware/auditLogger.js";
 import { initializeRedis, generalRedisLimiter, authRedisLimiter } from "./middleware/redisRateLimiter.js";
-import { publicLimiter, loginLimiter, signupLimiter, directoryLimiter } from "./middleware/ipRateLimiter.js";
+import { publicLimiter, loginLimiter as ipLoginLimiter, signupLimiter as ipSignupLimiter, directoryLimiter } from "./middleware/ipRateLimiter.js";
 import { cspMiddleware, cspReportHandler, frontendCSP } from "./middleware/cspMiddleware.js";
 import { csrfProtection } from "./middleware/csrfMiddleware.js";
 
@@ -172,8 +172,8 @@ app.use(`/api${adminPath}/login`, loginLimiter);
 // Apply IP-based rate limiters for public endpoints
 app.use("/api/doctor/approved", directoryLimiter);
 app.use("/api/doctor", publicLimiter);
-app.use("/api/patient/login", loginLimiter);
-app.use("/api/patient/signup", signupLimiter);
+app.use("/api/patient/login", ipLoginLimiter);
+app.use("/api/patient/signup", ipSignupLimiter);
 
 // CSP violation report endpoint
 app.post("/api/csp-report", cspReportHandler);

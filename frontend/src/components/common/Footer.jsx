@@ -272,7 +272,7 @@ const Footer = ({ role }) => {
                     <div className="space-y-6">
                         <Link to="/" className={`flex items-center space-x-2 ${isLocal ? 'flex-row-reverse space-x-reverse' : ''}`}>
                             <span className="text-2xl font-black tracking-tight" dir="ltr">
-                                <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
+                                <span className="text-[#7ed957]">Doc</span><span className="text-[#1a73e8]">Link</span>
                             </span>
                         </Link>
                         <p className={`text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs transition-all duration-500 ${isLocal ? 'text-[16px] font-medium' : 'text-sm'}`}>
@@ -287,7 +287,7 @@ const Footer = ({ role }) => {
                                     rel="noopener noreferrer"
                                     aria-label={label}
                                     title={label}
-                                    className={`p-2 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-[#38b6ff] hover:text-white dark:hover:bg-[#38b6ff] dark:hover:text-white transition-all duration-300 ${isLocal ? 'ml-4 mr-0' : ''}`}
+                                    className={`p-2 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-[#1a73e8] hover:text-white dark:hover:text-white transition-all duration-300 ${isLocal ? 'ml-4 mr-0' : ''}`}
                                 >
                                     <Icon size={18} />
                                 </a>
@@ -305,7 +305,7 @@ const Footer = ({ role }) => {
                                 <li key={item.name}>
                                     <FooterNavLink
                                         to={item.link}
-                                        className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}
+                                        className={`text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] dark:hover:text-[#1a73e8] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}
                                     >
                                         {item.name}
                                     </FooterNavLink>
@@ -321,23 +321,23 @@ const Footer = ({ role }) => {
                         </h3>
                         <ul className="space-y-4">
                             <li>
-                                <Link to="/privacy-policy" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
-                                    <ShieldCheck size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                <Link to="/privacy-policy" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
+                                    <ShieldCheck size={18} className="text-[#1a73e8] shrink-0 transform group-hover:scale-110 transition-transform" />
                                     <span className={`font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{t.privacyPolicy}</span>
                                 </Link>
                             </li>
                             <li>
-                                <Link to="/terms-of-service" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
-                                    <FileText size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                <Link to="/terms-of-service" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
+                                    <FileText size={18} className="text-[#1a73e8] shrink-0 transform group-hover:scale-110 transition-transform" />
                                     <span className={`font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{t.termsOfService}</span>
                                 </Link>
                             </li>
                             <li>
                                 <button
                                     onClick={() => window.dispatchEvent(new Event('openHelpAI'))}
-                                    className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors w-full ${isLocal ? 'flex-row-reverse space-x-reverse justify-end text-right' : 'text-left'}`}
+                                    className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors w-full ${isLocal ? 'flex-row-reverse space-x-reverse justify-end text-right' : 'text-left'}`}
                                 >
-                                    <HelpCircle size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                    <HelpCircle size={18} className="text-[#1a73e8] shrink-0 transform group-hover:scale-110 transition-transform" />
                                     <span className={`font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{t.helpCenter}</span>
                                 </button>
                             </li>
@@ -351,8 +351,8 @@ const Footer = ({ role }) => {
                         </h3>
                         <ul className="space-y-4">
                             <li className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
-                                <Mail size={18} className="text-[#38b6ff] shrink-0" />
-                                <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className={`font-medium hover:text-[#38b6ff] transition-colors ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{supportEmail}</a>
+                                <Mail size={18} className="text-[#1a73e8] shrink-0" />
+                                <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className={`font-medium hover:text-[#1a73e8] transition-colors ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{supportEmail}</a>
                             </li>
                         </ul>
                     </div>
@@ -364,8 +364,8 @@ const Footer = ({ role }) => {
                         {t.copyright.replace('{year}', currentYear)}
                     </p>
                     <div className="flex space-x-6">
-                        <Link to="/privacy-policy" className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.privacyPolicy}</Link>
-                        <Link to="/terms-of-service" className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.termsOfService}</Link>
+                        <Link to="/privacy-policy" className={`text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.privacyPolicy}</Link>
+                        <Link to="/terms-of-service" className={`text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.termsOfService}</Link>
                     </div>
                 </div>
             </div>

@@ -130,12 +130,12 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                     }`}
             >
                 {/* Compact Professional Header */}
-                <div className="px-6 py-5 bg-gradient-to-br from-[#0f172a] to-[#1e293b] text-white flex items-center justify-between shrink-0 relative overflow-hidden">
+                <div className="px-6 py-5 bg-[#0f172a] text-white flex items-center justify-between shrink-0 relative overflow-hidden">
                     {/* Background Glow */}
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#38b6ff]/10 blur-3xl rounded-full translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+                    
 
                     <div className={`flex items-center gap-3 relative z-10 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                        <div className="w-10 h-10 bg-gradient-to-tr from-[#38b6ff] to-[#7ed957] rounded-xl flex items-center justify-center shadow-lg border border-white/20">
+                        <div className="w-10 h-10 bg-[#1a73e8] rounded-xl flex items-center justify-center shadow-lg border border-white/20">
                             <Sparkles size={20} className="text-white animate-pulse" />
                         </div>
                         <div className={isRTL ? 'text-right' : 'text-left'}>
@@ -175,7 +175,7 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                         >
                             <div className={`flex gap-2.5 max-w-[88%] ${chat.role === 'user' ? 'flex-row-reverse' : ''} ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-sm mt-1 ${chat.role === 'user'
-                                        ? 'bg-[#38b6ff] text-white'
+                                        ? 'bg-[#1a73e8] text-white'
                                         : 'bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-[#7ed957]'
                                     }`}>
                                     {chat.role === 'user' ? <User size={16} /> : <Bot size={16} />}
@@ -183,7 +183,7 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                                 <div 
                                     dir="auto"
                                     className={`p-3.5 rounded-2xl text-[13px] font-semibold leading-relaxed ${chat.role === 'user' ? '' : (isRTL ? 'urdu-font' : '')} ${chat.role === 'user'
-                                        ? 'bg-[#38b6ff] text-white rounded-tr-none shadow-md shadow-blue-500/10'
+                                        ? 'bg-[#1a73e8] text-white rounded-tr-none shadow-md shadow-blue-500/10'
                                         : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-tl-none border border-slate-100 dark:border-slate-700/50 shadow-sm'
                                     }`}
                                 >
@@ -217,7 +217,7 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                             type="text"
                             dir="auto"
                             placeholder={t.placeholder}
-                            className={`w-full pl-5 pr-14 py-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-[#38b6ff] focus:outline-none focus:ring-4 focus:ring-[#38b6ff]/5 transition-all text-sm font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}
+                            className={`w-full pl-5 pr-14 py-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 focus:border-[#1a73e8] focus:outline-none focus:ring-4 focus:ring-[#1a73e8]/5 transition-all text-sm font-bold text-slate-800 dark:text-slate-200 placeholder:text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             disabled={isLoading}
@@ -227,7 +227,7 @@ const HelpAIModal = ({ isOpen, onClose }) => {
                             disabled={!message.trim() || isLoading}
                             className={`absolute right-2 top-1/2 -translate-y-1/2 p-2.5 rounded-xl transition-all shadow-md active:scale-95 ${!message.trim() || isLoading
                                     ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
-                                    : 'bg-[#38b6ff] text-white hover:bg-blue-600'
+                                    : 'bg-[#1a73e8] text-white hover:bg-[#1557b0]'
                                 }`}
                         >
                             {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} className={isRTL ? 'rotate-180' : ''} />}

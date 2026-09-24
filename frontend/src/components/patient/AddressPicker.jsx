@@ -238,7 +238,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
               <input
                 type="text"
                 placeholder="Search clinic address or landmark..."
-                className="w-full pl-12 pr-4 py-4 bg-white dark:bg-slate-900 rounded-[1.25rem] font-bold text-slate-800 dark:text-slate-200 outline-none border border-slate-100 dark:border-slate-800 focus:border-[#38b6ff]/50 transition-all shadow-sm"
+                className="w-full pl-12 pr-4 py-4 bg-white dark:bg-slate-900 rounded-[1.25rem] font-bold text-slate-800 dark:text-slate-200 outline-none border border-slate-100 dark:border-slate-800 focus:border-[#1a73e8]/50 transition-all shadow-sm"
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
               />
@@ -251,7 +251,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
           <button
             type="button"
             onClick={getCurrentLocation}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-blue-100 transition-all border border-blue-100 dark:border-blue-800"
+            className="flex items-center gap-2 px-5 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-[#1a73e8] rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-blue-100 transition-all border border-blue-100 dark:border-blue-800"
           >
             <Target className="h-4 w-4" />
             My Location
@@ -305,7 +305,7 @@ export default function AddressPicker({ onAddressSelect, initialValue = '' }) {
         <div className="absolute bottom-6 left-6 flex flex-col gap-2 z-10">
           <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-3 rounded-2xl shadow-lg border border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2 text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">
-              <HelpCircle className="w-3 h-3 text-[#38b6ff]" />
+              <HelpCircle className="w-3 h-3 text-[#1a73e8]" />
               <span>Drag pin to adjust</span>
             </div>
           </div>

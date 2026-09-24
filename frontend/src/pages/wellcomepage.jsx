@@ -54,7 +54,7 @@ const WelcomePage = () => {
     <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative overflow-hidden">
 
       {/* Cinematic Background Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 rounded-full blur-[100px] pointer-events-none animate-pulse"></div>
+      
 
       {/* Logo Container */}
       <div
@@ -87,7 +87,7 @@ const WelcomePage = () => {
           <div className="text-center space-y-6 md:space-y-8">
             <div className="animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
               <h1 className="text-3xl md:text-5xl font-black text-[#0f172a] dark:text-slate-100 mb-3 tracking-tighter">
-                {t.welcome} <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
+                {t.welcome} <span className="text-[#7ed957]">Doc</span><span className="text-[#1a73e8]">Link</span>
               </h1>
               <p className="text-lg md:text-xl text-gray-500 dark:text-slate-400 font-medium max-w-md mx-auto leading-relaxed px-4">
                 {t.tagline}
@@ -96,7 +96,7 @@ const WelcomePage = () => {
 
             <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
               <button
-                className="w-full max-w-[320px] py-4.5 rounded-2xl bg-[#38b6ff] text-white text-lg font-black uppercase tracking-[0.2em] shadow-2xl shadow-blue-500/20 hover:bg-[#2a9bdb] hover:scale-[1.02] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
+                className="w-full max-w-[320px] py-4.5 rounded-2xl bg-[#1a73e8] text-white text-lg font-black uppercase tracking-[0.2em] shadow-2xl shadow-blue-500/20 hover:bg-[#1557b0] hover:scale-[1.02] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
                 onClick={() => navigate('/role-selection')}
               >
                 {t.getStarted}

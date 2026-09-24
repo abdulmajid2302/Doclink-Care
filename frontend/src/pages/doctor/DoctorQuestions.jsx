@@ -439,6 +439,12 @@ const DoctorQuestions = () => {
                                                 </span>
                                             </div>
                                             <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight leading-snug">{activeQuestion?.title}</h2>
+                                            <div className="flex items-center gap-3 mt-1.5">
+                                                <span className="text-[10px] font-bold text-slate-400">Age: {activeQuestion?.patientMask?.age || 'N/A'}</span>
+                                                {activeQuestion?.lastDisease && (
+                                                    <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">Last Disease: {activeQuestion.lastDisease}</span>
+                                                )}
+                                            </div>
                                             <div className="h-px bg-slate-200 dark:bg-slate-700 my-3" />
                                             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{activeQuestion?.body}</p>
                                         </div>

@@ -354,7 +354,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                             )}
                             <button
                                 onClick={() => fileInputRef.current?.click()}
-                                className={`absolute bottom-1 right-1 md:bottom-2 md:right-2 p-3 md:p-4 bg-[#38b6ff] text-white rounded-full hover:bg-[#7ed957] hover:scale-110 hover:shadow-[0_0_20px_rgba(126,217,87,0.6)] active:scale-90 transition-all shadow-xl z-20 ${isRTL ? 'right-auto left-1 md:left-2' : ''}`}
+                                className={`absolute bottom-1 right-1 md:bottom-2 md:right-2 p-3 md:p-4 bg-[#1a73e8] text-white rounded-full hover:bg-[#7ed957] hover:scale-110 hover:shadow-[0_0_20px_rgba(126,217,87,0.6)] active:scale-90 transition-all shadow-xl z-20 ${isRTL ? 'right-auto left-1 md:left-2' : ''}`}
                             >
                                 <Camera className="w-5 h-5 md:w-6 md:h-6" />
                             </button>
@@ -461,7 +461,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
                                 <button
                                     onClick={handleUpdateProfile}
                                     disabled={saving}
-                                    className="w-full py-5 md:py-6 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] hover:from-[#7ed957] hover:to-[#6bc24a] text-white rounded-[2rem] font-black uppercase tracking-widest hover:scale-[1.01] active:scale-[0.98] transition-all shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] hover:shadow-[0_20px_50px_-15px_rgba(126,217,87,0.4)] text-sm md:text-xl border-b-[6px] border-black/20"
+                                    className="w-full py-5 md:py-6 bg-gradient-to-r from-[#1a73e8] to-[#0f172a] hover:from-[#7ed957] hover:to-[#6bc24a] text-white rounded-[2rem] font-black uppercase tracking-widest hover:scale-[1.01] active:scale-[0.98] transition-all shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)] hover:shadow-[0_20px_50px_-15px_rgba(126,217,87,0.4)] text-sm md:text-xl border-b-[6px] border-black/20"
                                 >
                                     {saving ? t.processing : t.saveChanges}
                                 </button>
