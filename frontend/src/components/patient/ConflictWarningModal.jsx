@@ -27,7 +27,7 @@ const ConflictWarningModal = ({ isOpen, onClose, doctorName, preferredTime, pref
                         <div className="space-y-3 pt-2">
                             <div className="flex items-center gap-4 p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm">
                                 <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
-                                    <User className="w-5 h-5 text-[#1a73e8]" />
+                                    <User className="w-5 h-5 text-[#38b6ff]" />
                                 </div>
                                 <div className="min-w-0">
                                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Fixed With</p>

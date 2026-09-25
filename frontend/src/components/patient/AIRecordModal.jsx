@@ -123,7 +123,7 @@ const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
         <div className="group bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between h-full">
             <div className="space-y-3">
                 <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                    <div className="w-14 h-14 rounded-2xl overflow-hidden bg-gradient-to-br from-slate-100 to-blue-50 border-2 border-[#1a73e8]/20 shrink-0">
+                    <div className="w-14 h-14 rounded-2xl overflow-hidden bg-gradient-to-br from-slate-100 to-blue-50 border-2 border-[#38b6ff]/20 shrink-0">
                         {doctor.profileImage ? (
                             <OptimizedImage
                                 src={resolveProfileImage(doctor.profileImage, { width: 112 })}
@@ -136,13 +136,13 @@ const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
                             />
                         ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                                <User className="w-7 h-7 text-[#1a73e8]/40" />
+                                <User className="w-7 h-7 text-[#38b6ff]/40" />
                             </div>
                         )}
                     </div>
                     <div className={`flex-1 min-w-0 ${isRTL ? 'text-right' : ''}`}>
                         <h4 className="text-xs font-black text-slate-900 dark:text-white truncate uppercase tracking-tight">{doctor.name}</h4>
-                        <p className="text-[10px] font-bold text-[#1a73e8] uppercase mt-0.5">{doctor.specialization || doctor.specialty}</p>
+                        <p className="text-[10px] font-bold text-[#38b6ff] uppercase mt-0.5">{doctor.specialization || doctor.specialty}</p>
                         <div className={`flex items-center gap-2 mt-1 flex-wrap ${isRTL ? 'flex-row-reverse' : ''}`}>
                             {city && <span className="text-[9px] text-slate-400 font-bold flex items-center gap-0.5"><MapPin className="w-2.5 h-2.5" />{city}</span>}
                             {exp && <span className="text-[9px] text-slate-400 font-bold">{exp}</span>}
@@ -158,7 +158,7 @@ const DoctorCard = ({ doctor, reason, t, isRTL, onBookDoctor }) => {
             </div>
             <button
                 onClick={() => onBookDoctor && onBookDoctor(doctor)}
-                className="mt-4 w-full py-2.5 bg-[#1a73e8] hover:bg-blue-500 active:scale-95 text-white rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-blue-200 dark:shadow-blue-900/30"
+                className="mt-4 w-full py-2.5 bg-[#38b6ff] hover:bg-blue-500 active:scale-95 text-white rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 shrink-0 shadow-md shadow-blue-200 dark:shadow-blue-900/30"
             >
                 <Calendar className="w-3.5 h-3.5" /> {t?.bookAppointment || 'Book Appointment'}
             </button>
@@ -836,7 +836,7 @@ const AIRecordModal = ({
                     <div className={`relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[1.75rem] shadow-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 ${isRTL ? 'text-right' : 'text-left'}`}>
                         <div className={`flex items-start justify-between gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <div className={`flex items-center gap-3 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <div className="w-11 h-11 rounded-2xl bg-[#1a73e8] flex items-center justify-center shrink-0">
+                                <div className="w-11 h-11 rounded-2xl bg-[#38b6ff] flex items-center justify-center shrink-0">
                                     <MapPin className="w-5 h-5 text-white" />
                                 </div>
                                 <div className="min-w-0">
@@ -868,7 +868,7 @@ const AIRecordModal = ({
                                     setShowLocationModal(false);
                                     onOpenPinPicker?.();
                                 }}
-                                className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-[#1a73e8]/40 text-[#1a73e8] bg-[#1a73e8]/5 font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2"
+                                className="w-full py-3 px-4 rounded-xl border-2 border-dashed border-[#38b6ff]/40 text-[#38b6ff] bg-[#38b6ff]/5 font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2"
                             >
                                 <MapPin className="w-4 h-4" />
                                 Set exact pin on map
@@ -879,7 +879,7 @@ const AIRecordModal = ({
                                 type="button"
                                 onClick={handleDetectLocation}
                                 disabled={isLocating || locationStatus === 'detecting'}
-                                className={`flex-1 py-3 px-4 rounded-xl border border-[#1a73e8]/30 text-[#1a73e8] bg-[#1a73e8]/5 font-black uppercase tracking-widest text-[10px] transition-all disabled:opacity-60 flex items-center justify-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}
+                                className={`flex-1 py-3 px-4 rounded-xl border border-[#38b6ff]/30 text-[#38b6ff] bg-[#38b6ff]/5 font-black uppercase tracking-widest text-[10px] transition-all disabled:opacity-60 flex items-center justify-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}
                             >
                                 {(isLocating || locationStatus === 'detecting') ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
                                 {t?.useMyLocation || 'Use my location'}
@@ -887,7 +887,7 @@ const AIRecordModal = ({
                             <button
                                 type="button"
                                 onClick={handleConfirmCity}
-                                className="flex-1 py-3 px-4 rounded-xl bg-[#1a73e8] text-white font-black uppercase tracking-widest text-[10px] shadow-lg shadow-blue-500/20"
+                                className="flex-1 py-3 px-4 rounded-xl bg-[#38b6ff] text-white font-black uppercase tracking-widest text-[10px] shadow-lg shadow-blue-500/20"
                             >
                                 {t?.confirmLocation || 'Confirm location'}
                             </button>
@@ -901,7 +901,7 @@ const AIRecordModal = ({
                 {/* Header */}
                 <div className={`px-5 py-4 sm:px-8 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-950 sticky top-0 z-20 ${isRTL ? 'flex-row-reverse' : ''}`}>
                     <div className={`flex items-center gap-3 sm:gap-4 flex-1 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#1a73e8] text-white flex items-center justify-center shadow-lg shrink-0"><Bot className="w-5 h-5 sm:w-6 sm:h-6" /></div>
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shrink-0"><Bot className="w-5 h-5 sm:w-6 sm:h-6" /></div>
                         <div className={`min-w-0 flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
                             <h2 className="text-base sm:text-xl font-black text-slate-800 dark:text-white leading-tight truncate tracking-tight uppercase">
                                 {t?.aiAssistant || 'AI Health Assistant'}
@@ -911,13 +911,13 @@ const AIRecordModal = ({
                                 {locationStatus === 'detecting' || isLocating ? (
                                     <p className="text-[9px] sm:text-[10px] font-bold text-amber-500 uppercase tracking-widest flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> {t?.detecting || 'Detecting...'}</p>
                                 ) : (
-                                    <button onClick={() => setShowLocationModal(true)} className="text-[9px] sm:text-[10px] font-bold text-emerald-500 uppercase tracking-widest hover:text-[#1a73e8] transition-colors">{userCity || t?.setLocation || 'Set Location'}</button>
+                                    <button onClick={() => setShowLocationModal(true)} className="text-[9px] sm:text-[10px] font-bold text-emerald-500 uppercase tracking-widest hover:text-[#38b6ff] transition-colors">{userCity || t?.setLocation || 'Set Location'}</button>
                                 )}
                             </div>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
-                        <button onClick={() => chatHistory.length > 1 ? setShowConfirmReset(true) : resetChat()} className="p-2 text-slate-500 hover:text-[#1a73e8] transition-all"><Trash2 className="w-5 h-5" /></button>
+                        <button onClick={() => chatHistory.length > 1 ? setShowConfirmReset(true) : resetChat()} className="p-2 text-slate-500 hover:text-[#38b6ff] transition-all"><Trash2 className="w-5 h-5" /></button>
                         <button onClick={onClose} className="p-2 text-slate-500 hover:text-red-500 transition-all"><X className="w-5 h-5 sm:w-6 sm:h-6" /></button>
                     </div>
                 </div>
@@ -934,13 +934,13 @@ const AIRecordModal = ({
                                         {msg.role === 'assistant' && !msg.analysis && (
                                             <div className="flex items-center justify-between gap-2 mb-2">
                                                 <div className="flex items-center gap-2">
-                                                    <Sparkles className="w-4 h-4 text-[#1a73e8]" />
-                                                    <span className="text-[10px] font-black uppercase text-[#1a73e8]">{t?.aiAssistant || 'AI Health Assistant'}</span>
+                                                    <Sparkles className="w-4 h-4 text-[#38b6ff]" />
+                                                    <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.aiAssistant || 'AI Health Assistant'}</span>
                                                 </div>
                                                 {msg.content && (
                                                     <button
                                                         onClick={() => speakText(msg.content, index)}
-                                                        className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#1a73e8] hover:bg-blue-50'}`}
+                                                        className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
                                                         title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Response'}
                                                     >
                                                         {isSpeaking && speakingIndex === index ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -955,13 +955,13 @@ const AIRecordModal = ({
                                             <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 relative overflow-hidden group/box text-left">
                                                 <div className="space-y-6 relative z-10">
                                                     <div className={`flex items-center gap-2 mb-4 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                        <ShieldCheck className="w-4 h-4 text-[#1a73e8]" />
-                                                        <span className="text-[10px] font-black uppercase text-[#1a73e8]">{t?.assistantAdvisor || 'Expert Analysis'}</span>
+                                                        <ShieldCheck className="w-4 h-4 text-[#38b6ff]" />
+                                                        <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.assistantAdvisor || 'Expert Analysis'}</span>
                                                         <div className="ml-auto flex items-center gap-2">
                                                             {msg.analysis.explanation && (
                                                                 <button
                                                                     onClick={() => speakText(`${msg.analysis.message ? msg.analysis.message + '. ' : ''}${msg.analysis.explanation}. ${msg.analysis.recommendedAction || ''}`, index)}
-                                                                    className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#1a73e8] hover:bg-blue-50'}`}
+                                                                    className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
                                                                     title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Analysis'}
                                                                 >
                                                                     {isSpeaking && speakingIndex === index ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -987,7 +987,7 @@ const AIRecordModal = ({
                                                         return (
                                                             <>
                                                                 {showOpening && (
-                                                                    <p className="text-sm font-bold text-[#1a73e8] mb-2">{opening}</p>
+                                                                    <p className="text-sm font-bold text-[#38b6ff] mb-2">{opening}</p>
                                                                 )}
                                                                 {(body || (!showOpening && opening)) && (
                                                                     <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
@@ -1000,7 +1000,7 @@ const AIRecordModal = ({
 
                                                     {msg.analysis.doctorType && (
                                                         <div className={`flex items-center gap-3 p-4 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/60 rounded-2xl ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                            <div className="w-10 h-10 rounded-xl bg-[#1a73e8] text-white flex items-center justify-center shrink-0 shadow-md">
+                                                            <div className="w-10 h-10 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shrink-0 shadow-md">
                                                                 <Stethoscope className="w-5 h-5" />
                                                             </div>
                                                             <div className="min-w-0 flex-1">
@@ -1021,7 +1021,7 @@ const AIRecordModal = ({
                                                     {msg.analysis.recommendedDoctors && msg.analysis.recommendedDoctors.length > 0 ? (
                                                         <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                                                             <h5 className={`text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                                <Stethoscope className="w-4 h-4 text-[#1a73e8]" />
+                                                                <Stethoscope className="w-4 h-4 text-[#38b6ff]" />
                                                                 {t?.recommendedDoctors || 'Recommended Doctors'}
                                                             </h5>
                                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1062,7 +1062,7 @@ const AIRecordModal = ({
                             );
                         })}
                         {isLoading && (
-                            <div className="flex justify-start"><div className="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-3 shadow-lg"><Loader2 className="w-4 h-4 animate-spin text-[#1a73e8]" /><span className="text-xs font-black uppercase text-[#1a73e8]">{t?.analyzingHealth || 'Analyzing...'}</span></div></div>
+                            <div className="flex justify-start"><div className="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-3 shadow-lg"><Loader2 className="w-4 h-4 animate-spin text-[#38b6ff]" /><span className="text-xs font-black uppercase text-[#38b6ff]">{t?.analyzingHealth || 'Analyzing...'}</span></div></div>
                         )}
                         <div ref={chatEndRef} />
                     </div>
@@ -1070,20 +1070,20 @@ const AIRecordModal = ({
 
                 {/* Footer Input Area */}
                 <div className="p-4 sm:p-8 pt-5 sm:pt-6 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 sticky bottom-0 z-30">
-                    <div className={`relative flex flex-col gap-2 bg-slate-50 dark:bg-slate-900 border-2 ${isRecording ? 'border-red-400 dark:border-red-500' : 'border-slate-200 dark:border-slate-700 focus-within:border-[#1a73e8]'} rounded-[1.8rem] p-2.5 sm:p-3 transition-all shadow-inner`}>
+                    <div className={`relative flex flex-col gap-2 bg-slate-50 dark:bg-slate-900 border-2 ${isRecording ? 'border-red-400 dark:border-red-500' : 'border-slate-200 dark:border-slate-700 focus-within:border-[#38b6ff]'} rounded-[1.8rem] p-2.5 sm:p-3 transition-all shadow-inner`}>
                         <>
                                 {/* Text row: optional image preview + textarea (stays visible while dictating) */}
                                 <div className={`flex items-end gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     {uploadedImage && (
                                         <div className="relative shrink-0 group">
                                             <div
-                                                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-[#1a73e8] cursor-pointer shadow-md hover:shadow-lg transition-all"
+                                                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border-2 border-[#38b6ff] cursor-pointer shadow-md hover:shadow-lg transition-all"
                                                 onClick={() => setImagePreviewOpen(true)}
                                                 title="Click to preview image"
                                             >
                                                 <img src={uploadedImage.preview} className="w-full h-full object-cover" alt="Symptom photo preview" loading="lazy" decoding="async" />
                                             </div>
-                                            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#1a73e8] text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap shadow">
+                                            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#38b6ff] text-white text-[7px] font-black uppercase px-1.5 py-0.5 rounded-full whitespace-nowrap shadow">
                                                 AI Ready
                                             </div>
                                             <button
@@ -1123,13 +1123,13 @@ const AIRecordModal = ({
                                             </p>
                                         )}
                                         {isTranscribing && (
-                                            <p className={`px-2 pb-1 text-[10px] font-black uppercase tracking-widest text-[#1a73e8] flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                                            <p className={`px-2 pb-1 text-[10px] font-black uppercase tracking-widest text-[#38b6ff] flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
                                                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                                                 {t?.refiningVoice || (isRTL ? 'آپ کی پوری بات لکھی جا رہی ہے…' : 'Writing everything you said…')}
                                             </p>
                                         )}
                                         {!isRecording && !isTranscribing && voiceDraftReady && description.trim() && (
-                                            <p className={`px-2 pb-1 text-[10px] font-bold text-[#1a73e8] ${isRTL ? 'text-right' : ''}`}>
+                                            <p className={`px-2 pb-1 text-[10px] font-bold text-[#38b6ff] ${isRTL ? 'text-right' : ''}`}>
                                                 {t?.editThenSend || 'Edit if needed, then tap Send to ask AI'}
                                             </p>
                                         )}
@@ -1154,7 +1154,7 @@ const AIRecordModal = ({
                                                 <>
                                                     <label
                                                         htmlFor="symptom-image-input"
-                                                        className="p-2.5 text-slate-500 hover:text-[#1a73e8] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20"
+                                                        className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20"
                                                         title="Upload image for AI analysis"
                                                     >
                                                         <ImagePlus className="w-5 h-5" />
@@ -1162,7 +1162,7 @@ const AIRecordModal = ({
                                                     </label>
                                                     <label
                                                         htmlFor="symptom-camera-input"
-                                                        className="p-2.5 text-slate-500 hover:text-[#1a73e8] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20 sm:hidden"
+                                                        className="p-2.5 text-slate-500 hover:text-[#38b6ff] transition-colors cursor-pointer rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/20 sm:hidden"
                                                         title="Take photo for AI analysis"
                                                     >
                                                         <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
@@ -1185,7 +1185,7 @@ const AIRecordModal = ({
                                                 <button
                                                     onClick={toggleRecording}
                                                     disabled={isTranscribing}
-                                                    className="p-2.5 sm:p-3 rounded-2xl text-slate-500 hover:text-[#1a73e8] hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-all disabled:opacity-50"
+                                                    className="p-2.5 sm:p-3 rounded-2xl text-slate-500 hover:text-[#38b6ff] hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-all disabled:opacity-50"
                                                     title="Dictate into input"
                                                 >
                                                     <Mic className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -1193,7 +1193,7 @@ const AIRecordModal = ({
                                                 <button
                                                     onClick={() => handleFindDoctor()}
                                                     disabled={isLoading || isTranscribing || (!description.trim() && !uploadedImage)}
-                                                    className={`p-2.5 sm:p-3 rounded-2xl transition-all ${description.trim() || uploadedImage || isLoading ? 'bg-[#1a73e8] text-white shadow-xl hover:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 cursor-not-allowed'}`}
+                                                    className={`p-2.5 sm:p-3 rounded-2xl transition-all ${description.trim() || uploadedImage || isLoading ? 'bg-[#38b6ff] text-white shadow-xl hover:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 cursor-not-allowed'}`}
                                                 >
                                                     {isLoading || isTranscribing ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : <ArrowRight className={`w-5 h-5 sm:w-6 sm:h-6 ${isRTL ? 'rotate-180' : ''}`} />}
                                                 </button>
@@ -1205,11 +1205,11 @@ const AIRecordModal = ({
                     </div>
                     {!recommendations && (
                         <div className="mt-3 sm:mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 animate-in fade-in duration-500">
-                            <button onClick={() => handleFindDoctor('nearest')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 sm:col-span-2 ${canSubmit && !isLoading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#1a73e8] border border-blue-100 dark:border-blue-800 hover:bg-blue-100 transition-colors' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none border border-slate-100 dark:border-slate-800'} ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <button onClick={() => handleFindDoctor('nearest')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 sm:col-span-2 ${canSubmit && !isLoading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] border border-blue-100 dark:border-blue-800 hover:bg-blue-100 transition-colors' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none border border-slate-100 dark:border-slate-800'} ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <Navigation className="w-4 h-4 shrink-0" /> {t?.findNearby || 'Find Nearby Doctors'}
                             </button>
                             {canFilterNearby && (
-                                <button onClick={() => handleFindDoctor('city')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 ${canSubmit && !isLoading ? 'bg-white dark:bg-slate-800 text-[#1a73e8] border border-[#1a73e8]/30 shadow-md hover:shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'} ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                <button onClick={() => handleFindDoctor('city')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 ${canSubmit && !isLoading ? 'bg-white dark:bg-slate-800 text-[#38b6ff] border border-[#38b6ff]/30 shadow-md hover:shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'} ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     <MapPin className="w-4 h-4 shrink-0" /> {t?.specialistsIn || 'Specialists in'} {userCity}
                                 </button>
                             )}

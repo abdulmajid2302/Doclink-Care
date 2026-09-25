@@ -249,19 +249,19 @@ const StepBar = ({ step, t, isRTL }) => {
                     <React.Fragment key={i}>
                         <div className="flex flex-col items-center gap-1 relative">
                             <div className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-[10px] transition-all duration-300 border-2 ${done
-                                ? 'bg-[#1a73e8] border-[#1a73e8] text-white shadow-md shadow-blue-400/30'
+                                ? 'bg-[#38b6ff] border-[#38b6ff] text-white shadow-md shadow-blue-400/30'
                                 : active
-                                    ? 'bg-white dark:bg-slate-900 border-[#1a73e8] text-[#1a73e8] shadow-md shadow-blue-400/20'
+                                    ? 'bg-white dark:bg-slate-900 border-[#38b6ff] text-[#38b6ff] shadow-md shadow-blue-400/20'
                                     : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'
                                 }`}>
                                 {done ? <CheckCircle className="w-3.5 h-3.5" /> : s.icon}
                             </div>
-                            <span className={`text-[8px] font-black uppercase tracking-wider whitespace-nowrap ${active ? 'text-[#1a73e8]' : done ? 'text-slate-500' : 'text-slate-300 dark:text-slate-600'}`}>
+                            <span className={`text-[8px] font-black uppercase tracking-wider whitespace-nowrap ${active ? 'text-[#38b6ff]' : done ? 'text-slate-500' : 'text-slate-300 dark:text-slate-600'}`}>
                                 {s.label}
                             </span>
                         </div>
                         {i < steps.length - 1 && (
-                            <div className={`flex-1 h-0.5 mb-4 mx-1 rounded-full transition-all duration-500 ${done ? 'bg-[#1a73e8]' : 'bg-slate-100 dark:bg-slate-800'}`} />
+                            <div className={`flex-1 h-0.5 mb-4 mx-1 rounded-full transition-all duration-500 ${done ? 'bg-[#38b6ff]' : 'bg-slate-100 dark:bg-slate-800'}`} />
                         )}
                     </React.Fragment>
                 );
@@ -430,7 +430,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
             <div className="absolute inset-0 bg-[#0f172a]/60 backdrop-blur-md animate-in fade-in duration-500" onClick={onClose} />
             <div className={`bg-white dark:bg-slate-950 opacity-100 rounded-[2.5rem] shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden flex flex-col border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 slide-in-from-bottom-6 duration-400 ${isLocal ? 'text-right local-font' : 'text-left'}`}>
 
-                <div className="relative bg-gradient-to-br from-[#1a73e8] via-[#1e88e5] to-[#0f172a] px-6 pt-5 pb-4 flex-shrink-0">
+                <div className="relative bg-gradient-to-br from-[#38b6ff] via-[#1e88e5] to-[#0f172a] px-6 pt-5 pb-4 flex-shrink-0">
                     <button onClick={onClose} className={`absolute top-4 ${isRTL ? 'left-4' : 'right-4'} w-8 h-8 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors z-20`}>
                         <X className="w-4 h-4" />
                     </button>
@@ -472,7 +472,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                     {step === 0 && (
                         <div className="p-6 space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                             <div className={`flex gap-3 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl border border-blue-100 dark:border-blue-900/20 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <Info className="w-4 h-4 text-[#1a73e8] shrink-0 mt-0.5" />
+                                <Info className="w-4 h-4 text-[#38b6ff] shrink-0 mt-0.5" />
                                 <p className="text-xs text-slate-600 dark:text-slate-400 font-semibold leading-relaxed">
                                     {t.reviewNote}
                                 </p>
@@ -506,7 +506,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div className={`col-span-2 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center gap-3 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                    <Stethoscope className="w-5 h-5 text-[#1a73e8]" />
+                                    <Stethoscope className="w-5 h-5 text-[#38b6ff]" />
                                     <div>
                                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t.specialization}</p>
                                         <p className="text-sm font-black text-slate-900 dark:text-white">{specialty || '—'}</p>
@@ -529,8 +529,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                             {loading ? (
                                 <div className="py-20 flex flex-col items-center gap-4">
                                     <div className="relative">
-                                        <Loader2 className="w-8 h-8 text-[#1a73e8] animate-spin" />
-                                        <div className="absolute inset-0 blur-lg bg-[#1a73e8]/20 animate-pulse"></div>
+                                        <Loader2 className="w-8 h-8 text-[#38b6ff] animate-spin" />
+                                        <div className="absolute inset-0 blur-lg bg-[#38b6ff]/20 animate-pulse"></div>
                                     </div>
                                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest animate-pulse">{t.synchronizing}</p>
                                 </div>
@@ -554,8 +554,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                                     <button key={day.date} type="button" onClick={() => { setSelectedDayIndex(idx); setSelectedSlot(null); }} disabled={!hasSlots}
                                                         className={`flex-shrink-0 flex flex-col items-center justify-center w-[54px] h-[70px] rounded-2xl border-2 transition-all duration-500
                                                             ${isSelected
-                                                                ? 'bg-[#1a73e8] border-transparent text-white shadow-md scale-105 z-10'
-                                                                : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-600 hover:border-[#1a73e8]/30'}
+                                                                ? 'bg-[#38b6ff] border-transparent text-white shadow-md scale-105 z-10'
+                                                                : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 text-slate-600 hover:border-[#38b6ff]/30'}
                                                             ${!hasSlots && 'opacity-20 grayscale cursor-not-allowed border-dashed'}`}
                                                     >
                                                         <span className={`text-[7px] font-black uppercase tracking-[0.1em] mb-0.5 ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
@@ -575,7 +575,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                         <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isUrdu ? 'sm:flex-row-reverse' : ''}`}>
                                             <div className={`flex items-center gap-2.5 ${isUrdu ? 'flex-row-reverse' : ''}`}>
                                                 <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/30 flex items-center justify-center">
-                                                    <Clock className="w-3.5 h-3.5 text-[#1a73e8]" />
+                                                    <Clock className="w-3.5 h-3.5 text-[#38b6ff]" />
                                                 </div>
                                                 <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-[0.05em]">{t.selectTime}</h3>
                                             </div>
@@ -590,7 +590,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                                     return (
                                                         <button key={s.id} type="button" onClick={() => setActiveSession(s.id)} disabled={!hasSlt}
                                                             className={`px-3 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest transition-all flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}
-                                                                ${isAct ? 'bg-[#1a73e8] text-white shadow-md' : hasSlt ? 'text-slate-500 hover:bg-white' : 'text-slate-300 dark:text-slate-800 opacity-20'}`}>
+                                                                ${isAct ? 'bg-[#38b6ff] text-white shadow-md' : hasSlt ? 'text-slate-500 hover:bg-white' : 'text-slate-300 dark:text-slate-800 opacity-20'}`}>
                                                             {s.icon} <span>{s.label}</span>
                                                         </button>
                                                     );
@@ -604,10 +604,10 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                                     <div key={clinicName} className="space-y-3">
                                                         <div className={`flex items-center justify-between bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-2xl border border-slate-100 dark:border-slate-800 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                                             <div className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                                <Building2 className="w-3.5 h-3.5 text-[#1a73e8]" />
+                                                                <Building2 className="w-3.5 h-3.5 text-[#38b6ff]" />
                                                                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-800 dark:text-slate-200">{clinicName}</span>
                                                             </div>
-                                                            <span className="text-[8px] font-black text-white bg-[#1a73e8] px-2 py-0.5 rounded-full uppercase tracking-widest">
+                                                            <span className="text-[8px] font-black text-white bg-[#38b6ff] px-2 py-0.5 rounded-full uppercase tracking-widest">
                                                                 {slotsByClinic[clinicName][0]?.city || t.location}
                                                             </span>
                                                         </div>
@@ -619,13 +619,13 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                                                     <button key={`${slot.time}-${i}`} type="button" disabled={!avail} onClick={() => setSelectedSlot(slot)}
                                                                         className={`py-3 px-2 rounded-2xl border-2 transition-all duration-500 text-center flex flex-col items-center justify-center gap-1
                                                                             ${!avail ? 'bg-slate-50 dark:bg-slate-900 border-dashed border-slate-100 dark:border-slate-800 opacity-30 grayscale'
-                                                                                : isSelected ? 'bg-[#1a73e8] border-transparent text-white shadow-lg scale-105 z-10'
-                                                                                    : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 hover:border-[#1a73e8]/30 shadow-sm'}`}
+                                                                                : isSelected ? 'bg-[#38b6ff] border-transparent text-white shadow-lg scale-105 z-10'
+                                                                                    : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 hover:border-[#38b6ff]/30 shadow-sm'}`}
                                                                     >
                                                                         <span className={`text-[12px] font-black leading-none ${isSelected ? 'text-white' : !avail ? 'text-slate-400' : 'text-slate-900 dark:text-slate-100'}`}>
                                                                             {slot.displayTime}
                                                                         </span>
-                                                                        <span className={`text-[8px] font-black uppercase tracking-widest ${isSelected ? 'text-blue-100' : !avail ? 'text-slate-400' : 'text-[#1a73e8]'}`}>
+                                                                        <span className={`text-[8px] font-black uppercase tracking-widest ${isSelected ? 'text-blue-100' : !avail ? 'text-slate-400' : 'text-[#38b6ff]'}`}>
                                                                             {!avail ? t.full : t.open}
                                                                         </span>
                                                                     </button>
@@ -694,7 +694,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                     )}
                     <button onClick={() => { if (step === 2) handleConfirm(); else setStep(s => s + 1); }}
                         disabled={isSubmitting || (step === 1 && !selectedSlot)}
-                        className="flex-[2] py-3.5 bg-gradient-to-r from-[#1a73e8] to-[#0f172a] text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-blue-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                        className="flex-[2] py-3.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-blue-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                     >
                         {isSubmitting ? t.booking : step === 0 ? t.chooseTime : step === 1 ? t.reviewDetails : t.confirm}
                     </button>
@@ -741,7 +741,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                 </div>
                                 <div className="space-y-2">
                                     <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase tracking-tight italic">{t.requestSent}</h2>
-                                    <p className="text-[10px] font-black text-[#1a73e8] uppercase tracking-widest">{t.awaitingReview}</p>
+                                    <p className="text-[10px] font-black text-[#38b6ff] uppercase tracking-widest">{t.awaitingReview}</p>
                                 </div>
                                 <div className="w-full bg-slate-50 dark:bg-slate-800/50 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 space-y-5">
                                     <div className="space-y-3 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -753,7 +753,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                         </div>
                                         <div className={`flex justify-between items-center text-[9px] font-black uppercase tracking-widest text-slate-400 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                             <span>{t.consultant}</span>
-                                            <span className="text-[#1a73e8]">{isRTL ? `${doctorNameOnly} ${t.dr}` : `${t.dr} ${doctorNameOnly}`}</span>
+                                            <span className="text-[#38b6ff]">{isRTL ? `${doctorNameOnly} ${t.dr}` : `${t.dr} ${doctorNameOnly}`}</span>
                                         </div>
                                     </div>
                                     <div className={`flex gap-3 ${isRTL ? 'flex-row-reverse text-right' : 'text-left'}`}>

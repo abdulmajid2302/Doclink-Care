@@ -1,10 +1,10 @@
-﻿import React from 'react';
+import React from 'react';
 import { Mail, Linkedin, Instagram, ShieldCheck, FileText, HelpCircle } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ADMIN_PATH } from '../../utils/config';
 import { useTranslation } from '../../contexts/TranslationContext';
 
-/** Add more social URLs here when available — only entries with `href` are shown as links */
+/** Add more social URLs here when available � only entries with `href` are shown as links */
 const SOCIAL_LINKS = [
     {
         Icon: Linkedin,
@@ -110,101 +110,101 @@ const translations = {
         termsOfService: 'Terms of Service',
         helpCenter: 'Help Center',
         contactUsTitle: 'Contact Us',
-        copyright: '© {year} DocLink Marketplace. All rights reserved.'
+        copyright: '� {year} DocLink Marketplace. All rights reserved.'
     },
     ur: {
-        brandDescDoctor: 'جدید پریکٹس کے لئے مخصوص ٹولز۔ اپنے اپوائنٹمنٹس کا انتظام کریں اور اپنی پیشہ ورانہ موجودگی کو بڑھائیں۔',
-        brandDescAdmin: 'ڈاک لنک مارکیٹ پلیس کے لئے مرکزی کنٹرول۔ پلیٹ فارم بھر میں معیار، سلامتی اور پیشہ ورانہ معیارات کو یقینی بنانا۔',
-        brandDescPatient: 'مریضوں کو فوری طور پر بہترین صحت کی دیکھ بھال کے پیشہ ور افراد سے جوڑنا۔ آپ کی صحت، ہماری ترجیح ہے۔',
+        brandDescDoctor: '???? ?????? ?? ??? ????? ????? ???? ??????????? ?? ?????? ???? ??? ???? ???? ????? ??????? ?? ????????',
+        brandDescAdmin: '??? ??? ?????? ???? ?? ??? ????? ??????? ???? ???? ??? ??? ?????? ?????? ??? ???? ????? ??????? ?? ????? ??????',
+        brandDescPatient: '?????? ?? ???? ??? ?? ?????? ??? ?? ???? ???? ?? ???? ?? ????? ?? ?????? ?? ?? ???? ????? ????? ???',
         quickLinksDoctor: [
-            { name: 'پریکٹس ڈیش بورڈ', link: '/doctor/home' },
-            { name: 'اپوائنٹمنٹس کا انتظام', link: '/doctor/appointments' },
-            { name: 'کلینک ڈیسک', link: '/doctor/clinic-desk' },
-            { name: 'مریضوں کی فہرست', link: '/doctor/patients' },
-            { name: 'ڈاکٹر پروفائل', link: '/doctor/profile' },
-            { name: 'مریض ڈیش بورڈ', link: '/patient' }
+            { name: '?????? ??? ????', link: '/doctor/home' },
+            { name: '??????????? ?? ??????', link: '/doctor/appointments' },
+            { name: '????? ????', link: '/doctor/clinic-desk' },
+            { name: '?????? ?? ?????', link: '/doctor/patients' },
+            { name: '????? ???????', link: '/doctor/profile' },
+            { name: '???? ??? ????', link: '/patient' }
         ],
         quickLinksAdmin: [
-            { name: 'سسٹم کا جائزہ', link: `${ADMIN_PATH}/dashboard` },
-            { name: 'ڈاکٹرز کی تصدیق', link: `${ADMIN_PATH}/doctors` },
-            { name: 'مریضوں کی فہرست', link: `${ADMIN_PATH}/patients` },
-            { name: 'سسٹم تجزیات', link: `${ADMIN_PATH}/analytics` }
+            { name: '???? ?? ?????', link: `${ADMIN_PATH}/dashboard` },
+            { name: '?????? ?? ?????', link: `${ADMIN_PATH}/doctors` },
+            { name: '?????? ?? ?????', link: `${ADMIN_PATH}/patients` },
+            { name: '???? ??????', link: `${ADMIN_PATH}/analytics` }
         ],
         quickLinksPatient: [
-            { name: 'ڈاکٹرز تلاش کریں', link: '/patient#doctors' },
-            { name: 'سیشن بک کریں', link: '/patient#appointments' },
-            { name: 'اپوائنٹمنٹ کی تاریخ', link: '/patient#appointments' },
-            { name: 'مریض کی پروفائل', link: '/patient#profile' },
-            { name: 'ڈاکٹر پورٹل', link: '/doctor/login' }
+            { name: '?????? ???? ????', link: '/patient#doctors' },
+            { name: '???? ?? ????', link: '/patient#appointments' },
+            { name: '?????????? ?? ?????', link: '/patient#appointments' },
+            { name: '???? ?? ???????', link: '/patient#profile' },
+            { name: '????? ?????', link: '/doctor/login' }
         ],
         quickLinksGuest: [
-            { name: 'ڈاکٹر تلاش کریں', link: '/patient#doctors' },
-            { name: 'اپوائنٹمنٹ بک کریں', link: '/patient#appointments' },
-            { name: 'ہیلپ سینٹر', link: '/help-center' },
-            { name: 'ڈاکٹر پورٹل', link: '/doctor/login' },
+            { name: '????? ???? ????', link: '/patient#doctors' },
+            { name: '?????????? ?? ????', link: '/patient#appointments' },
+            { name: '???? ?????', link: '/help-center' },
+            { name: '????? ?????', link: '/doctor/login' },
         ],
         quickLinksAssistant: [
-            { name: 'اسسٹنٹ ڈیش بورڈ', link: '/assistant/home' },
-            { name: 'واک ان ڈیسک', link: '/assistant/walk-in' },
-            { name: 'فکسڈ سلاٹس', link: '/assistant/slots' },
-            { name: 'اپوائنٹمنٹس', link: '/assistant/appointments' },
-            { name: 'مریض پورٹل', link: '/patient' },
+            { name: '?????? ??? ????', link: '/assistant/home' },
+            { name: '??? ?? ????', link: '/assistant/walk-in' },
+            { name: '???? ?????', link: '/assistant/slots' },
+            { name: '???????????', link: '/assistant/appointments' },
+            { name: '???? ?????', link: '/patient' },
         ],
-        portalTitleSuffix: 'پورٹل',
-        quickLinksTitle: 'اہم لنکس',
-        legalSupportTitle: 'قانونی اور سپورٹ',
-        privacyPolicy: 'پرائیویسی پالیسی',
-        termsOfService: 'سروس کی شرائط',
-        helpCenter: 'ہیلپ سینٹر',
-        contactUsTitle: 'ہم سے رابطہ کریں',
-        copyright: '© {year} ڈاک لنک مارکیٹ پلیس۔ جملہ حقوق محفوظ ہیں۔'
+        portalTitleSuffix: '?????',
+        quickLinksTitle: '??? ????',
+        legalSupportTitle: '?????? ??? ?????',
+        privacyPolicy: '????????? ??????',
+        termsOfService: '???? ?? ?????',
+        helpCenter: '???? ?????',
+        contactUsTitle: '?? ?? ????? ????',
+        copyright: '� {year} ??? ??? ?????? ????? ???? ???? ????? ????'
     },
     sd: {
-        brandDescDoctor: 'جديد پريڪٽس لاءِ مخصوص ٽولز. پنهنجي اپائنٽمينٽس جو انتظام ڪريو ۽ پنهنجي پيشي ورانه موجودگي کي وڌايو.',
-        brandDescAdmin: 'ڊاڪ لنڪ مارڪيٽ پليس لاءِ مرڪزي ڪنٽرول. پور پليٽ فارم تي معيار، سيڪيورٽي ۽ پيشي ورانه معيارن کي يقيني بڻائڻ.',
-        brandDescPatient: 'مريضن کي فوري طور تي بهترين صحت جي سار سنڀال جي پيشي ور ماهرن سان ڳنڍڻ. توهان جي صحت، اسان جي ترجيح آهي.',
+        brandDescDoctor: '???? ?????? ???? ????? ????. ?????? ??????????? ?? ?????? ???? ? ?????? ???? ????? ??????? ?? ?????.',
+        brandDescAdmin: '??? ??? ?????? ???? ???? ????? ??????. ??? ???? ???? ?? ?????? ???????? ? ???? ????? ?????? ?? ????? ?????.',
+        brandDescPatient: '????? ?? ???? ??? ?? ?????? ??? ?? ??? ????? ?? ???? ?? ????? ??? ????. ????? ?? ???? ???? ?? ????? ???.',
         quickLinksDoctor: [
-            { name: 'پريڪٽس ڊيش بورڊ', link: '/doctor/home' },
-            { name: 'اپائنٽمينٽس جو انتظام', link: '/doctor/appointments' },
-            { name: 'ڪلينڪ ڊيسڪ', link: '/doctor/clinic-desk' },
-            { name: 'مريضن جي فهرست', link: '/doctor/patients' },
-            { name: 'ڊاڪٽر پروفائيل', link: '/doctor/profile' },
-            { name: 'مريض ڊيش بورڊ', link: '/patient' }
+            { name: '?????? ??? ????', link: '/doctor/home' },
+            { name: '??????????? ?? ??????', link: '/doctor/appointments' },
+            { name: '????? ????', link: '/doctor/clinic-desk' },
+            { name: '????? ?? ?????', link: '/doctor/patients' },
+            { name: '????? ????????', link: '/doctor/profile' },
+            { name: '???? ??? ????', link: '/patient' }
         ],
         quickLinksAdmin: [
-            { name: 'سسٽم جو جائزو', link: `${ADMIN_PATH}/dashboard` },
-            { name: 'ڊاڪٽرن جي تصديق', link: `${ADMIN_PATH}/doctors` },
-            { name: 'مريضن جي فهرست', link: `${ADMIN_PATH}/patients` },
-            { name: 'سسٽم جا تجزيا', link: `${ADMIN_PATH}/analytics` }
+            { name: '???? ?? ?????', link: `${ADMIN_PATH}/dashboard` },
+            { name: '?????? ?? ?????', link: `${ADMIN_PATH}/doctors` },
+            { name: '????? ?? ?????', link: `${ADMIN_PATH}/patients` },
+            { name: '???? ?? ?????', link: `${ADMIN_PATH}/analytics` }
         ],
         quickLinksPatient: [
-            { name: 'ڊاڪٽر ڳوليو', link: '/patient#doctors' },
-            { name: 'سيشن بڪ ڪريو', link: '/patient#appointments' },
-            { name: 'اپائنٽمينٽ جي تاريخ', link: '/patient#appointments' },
-            { name: 'مريض جي پروفائيل', link: '/patient#profile' },
-            { name: 'ڊاڪٽر پورٽل', link: '/doctor/login' }
+            { name: '????? ?????', link: '/patient#doctors' },
+            { name: '???? ?? ????', link: '/patient#appointments' },
+            { name: '?????????? ?? ?????', link: '/patient#appointments' },
+            { name: '???? ?? ????????', link: '/patient#profile' },
+            { name: '????? ?????', link: '/doctor/login' }
         ],
         quickLinksGuest: [
-            { name: 'ڊاڪٽر ڳوليو', link: '/patient#doctors' },
-            { name: 'اپائنٽمينٽ بڪ ڪريو', link: '/patient#appointments' },
-            { name: 'هيلپ سينٽر', link: '/help-center' },
-            { name: 'ڊاڪٽر پورٽل', link: '/doctor/login' },
+            { name: '????? ?????', link: '/patient#doctors' },
+            { name: '?????????? ?? ????', link: '/patient#appointments' },
+            { name: '???? ?????', link: '/help-center' },
+            { name: '????? ?????', link: '/doctor/login' },
         ],
         quickLinksAssistant: [
-            { name: 'اسسٽنٽ ڊيش بورڊ', link: '/assistant/home' },
-            { name: 'واک ان ڊيسڪ', link: '/assistant/walk-in' },
-            { name: 'فڪسڊ سلاٽس', link: '/assistant/slots' },
-            { name: 'اپائنٽمينٽس', link: '/assistant/appointments' },
-            { name: 'مريض پورٽل', link: '/patient' },
+            { name: '?????? ??? ????', link: '/assistant/home' },
+            { name: '??? ?? ????', link: '/assistant/walk-in' },
+            { name: '???? ?????', link: '/assistant/slots' },
+            { name: '???????????', link: '/assistant/appointments' },
+            { name: '???? ?????', link: '/patient' },
         ],
-        portalTitleSuffix: 'پورٽل',
-        quickLinksTitle: 'اهم لنڪس',
-        legalSupportTitle: 'قانوني ۽ سپورٽ',
-        privacyPolicy: 'پرائيويسي پاليسي',
-        termsOfService: 'سروس جون شرطون',
-        helpCenter: 'هيلپ سينٽر',
-        contactUsTitle: 'اسان سان رابطو ڪريو',
-        copyright: '© {year} ڊاڪ لنڪ مارڪيٽ پليس. سمورا حق محفوظ آهن.'
+        portalTitleSuffix: '?????',
+        quickLinksTitle: '??? ????',
+        legalSupportTitle: '?????? ? ?????',
+        privacyPolicy: '????????? ??????',
+        termsOfService: '???? ??? ?????',
+        helpCenter: '???? ?????',
+        contactUsTitle: '???? ??? ????? ????',
+        copyright: '� {year} ??? ??? ?????? ????. ????? ?? ????? ???.'
     }
 };
 
@@ -251,10 +251,10 @@ const Footer = ({ role }) => {
         if (!isLocal) return r.charAt(0).toUpperCase() + r.slice(1) + ' ' + t.portalTitleSuffix;
 
         switch (r) {
-            case 'doctor': return isUrdu ? 'ڈاکٹر پورٹل' : 'ڊاڪٽر پورٽل';
-            case 'patient': return isUrdu ? 'مریض پورٹل' : 'مريض پورٽل';
-            case 'admin': return isUrdu ? 'ایڈمن پورٹل' : 'ايڊمن پورٽل';
-            case 'assistant': return isUrdu ? 'اسسٹنٹ پورٹل' : 'اسسٽنٽ پورٽل';
+            case 'doctor': return isUrdu ? '????? ?????' : '????? ?????';
+            case 'patient': return isUrdu ? '???? ?????' : '???? ?????';
+            case 'admin': return isUrdu ? '????? ?????' : '????? ?????';
+            case 'assistant': return isUrdu ? '?????? ?????' : '?????? ?????';
             default: return r;
         }
     }
@@ -272,7 +272,7 @@ const Footer = ({ role }) => {
                     <div className="space-y-6">
                         <Link to="/" className={`flex items-center space-x-2 ${isLocal ? 'flex-row-reverse space-x-reverse' : ''}`}>
                             <span className="text-2xl font-black tracking-tight" dir="ltr">
-                                <span className="text-[#7ed957]">Doc</span><span className="text-[#1a73e8]">Link</span>
+                                <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
                             </span>
                         </Link>
                         <p className={`text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs transition-all duration-500 ${isLocal ? 'text-[16px] font-medium' : 'text-sm'}`}>
@@ -287,7 +287,7 @@ const Footer = ({ role }) => {
                                     rel="noopener noreferrer"
                                     aria-label={label}
                                     title={label}
-                                    className={`p-2 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-[#1a73e8] hover:text-white dark:hover:text-white transition-all duration-300 ${isLocal ? 'ml-4 mr-0' : ''}`}
+                                    className={`p-2 rounded-full bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:bg-[#38b6ff] hover:text-white dark:hover:text-white transition-all duration-300 ${isLocal ? 'ml-4 mr-0' : ''}`}
                                 >
                                     <Icon size={18} />
                                 </a>
@@ -305,7 +305,7 @@ const Footer = ({ role }) => {
                                 <li key={item.name}>
                                     <FooterNavLink
                                         to={item.link}
-                                        className={`text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] dark:hover:text-[#1a73e8] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}
+                                        className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] dark:hover:text-[#38b6ff] transition-colors duration-200 font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}
                                     >
                                         {item.name}
                                     </FooterNavLink>
@@ -321,23 +321,23 @@ const Footer = ({ role }) => {
                         </h3>
                         <ul className="space-y-4">
                             <li>
-                                <Link to="/privacy-policy" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
-                                    <ShieldCheck size={18} className="text-[#1a73e8] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                <Link to="/privacy-policy" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
+                                    <ShieldCheck size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
                                     <span className={`font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{t.privacyPolicy}</span>
                                 </Link>
                             </li>
                             <li>
-                                <Link to="/terms-of-service" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
-                                    <FileText size={18} className="text-[#1a73e8] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                <Link to="/terms-of-service" className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
+                                    <FileText size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
                                     <span className={`font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{t.termsOfService}</span>
                                 </Link>
                             </li>
                             <li>
                                 <button
                                     onClick={() => window.dispatchEvent(new Event('openHelpAI'))}
-                                    className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors w-full ${isLocal ? 'flex-row-reverse space-x-reverse justify-end text-right' : 'text-left'}`}
+                                    className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors w-full ${isLocal ? 'flex-row-reverse space-x-reverse justify-end text-right' : 'text-left'}`}
                                 >
-                                    <HelpCircle size={18} className="text-[#1a73e8] shrink-0 transform group-hover:scale-110 transition-transform" />
+                                    <HelpCircle size={18} className="text-[#38b6ff] shrink-0 transform group-hover:scale-110 transition-transform" />
                                     <span className={`font-medium ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{t.helpCenter}</span>
                                 </button>
                             </li>
@@ -351,8 +351,8 @@ const Footer = ({ role }) => {
                         </h3>
                         <ul className="space-y-4">
                             <li className={`flex items-center space-x-3 group text-slate-500 dark:text-slate-400 ${isLocal ? 'flex-row-reverse space-x-reverse justify-end' : ''}`}>
-                                <Mail size={18} className="text-[#1a73e8] shrink-0" />
-                                <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className={`font-medium hover:text-[#1a73e8] transition-colors ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{supportEmail}</a>
+                                <Mail size={18} className="text-[#38b6ff] shrink-0" />
+                                <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className={`font-medium hover:text-[#38b6ff] transition-colors ${isLocal ? 'text-[15px]' : 'text-sm'}`}>{supportEmail}</a>
                             </li>
                         </ul>
                     </div>
@@ -364,8 +364,8 @@ const Footer = ({ role }) => {
                         {t.copyright.replace('{year}', currentYear)}
                     </p>
                     <div className="flex space-x-6">
-                        <Link to="/privacy-policy" className={`text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.privacyPolicy}</Link>
-                        <Link to="/terms-of-service" className={`text-slate-500 dark:text-slate-400 hover:text-[#1a73e8] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.termsOfService}</Link>
+                        <Link to="/privacy-policy" className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.privacyPolicy}</Link>
+                        <Link to="/terms-of-service" className={`text-slate-500 dark:text-slate-400 hover:text-[#38b6ff] transition-colors font-medium ${isLocal ? 'text-[14px]' : 'text-xs'}`}>{t.termsOfService}</Link>
                     </div>
                 </div>
             </div>
