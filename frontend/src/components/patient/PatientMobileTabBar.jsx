@@ -8,7 +8,7 @@ const PatientMobileTabBar = ({ currentView, onNavigate, isLoggedIn, isRTL, t }) 
       accent === 'amber' && isActive
         ? 'text-amber-500'
         : isActive
-          ? 'text-[#1a73e8]'
+          ? 'text-[#38b6ff]'
           : 'text-slate-400';
 
     return `patient-bottom-tab-bar__tab ${isActive ? 'is-active' : ''} ${activeColor}`;

@@ -407,13 +407,13 @@ const DoctorDiscovery = ({
                             }
                         }}
                         aria-label={t.askAI}
-                        className="relative z-10 overflow-hidden bg-[#0f172a] rounded-2xl sm:rounded-[2rem] p-4 sm:p-5 md:p-8 text-white shadow-xl border border-white/5 hover:border-[#1a73e8]/30 w-full max-w-5xl transition-all duration-300 cursor-pointer group hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-10px_rgba(26,115,232,0.25)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/50"
+                        className="relative z-10 overflow-hidden bg-[#0f172a] rounded-2xl sm:rounded-[2rem] p-4 sm:p-5 md:p-8 text-white shadow-xl border border-white/5 hover:border-[#38b6ff]/30 w-full max-w-5xl transition-all duration-300 cursor-pointer group hover:-translate-y-0.5 hover:shadow-[0_20px_50px_-10px_rgba(26,115,232,0.25)] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38b6ff]/50"
                     >
                         <div className={`relative z-20 flex flex-col lg:flex-row items-center justify-between gap-4 sm:gap-6 lg:gap-8`}>
                             <div className={`flex-1 w-full space-y-2 sm:space-y-3 md:space-y-4 ${isRTL ? 'text-right' : 'text-center md:text-left'}`}>
                                 <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full backdrop-blur-xl">
-                                    <Sparkles size={12} className="text-[#4ade80] animate-pulse shrink-0" />
-                                    <span className="text-[9px] sm:text-xs font-black uppercase tracking-widest text-[#4ade80]">{t.smartAIDiscovery}</span>
+                                    <Sparkles size={12} className="text-[#7ed957] animate-pulse shrink-0" />
+                                    <span className="text-[9px] sm:text-xs font-black uppercase tracking-widest text-[#7ed957]">{t.smartAIDiscovery}</span>
                                 </div>
                                 <h2
                                     className="text-2xl sm:text-3xl md:text-5xl font-black tracking-tight leading-snug sm:leading-tight md:leading-none text-white drop-shadow-lg"
@@ -423,9 +423,9 @@ const DoctorDiscovery = ({
                                     {t.aiDescription}
                                 </p>
                                 <div className="pt-1 space-y-2">
-                                    <div className="group/input relative flex flex-col sm:flex-row items-stretch sm:items-center bg-[#1e293b]/80 backdrop-blur-md group-hover:bg-[#1e293b] border border-white/10 group-hover:border-[#4ade80]/40 rounded-2xl sm:rounded-full p-2 gap-2 sm:gap-0 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0">
+                                    <div className="group/input relative flex flex-col sm:flex-row items-stretch sm:items-center bg-[#1e293b]/80 backdrop-blur-md group-hover:bg-[#1e293b] border border-white/10 group-hover:border-[#7ed957]/40 rounded-2xl sm:rounded-full p-2 gap-2 sm:gap-0 transition-all duration-300 shadow-xl max-w-md w-full mx-auto md:mx-0">
                                         <span className="flex-1 px-3 sm:px-4 py-1.5 sm:py-0 text-slate-400 group-hover:text-white font-bold truncate text-xs sm:text-sm text-center sm:text-left transition-colors">{t.iFeel}</span>
-                                        <span className="bg-[#1a73e8] group-hover:bg-[#1557b0] text-white px-4 sm:px-6 py-2.5 rounded-xl sm:rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#1a73e8]/30 transition-all flex items-center justify-center gap-2 w-full sm:w-auto shrink-0">
+                                        <span className="bg-[#38b6ff] group-hover:bg-[#2a9de6] text-white px-4 sm:px-6 py-2.5 rounded-xl sm:rounded-full font-black uppercase text-[10px] tracking-widest shadow-lg shadow-[#38b6ff]/30 transition-all flex items-center justify-center gap-2 w-full sm:w-auto shrink-0">
                                             <Bot size={14} /> {t.askAI}
                                         </span>
                                     </div>
@@ -437,7 +437,7 @@ const DoctorDiscovery = ({
                                                     e.stopPropagation();
                                                     onAskDoctorClick();
                                                 }}
-                                                className="bg-[#4ade80] hover:bg-[#22c55e] text-white px-4 py-2 rounded-full font-black uppercase text-[10px] tracking-wider shadow-md shadow-[#4ade80]/20 transition-all flex items-center gap-1.5 active:scale-95"
+                                                className="bg-[#7ed957] hover:bg-[#22c55e] text-white px-4 py-2 rounded-full font-black uppercase text-[10px] tracking-wider shadow-md shadow-[#7ed957]/20 transition-all flex items-center gap-1.5 active:scale-95"
                                             >
                                                 <Stethoscope size={13} /> Chat with a Doctor
                                             </button>
@@ -525,15 +525,15 @@ const DoctorDiscovery = ({
                     {onAskAllDoctorsClick && (
                         <div
                             onClick={onAskAllDoctorsClick}
-                            className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#4ade80]/30 flex flex-col min-h-[200px]"
+                            className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#7ed957]/30 flex flex-col min-h-[200px]"
                         >
                             <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
                                 <div>
                                     <div className={`flex items-center justify-between mb-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        <div className="w-12 h-12 bg-[#4ade80]/10 border border-[#4ade80]/20 rounded-2xl flex items-center justify-center text-[#4ade80]">
+                                        <div className="w-12 h-12 bg-[#7ed957]/10 border border-[#7ed957]/20 rounded-2xl flex items-center justify-center text-[#7ed957]">
                                             <MessageSquare size={22} />
                                         </div>
-                                        <span className="px-3 py-1 rounded-full bg-[#4ade80]/10 border border-[#4ade80]/20 text-[#4ade80] font-black text-[9px] uppercase tracking-wider">
+                                        <span className="px-3 py-1 rounded-full bg-[#7ed957]/10 border border-[#7ed957]/20 text-[#7ed957] font-black text-[9px] uppercase tracking-wider">
                                             Multi-Expert
                                         </span>
                                     </div>
@@ -543,7 +543,7 @@ const DoctorDiscovery = ({
                                     </p>
                                 </div>
                                 <div className="pt-4 mt-auto">
-                                    <button type="button" className="bg-[#1a73e8] hover:bg-[#1557b0] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 active:scale-95">
+                                    <button type="button" className="bg-[#38b6ff] hover:bg-[#2a9de6] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 active:scale-95">
                                         <span>Ask Now</span>
                                         <ArrowRight size={12} />
                                     </button>
@@ -554,15 +554,15 @@ const DoctorDiscovery = ({
                     {onAskDoctorClick && (
                         <div
                             onClick={onAskDoctorClick}
-                            className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#1a73e8]/30 flex flex-col min-h-[200px]"
+                            className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#38b6ff]/30 flex flex-col min-h-[200px]"
                         >
                             <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
                                 <div>
                                     <div className={`flex items-center justify-between mb-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        <div className="w-12 h-12 bg-[#1a73e8]/10 border border-[#1a73e8]/20 rounded-2xl flex items-center justify-center text-[#1a73e8]">
+                                        <div className="w-12 h-12 bg-[#38b6ff]/10 border border-[#38b6ff]/20 rounded-2xl flex items-center justify-center text-[#38b6ff]">
                                             <Stethoscope size={22} />
                                         </div>
-                                        <span className="px-3 py-1 rounded-full bg-[#1a73e8]/10 border border-[#1a73e8]/20 text-[#1a73e8] font-black text-[9px] uppercase tracking-wider">
+                                        <span className="px-3 py-1 rounded-full bg-[#38b6ff]/10 border border-[#38b6ff]/20 text-[#38b6ff] font-black text-[9px] uppercase tracking-wider">
                                             Identity Hidden
                                         </span>
                                     </div>
@@ -572,7 +572,7 @@ const DoctorDiscovery = ({
                                     </p>
                                 </div>
                                 <div className="pt-4 mt-auto">
-                                    <button type="button" className="bg-[#4ade80] hover:bg-[#22c55e] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-green-500/20 transition-all flex items-center gap-1.5 active:scale-95">
+                                    <button type="button" className="bg-[#7ed957] hover:bg-[#22c55e] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-green-500/20 transition-all flex items-center gap-1.5 active:scale-95">
                                         <span>Start Chat</span>
                                         <ArrowRight size={12} />
                                     </button>
@@ -583,7 +583,7 @@ const DoctorDiscovery = ({
                     {showInstantDoctorCard && (
                         <div
                             onClick={onInstantDoctorClick}
-                            className="group relative overflow-hidden bg-white dark:from-[#4ade80]/10 dark:via-slate-900 dark:to-[#4ade80]/5 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-[#4ade80]/20 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#1a73e8]/30 flex flex-col min-h-[200px]"
+                            className="group relative overflow-hidden bg-white dark:from-[#7ed957]/10 dark:via-slate-900 dark:to-[#7ed957]/5 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-[#7ed957]/20 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#38b6ff]/30 flex flex-col min-h-[200px]"
                         >
                             <div className={`absolute bottom-0 w-1/2 h-full opacity-10 pointer-events-none ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <OptimizedImage
@@ -596,7 +596,7 @@ const DoctorDiscovery = ({
                             <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
                                 <div>
                                     <div className="mb-4">
-                                        <div className="w-12 h-12 bg-[#4ade80]/10 border border-[#4ade80]/20 rounded-2xl flex items-center justify-center text-[#4ade80]">
+                                        <div className="w-12 h-12 bg-[#7ed957]/10 border border-[#7ed957]/20 rounded-2xl flex items-center justify-center text-[#7ed957]">
                                             <Phone size={22} />
                                         </div>
                                     </div>
@@ -604,7 +604,7 @@ const DoctorDiscovery = ({
                                     <p className="text-slate-500 dark:text-slate-400 font-medium text-xs mt-2 leading-relaxed">{t.instantConsultHub}</p>
                                 </div>
                                 <div className="pt-4 mt-auto">
-                                    <button type="button" className="bg-[#4ade80] hover:bg-[#22c55e] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-green-500/20 transition-all flex items-center gap-1.5 active:scale-95">
+                                    <button type="button" className="bg-[#7ed957] hover:bg-[#22c55e] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-green-500/20 transition-all flex items-center gap-1.5 active:scale-95">
                                         <span>Open Consult</span>
                                         <ArrowRight size={12} />
                                     </button>
@@ -613,7 +613,7 @@ const DoctorDiscovery = ({
                         </div>
                     )}
                     {showCareJourneyCard && (
-                        <div className={`group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-300 ease-out hover:shadow-lg hover:border-[#1a73e8]/30 flex flex-col min-h-[200px] ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div className={`group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-300 ease-out hover:shadow-lg hover:border-[#38b6ff]/30 flex flex-col min-h-[200px] ${isRTL ? 'text-right' : 'text-left'}`}>
                             <div className={`absolute top-0 w-40 h-full opacity-10 ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
                                 <OptimizedImage
                                     src={carePathwayPortrait}
@@ -625,8 +625,8 @@ const DoctorDiscovery = ({
                             <div className="relative z-10 flex-1 flex flex-col justify-between">
                                 <div>
                                     <div className={`flex items-center gap-3 mb-4 ${isRTL ? 'justify-end' : ''}`}>
-                                        <div className="w-8 h-8 rounded-xl bg-[#4ade80]/10 flex items-center justify-center">
-                                            <ShieldCheck className="text-[#4ade80]" size={18} />
+                                        <div className="w-8 h-8 rounded-xl bg-[#7ed957]/10 flex items-center justify-center">
+                                            <ShieldCheck className="text-[#7ed957]" size={18} />
                                         </div>
                                         <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t.yourJourney}</span>
                                     </div>
@@ -635,10 +635,10 @@ const DoctorDiscovery = ({
                                 </div>
                                 <div className={`flex gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     {[
-                                        { Icon: Activity, name: isRTL ? 'علامات' : 'Symptoms', color: 'text-[#1a73e8]' },
-                                        { Icon: User, name: isRTL ? 'ڈاکٹر' : 'Match', color: 'text-[#4ade80]' },
-                                        { Icon: Search, name: isRTL ? 'تلاش' : 'Book', color: 'text-[#1a73e8]' },
-                                        { Icon: Calendar, name: isRTL ? 'وقت' : 'Care', color: 'text-[#4ade80]' }
+                                        { Icon: Activity, name: isRTL ? 'علامات' : 'Symptoms', color: 'text-[#38b6ff]' },
+                                        { Icon: User, name: isRTL ? 'ڈاکٹر' : 'Match', color: 'text-[#7ed957]' },
+                                        { Icon: Search, name: isRTL ? 'تلاش' : 'Book', color: 'text-[#38b6ff]' },
+                                        { Icon: Calendar, name: isRTL ? 'وقت' : 'Care', color: 'text-[#7ed957]' }
                                     ].map(({ Icon, name, color }, i) => (
                                         <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
                                             <div className={`w-9 h-9 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center ${color} shrink-0`}>
@@ -766,11 +766,11 @@ const DoctorDiscovery = ({
                 <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 sm:gap-6 px-2 sm:px-4">
                     <div className="flex items-center gap-4 sm:gap-5 flex-row">
                         <div className="relative">
-                                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-[1.5rem] sm:rounded-[2rem] bg-[#1a73e8] flex items-center justify-center text-white shadow-[0_20px_40px_-10px_rgba(26,115,232,0.4)] -rotate-3">
+                                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-[1.5rem] sm:rounded-[2rem] bg-[#38b6ff] flex items-center justify-center text-white shadow-[0_20px_40px_-10px_rgba(26,115,232,0.4)] -rotate-3">
                                 <Stethoscope size={24} className="sm:w-[28px] sm:h-[28px]" />
                             </div>
                             <div className={`absolute -top-1 w-5 h-5 sm:w-6 sm:h-6 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center shadow-sm ${isRTL ? '-left-1' : '-right-1'}`}>
-                                <Sparkles size={10} className="sm:w-[12px] sm:h-[12px] text-[#1a73e8] animate-pulse" />
+                                <Sparkles size={10} className="sm:w-[12px] sm:h-[12px] text-[#38b6ff] animate-pulse" />
                             </div>
                         </div>
                         <div className={isRTL ? 'text-right' : 'text-left'}>
@@ -825,7 +825,7 @@ const DoctorDiscovery = ({
                             <div
                                 key={doc.id}
                                 onClick={() => onViewProfile(doc)}
-                                className="group relative rounded-2xl border border-slate-200 p-4 flex flex-col hover:shadow-lg hover:border-[#1a73e8]/30 transition-all duration-300 cursor-pointer overflow-hidden bg-white dark:bg-slate-900 justify-between"
+                                className="group relative rounded-2xl border border-slate-200 p-4 flex flex-col hover:shadow-lg hover:border-[#38b6ff]/30 transition-all duration-300 cursor-pointer overflow-hidden bg-white dark:bg-slate-900 justify-between"
                             >
                                  <div className={`flex items-start gap-4 relative z-10 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                     {/* Simplified Avatar */}
@@ -847,7 +847,7 @@ const DoctorDiscovery = ({
                                                 </div>
                                             )}
                                         </div>
-                                         <div className={`absolute -bottom-1 ${isRTL ? '-left-1' : '-right-1'} bg-[#1a73e8] text-white p-1 rounded-lg border-2 border-white dark:border-slate-900 shadow-md`}>
+                                         <div className={`absolute -bottom-1 ${isRTL ? '-left-1' : '-right-1'} bg-[#38b6ff] text-white p-1 rounded-lg border-2 border-white dark:border-slate-900 shadow-md`}>
                                             <ShieldCheck size={12} />
                                         </div>
                                     </div>
@@ -874,8 +874,8 @@ const DoctorDiscovery = ({
                                                 </button>
                                             )}
                                             {doc.distance !== undefined && doc.distance !== null && (
-                                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#e8f0fe] dark:bg-[#1a73e8]/10 text-[#1a73e8] dark:text-slate-300 rounded-lg text-[9px] font-black uppercase tracking-wider border border-[#1a73e8]/20 dark:border-[#1a73e8]/20" dir="ltr">
-                                                    <MapPin size={10} className="text-[#1a73e8]" />
+                                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#e6f5ff] dark:bg-[#38b6ff]/10 text-[#38b6ff] dark:text-slate-300 rounded-lg text-[9px] font-black uppercase tracking-wider border border-[#38b6ff]/20 dark:border-[#38b6ff]/20" dir="ltr">
+                                                    <MapPin size={10} className="text-[#38b6ff]" />
                                                     <span>{doc.distance.toFixed(1)} km</span>
                                                 </div>
                                             )}
@@ -889,7 +889,7 @@ const DoctorDiscovery = ({
                                         <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight line-clamp-1 mb-1">
                                             {t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}
                                         </h3>
-                                         <p className="text-xs font-semibold text-[#16a34a] dark:text-[#4ade80] uppercase tracking-wide mb-2">
+                                         <p className="text-xs font-semibold text-[#16a34a] dark:text-[#7ed957] uppercase tracking-wide mb-2">
                                             {translateSpecialty(doc.specialty, activeLang)}
                                         </p>
 
@@ -905,7 +905,7 @@ const DoctorDiscovery = ({
                                                     e.stopPropagation();
                                                     onViewProfile(doc, 'reviews');
                                                 }}
-                                                 className="flex items-center gap-1 hover:text-[#1a73e8] transition-colors cursor-pointer"
+                                                 className="flex items-center gap-1 hover:text-[#38b6ff] transition-colors cursor-pointer"
                                             >
                                                 <MessageSquare size={12} className="text-slate-300" />
                                                 <span>{doc.numReviews} {t.reviews}</span>
@@ -929,14 +929,14 @@ const DoctorDiscovery = ({
                                                 const query = encodeURIComponent(`${doc.clinicName || 'Clinic'}, ${doc.address || ''} ${doc.city || ''} (Dr. ${doc.name.replace(/^(Dr\.|Dr)\s*/i, '')})`);
                                                 window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank', 'noopener,noreferrer');
                                             }}
-                                            className="w-11 h-11 flex items-center justify-center bg-white/70 dark:bg-slate-800 text-[#1a73e8] hover:bg-[#e8f0fe] rounded-xl transition-all border border-slate-200 dark:border-slate-700 active:scale-95"
+                                            className="w-11 h-11 flex items-center justify-center bg-white/70 dark:bg-slate-800 text-[#38b6ff] hover:bg-[#e6f5ff] rounded-xl transition-all border border-slate-200 dark:border-slate-700 active:scale-95"
                                             title={t.clinicMap}
                                         >
                                             <MapPin size={18} />
                                         </button>
                                         <button
                                             onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                            className="px-6 h-11 bg-[#1a73e8] dark:bg-[#1a73e8] text-white font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#1557b0] hover:text-white transition-all shadow-xl shadow-[#1a73e8]/20 active:scale-95 flex items-center gap-2 whitespace-nowrap"
+                                            className="px-6 h-11 bg-[#38b6ff] dark:bg-[#38b6ff] text-white font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#2a9de6] hover:text-white transition-all shadow-xl shadow-[#38b6ff]/20 active:scale-95 flex items-center gap-2 whitespace-nowrap"
                                         >
                                             {t.bookNow}
                                             <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
@@ -952,7 +952,7 @@ const DoctorDiscovery = ({
                     <div className="flex justify-center py-16">
                         <button
                             onClick={onShowMoreDoctors}
-                            className={`bg-white dark:bg-slate-900 px-10 py-5 rounded-full border-2 border-slate-200 dark:border-slate-800 hover:border-[#1a73e8] hover:bg-[#e8f0fe] transition-all shadow-2xl font-black uppercase text-[10px] tracking-[0.3em] flex items-center gap-6 group hover:-translate-y-2 ${isRTL ? 'flex-row-reverse' : ''}`}
+                            className={`bg-white dark:bg-slate-900 px-10 py-5 rounded-full border-2 border-slate-200 dark:border-slate-800 hover:border-[#38b6ff] hover:bg-[#e6f5ff] transition-all shadow-2xl font-black uppercase text-[10px] tracking-[0.3em] flex items-center gap-6 group hover:-translate-y-2 ${isRTL ? 'flex-row-reverse' : ''}`}
                         >
                             {t.viewEntireFaculty}
                             <ArrowRight className={`transition-transform ${isRTL ? 'rotate-180 group-hover:-translate-x-2' : 'group-hover:translate-x-2'}`} />

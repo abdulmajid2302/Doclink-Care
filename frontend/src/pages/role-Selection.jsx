@@ -96,10 +96,10 @@ const RoleSelectionPage = () => {
             {/* Patient Card — BRAND ACCENTED */}
             <div
               onClick={() => navigate("/patient")}
-              className={`group cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-100 dark:border-slate-800 hover:border-[#1a73e8] shadow-sm hover:shadow-2xl hover:shadow-blue-100/10 transition-all duration-500 p-8 flex items-center gap-6 ${isRTL ? 'flex-row-reverse' : ''}`}
+              className={`group cursor-pointer bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-100 dark:border-slate-800 hover:border-[#38b6ff] shadow-sm hover:shadow-2xl hover:shadow-blue-100/10 transition-all duration-500 p-8 flex items-center gap-6 ${isRTL ? 'flex-row-reverse' : ''}`}
             >
-              <div className="w-16 h-16 rounded-2xl bg-[#1a73e8]/10 group-hover:bg-[#1a73e8] flex items-center justify-center transition-all duration-500">
-                <User className="text-[#1a73e8] group-hover:text-white transition-colors duration-500" size={32} />
+              <div className="w-16 h-16 rounded-2xl bg-[#38b6ff]/10 group-hover:bg-[#38b6ff] flex items-center justify-center transition-all duration-500">
+                <User className="text-[#38b6ff] group-hover:text-white transition-colors duration-500" size={32} />
               </div>
 
               <div className={isRTL ? 'text-right' : 'text-left'}>

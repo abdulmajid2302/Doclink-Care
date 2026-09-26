@@ -143,7 +143,7 @@ const PatientSignup = () => {
               <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
             </div>
             <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 mb-2 tracking-tight">
-              Join <span className="text-[#7ed957]">Doc</span><span className="text-[#1a73e8]">Link</span>
+              Join <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
             </h1>
             <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">Create your healthcare profile</p>
           </div>
@@ -295,7 +295,7 @@ const PatientSignup = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-4 bg-[#1a73e8] hover:bg-[#1557b0] text-white font-black py-5 rounded-2xl shadow-2xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
+              className="w-full mt-4 bg-[#38b6ff] hover:bg-[#2a9de6] text-white font-black py-5 rounded-2xl shadow-2xl shadow-blue-500/20 transform hover:translate-y-[-2px] active:translate-y-[0] transition-all disabled:opacity-70 disabled:cursor-not-allowed group flex items-center justify-center gap-3 uppercase tracking-widest text-xs"
             >
               {loading ? (
                 <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>

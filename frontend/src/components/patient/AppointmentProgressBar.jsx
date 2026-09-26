@@ -62,7 +62,7 @@ const AppointmentProgressBar = ({ appointment }) => {
                     <CheckCircle className="w-3 h-3 mr-1" />
                     <span>Booking Confirmed</span>
                 </div>
-                <div className="flex items-center text-[#1a73e8] font-black uppercase tracking-widest text-[10px]">
+                <div className="flex items-center text-[#38b6ff] font-black uppercase tracking-widest text-[10px]">
                     <Clock className="w-3 h-3 mr-1" />
                     <span>{timeLeft}</span>
                 </div>
@@ -72,7 +72,7 @@ const AppointmentProgressBar = ({ appointment }) => {
             <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden relative">
                 {/* Progress Fill */}
                 <div
-                    className="h-full bg-gradient-to-r from-[#7ed957] to-[#1a73e8] transition-all duration-1000 ease-out rounded-full shadow-[0_0_10px_rgba(56,182,255,0.3)]"
+                    className="h-full bg-gradient-to-r from-[#7ed957] to-[#38b6ff] transition-all duration-1000 ease-out rounded-full shadow-[0_0_10px_rgba(56,182,255,0.3)]"
                     style={{ width: `${progress}%` }}
                 >
                     {/* Shimmer effect */}

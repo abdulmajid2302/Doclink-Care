@@ -16,9 +16,9 @@ const PageLoader = () => (
         <img src={logo} alt="DocLink — find doctors and book appointments in Pakistan" width={56} height={56} loading="eager" fetchPriority="high" decoding="async" className="w-14 h-14 rounded-xl object-cover" />
       </div>
       <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-1">
-        <div className="w-1.5 h-1.5 bg-[#1a73e8] rounded-full animate-bounce"></div>
+        <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce"></div>
         <div className="w-1.5 h-1.5 bg-[#7ed957] rounded-full animate-bounce [animation-delay:0.2s]"></div>
-        <div className="w-1.5 h-1.5 bg-[#1a73e8] rounded-full animate-bounce [animation-delay:0.4s]"></div>
+        <div className="w-1.5 h-1.5 bg-[#38b6ff] rounded-full animate-bounce [animation-delay:0.4s]"></div>
       </div>
     </div>
   </div>

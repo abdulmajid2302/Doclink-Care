@@ -54,7 +54,7 @@ const LocationPinPickerModal = lazy(() => import("../../components/patient/Locat
 
 const TabLoader = () => (
   <div className="flex items-center justify-center py-24">
-    <div className="w-10 h-10 border-4 border-[#1a73e8]/20 border-t-[#1a73e8] rounded-full animate-spin" />
+    <div className="w-10 h-10 border-4 border-[#38b6ff]/20 border-t-[#38b6ff] rounded-full animate-spin" />
   </div>
 );
 
@@ -981,7 +981,7 @@ const PatientDashboard = () => {
             >
               {/* Left: Greeting */}
               <div className="flex items-center gap-3 md:gap-5 w-full sm:w-auto">
-                <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-[#1a73e8] text-white flex items-center justify-center shadow-lg shadow-[#1a73e8]/20 transform active:scale-95 transition-transform shrink-0">
+                <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shadow-lg shadow-[#38b6ff]/20 transform active:scale-95 transition-transform shrink-0">
                   <Activity className="w-4 h-4 md:w-5 md:h-5" />
                 </div>
                 <div className={`${isRTL ? 'text-right' : 'text-left'}`}>
@@ -989,14 +989,14 @@ const PatientDashboard = () => {
                     {isRTL ? (
                       <>
                         {t.hi}،{' '}
-                        <span className="text-[#1a73e8]">
+                        <span className="text-[#38b6ff]">
                           {patient.name ? translateName(patient.name.split(' ')[0], activeLang) : t.friend}
                         </span>
                       </>
                     ) : (
                       <>
                         {t.hi},{' '}
-                        <span className="text-[#1a73e8]">
+                        <span className="text-[#38b6ff]">
                           {patient.name ? patient.name.split(' ')[0] : t.friend}
                         </span>
                       </>
@@ -1017,7 +1017,7 @@ const PatientDashboard = () => {
                 <button
                   onClick={() => navigateToView('home')}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'home'
-                    ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
+                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                     }`}
                 >
@@ -1028,7 +1028,7 @@ const PatientDashboard = () => {
                 <button
                   onClick={() => navigateToView('doctors')}
                   className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'doctors'
-                    ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
+                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                     : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                     }`}
                 >
@@ -1054,7 +1054,7 @@ const PatientDashboard = () => {
                     <button
                       onClick={() => navigateToView('appointments')}
                       className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'appointments'
-                        ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
+                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                         : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         }`}
                     >
@@ -1065,7 +1065,7 @@ const PatientDashboard = () => {
                     <button
                       onClick={() => navigateToView('profile')}
                       className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'profile'
-                        ? 'bg-white dark:bg-slate-700 text-[#1a73e8] shadow-sm border border-slate-100 dark:border-slate-600'
+                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
                         : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                         }`}
                     >
@@ -1085,9 +1085,9 @@ const PatientDashboard = () => {
                 <div className={`max-w-4xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col ${isHeaderScrolled ? 'gap-1.5' : 'gap-2.5 sm:gap-3 lg:gap-4'}`}>
 
                   {/* SEARCH BAR */}
-                  <div className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#1a73e8]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
+                  <div className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
                     <div className="flex-1 flex items-center px-3 sm:px-4 md:px-7 min-w-0">
-                      <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#1a73e8] shrink-0" />
+                      <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff] shrink-0" />
                       <input
                         type="text"
                         placeholder={isMobileView ? t.searchPlaceholderMobile : t.searchPlaceholder}
@@ -1108,7 +1108,7 @@ const PatientDashboard = () => {
                       <div className="relative h-9 md:h-10" ref={specialtyRef}>
                         <button
                           onClick={() => setIsSpecialtyOpen(!isSpecialtyOpen)}
-                          className={`h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#1a73e8]/5 border-[#1a73e8]/30 text-[#1a73e8]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'} ${isRTL ? 'flex-row-reverse' : ''}`}
+                          className={`h-full flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-300 border ${isSpecialtyOpen ? 'bg-[#38b6ff]/5 border-[#38b6ff]/30 text-[#38b6ff]' : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900'} ${isRTL ? 'flex-row-reverse' : ''}`}
                         >
                           <LayoutGrid className="w-3.5 h-3.5" />
                           <span className={`${isRTL ? 'text-[12px]' : 'text-[10px]'} font-black uppercase tracking-widest whitespace-nowrap`}>
@@ -1131,8 +1131,8 @@ const PatientDashboard = () => {
                                     setIsSpecialtyOpen(false);
                                   }}
                                   className={`w-full text-left px-6 py-3.5 text-xs font-bold transition-all ${(selectedSpecialty === 'all' && s === 'All Specialties') || selectedSpecialty === s.toLowerCase()
-                                    ? 'text-[#1a73e8] bg-[#1a73e8]/5'
-                                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#1a73e8]'
+                                    ? 'text-[#38b6ff] bg-[#38b6ff]/5'
+                                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#38b6ff]'
                                     }`}
                                 >
                                   {getSimplifiedName(s)}
@@ -1147,8 +1147,8 @@ const PatientDashboard = () => {
                       <button
                         onClick={handleLocationClick}
                         className={`h-9 md:h-10 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 rounded-full transition-all duration-500 border ${showNearbyOnly
-                          ? 'bg-[#1a73e8] text-white border-[#1a73e8] shadow-lg shadow-blue-500/20'
-                          : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:text-[#1a73e8]'}`}
+                          ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-500/20'
+                          : 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-500 hover:text-[#38b6ff]'}`}
                       >
                         <Navigation className={`w-4 h-4 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
                         <span className="text-[10px] font-black uppercase tracking-widest">
@@ -1162,7 +1162,7 @@ const PatientDashboard = () => {
                       <div className="absolute top-full left-0 right-0 mt-4 bg-white dark:bg-slate-950 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[90] animate-in fade-in slide-in-from-top-4 duration-500">
                         <div className="p-4 px-8 border-b border-slate-50 dark:border-slate-800 bg-slate-50/30 flex justify-between items-center">
                           <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{t.clinicalMatches}</p>
-                          <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#1a73e8] hover:underline uppercase tracking-widest">{t.dismiss}</button>
+                          <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#38b6ff] hover:underline uppercase tracking-widest">{t.dismiss}</button>
                         </div>
                         <div className="p-3 max-h-[400px] overflow-y-auto">
                           {(() => {
@@ -1197,14 +1197,14 @@ const PatientDashboard = () => {
                                 }}
                                 className="w-full flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all text-left group"
                               >
-                                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#1a73e8] font-bold">
+                                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#38b6ff] font-bold">
                                   {doc.name.charAt(0)}
                                 </div>
                                 <div className="flex-1">
                                   <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight">{t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}</p>
                                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{getSimplifiedName(doc.specialty)}</p>
                                 </div>
-                                <ArrowRight className="w-4 h-4 text-[#1a73e8] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
+                                <ArrowRight className="w-4 h-4 text-[#38b6ff] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
                               </button>
                             ));
                           })()}
@@ -1218,7 +1218,7 @@ const PatientDashboard = () => {
                     <button
                       onClick={handleLocationClick}
                       className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border transition-all duration-300 min-w-0 ${showNearbyOnly
-                        ? 'bg-[#1a73e8] text-white border-[#1a73e8] shadow-lg shadow-blue-400/30'
+                        ? 'bg-[#38b6ff] text-white border-[#38b6ff] shadow-lg shadow-blue-400/30'
                         : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-800'}`}
                     >
                       <Navigation className={`w-3.5 h-3.5 shrink-0 ${showNearbyOnly ? 'animate-pulse' : ''}`} />
@@ -1256,7 +1256,7 @@ const PatientDashboard = () => {
                             key={s}
                             onClick={() => { setSelectedSpecialty(s === 'All Specialties' ? 'all' : s.toLowerCase()); setIsSpecialtyOpen(false); }}
                             className={`w-full text-left px-5 py-3.5 rounded-2xl text-xs font-bold transition-all ${(selectedSpecialty === 'all' && s === 'All Specialties') || selectedSpecialty === s.toLowerCase()
-                              ? 'text-[#1a73e8] bg-[#1a73e8]/5'
+                              ? 'text-[#38b6ff] bg-[#38b6ff]/5'
                               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                               }`}
                           >
@@ -1336,7 +1336,7 @@ const PatientDashboard = () => {
             <div className="space-y-6">
               {/* Optional: Add a specialized header if it was redirected from a disease */}
               {searchTerm && (
-                <div className="bg-[#1a73e8] rounded-[2rem] p-8 text-white mb-8 relative overflow-hidden">
+                <div className="bg-[#38b6ff] rounded-[2rem] p-8 text-white mb-8 relative overflow-hidden">
                   <div className="relative z-10">
                     <h2 className="text-3xl font-black uppercase tracking-tighter">{t.eliteSpecialists.replace('{search}', searchTerm)}</h2>
                     <p className="text-sm font-bold opacity-80 uppercase tracking-widest mt-1">{t.showingTopResults}</p>
@@ -1414,7 +1414,7 @@ const PatientDashboard = () => {
               {/* Back Control */}
               <button
                 onClick={() => { setCurrentView('home'); window.location.hash = 'home'; }}
-                className="flex items-center gap-3 text-slate-400 hover:text-[#1a73e8] mb-8 font-black uppercase tracking-widest text-[10px] transition-colors"
+                className="flex items-center gap-3 text-slate-400 hover:text-[#38b6ff] mb-8 font-black uppercase tracking-widest text-[10px] transition-colors"
               >
                 <ArrowRight className={`w-5 h-5 ${isRTL ? '' : 'rotate-180'}`} />
                 {t.backToDashboard}
@@ -1423,11 +1423,11 @@ const PatientDashboard = () => {
               {/* Exclusive Disease Header */}
               <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-10 md:p-16 mb-12 border border-slate-200 dark:border-slate-800 shadow-lg relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
-                  <Stethoscope className="w-64 h-64 text-[#1a73e8]" />
+                  <Stethoscope className="w-64 h-64 text-[#38b6ff]" />
                 </div>
                 <div className="relative z-10 max-w-2xl">
-                  <div className="inline-flex items-center gap-3 bg-[#1a73e8]/10 text-[#1a73e8] px-4 py-2 rounded-full mb-6 border border-[#1a73e8]/20">
-                    <div className="w-2 h-2 rounded-full bg-[#1a73e8] animate-pulse" />
+                  <div className="inline-flex items-center gap-3 bg-[#38b6ff]/10 text-[#38b6ff] px-4 py-2 rounded-full mb-6 border border-[#38b6ff]/20">
+                    <div className="w-2 h-2 rounded-full bg-[#38b6ff] animate-pulse" />
                     <span className="text-[10px] font-black uppercase tracking-widest">{t.specializedCareHub}</span>
                   </div>
                   <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6" dangerouslySetInnerHTML={{ __html: t.bestDoctorsFor.replace('{disease}', activeDisease?.name || 'Your Condition') }} />
@@ -1502,7 +1502,7 @@ const PatientDashboard = () => {
             className="group flex items-center justify-center p-2 md:p-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-xl md:rounded-2xl shadow-lg md:shadow-xl hover:scale-110 active:scale-95 transition-all duration-300"
             title="Scroll to Top"
           >
-            <ArrowUp className="w-3.5 h-3.5 md:w-5 md:h-5 text-slate-400 group-hover:text-[#1a73e8] group-hover:-translate-y-1 transition-all" />
+            <ArrowUp className="w-3.5 h-3.5 md:w-5 md:h-5 text-slate-400 group-hover:text-[#38b6ff] group-hover:-translate-y-1 transition-all" />
           </button>
 
           {/* EMERGENCY BUTTON */}
@@ -1585,7 +1585,7 @@ const PatientDashboard = () => {
           {currentView !== 'doctors' && (
           <button
             onClick={openAIModal}
-            className="flex items-center justify-center p-2.5 md:p-3.5 bg-[#1a73e8] rounded-xl md:rounded-2xl shadow-[0_8px_24px_rgba(26,115,232,0.35)] hover:shadow-[0_12px_32px_rgba(26,115,232,0.45)] hover:scale-110 active:scale-95 transition-all duration-300 group relative"
+            className="flex items-center justify-center p-2.5 md:p-3.5 bg-[#38b6ff] rounded-xl md:rounded-2xl shadow-[0_8px_24px_rgba(26,115,232,0.35)] hover:shadow-[0_12px_32px_rgba(26,115,232,0.45)] hover:scale-110 active:scale-95 transition-all duration-300 group relative"
             title="Open AI Assistant"
           >
             <Bot className="w-4 h-4 md:w-5 md:h-5 text-white" />

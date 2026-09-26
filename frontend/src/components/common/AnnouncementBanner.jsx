@@ -141,7 +141,7 @@ const AnnouncementBanner = ({ role, top = "0px" }) => {
                 };
             default:
                 return {
-                    bg: 'bg-gradient-to-r from-[#38b6ff] via-[#1a73e8] to-[#004aad]',
+                    bg: 'bg-gradient-to-r from-[#38b6ff] via-[#38b6ff] to-[#004aad]',
                     border: 'border-white/20',
                     icon: <Info className="w-4 h-4 text-white" />,
                     label: t.broadcast
