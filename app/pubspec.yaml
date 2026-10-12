@@ -17,7 +17,7 @@ dependencies:
   http: ^1.2.2
   shared_preferences: ^2.3.3
   intl: ^0.20.1
-  lucide_icons: ^0.257.0
+  lucide_icons_flutter: ^3.1.25
   cached_network_image: ^3.3.0
   shimmer: ^3.0.0
   fluttertoast: ^8.2.0
@@ -29,6 +29,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+dependency_overrides:
+  path_provider_android: 2.2.15
 
 flutter:
   uses-material-design: true

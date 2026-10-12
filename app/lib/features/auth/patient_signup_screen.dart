@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
+import '../../core/constants/app_strings.dart';
 import '../../shared/widgets/doclink_logo.dart';
 import '../../shared/widgets/gradient_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
@@ -337,10 +338,9 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
                               await Future.delayed(const Duration(seconds: 1));
-                              if (mounted) {
-                                setState(() => _isLoading = false);
-                                context.go('/patient/login');
-                              }
+                              if (!context.mounted) return;
+                              setState(() => _isLoading = false);
+                              context.go('/patient/login');
                             }
                           },
                         ),

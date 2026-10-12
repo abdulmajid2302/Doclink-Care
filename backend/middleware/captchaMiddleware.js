@@ -1,5 +1,3 @@
-import fetch from 'node-fetch';
-
 /**
  * Middleware to verify Cloudflare Turnstile CAPTCHA tokens on public registration and password reset routes.
  */
