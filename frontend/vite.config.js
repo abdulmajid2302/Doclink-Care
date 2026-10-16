@@ -12,7 +12,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-pdf': ['jspdf', 'jspdf-autotable', 'html2canvas'],
+          'vendor-pdf': ['jspdf', 'jspdf-autotable'],
           'vendor-recharts': ['recharts'],
           'vendor-ui': ['lucide-react', 'react-hot-toast'],
           'vendor-utils': ['axios']

@@ -1,8 +1,20 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
-import 'services/auth_service.dart';
+
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.unknown,
+      };
+}
 
 class DocLinkApp extends StatelessWidget {
   const DocLinkApp({super.key});
@@ -12,6 +24,7 @@ class DocLinkApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'DocLink',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const AppScrollBehavior(),
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
@@ -19,3 +32,4 @@ class DocLinkApp extends StatelessWidget {
     );
   }
 }
+

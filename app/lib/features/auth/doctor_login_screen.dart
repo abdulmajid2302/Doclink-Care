@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons/lucide_icons.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_strings.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../shared/widgets/doclink_logo.dart';
 import '../../shared/widgets/gradient_button.dart';
@@ -250,7 +251,7 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             ),
                             side: const BorderSide(color: AppColors.borderLight),
                           ),
-                          icon: const Icon(LucideIcons.chrome, size: 18),
+                          icon: const Icon(LucideIcons.globe, size: 18),
                           label: Text(
                             'Google'.toUpperCase(),
                             style: const TextStyle(

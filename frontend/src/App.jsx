@@ -24,8 +24,6 @@ const PageLoader = () => (
   </div>
 );
 // Lazy Loaded Components
-const WelcomePage = lazy(() => import('./pages/wellcomepage'));
-const RoleSelectionPage = lazy(() => import('./pages/role-Selection'));
 const PatientDashboard = lazy(() => import('./pages/patient/PatientDashboard'));
 const PatientSignup = lazy(() => import('./pages/patient/PatientSignup'));
 const PatientLogin = lazy(() => import('./pages/patient/PatientLogin'));
@@ -138,6 +136,7 @@ function AppContent() {
           {/* Public /admin is a decoy — real admin UI lives at ADMIN_PATH only */}
           <Route path="/admin/*" element={<Navigate to="/patient" replace />} />
           <Route path="/" element={<Navigate to="/patient" replace />} />
+          <Route path="/welcome" element={<Navigate to="/patient" replace />} />
           <Route path="/role-selection" element={<Navigate to="/patient" replace />} />
 
           {/* Patient Routes */}

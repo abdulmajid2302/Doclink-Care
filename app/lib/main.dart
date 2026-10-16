@@ -9,6 +9,10 @@ void main() async {
   final authService = AuthService();
   await authService.bootstrap();
 
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.dumpErrorToConsole(details, forceReport: true);
+  };
+
   runApp(
     ChangeNotifierProvider<AuthService>.value(
       value: authService,

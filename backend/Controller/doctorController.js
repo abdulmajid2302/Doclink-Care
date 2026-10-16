@@ -1315,7 +1315,7 @@ export const downloadLicense = async (req, res) => {
 // Get all approved doctors (public endpoint for patients)
 export const getAllApprovedDoctors = async (req, res) => {
   try {
-    const { search, disease, emergencyNow } = req.query;
+    const { search, disease, emergencyNow, specialization, city } = req.query;
 
     let query = {
       isApproved: true,
@@ -1331,6 +1331,14 @@ export const getAllApprovedDoctors = async (req, res) => {
       query.emergencyAvailableNow = true;
     }
 
+    if (specialization && specialization !== 'all') {
+      query.specialization = { $regex: new RegExp(`^${specialization}$`, 'i') };
+    }
+
+    if (city && city !== 'all') {
+      query.city = { $regex: new RegExp(city, 'i') };
+    }
+
     // If search or disease is provided, add an OR filter for deep matching
     const searchTerm = search || disease;
     if (searchTerm) {
@@ -1344,29 +1352,30 @@ export const getAllApprovedDoctors = async (req, res) => {
       ];
     }
 
+    // High performance query: lean() skips heavy Mongoose document hydration
     const result = await Doctor.find(query)
       .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates')
-      .sort({ emergencyAvailableNow: -1, rating: -1, createdAt: -1 });
+      .sort({ emergencyAvailableNow: -1, rating: -1, createdAt: -1 })
+      .lean();
 
     const normalizedDoctors = result.map(doc => {
-      const activeClinics = doc.clinics.filter(c => !c.isDeleted);
+      const activeClinics = (doc.clinics || []).filter(c => !c.isDeleted);
       if (activeClinics.length === 0) return null;
-
-      const docObj = doc.toObject();
 
       // Normalize fields to ensure compatibility between Discovery and Profile Modal
       return {
-        ...docObj,
-        id: docObj._id,
+        ...doc,
+        id: doc._id,
         clinics: activeClinics,
-        fees: docObj.consultationFee || 0,
-        specialty: docObj.specialization,
-        city: docObj.city || 'Private Clinic',
-        location: docObj.address || docObj.clinicName || 'Clinical Center',
-        experience: docObj.experience || 5
+        fees: doc.consultationFee || 0,
+        specialty: doc.specialization,
+        city: doc.city || 'Private Clinic',
+        location: doc.address || doc.clinicName || 'Clinical Center',
+        experience: doc.experience || 5
       };
     }).filter(Boolean);
 
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     res.status(200).json({
       success: true,
       count: normalizedDoctors.length,
@@ -1486,24 +1495,24 @@ export const getTopRatedDoctors = async (req, res) => {
     const result = await Doctor.find(query)
       .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates isElite')
       .sort({ rating: -1, numReviews: -1 })
-      .limit(20);
+      .limit(20)
+      .lean();
 
     const normalizedDoctors = result.map(doc => {
-      const activeClinics = doc.clinics.filter(c => !c.isDeleted);
-      const docObj = doc.toObject();
-
+      const activeClinics = (doc.clinics || []).filter(c => !c.isDeleted);
       return {
-        ...docObj,
-        id: docObj._id,
+        ...doc,
+        id: doc._id,
         clinics: activeClinics,
-        fees: docObj.consultationFee || 0,
-        specialty: docObj.specialization,
-        city: docObj.city || 'Private Clinic',
-        location: docObj.address || docObj.clinicName || 'Clinical Center',
-        experience: docObj.experience || 5
+        fees: doc.consultationFee || 0,
+        specialty: doc.specialization,
+        city: doc.city || 'Private Clinic',
+        location: doc.address || doc.clinicName || 'Clinical Center',
+        experience: doc.experience || 5
       };
     });
 
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     res.status(200).json({
       success: true,
       count: normalizedDoctors.length,

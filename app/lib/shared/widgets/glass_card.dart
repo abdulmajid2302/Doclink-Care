@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../constants/app_colors.dart';
-import '../constants/app_dimensions.dart';
+import '../../core/constants/app_dimensions.dart';
 
 class GlassCard extends StatelessWidget {
   final Widget child;

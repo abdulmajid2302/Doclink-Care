@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../features/welcome/welcome_screen.dart';
-import '../../features/role_selection/role_selection_screen.dart';
+import '../../features/splash/splash_screen.dart';
 import '../../features/auth/patient_login_screen.dart';
 import '../../features/auth/patient_signup_screen.dart';
 import '../../features/auth/doctor_login_screen.dart';
@@ -28,16 +27,20 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final GoRouter appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: '/welcome',
+  initialLocation: '/splash',
   routes: [
-    // Welcome & Role Selection
+    // Splash animation
+    GoRoute(
+      path: '/splash',
+      builder: (context, state) => const SplashScreen(),
+    ),
     GoRoute(
       path: '/welcome',
-      builder: (context, state) => const WelcomeScreen(),
+      redirect: (context, state) => '/patient',
     ),
     GoRoute(
       path: '/role-selection',
-      builder: (context, state) => const RoleSelectionScreen(),
+      redirect: (context, state) => '/patient',
     ),
 
     // Patient Auth
