@@ -676,7 +676,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Psychiatrist',
     simpleExplanation: 'Stress, anxiety, sleep problems, depression',
     emoji: '🧘',
-    imageAsset: 'assets/images/disease_brain.jpg',
+    imageAsset: 'assets/images/disease_mental.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Gynecologist',
@@ -684,6 +684,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Gynecologist',
     simpleExplanation: 'Pregnancy, periods, maternity, PCOS care',
     emoji: '🌸',
+    imageAsset: 'assets/images/disease_maternity.jpg',
   ),
   SpecialtyDescriptor(
     key: 'ENT Specialist',
@@ -691,6 +692,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'ENT Specialist',
     simpleExplanation: 'Ear pain, throat infection, sinus, hearing',
     emoji: '👂',
+    imageAsset: 'assets/images/disease_ent.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Eye Specialist',
