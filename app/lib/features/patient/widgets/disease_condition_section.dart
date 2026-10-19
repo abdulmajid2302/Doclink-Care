@@ -59,11 +59,11 @@ const List<DiseaseConditionItem> kCommonDiseaseConditions = [
     diseaseName: 'Bladder Infection & UTI',
     urduName: 'پیشاب میں جلن اور مثانے کا ورم',
     category: 'Vital Organs',
-    anatomySystem: 'Urinary Tract',
+    anatomySystem: 'Urinary Bladder',
     commonSymptoms: 'Frequent urge, pelvic cramping, burning micturition',
     doctorSpecialty: 'Urologist',
     doctorSpecialtyLabel: 'Urologist (Bladder Care)',
-    imageAsset: 'assets/images/disease_kidney.jpg',
+    imageAsset: 'assets/images/disease_urinary.jpg',
     accentColor: Color(0xFF0369A1),
     clinicalOverview: 'Bacterial colonization of the lower urinary bladder and urethra requiring clinical culture guidance.',
     recommendedTests: 'Urine Culture & Sensitivity, Complete Blood Count',
@@ -105,7 +105,7 @@ const List<DiseaseConditionItem> kCommonDiseaseConditions = [
     commonSymptoms: 'Excessive thirst, frequent night urination, slow wound healing',
     doctorSpecialty: 'General Physician',
     doctorSpecialtyLabel: 'General Physician (Endocrine / Sugar)',
-    imageAsset: 'assets/images/disease_stomach.jpg',
+    imageAsset: 'assets/images/disease_diabetes.jpg',
     accentColor: Color(0xFF059669),
     clinicalOverview: 'Impaired insulin secretion and cellular glucose uptake necessitating metabolic glycemic regulation.',
     recommendedTests: 'HbA1c Glycated Hemoglobin, Fasting Blood Glucose, Urine Microalbumin',
@@ -147,7 +147,7 @@ const List<DiseaseConditionItem> kCommonDiseaseConditions = [
     commonSymptoms: 'Yellowing of eyes/skin, dark tea-colored urine, right rib tenderness',
     doctorSpecialty: 'General Physician',
     doctorSpecialtyLabel: 'General Physician (Liver & Hepatic)',
-    imageAsset: 'assets/images/disease_stomach.jpg',
+    imageAsset: 'assets/images/disease_liver.jpg',
     accentColor: Color(0xFFD97706),
     clinicalOverview: 'Hepatocellular inflammation, impaired bilirubin conjugation, or fatty infiltration of the liver parenchyma.',
     recommendedTests: 'Liver Function Tests (LFTs), Hepatitis B & C Serology, Ultrasound Liver',
@@ -179,7 +179,7 @@ const List<DiseaseConditionItem> kCommonDiseaseConditions = [
     commonSymptoms: 'Lower back stabbing pain, radiating numbness down leg (Sciatica)',
     doctorSpecialty: 'Orthopedic',
     doctorSpecialtyLabel: 'Orthopedic (Spine Specialist)',
-    imageAsset: 'assets/images/disease_bones.jpg',
+    imageAsset: 'assets/images/disease_spine.jpg',
     accentColor: Color(0xFFB45309),
     clinicalOverview: 'Intervertebral disc herniation compressing lumbosacral nerve roots causing neurological radiculopathy.',
     recommendedTests: 'MRI Lumbar Spine, Bone Mineral Density (DEXA Scan)',
@@ -211,7 +211,7 @@ const List<DiseaseConditionItem> kCommonDiseaseConditions = [
     commonSymptoms: 'Crown hair thinning, sudden patches, excessive shedding, stubborn dandruff',
     doctorSpecialty: 'Dermatologist',
     doctorSpecialtyLabel: 'Dermatologist (Hair & Scalp)',
-    imageAsset: 'assets/images/disease_skin.jpg',
+    imageAsset: 'assets/images/disease_hair.jpg',
     accentColor: Color(0xFFBE123C),
     clinicalOverview: 'Follicular miniaturization triggered by androgenic hormones, nutritional deficits, or seborrheic dermatitis.',
     recommendedTests: 'Serum Ferritin, Thyroid Panel (TSH), Vitamin D3 Level',
@@ -313,7 +313,7 @@ const List<DiseaseConditionItem> kCommonDiseaseConditions = [
     commonSymptoms: 'Continuous morning sneezes, watery itchy eyes, runny nose, dust reaction',
     doctorSpecialty: 'ENT Specialist',
     doctorSpecialtyLabel: 'ENT Specialist (Allergy & Rhinitis)',
-    imageAsset: 'assets/images/disease_ent.jpg',
+    imageAsset: 'assets/images/disease_allergy.jpg',
     accentColor: Color(0xFF4338CA),
     clinicalOverview: 'IgE-mediated hypersensitivity response of the upper respiratory mucosa to airborne environmental triggers.',
     recommendedTests: 'Nasal Endoscopy, Allergy Skin Prick Panel, Absolute Eosinophil Count',
@@ -398,7 +398,7 @@ const List<DiseaseConditionItem> kCommonDiseaseConditions = [
   ),
 ];
 
-/// Interactive section presenting diseases with realistic 3D medical imagery,
+/// Interactive section presenting diseases with realistic, crystal-clear 3D medical imagery,
 /// anatomical system badges, body-system filter chips, and instant doctor isolation.
 class DiseaseConditionSection extends StatefulWidget {
   final String selectedSpecialty;
@@ -452,7 +452,7 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
+                color: Colors.black.withValues(alpha: 0.35),
                 blurRadius: 30,
                 offset: const Offset(0, -10),
               ),
@@ -462,7 +462,7 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
             left: 20,
             right: 20,
-            top: 12,
+            top: 14,
           ),
           child: SingleChildScrollView(
             child: Column(
@@ -482,107 +482,72 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
                 ),
                 const SizedBox(height: 18),
 
-                // Hero 3D Anatomical Render Container
-                Stack(
+                // Hero 3D Anatomical Render Container — 100% Crisp & Bright (Zero dark gradient overlay)
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isDark ? AppColors.slate700 : AppColors.slate200,
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.08),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(19),
+                    child: Container(
+                      height: 220,
+                      width: double.infinity,
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                      child: Image.asset(
+                        item.imageAsset,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Container(
+                          color: item.accentColor.withValues(alpha: 0.15),
+                          child: Center(
+                            child: Icon(LucideIcons.activity, color: item.accentColor, size: 48),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // Anatomical System Tag
+                Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        height: 200,
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                        ),
-                        child: Image.asset(
-                          item.imageAsset,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
-                            color: item.accentColor.withValues(alpha: 0.2),
-                            child: Center(
-                              child: Icon(LucideIcons.activity, color: item.accentColor, size: 48),
-                            ),
-                          ),
-                        ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                      decoration: BoxDecoration(
+                        color: item.accentColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: item.accentColor.withValues(alpha: 0.3)),
                       ),
-                    ),
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.15),
-                              Colors.black.withValues(alpha: 0.85),
-                            ],
-                            stops: const [0.0, 0.4, 1.0],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 14,
-                      left: 14,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.75),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: item.accentColor,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(color: item.accentColor, blurRadius: 6, spreadRadius: 1),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${item.anatomySystem.toUpperCase()} • 3D ATLAS',
-                              style: const TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 14,
-                      left: 14,
-                      right: 14,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            item.diseaseName,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: item.accentColor,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(width: 6),
                           Text(
-                            item.urduName,
+                            '${item.anatomySystem.toUpperCase()} • 3D CLINICAL GUIDE',
                             style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white.withValues(alpha: 0.9),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              color: item.accentColor,
+                              letterSpacing: 0.5,
                             ),
                           ),
                         ],
@@ -590,7 +555,28 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 8),
+
+                // Disease Name & Urdu Translation (Clean, unobstructed typography)
+                Text(
+                  item.diseaseName,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: strong,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.urduName,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: item.accentColor,
+                  ),
+                ),
+                const SizedBox(height: 14),
 
                 // Clinical Pathology Overview
                 Text(
@@ -899,8 +885,8 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
                   borderRadius: BorderRadius.circular(10),
                   child: Image.asset(
                     activeItem.imageAsset,
-                    width: 40,
-                    height: 40,
+                    width: 44,
+                    height: 44,
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -940,7 +926,7 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
             ),
           ),
 
-        // Horizontal Carousel of Photorealistic 3D Disease Cards
+        // Horizontal Carousel of Photorealistic 3D Disease Cards (Bright & Crystal Clear)
         SizedBox(
           height: 254,
           child: ListView.separated(
@@ -1020,14 +1006,22 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 3D Realistic Image Container with Floating Badges
+            // 3D Realistic Image Container — 100% Bright, Crisp & Natural (NO dark gradient overlay!)
             Stack(
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(13),
-                  child: SizedBox(
+                  child: Container(
                     width: double.infinity,
                     height: 110,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                      border: Border.all(
+                        color: isDark ? AppColors.slate800 : AppColors.slate200,
+                        width: 0.8,
+                      ),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
                     child: Image.asset(
                       item.imageAsset,
                       fit: BoxFit.cover,
@@ -1048,35 +1042,25 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
                   ),
                 ),
 
-                // Cinematic Dark Vignette Overlay
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(13),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.05),
-                          Colors.black.withValues(alpha: 0.75),
-                        ],
-                        stops: const [0.0, 0.45, 1.0],
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Floating Anatomical Subsystem Pill
+                // Floating Anatomical Subsystem Pill (Clean glass chip)
                 Positioned(
-                  top: 7,
-                  left: 7,
+                  top: 6,
+                  left: 6,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.72),
+                      color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 0.8),
+                      border: Border.all(
+                        color: item.accentColor.withValues(alpha: 0.4),
+                        width: 0.8,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.15),
+                          blurRadius: 4,
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1087,19 +1071,16 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
                           decoration: BoxDecoration(
                             color: item.accentColor,
                             shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(color: item.accentColor, blurRadius: 4, spreadRadius: 1),
-                            ],
                           ),
                         ),
                         const SizedBox(width: 4.5),
                         Text(
                           item.anatomySystem.toUpperCase(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 7.5,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
-                            color: Colors.white,
+                            letterSpacing: 0.4,
+                            color: isDark ? Colors.white : AppColors.slate900,
                           ),
                         ),
                       ],
@@ -1109,19 +1090,32 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
 
                 // 3D Dossier Inspect Button
                 Positioned(
-                  top: 7,
-                  right: 7,
+                  top: 6,
+                  right: 6,
                   child: InkWell(
                     onTap: () => _open3DClinicalDossier(context, item),
                     borderRadius: BorderRadius.circular(6),
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.72),
+                        color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 0.8),
+                        border: Border.all(
+                          color: item.accentColor.withValues(alpha: 0.4),
+                          width: 0.8,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 4,
+                          ),
+                        ],
                       ),
-                      child: const Icon(LucideIcons.scanLine, size: 12, color: Colors.white),
+                      child: Icon(
+                        LucideIcons.scanLine,
+                        size: 12,
+                        color: item.accentColor,
+                      ),
                     ),
                   ),
                 ),
@@ -1129,8 +1123,8 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
                 // Selected Checkmark Badge
                 if (isSelected)
                   Positioned(
-                    bottom: 7,
-                    right: 7,
+                    bottom: 6,
+                    right: 6,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(
@@ -1138,7 +1132,7 @@ class _DiseaseConditionSectionState extends State<DiseaseConditionSection> {
                         borderRadius: BorderRadius.circular(6),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
+                            color: Colors.black.withValues(alpha: 0.25),
                             blurRadius: 4,
                           ),
                         ],
