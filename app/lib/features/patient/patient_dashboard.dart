@@ -22,6 +22,7 @@ import 'widgets/emergency_sheet.dart';
 import 'widgets/appointment_receipt_modal.dart';
 import 'widgets/patient_question_board_modal.dart';
 import 'widgets/patient_chat_drawer_modal.dart';
+import 'widgets/disease_condition_section.dart';
 
 class PatientDashboard extends StatefulWidget {
   final int initialTabIndex;
@@ -896,10 +897,25 @@ class _PatientDashboardState extends State<PatientDashboard> {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(
-                                        desc.emoji,
-                                        style: const TextStyle(fontSize: 15),
-                                      ),
+                                      if (desc.imageAsset != null)
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(6),
+                                          child: Image.asset(
+                                            desc.imageAsset!,
+                                            width: 26,
+                                            height: 26,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, _, _) => Text(
+                                              desc.emoji,
+                                              style: const TextStyle(fontSize: 15),
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          desc.emoji,
+                                          style: const TextStyle(fontSize: 15),
+                                        ),
                                       const SizedBox(width: 8),
                                       Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1213,7 +1229,24 @@ class _PatientDashboardState extends State<PatientDashboard> {
               },
             ),
 
-            // 3. Elite Top Choice Carousel
+            // 3. Common Diseases & Health Conditions Explorer (Realistic 3D Medical Images)
+            DiseaseConditionSection(
+              selectedSpecialty: _selectedSpecialty,
+              onSelectSpecialty: (specialty) {
+                setState(() {
+                  _selectedSpecialty = specialty;
+                });
+                _loadLiveDataFromBackend();
+              },
+              onClearFilter: () {
+                setState(() {
+                  _selectedSpecialty = 'all';
+                });
+                _loadLiveDataFromBackend();
+              },
+            ),
+
+            // 4. Elite Top Choice Carousel
             EliteCarousel(
               eliteDoctors: _filteredEliteDoctors,
               onBookDoctor: (doctor) => _openBookingModal(doctor),

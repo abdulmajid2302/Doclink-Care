@@ -580,6 +580,7 @@ class SpecialtyDescriptor {
   final String formalName; // e.g. 'Dermatologist', 'Urologist', etc.
   final String simpleExplanation; // e.g. 'Acne, itching, rashes, hair fall'
   final String emoji; // e.g. '🧴', '💧', '❤️'
+  final String? imageAsset; // e.g. 'assets/images/disease_kidney.jpg'
 
   const SpecialtyDescriptor({
     required this.key,
@@ -587,6 +588,7 @@ class SpecialtyDescriptor {
     required this.formalName,
     required this.simpleExplanation,
     required this.emoji,
+    this.imageAsset,
   });
 
   String get dropdownLabel => key == 'all' ? 'All Specialties' : '$easyName ($formalName)';
@@ -610,6 +612,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Dermatologist',
     simpleExplanation: 'Acne, itching, rashes, hair fall, skin allergy',
     emoji: '🧴',
+    imageAsset: 'assets/images/disease_skin.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Urologist',
@@ -617,6 +620,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Urologist',
     simpleExplanation: 'Kidney stones, urine burning, bladder pain',
     emoji: '💧',
+    imageAsset: 'assets/images/disease_kidney.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Cardiologist',
@@ -624,6 +628,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Cardiologist',
     simpleExplanation: 'Chest pain, high blood pressure, palpitations',
     emoji: '❤️',
+    imageAsset: 'assets/images/disease_heart.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Orthopedic',
@@ -631,6 +636,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Orthopedic',
     simpleExplanation: 'Knee pain, fractures, backache, arthritis',
     emoji: '🦴',
+    imageAsset: 'assets/images/disease_bones.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Pediatrician',
@@ -638,6 +644,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Pediatrician',
     simpleExplanation: 'Child fever, vaccinations, baby health, cough',
     emoji: '👶',
+    imageAsset: 'assets/images/disease_child.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Neurologist',
@@ -645,6 +652,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Neurologist',
     simpleExplanation: 'Headaches, migraines, seizures, nerve numbness',
     emoji: '🧠',
+    imageAsset: 'assets/images/disease_brain.jpg',
   ),
   SpecialtyDescriptor(
     key: 'General Physician',
@@ -652,6 +660,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Physician',
     simpleExplanation: 'Fever, flu, weakness, cough, infection',
     emoji: '🩺',
+    imageAsset: 'assets/images/disease_stomach.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Dentist',
@@ -659,6 +668,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Dentist',
     simpleExplanation: 'Toothache, bleeding gums, cavities, braces',
     emoji: '🦷',
+    imageAsset: 'assets/images/disease_teeth.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Psychiatrist',
@@ -666,6 +676,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Psychiatrist',
     simpleExplanation: 'Stress, anxiety, sleep problems, depression',
     emoji: '🧘',
+    imageAsset: 'assets/images/disease_brain.jpg',
   ),
   SpecialtyDescriptor(
     key: 'Gynecologist',
@@ -687,6 +698,7 @@ const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
     formalName: 'Eye Specialist',
     simpleExplanation: 'Blurry vision, glasses, cataracts, eye pain',
     emoji: '👁️',
+    imageAsset: 'assets/images/disease_eyes.jpg',
   ),
 ];
 
