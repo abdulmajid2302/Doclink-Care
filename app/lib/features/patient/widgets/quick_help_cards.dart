@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 
+/// Quick Action Cards prominently featuring large, photorealistic doctor portraits
+/// and streamlined healthcare actions for teleconsultation, messaging, questions & roadmap.
 class QuickHelpCards extends StatelessWidget {
   final VoidCallback onAskAllDoctors;
   final VoidCallback onChatWithDoctor;
@@ -21,293 +23,393 @@ class QuickHelpCards extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
-      child: Column(
-        children: [
-          // Row 1: Ask All Doctors & Chat with Doctor
-          Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 680;
+
+          if (isCompact) {
+            // Stacked 4 cards with full width and large doctor hero visuals
+            return Column(
+              children: [
+                _buildLiveTeleconsultCard(isDark: isDark),
+                const SizedBox(height: 14),
+                _buildChatDoctorCard(isDark: isDark),
+                const SizedBox(height: 14),
+                _buildAskAllDoctorsCard(isDark: isDark),
+                const SizedBox(height: 14),
+                _buildHealthRoadmapCard(isDark: isDark),
+              ],
+            );
+          }
+
+          // Desktop & Wide Tablet: 2x2 Grid with large doctor visuals
+          return Column(
             children: [
-              Expanded(
-                child: _buildActionCard(
-                  isDark: isDark,
-                  icon: LucideIcons.messageSquare,
-                  iconColor: AppColors.secondary,
-                  badgeLabel: 'MULTI-EXPERT',
-                  badgeColor: AppColors.secondary,
-                  title: 'Ask All Doctors',
-                  description: 'Post one question - get answers from verified doctors.',
-                  buttonLabel: 'Ask Now',
-                  buttonColor: AppColors.primary,
-                  onTap: onAskAllDoctors,
-                ),
+              // Row 1: Live Teleconsults & Chat with Doctor
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildLiveTeleconsultCard(isDark: isDark),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: _buildChatDoctorCard(isDark: isDark),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildActionCard(
-                  isDark: isDark,
-                  icon: LucideIcons.stethoscope,
-                  iconColor: AppColors.primary,
-                  badgeLabel: 'ANONYMOUS',
-                  badgeColor: AppColors.primary,
-                  title: 'Chat with a Doctor',
-                  description: 'Message privately for trusted advice without sharing identity.',
-                  buttonLabel: 'Start Chat',
-                  buttonColor: AppColors.secondary,
-                  onTap: onChatWithDoctor,
-                ),
+              const SizedBox(height: 14),
+
+              // Row 2: Ask All Doctors & Health Roadmap
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildAskAllDoctorsCard(isDark: isDark),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: _buildHealthRoadmapCard(isDark: isDark),
+                  ),
+                ],
               ),
             ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Card 1: Live Teleconsults — Features Large Male MD in Lab Coat with Stethoscope
+  Widget _buildLiveTeleconsultCard({required bool isDark}) {
+    return _buildHeroActionCard(
+      isDark: isDark,
+      onTap: onLiveTeleconsult,
+      badgeLabel: 'LIVE VIDEO • 2 MINS',
+      badgeIcon: LucideIcons.video,
+      badgeColor: const Color(0xFF10B981),
+      title: 'Live Teleconsults',
+      description: 'Instant face-to-face consultation with top verified doctors on duty.',
+      buttonLabel: 'Open Consult',
+      buttonColor: const Color(0xFF10B981),
+      buttonIcon: LucideIcons.arrowRight,
+      imageAsset: 'assets/images/doctor_teleconsult.jpg',
+      imageStatusLabel: 'ONLINE NOW',
+      imageStatusColor: const Color(0xFF10B981),
+    );
+  }
+
+  /// Card 2: Chat with a Doctor — Features Large Female MD Specialist in White Coat
+  Widget _buildChatDoctorCard({required bool isDark}) {
+    return _buildHeroActionCard(
+      isDark: isDark,
+      onTap: onChatWithDoctor,
+      badgeLabel: '100% PRIVATE • INSTANT',
+      badgeIcon: LucideIcons.messageSquare,
+      badgeColor: const Color(0xFF38B6FF),
+      title: 'Chat with a Doctor',
+      description: 'Confidential 1-on-1 medical advice and quick symptom triage.',
+      buttonLabel: 'Start Chat',
+      buttonColor: const Color(0xFF38B6FF),
+      buttonIcon: LucideIcons.messageCircle,
+      imageAsset: 'assets/images/doctor_female_chat.jpg',
+      imageStatusLabel: 'VERIFIED MD',
+      imageStatusColor: const Color(0xFF38B6FF),
+    );
+  }
+
+  /// Card 3: Ask All Doctors — Features Diverse Medical Specialist Team
+  Widget _buildAskAllDoctorsCard({required bool isDark}) {
+    return _buildHeroActionCard(
+      isDark: isDark,
+      onTap: onAskAllDoctors,
+      badgeLabel: 'MULTI-EXPERT BOARD',
+      badgeIcon: LucideIcons.users,
+      badgeColor: const Color(0xFF8B5CF6),
+      title: 'Ask All Doctors',
+      description: 'Post one question — receive answers from multiple certified specialists.',
+      buttonLabel: 'Ask Question',
+      buttonColor: const Color(0xFF8B5CF6),
+      buttonIcon: LucideIcons.helpCircle,
+      imageAsset: 'assets/images/doctors_team_consult.jpg',
+      imageStatusLabel: 'MD PANEL',
+      imageStatusColor: const Color(0xFF8B5CF6),
+    );
+  }
+
+  /// Card 4: Health Roadmap — Features Healthcare Pathway with Health Shield
+  Widget _buildHealthRoadmapCard({required bool isDark}) {
+    final strong = isDark ? Colors.white : AppColors.slate900;
+    final muted = isDark ? AppColors.slate400 : AppColors.slate500;
+
+    return Container(
+      height: 195,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? AppColors.cardBorderDark : AppColors.slate200,
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Left Content: Title, Description & Step Badges
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+                        border: Border.all(
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(LucideIcons.shieldCheck, size: 10, color: Color(0xFFF59E0B)),
+                          SizedBox(width: 4),
+                          Text(
+                            'CLINICAL ROADMAP',
+                            style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                              color: Color(0xFFF59E0B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
 
-          const SizedBox(height: 12),
+                    // Title
+                    Text(
+                      'Health Roadmap',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.4,
+                        color: strong,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
 
-          // Row 2: Live Teleconsults & Health Roadmap
-          Row(
-            children: [
-              Expanded(
-                child: _buildTeleconsultCard(isDark),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildRoadmapCard(isDark),
-              ),
-            ],
+                    // Description
+                    Text(
+                      'From symptoms to care — step-by-step guidance.',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: muted,
+                        height: 1.3,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+
+                // 4 Pathway Steps
+                Row(
+                  children: [
+                    _buildStepChip('Symptoms', LucideIcons.activity, const Color(0xFF38B6FF), '01', isDark),
+                    _buildStepLine(isDark),
+                    _buildStepChip('Match', LucideIcons.userCheck, const Color(0xFF10B981), '02', isDark),
+                    _buildStepLine(isDark),
+                    _buildStepChip('Consult', LucideIcons.video, const Color(0xFFF59E0B), '03', isDark),
+                    _buildStepLine(isDark),
+                    _buildStepChip('Heal', LucideIcons.heartPulse, const Color(0xFFEC4899), '04', isDark),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Right Hero Visual: Large Image Container
+          _buildHeroImageContainer(
+            imageAsset: 'assets/images/health_roadmap_shield.jpg',
+            badgeLabel: 'GUIDED CARE',
+            badgeColor: const Color(0xFFF59E0B),
+            isDark: isDark,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildActionCard({
+  /// Shared Component for Action Cards with Large Doctor Hero Image on the Right
+  Widget _buildHeroActionCard({
     required bool isDark,
-    required IconData icon,
-    required Color iconColor,
+    required VoidCallback onTap,
     required String badgeLabel,
+    required IconData badgeIcon,
     required Color badgeColor,
     required String title,
     required String description,
     required String buttonLabel,
     required Color buttonColor,
-    required VoidCallback onTap,
+    required IconData buttonIcon,
+    required String imageAsset,
+    required String imageStatusLabel,
+    required Color imageStatusColor,
   }) {
+    final strong = isDark ? Colors.white : AppColors.slate900;
+    final muted = isDark ? AppColors.slate400 : AppColors.slate500;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         height: 195,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: isDark ? AppColors.cardDark : Colors.white,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isDark ? AppColors.cardBorderDark : AppColors.slate200,
+            width: 1.2,
           ),
-          boxShadow: AppColors.shadowSoft,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: iconColor.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Icon(icon, size: 18, color: iconColor),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-                      border: Border.all(
-                        color: badgeColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Text(
-                      badgeLabel,
-                      style: TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.3,
-                        color: badgeColor,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
-                color: isDark ? Colors.white : AppColors.slate900,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              description,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-                color: isDark ? AppColors.slate400 : AppColors.slate500,
-                height: 1.4,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
-              decoration: BoxDecoration(
-                color: buttonColor,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: buttonColor.withValues(alpha: 0.25),
-                    blurRadius: 6,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    buttonLabel,
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.3,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(LucideIcons.arrowRight, size: 11, color: Colors.white),
-                ],
-              ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTeleconsultCard(bool isDark) {
-    return GestureDetector(
-      onTap: onLiveTeleconsult,
-      child: Container(
-        height: 195,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.cardDark : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark ? AppColors.cardBorderDark : AppColors.slate200,
-          ),
-          boxShadow: AppColors.shadowSoft,
-        ),
-        child: Stack(
+        child: Row(
           children: [
-            Positioned(
-              right: -10,
-              bottom: 0,
-              child: Opacity(
-                opacity: 0.08,
-                child: Image.asset(
-                  'assets/images/doctor_consult.png',
-                  width: 80,
-                  height: 80,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => const SizedBox(),
-                ),
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColors.secondary.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: const Icon(LucideIcons.phone, size: 18, color: AppColors.secondary),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Live Teleconsults',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.3,
-                    color: isDark ? Colors.white : AppColors.slate900,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Instant expert access via video and audio call.',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? AppColors.slate400 : AppColors.slate500,
-                    height: 1.4,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
-                  decoration: BoxDecoration(
-                    color: AppColors.secondary,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.secondary.withValues(alpha: 0.25),
-                        blurRadius: 6,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
+            // Left Content: Title, Description, and CTA Button
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Open Consult',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.3,
-                          color: Colors.white,
+                      // Badge Pill
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                        decoration: BoxDecoration(
+                          color: badgeColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+                          border: Border.all(
+                            color: badgeColor.withValues(alpha: 0.3),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(badgeIcon, size: 10, color: badgeColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              badgeLabel,
+                              style: TextStyle(
+                                fontSize: 8,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.4,
+                                color: badgeColor,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(LucideIcons.arrowRight, size: 11, color: Colors.white),
+                      const SizedBox(height: 8),
+
+                      // Title
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.4,
+                          color: strong,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+
+                      // Description
+                      Text(
+                        description,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          color: muted,
+                          height: 1.35,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ],
                   ),
-                ),
-              ],
+
+                  // Bottom Action CTA Button
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8.5),
+                    decoration: BoxDecoration(
+                      color: buttonColor,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: buttonColor.withValues(alpha: 0.35),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          buttonLabel,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.3,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Icon(buttonIcon, size: 13, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Right Hero Visual: Large, High-Res Doctor Portrait
+            _buildHeroImageContainer(
+              imageAsset: imageAsset,
+              badgeLabel: imageStatusLabel,
+              badgeColor: imageStatusColor,
+              isDark: isDark,
             ),
           ],
         ),
@@ -315,124 +417,136 @@ class QuickHelpCards extends StatelessWidget {
     );
   }
 
-  Widget _buildRoadmapCard(bool isDark) {
-    return Container(
-      height: 195,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? AppColors.cardBorderDark : AppColors.slate200,
-        ),
-        boxShadow: AppColors.shadowSoft,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: AppColors.secondary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: const Icon(LucideIcons.shieldCheck, size: 16, color: AppColors.secondary),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Health Roadmap',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.3,
-                    color: isDark ? Colors.white : AppColors.slate900,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'From symptoms to care - guided steps.',
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w500,
-              color: isDark ? AppColors.slate400 : AppColors.slate500,
+  /// Builds a Large, High-Definition Doctor Image Container (Prominent on the Card)
+  Widget _buildHeroImageContainer({
+    required String imageAsset,
+    required String badgeLabel,
+    required Color badgeColor,
+    required bool isDark,
+  }) {
+    return Stack(
+      children: [
+        // Large Doctor Image Container
+        Container(
+          width: 118,
+          height: 155,
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? AppColors.slate700 : AppColors.slate200,
+              width: 1.2,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const Spacer(),
-          // 4 Pathway Steps wrapped in Expanded children to eliminate right overflow
-          Row(
-            children: [
-              Expanded(child: _buildStepItem('Symptoms', LucideIcons.activity, AppColors.primary, '01', isDark)),
-              _buildStepDivider(isDark),
-              Expanded(child: _buildStepItem('Match', LucideIcons.user, AppColors.secondary, '02', isDark)),
-              _buildStepDivider(isDark),
-              Expanded(child: _buildStepItem('Book', LucideIcons.search, AppColors.primary, '03', isDark)),
-              _buildStepDivider(isDark),
-              Expanded(child: _buildStepItem('Care', LucideIcons.calendar, AppColors.secondary, '04', isDark)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
             ],
           ),
-        ],
-      ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: Image.asset(
+              imageAsset,
+              width: 118,
+              height: 155,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (_, _, _) => Container(
+                color: badgeColor.withValues(alpha: 0.15),
+                child: Center(
+                  child: Icon(LucideIcons.user, color: badgeColor, size: 36),
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // Floating Status Badge on Top Right
+        Positioned(
+          top: 7,
+          right: 7,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.25),
+                width: 0.8,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 5.5,
+                  height: 5.5,
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: badgeColor,
+                        blurRadius: 4,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  badgeLabel,
+                  style: const TextStyle(
+                    fontSize: 7.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.4,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildStepDivider(bool isDark) {
-    return Container(
-      width: 4,
-      height: 1,
-      color: isDark ? AppColors.slate700 : AppColors.slate300,
-      margin: const EdgeInsets.only(bottom: 14),
-    );
-  }
-
-  Widget _buildStepItem(String name, IconData icon, Color color, String num, bool isDark) {
+  Widget _buildStepChip(String label, IconData icon, Color color, String stepNum, bool isDark) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 25,
-          height: 25,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
-            color: isDark ? AppColors.slate800 : AppColors.slate50,
+            color: color.withValues(alpha: 0.12),
             shape: BoxShape.circle,
-            border: Border.all(
-              color: (isDark ? AppColors.slate700 : AppColors.slate200).withValues(alpha: 0.8),
-            ),
+            border: Border.all(color: color.withValues(alpha: 0.3)),
           ),
           child: Icon(icon, size: 12, color: color),
         ),
         const SizedBox(height: 3),
         Text(
-          name,
+          label,
           style: TextStyle(
-            fontSize: 7.5,
+            fontSize: 8,
             fontWeight: FontWeight.w800,
-            color: isDark ? AppColors.slate300 : AppColors.slate600,
+            color: isDark ? AppColors.slate300 : AppColors.slate700,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-        ),
-        Text(
-          num,
-          style: TextStyle(
-            fontSize: 6.5,
-            fontWeight: FontWeight.bold,
-            color: isDark ? AppColors.slate500 : AppColors.slate400,
-          ),
-          maxLines: 1,
         ),
       ],
+    );
+  }
+
+  Widget _buildStepLine(bool isDark) {
+    return Expanded(
+      child: Container(
+        height: 1.5,
+        margin: const EdgeInsets.only(bottom: 12),
+        color: isDark ? AppColors.slate700 : AppColors.slate200,
+      ),
     );
   }
 }
