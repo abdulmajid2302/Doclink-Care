@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 
 class DoctorPatientsScreen extends StatefulWidget {
@@ -101,10 +102,10 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
         return Container(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(20.4),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0F172A) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            color: isDark ? AppColors.cardDark : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -126,29 +127,32 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
                   Container(
                     width: 52,
                     height: 52,
+                    // Web modal icon chip: `rounded-2xl`
                     decoration: BoxDecoration(
-                      color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
                     ),
                     child: Center(
                       child: Text(
                         patient['name'][0],
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF38B6FF)),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.primary),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 13.6),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           patient['name'],
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                          // Web modal title: `text-xl font-black tracking-tight`
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -0.43, color: isDark ? Colors.white : AppColors.slate900),
                         ),
                         Text(
                           '${patient['gender']}, ${patient['age']} Years • Blood Group: ${patient['bloodGroup']}',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          // Web: `text-sm text-slate-400`
+                          style: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
                         ),
                       ],
                     ),
@@ -174,12 +178,13 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
                     );
                   },
                   icon: const Icon(LucideIcons.folderHeart, size: 16),
-                  label: const Text('OPEN PATIENT HEALTH VAULT', style: TextStyle(fontWeight: FontWeight.w900)),
+                  // Web button: `rounded-2xl font-black uppercase tracking-wider px-6 py-3.5`
+                  label: const Text('OPEN PATIENT HEALTH VAULT', style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w900, letterSpacing: 0.68)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF38B6FF),
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 11.9),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXxl)),
                   ),
                 ),
               ),
@@ -192,12 +197,14 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
 
   Widget _buildDetailRow(String label, String value, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5.1),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
-          Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: isDark ? Colors.white : const Color(0xFF0F172A))),
+          // Web: `text-xs text-slate-400`
+          Text(label, style: const TextStyle(fontSize: 10.2, color: AppColors.slate400)),
+          // Web: `text-sm font-bold text-slate-900`
+          Text(value, style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: isDark ? Colors.white : AppColors.slate900)),
         ],
       ),
     );
@@ -213,37 +220,40 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
       appBar: AppBar(
         title: Text(
           'Clinical Patients'.toUpperCase(),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1.5),
+          // Web page heading: `text-3xl font-black text-[#0f172a] tracking-tight`
+          style: const TextStyle(fontSize: 25.5, fontWeight: FontWeight.w900, letterSpacing: -0.64),
         ),
       ),
       body: Column(
         children: [
-          // Search Bar
+          // Search Bar — web: `pl-12 pr-4 py-4 bg-white border-2 border-slate-100 rounded-[1.5rem] text-sm font-bold text-slate-700 shadow-sm`
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(13.6),
             color: isDark ? AppColors.cardDark : Colors.white,
             child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 13.6),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
+                color: isDark ? AppColors.slate800 : Colors.white,
+                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
                 border: Border.all(
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                  color: isDark ? AppColors.cardBorderDark : AppColors.slate100,
+                  width: 2,
                 ),
+                boxShadow: AppColors.shadowSoft,
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.search, size: 16, color: Color(0xFF38B6FF)),
-                  const SizedBox(width: 10),
+                  const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
+                  const SizedBox(width: 10.2),
                   Expanded(
                     child: TextField(
                       controller: _searchController,
                       onChanged: (_) => setState(() {}),
-                      style: TextStyle(fontSize: 13, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                      style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: isDark ? AppColors.slate200 : AppColors.slate700),
                       decoration: const InputDecoration(
                         hintText: 'Search patients by name, phone or condition...',
-                        hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                        hintStyle: TextStyle(fontSize: 11.9, color: AppColors.slate400),
                         border: InputBorder.none,
                         isDense: true,
                       ),
@@ -251,7 +261,7 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
                   ),
                   if (_searchController.text.isNotEmpty)
                     IconButton(
-                      icon: const Icon(LucideIcons.x, size: 14, color: Color(0xFF94A3B8)),
+                      icon: const Icon(LucideIcons.x, size: 14, color: AppColors.slate400),
                       onPressed: () {
                         _searchController.clear();
                         setState(() {});
@@ -269,54 +279,53 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(LucideIcons.userX, size: 48, color: Color(0xFF94A3B8)),
-                        const SizedBox(height: 12),
-                        Text('No patients found', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: isDark ? Colors.white : const Color(0xFF0F172A))),
+                        // Web empty state: slate-300 icon in slate-50 circle
+                        const Icon(LucideIcons.userX, size: 48, color: AppColors.slate300),
+                        const SizedBox(height: 13.6),
+                        // Web: `text-xl font-black uppercase text-slate-900`
+                        Text('No patients found', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: isDark ? AppColors.slate300 : AppColors.slate900)),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(13.6),
                     itemCount: list.length,
                     itemBuilder: (context, index) {
                       final p = list[index];
 
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(16),
+                        margin: const EdgeInsets.only(bottom: 13.6),
+                        // Web patient card: `rounded-[2.5rem] p-8 border-2 border-slate-50`
+                        padding: const EdgeInsets.all(20.4),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.cardDark : Colors.white,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusModal),
                           border: Border.all(
-                            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                            color: isDark ? AppColors.cardBorderDark : AppColors.slate50,
+                            width: 2,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          boxShadow: AppColors.shadowCard,
                         ),
                         child: InkWell(
                           onTap: () => _showPatientDetails(p),
                           child: Row(
                             children: [
                               Container(
-                                width: 48,
-                                height: 48,
+                                // Web avatar: `w-16 h-16 rounded-2xl ... text-xl font-black` (64 → 54.4)
+                                width: 54.4,
+                                height: 54.4,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF38B6FF).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(14),
+                                  color: AppColors.primary.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
                                 ),
                                 child: Center(
                                   child: Text(
                                     p['name'][0],
-                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF38B6FF)),
+                                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.primary),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 14),
+                              const SizedBox(width: 13.6),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,40 +334,44 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
                                       children: [
                                         Text(
                                           p['name'],
-                                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                                          // Web: `text-lg font-black`
+                                          style: TextStyle(fontSize: 15.3, fontWeight: FontWeight.w900, color: isDark ? AppColors.textDarkPrimary : AppColors.slate900),
                                         ),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: 6.8),
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          // Web chip: `rounded-full font-black text-[10px] tracking-wide`
+                                          padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 3.4),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(6),
+                                            color: AppColors.successSurface,
+                                            borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                                           ),
                                           child: Text(
                                             p['bloodGroup'],
-                                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF10B981)),
+                                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: AppColors.successText, letterSpacing: 0.25),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: 3.4),
                                     Text(
                                       '${p['gender']}, ${p['age']} Yrs • ${p['phone']}',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                                      // Web: `text-xs font-bold text-slate-400`
+                                      style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: AppColors.slate400),
                                     ),
-                                    const SizedBox(height: 4),
+                                    const SizedBox(height: 3.4),
                                     Text(
                                       'Condition: ${p['condition']}',
+                                      // Web: `text-xs font-bold text-slate-500`
                                       style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                                        fontSize: 10.2,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark ? AppColors.slate300 : AppColors.slate500,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(LucideIcons.chevronRight, size: 16, color: Color(0xFF94A3B8)),
+                              const Icon(LucideIcons.chevronRight, size: 16, color: AppColors.slate400),
                             ],
                           ),
                         ),

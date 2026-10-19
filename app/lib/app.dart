@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'core/theme/app_responsive.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 
@@ -28,6 +29,10 @@ class DocLinkApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
+      // Adapts the app to every screen size exactly like the web frontend:
+      // the same root-font-size breakpoints (85 % / 88 % / 90 %) and the same
+      // `max-w-7xl` content column on wide windows.
+      builder: (context, child) => AppResponsiveShell(child: child),
       routerConfig: appRouter,
     );
   }

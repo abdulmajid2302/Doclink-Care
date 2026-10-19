@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/constants/app_colors.dart';
 import '../models/doctor_model.dart';
 
 class PatientChatModal extends StatefulWidget {
@@ -111,11 +112,9 @@ class _PatientChatModalState extends State<PatientChatModal> {
       height: MediaQuery.of(context).size.height * 0.88,
       margin: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, -4)),
-        ],
+        color: isDark ? AppColors.cardDark : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+        boxShadow: AppColors.shadowModal,
       ),
       child: Column(
         children: [
@@ -125,23 +124,23 @@ class _PatientChatModalState extends State<PatientChatModal> {
             height: 4,
             margin: const EdgeInsets.only(top: 12, bottom: 8),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+              color: isDark ? AppColors.slate700 : AppColors.slate300,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
 
           // Header
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 10.2),
             child: Row(
               children: [
                 // Doctor Avatar
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(14),
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Text(
@@ -149,7 +148,7 @@ class _PatientChatModalState extends State<PatientChatModal> {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF38B6FF),
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
@@ -162,9 +161,9 @@ class _PatientChatModalState extends State<PatientChatModal> {
                       Text(
                         'Dr. ${_activeDoctor.name}',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 11.9,
                           fontWeight: FontWeight.w900,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: isDark ? Colors.white : AppColors.slate800,
                         ),
                       ),
                       Row(
@@ -174,7 +173,7 @@ class _PatientChatModalState extends State<PatientChatModal> {
                             height: 6,
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Color(0xFF10B981),
+                              color: AppColors.emerald,
                             ),
                           ),
                           const SizedBox(width: 5),
@@ -183,7 +182,7 @@ class _PatientChatModalState extends State<PatientChatModal> {
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF10B981),
+                              color: AppColors.slate400,
                             ),
                           ),
                         ],
@@ -192,7 +191,7 @@ class _PatientChatModalState extends State<PatientChatModal> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(LucideIcons.x, size: 20),
+                  icon: const Icon(LucideIcons.x, size: 17),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -202,19 +201,19 @@ class _PatientChatModalState extends State<PatientChatModal> {
           // Identity Masked Notice
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-            child: const Row(
+            padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 10.2),
+            color: isDark ? AppColors.slate800 : AppColors.slate100,
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(LucideIcons.lock, size: 12, color: Color(0xFF64748B)),
-                SizedBox(width: 6),
-                Text(
+                const Icon(LucideIcons.lock, size: 11.9, color: AppColors.slate500),
+                const SizedBox(width: 6),
+                const Text(
                   'End-to-End Encrypted Consultation • Identity Masked',
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w400,
+                    color: AppColors.slate400,
                   ),
                 ),
               ],
@@ -225,7 +224,7 @@ class _PatientChatModalState extends State<PatientChatModal> {
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(13.6),
               itemCount: _messages.length,
               itemBuilder: (context, index) {
                 final msg = _messages[index];
@@ -234,19 +233,25 @@ class _PatientChatModalState extends State<PatientChatModal> {
                 return Align(
                   alignment: isDoctor ? Alignment.centerLeft : Alignment.centerRight,
                   child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    margin: const EdgeInsets.only(bottom: 10.2),
+                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.85),
+                    padding: const EdgeInsets.symmetric(horizontal: 11.9, vertical: 8.5),
                     decoration: BoxDecoration(
                       color: isDoctor
-                          ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
-                          : const Color(0xFF38B6FF),
+                          ? (isDark ? AppColors.slate800 : Colors.white)
+                          : AppColors.primary,
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(18),
-                        topRight: const Radius.circular(18),
-                        bottomLeft: Radius.circular(isDoctor ? 4 : 18),
-                        bottomRight: Radius.circular(isDoctor ? 18 : 4),
+                        topLeft: const Radius.circular(13.6),
+                        topRight: const Radius.circular(13.6),
+                        bottomLeft: Radius.circular(isDoctor ? 5.1 : 13.6),
+                        bottomRight: Radius.circular(isDoctor ? 13.6 : 5.1),
                       ),
+                      border: isDoctor
+                          ? Border.all(
+                              color: isDark ? AppColors.slate700 : AppColors.cardBorderLight,
+                            )
+                          : null,
+                      boxShadow: AppColors.shadowSoft,
                     ),
                     child: Column(
                       crossAxisAlignment: isDoctor ? CrossAxisAlignment.start : CrossAxisAlignment.end,
@@ -254,10 +259,10 @@ class _PatientChatModalState extends State<PatientChatModal> {
                         Text(
                           msg['text'],
                           style: TextStyle(
-                            fontSize: 13,
-                            height: 1.4,
+                            fontSize: 11.9,
+                            height: 1.625,
                             color: isDoctor
-                                ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                                ? (isDark ? AppColors.slate100 : AppColors.slate800)
                                 : Colors.white,
                           ),
                         ),
@@ -265,9 +270,9 @@ class _PatientChatModalState extends State<PatientChatModal> {
                         Text(
                           msg['time'],
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 10,
                             color: isDoctor
-                                ? (isDark ? Colors.white54 : Colors.black45)
+                                ? AppColors.slate400
                                 : Colors.white70,
                           ),
                         ),
@@ -287,12 +292,16 @@ class _PatientChatModalState extends State<PatientChatModal> {
                   const SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF38B6FF)),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     'Dr. ${_activeDoctor.name} is typing...',
-                    style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ],
               ),
@@ -313,16 +322,16 @@ class _PatientChatModalState extends State<PatientChatModal> {
             ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 6.8),
 
           // Message Input Bar
           Container(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, viewInsets + 16),
+            padding: EdgeInsets.fromLTRB(10.2, 10.2, 10.2, viewInsets + 10.2),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : Colors.white,
+              color: isDark ? AppColors.cardDark : Colors.white,
               border: Border(
                 top: BorderSide(
-                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                  color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                 ),
               ),
             ),
@@ -331,12 +340,12 @@ class _PatientChatModalState extends State<PatientChatModal> {
                 Expanded(
                   child: Container(
                     height: 46,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 11.9),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(24),
+                      color: isDark ? AppColors.slate800 : AppColors.slate50,
+                      borderRadius: BorderRadius.circular(10.2),
                       border: Border.all(
-                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                        color: isDark ? AppColors.slate700 : AppColors.slate200,
                       ),
                     ),
                     child: Row(
@@ -346,12 +355,12 @@ class _PatientChatModalState extends State<PatientChatModal> {
                             controller: _textController,
                             onSubmitted: (_) => _sendMessage(),
                             style: TextStyle(
-                              fontSize: 13,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              fontSize: 11.9,
+                              color: isDark ? Colors.white : AppColors.slate900,
                             ),
                             decoration: const InputDecoration(
                               hintText: 'Type your message...',
-                              hintStyle: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                              hintStyle: TextStyle(fontSize: 11.9, color: AppColors.slate400),
                               border: InputBorder.none,
                               isDense: true,
                             ),
@@ -361,18 +370,18 @@ class _PatientChatModalState extends State<PatientChatModal> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6.8),
                 InkWell(
                   onTap: () => _sendMessage(),
-                  borderRadius: BorderRadius.circular(23),
+                  borderRadius: BorderRadius.circular(10.2),
                   child: Container(
-                    width: 46,
-                    height: 46,
+                    width: 37.4,
+                    height: 37.4,
                     decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xFF38B6FF),
+                      borderRadius: BorderRadius.all(Radius.circular(10.2)),
+                      color: AppColors.primary,
                     ),
-                    child: const Icon(LucideIcons.send, color: Colors.white, size: 18),
+                    child: const Icon(LucideIcons.send, color: Colors.white, size: 17),
                   ),
                 ),
               ],
@@ -387,16 +396,21 @@ class _PatientChatModalState extends State<PatientChatModal> {
     return GestureDetector(
       onTap: () => _sendMessage(label),
       child: Container(
-        margin: const EdgeInsets.only(right: 8),
+        margin: const EdgeInsets.only(right: 6.8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF38B6FF).withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF38B6FF).withValues(alpha: 0.2)),
+          color: AppColors.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF38B6FF)),
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.25,
+            color: AppColors.primary,
+          ),
         ),
       ),
     );

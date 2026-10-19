@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/constants/app_colors.dart';
 
 class EmergencySheet extends StatelessWidget {
   final VoidCallback onFindEmergencyDoctors;
@@ -24,10 +25,14 @@ class EmergencySheet extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        color: isDark ? AppColors.cardDark : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+        border: Border.all(
+          color: isDark ? AppColors.red600.withValues(alpha: 0.3) : AppColors.dangerSurface,
+        ),
+        boxShadow: AppColors.shadowModal,
       ),
       child: SafeArea(
         child: Column(
@@ -40,7 +45,7 @@ class EmergencySheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                  color: isDark ? AppColors.slate700 : AppColors.slate200,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -54,10 +59,10 @@ class EmergencySheet extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDC2626).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.red600.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(LucideIcons.alertTriangle, size: 20, color: Color(0xFFDC2626)),
+                  child: const Icon(LucideIcons.alertTriangle, size: 20, color: AppColors.red600),
                 ),
                 const SizedBox(width: 12),
                 Column(
@@ -66,17 +71,17 @@ class EmergencySheet extends StatelessWidget {
                     Text(
                       'EMERGENCY SERVICES',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 10.2,
                         fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
-                        color: Color(0xFFDC2626),
+                        letterSpacing: 0.51,
+                        color: AppColors.red600,
                       ),
                     ),
                     Text(
                       'Immediate 24/7 Medical Care',
                       style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF94A3B8),
+                        fontSize: 10,
+                        color: AppColors.slate400,
                       ),
                     ),
                   ],
@@ -84,12 +89,12 @@ class EmergencySheet extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 6.8),
 
             // 1. Call 1122
             _buildEmergencyOption(
               icon: LucideIcons.phoneCall,
-              color: const Color(0xFFDC2626),
+              color: AppColors.red600,
               title: 'Call Emergency (1122)',
               subtitle: 'Connect immediately with Edhi / Rescue 1122 ambulance',
               onTap: () {
@@ -98,12 +103,12 @@ class EmergencySheet extends StatelessWidget {
               },
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 3.4),
 
             // 2. Find Emergency Doctors
             _buildEmergencyOption(
               icon: LucideIcons.stethoscope,
-              color: const Color(0xFF38B6FF),
+              color: AppColors.primary,
               title: 'Find Doctors on Emergency Duty',
               subtitle: 'Filter specialists available right now for urgent care',
               onTap: () {
@@ -112,12 +117,12 @@ class EmergencySheet extends StatelessWidget {
               },
             ),
 
-            const SizedBox(height: 10),
+            const SizedBox(height: 3.4),
 
             // 3. AI Symptom Check
             _buildEmergencyOption(
               icon: LucideIcons.bot,
-              color: const Color(0xFF7ED957),
+              color: AppColors.secondary,
               title: 'AI Emergency Triage',
               subtitle: 'Check symptoms quickly and get triage guidance',
               onTap: () {
@@ -126,7 +131,7 @@ class EmergencySheet extends StatelessWidget {
               },
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 6.8),
           ],
         ),
       ),
@@ -143,26 +148,23 @@ class EmergencySheet extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: color.withValues(alpha: 0.25),
-          ),
+        padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 8.5),
+        decoration: const BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.all(Radius.circular(10.2)),
         ),
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 27.2,
+              height: 27.2,
               decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.dangerSurface,
+                borderRadius: BorderRadius.circular(6.8),
               ),
-              child: Icon(icon, size: 20, color: Colors.white),
+              child: Icon(icon, size: 13.6, color: AppColors.red600),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 10.2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,22 +172,22 @@ class EmergencySheet extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 10.2,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF64748B),
+                      fontSize: 10,
+                      color: AppColors.slate400,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(LucideIcons.chevronRight, size: 18, color: Color(0xFF94A3B8)),
+            const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.slate400),
           ],
         ),
       ),

@@ -23,21 +23,14 @@ class _AssistantLoginScreenState extends State<AssistantLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
+      // Web: `bg-slate-950` (always dark, no light variant)
+      backgroundColor: AppColors.backgroundDark,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-              isDark ? AppColors.backgroundDark : Colors.white,
-            ],
-          ),
+        decoration: const BoxDecoration(
+          color: AppColors.backgroundDark,
         ),
         child: Stack(
           children: [
@@ -51,7 +44,8 @@ class _AssistantLoginScreenState extends State<AssistantLoginScreen> {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      AppColors.secondary.withValues(alpha: 0.08),
+                      // Web: `bg-[#7ed957]/5`
+                      AppColors.secondary.withValues(alpha: 0.05),
                       Colors.transparent,
                     ],
                   ),
@@ -62,60 +56,175 @@ class _AssistantLoginScreenState extends State<AssistantLoginScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppDimensions.paddingXxl),
                 child: GlassCard(
+                  // Web card: `bg-slate-900/60 border-slate-800 rounded-[2rem]
+                  // p-8 shadow-2xl`
+                  backgroundColor: AppColors.slate900.withValues(alpha: 0.6),
+                  borderColor: AppColors.slate800,
+                  borderRadius: AppDimensions.radiusCardLg,
+                  padding: const EdgeInsets.all(27.2),
+                  boxShadow: AppColors.shadowModal,
                   child: Form(
                     key: _formKey,
                     child: Column(
                       children: [
-                        const DocLinkLogo(size: 56),
-                        const SizedBox(height: 20),
+                        // Web: `w-16 h-16 rounded-2xl bg-slate-900 border
+                        // border-slate-800 shadow-lg mb-4` (54.4px)
+                        const DocLinkLogo(size: 54.4),
+                        const SizedBox(height: 13.6),
+                        // Web: `text-2xl font-black tracking-tight text-white`
                         RichText(
                           text: TextSpan(
                             children: [
                               TextSpan(
                                 text: 'Assistant ',
-                                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.secondary),
+                                style: TextStyle(
+                                    fontSize: 20.4,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.51,
+                                    color: Colors.white),
                               ),
                               TextSpan(
                                 text: 'Login',
-                                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary),
+                                style: TextStyle(
+                                    fontSize: 20.4,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.51,
+                                    color: AppColors.primary),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text('Clinic Desk Access'.toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary)),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 3.4),
+                        // Web: `text-xs text-slate-400 mt-1 uppercase
+                        // tracking-widest font-black`
+                        Text('Clinic Desk Access'.toUpperCase(),
+                            style: const TextStyle(
+                                fontSize: 10.2,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.02,
+                                color: AppColors.slate400)),
+                        const SizedBox(height: 27.2),
+                        // Web: label `text-[10px] font-black text-slate-400
+                        // uppercase tracking-widest`; input `pl-11 pr-4
+                        // py-3.5 bg-slate-950/60 border-slate-800 rounded-xl
+                        // text-white placeholder-slate-600`
                         CustomTextField(
                           label: 'Email',
                           prefixIcon: LucideIcons.mail,
+                          uppercase: true,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                            color: AppColors.slate400,
+                          ),
+                          radius: AppDimensions.radiusXl,
+                          iconSize: 16,
+                          fillColor: AppColors.slate950.withValues(alpha: 0.6),
+                          borderColor: AppColors.slate800,
+                          focusColor: AppColors.primary.withValues(alpha: 0.5),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 11.9),
+                          inputStyle: const TextStyle(
+                            fontSize: 11.9,
+                            color: Colors.white,
+                          ),
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 13.6),
                         CustomTextField(
                           label: 'Password',
                           prefixIcon: LucideIcons.lock,
+                          uppercase: true,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                            color: AppColors.slate400,
+                          ),
+                          radius: AppDimensions.radiusXl,
+                          iconSize: 16,
+                          fillColor: AppColors.slate950.withValues(alpha: 0.6),
+                          borderColor: AppColors.slate800,
+                          focusColor: AppColors.primary.withValues(alpha: 0.5),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 11.9),
+                          inputStyle: const TextStyle(
+                            fontSize: 11.9,
+                            color: Colors.white,
+                          ),
                           obscureText: _obscurePassword,
                           controller: _passwordController,
                           suffixIcon: IconButton(
-                            icon: Icon(_obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye, size: 18, color: AppColors.textMuted),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            icon: Icon(
+                                _obscurePassword
+                                    ? LucideIcons.eyeOff
+                                    : LucideIcons.eye,
+                                size: 16,
+                                color: AppColors.slate500),
+                            onPressed: () =>
+                                setState(() => _obscurePassword = !_obscurePassword),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 20.4),
+                        // Web: `bg-[#38b6ff] py-3.5 rounded-xl text-xs
+                        // uppercase tracking-widest font-black shadow-lg
+                        // shadow-[#38b6ff]/10 mt-6`
                         GradientButton(
                           text: 'Sign In',
-                          gradient: AppColors.secondaryGradient,
+                          height: 37.4,
+                          borderRadius: AppDimensions.radiusXl,
+                          gradient: const LinearGradient(
+                            colors: [AppColors.primary, AppColors.primary],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              blurRadius: 15,
+                              spreadRadius: -3,
+                              offset: const Offset(0, 10),
+                            ),
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              blurRadius: 6,
+                              spreadRadius: -4,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                           onPressed: () {
                             if (_formKey.currentState!.validate()) {
                               context.go('/assistant');
                             }
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
+                        // Web patient portal card: `mt-6 p-5 rounded-2xl
+                        // border-2 border-slate-800 bg-slate-900/40`,
+                        // title `text-sm font-black text-white`
                         TextButton(
                           onPressed: () => context.go('/patient'),
-                          child: Text('Continue as Patient', style: TextStyle(fontSize: 12, color: AppColors.secondary, fontWeight: FontWeight.w600)),
+                          style: TextButton.styleFrom(
+                            // Web: `p-5` + text-sm line (17 + 17 + 17 = 51)
+                            minimumSize: const Size(double.infinity, 51),
+                            padding: const EdgeInsets.all(17),
+                            backgroundColor:
+                                AppColors.slate900.withValues(alpha: 0.4),
+                            side: const BorderSide(
+                                color: AppColors.slate800, width: 2),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(AppDimensions.radiusXxl),
+                            ),
+                          ),
+                          child: const Text(
+                            'Continue as Patient',
+                            style: TextStyle(
+                              fontSize: 11.9,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ],
                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
@@ -52,7 +53,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            backgroundColor: Color(0xFF10B981),
+            backgroundColor: AppColors.emerald,
             content: Text('Doctor profile and clinical settings updated successfully!'),
           ),
         );
@@ -70,20 +71,22 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       builder: (dialogCtx) {
         final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
         return AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          // Web modal: `rounded-[2.5rem]` (34)
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppDimensions.radiusModal))),
+          backgroundColor: isDark ? AppColors.cardDark : Colors.white,
           title: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
+                  color: AppColors.primary.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(LucideIcons.keyRound, color: Color(0xFF38B6FF), size: 20),
+                child: const Icon(LucideIcons.keyRound, color: AppColors.primary, size: 20),
               ),
-              const SizedBox(width: 12),
-              const Text('Change Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              const SizedBox(width: 10.2),
+              // Web dialog title: `text-lg font-black tracking-tight`
+              const Text('Change Password', style: TextStyle(fontSize: 15.3, fontWeight: FontWeight.w900, letterSpacing: -0.38)),
             ],
           ),
           content: Column(
@@ -95,8 +98,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 decoration: InputDecoration(
                   labelText: 'Current Password',
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  fillColor: isDark ? AppColors.slate800 : AppColors.slate100,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
                 ),
               ),
               const SizedBox(height: 12),
@@ -106,8 +109,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 decoration: InputDecoration(
                   labelText: 'New Password',
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  fillColor: isDark ? AppColors.slate800 : AppColors.slate100,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
                 ),
               ),
               const SizedBox(height: 12),
@@ -117,8 +120,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 decoration: InputDecoration(
                   labelText: 'Confirm New Password',
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  fillColor: isDark ? AppColors.slate800 : AppColors.slate100,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
                 ),
               ),
             ],
@@ -139,13 +142,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 Navigator.pop(dialogCtx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    backgroundColor: Color(0xFF10B981),
+                    backgroundColor: AppColors.emerald,
                     content: Text('Password updated securely!'),
                   ),
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF38B6FF),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Update Password'),
@@ -161,8 +164,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w900)),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppDimensions.radiusModal))),
+          title: const Text('Logout', style: TextStyle(fontSize: 15.3, fontWeight: FontWeight.w900, letterSpacing: -0.38)),
           content: const Text('Are you sure you want to end your doctor session?'),
           actions: [
             TextButton(
@@ -175,7 +178,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 context.go('/doctor/login');
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
+                backgroundColor: AppColors.emergency,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Logout'),
@@ -200,48 +203,43 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           children: [
             Text(
               'DOCTOR PROFILE'.toUpperCase(),
+              // Web profile heading: `text-2xl font-bold text-gray-900`
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.5,
+                fontSize: 20.4,
+                fontWeight: FontWeight.w700,
                 color: isDark ? Colors.white : Colors.black87,
               ),
             ),
             const Text(
               'Practice credentials, fees & duty mode',
-              style: TextStyle(fontSize: 10, color: AppColors.secondary, fontWeight: FontWeight.w700),
+              // Web subtitle: `text-gray-500` (base 13.6)
+              style: TextStyle(fontSize: 13.6, color: AppColors.slate500, fontWeight: FontWeight.w400),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.logOut, size: 20, color: Color(0xFFEF4444)),
+            icon: const Icon(LucideIcons.logOut, size: 20, color: AppColors.emergency),
             onPressed: _confirmLogout,
             tooltip: 'Logout',
           ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(13.6),
         child: Column(
           children: [
-            // Hero Profile Card
+            // Hero Profile Card — web: `rounded-2xl shadow-sm border-gray-100`
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20.4),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.cardDark : Colors.white,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
                 border: Border.all(
-                  color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                  color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                boxShadow: AppColors.shadowSoft,
               ),
               child: Column(
                 children: [
@@ -272,7 +270,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF38B6FF),
+                          color: AppColors.primary,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2),
                         ),
@@ -280,40 +278,43 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 13.6),
                   Text(
                     _nameController.text,
+                    // Web: `text-3xl font-bold text-gray-900`
                     style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? Colors.white : Colors.black87,
+                      fontSize: 25.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '$_selectedSpecialty • ${_experienceController.text} Yrs Experience',
+                    // Web: `text-lg text-gray-600`
                     style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.secondary,
+                      fontSize: 15.3,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.slate600,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 10.2),
                   // PMDC Badge
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    // Web badge: `px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-600`
+                    padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 3.4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.successSurface,
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(LucideIcons.shieldCheck, size: 14, color: Color(0xFF10B981)),
-                        SizedBox(width: 6),
+                        Icon(LucideIcons.shieldCheck, size: 14, color: AppColors.successText),
+                        SizedBox(width: 5.1),
                         Text(
                           'Verified PMDC License # 12948-P',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF10B981)),
+                          style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900, letterSpacing: 0.51, color: AppColors.successText),
                         ),
                       ],
                     ),
@@ -323,26 +324,26 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Emergency On-Duty Toggle Card
+            // Emergency On-Duty Toggle Card — web emergency: `bg-red-50 text-red-600 border-red-100 rounded-lg`
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(13.6),
               decoration: BoxDecoration(
                 color: _emergencyAvailable
-                    ? const Color(0xFFEF4444).withValues(alpha: isDark ? 0.2 : 0.08)
+                    ? AppColors.dangerSurface
                     : (isDark ? AppColors.cardDark : Colors.white),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
                 border: Border.all(
                   color: _emergencyAvailable
-                      ? const Color(0xFFEF4444).withValues(alpha: 0.35)
-                      : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                      ? AppColors.red600.withValues(alpha: 0.3)
+                      : (isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight),
                 ),
               ),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(10.2),
                     decoration: BoxDecoration(
-                      color: _emergencyAvailable ? const Color(0xFFEF4444) : Colors.grey.withValues(alpha: 0.2),
+                      color: _emergencyAvailable ? AppColors.red600 : Colors.grey.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -351,25 +352,27 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       size: 20,
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 13.6),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           '24/7 Emergency Response Duty',
+                          // Web: `text-sm font-black text-red-600`
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 11.9,
                             fontWeight: FontWeight.w900,
-                            color: _emergencyAvailable ? const Color(0xFFEF4444) : (isDark ? Colors.white : Colors.black87),
+                            color: _emergencyAvailable ? AppColors.red600 : (isDark ? Colors.white : AppColors.textPrimary),
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3.4),
                         Text(
                           'Active status flags your profile in patient emergency SOS triage.',
+                          // Web: `text-xs text-gray-400`
                           style: TextStyle(
-                            fontSize: 10,
-                            color: isDark ? Colors.white54 : Colors.black54,
+                            fontSize: 10.2,
+                            color: isDark ? AppColors.textDarkSecondary : AppColors.slate500,
                           ),
                         ),
                       ],
@@ -377,8 +380,8 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   ),
                   Switch(
                     value: _emergencyAvailable,
-                    activeThumbColor: const Color(0xFFEF4444),
-                    activeTrackColor: const Color(0xFFEF4444).withValues(alpha: 0.5),
+                    activeThumbColor: AppColors.emergency,
+                    activeTrackColor: AppColors.emergency.withValues(alpha: 0.5),
                     onChanged: (val) {
                       setState(() => _emergencyAvailable = val);
                     },
@@ -388,57 +391,62 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Clinical Details Card
+            // Clinical Details Card — web ProfileSettings card: `rounded-3xl shadow-xl border-2 border-slate-100 p-8`
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(27.2),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.cardDark : Colors.white,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
                 border: Border.all(
-                  color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                  color: isDark ? AppColors.cardBorderDark : AppColors.slate100,
+                  width: 2,
                 ),
+                boxShadow: AppColors.shadowDeep,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Icon(LucideIcons.stethoscope, size: 18, color: Color(0xFF38B6FF)),
-                      const SizedBox(width: 8),
+                      const Icon(LucideIcons.stethoscope, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 6.8),
                       Text(
                         'PRACTICE INFORMATION'.toUpperCase(),
+                        // Web micro-label: `text-[10px] font-black uppercase tracking-widest text-slate-400`
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 10,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 1,
-                          color: isDark ? Colors.white70 : Colors.black87,
+                          letterSpacing: 1.0,
+                          color: isDark ? AppColors.textDarkSecondary : AppColors.slate400,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20.4),
 
                   // Specialization Dropdown
                   Text(
                     'Clinical Specialty',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isDark ? Colors.white60 : Colors.black54),
+                    style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700),
                   ),
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 13.6),
+                    // Web input: `bg-gray-50 rounded-xl`
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
+                      color: isDark ? AppColors.slate800 : AppColors.slate50,
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: _selectedSpecialty,
                         isExpanded: true,
-                        dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        dropdownColor: isDark ? AppColors.slate800 : Colors.white,
                         items: _specialties.map((s) {
                           return DropdownMenuItem(
                             value: s,
-                            child: Text(s, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                            // Web input text: `font-medium` (500)
+                            child: Text(s, style: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w500)),
                           );
                         }).toList(),
                         onChanged: (val) {
@@ -458,7 +466,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           children: [
                             Text(
                               'Years Experience',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isDark ? Colors.white60 : Colors.black54),
+                              style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700),
                             ),
                             const SizedBox(height: 6),
                             TextField(
@@ -467,9 +475,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                               decoration: InputDecoration(
                                 hintText: '14',
                                 filled: true,
-                                fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 11.9),
                               ),
                             ),
                           ],
@@ -482,24 +490,24 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           children: [
                             Text(
                               'OPD Slot Duration',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isDark ? Colors.white60 : Colors.black54),
+                              style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700),
                             ),
                             const SizedBox(height: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 10.2),
                               decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(12),
+                                color: isDark ? AppColors.slate800 : AppColors.slate50,
+                                borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                               ),
                               child: DropdownButtonHideUnderline(
                                 child: DropdownButton<int>(
                                   value: _sessionDuration,
                                   isExpanded: true,
-                                  dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                  dropdownColor: isDark ? AppColors.slate800 : Colors.white,
                                   items: [10, 15, 20, 30].map((mins) {
                                     return DropdownMenuItem(
                                       value: mins,
-                                      child: Text('$mins mins', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                      child: Text('$mins mins', style: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w500)),
                                     );
                                   }).toList(),
                                   onChanged: (val) {
@@ -524,17 +532,17 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           children: [
                             Text(
                               'Contact Phone',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isDark ? Colors.white60 : Colors.black54),
+                              style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700),
                             ),
                             const SizedBox(height: 6),
                             TextField(
                               controller: _phoneController,
                               decoration: InputDecoration(
-                                prefixIcon: const Icon(LucideIcons.phone, size: 16, color: Color(0xFF38B6FF)),
+                                prefixIcon: const Icon(LucideIcons.phone, size: 16, color: AppColors.primary),
                                 filled: true,
-                                fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 11.9),
                               ),
                             ),
                           ],
@@ -547,17 +555,17 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           children: [
                             Text(
                               'Doctor Email',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isDark ? Colors.white60 : Colors.black54),
+                              style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700),
                             ),
                             const SizedBox(height: 6),
                             TextField(
                               controller: _emailController,
                               decoration: InputDecoration(
-                                prefixIcon: const Icon(LucideIcons.mail, size: 16, color: Color(0xFF38B6FF)),
+                                prefixIcon: const Icon(LucideIcons.mail, size: 16, color: AppColors.primary),
                                 filled: true,
-                                fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 11.9),
                               ),
                             ),
                           ],
@@ -569,7 +577,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
 
                   Text(
                     'Professional Bio',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: isDark ? Colors.white60 : Colors.black54),
+                    style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700),
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -578,9 +586,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     decoration: InputDecoration(
                       hintText: 'Describe your expertise and qualifications...',
                       filled: true,
-                      fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      contentPadding: const EdgeInsets.all(12),
+                      fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
+                      contentPadding: const EdgeInsets.all(13.6),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -593,12 +601,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       icon: _isSaving
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                           : const Icon(LucideIcons.save, size: 18),
-                      label: Text(_isSaving ? 'Saving...' : 'Update Doctor Profile', style: const TextStyle(fontWeight: FontWeight.w900)),
+                      label: Text(_isSaving ? 'Saving...' : 'Update Doctor Profile', style: const TextStyle(fontSize: 13.6, fontWeight: FontWeight.w900, letterSpacing: 0.68)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF38B6FF),
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        // Web save button: `px-8 py-3.5 rounded-2xl font-black uppercase tracking-wider shadow-xl`
+                        padding: const EdgeInsets.symmetric(vertical: 11.9),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXxl)),
                       ),
                     ),
                   ),
@@ -607,15 +616,16 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Quick Links / Actions
+            // Quick Links / Actions — web card: `rounded-2xl shadow-sm border-gray-100`
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(13.6),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.cardDark : Colors.white,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
                 border: Border.all(
-                  color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                  color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                 ),
+                boxShadow: AppColors.shadowSoft,
               ),
               child: Material(
                 color: Colors.transparent,
@@ -624,15 +634,17 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     ListTile(
                       leading: Container(
                         padding: const EdgeInsets.all(8),
+                        // Web icon chip: `rounded-xl bg-blue-50`
                         decoration: BoxDecoration(
-                          color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
+                          color: AppColors.infoSurface,
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                         ),
-                        child: const Icon(LucideIcons.building2, size: 18, color: Color(0xFF8B5CF6)),
+                        child: const Icon(LucideIcons.building2, size: 18, color: AppColors.infoText),
                       ),
-                      title: const Text('Manage Consultation Clinics', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                      subtitle: const Text('3 facilities configured', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                      trailing: const Icon(LucideIcons.chevronRight, size: 18, color: Colors.grey),
+                      // Web menu item: `text-sm font-bold`
+                      title: const Text('Manage Consultation Clinics', style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700)),
+                      subtitle: const Text('3 facilities configured', style: TextStyle(fontSize: 10.2, color: AppColors.slate400)),
+                      trailing: const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.slate400),
                       onTap: () => context.go('/doctor/clinics'),
                     ),
                     const Divider(height: 1),
@@ -640,13 +652,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                       leading: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF38B6FF).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                         ),
-                        child: const Icon(LucideIcons.keyRound, size: 18, color: Color(0xFF38B6FF)),
+                        child: const Icon(LucideIcons.keyRound, size: 18, color: AppColors.primary),
                       ),
-                      title: const Text('Change Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                      trailing: const Icon(LucideIcons.chevronRight, size: 18, color: Colors.grey),
+                      title: const Text('Change Password', style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700)),
+                      trailing: const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.slate400),
                       onTap: _showChangePasswordDialog,
                     ),
                   ],

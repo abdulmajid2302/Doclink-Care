@@ -39,14 +39,8 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-              isDark ? AppColors.backgroundDark : Colors.white,
-            ],
-          ),
+          // Web: `bg-[#f8fafc] dark:bg-slate-950` (flat)
+          color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
         ),
         child: Stack(
           children: [
@@ -91,31 +85,52 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppDimensions.paddingXxl),
                 child: GlassCard(
+                  // Web card: `bg-white/80 dark:bg-slate-900/80 p-8
+                  // rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)]
+                  // dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)]
+                  // border border-white/20 dark:border-slate-800/50`
+                  backgroundColor: isDark
+                      ? AppColors.cardDark.withValues(alpha: 0.8)
+                      : Colors.white.withValues(alpha: 0.8),
+                  borderRadius: AppDimensions.radiusModal,
+                  padding: const EdgeInsets.all(27.2),
+                  borderColor: isDark
+                      ? AppColors.slate800.withValues(alpha: 0.5)
+                      : Colors.white.withValues(alpha: 0.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+                      blurRadius: 50,
+                      offset: const Offset(0, 20),
+                    ),
+                  ],
                   child: Form(
                     key: _formKey,
                     child: Column(
                       children: [
-                        // Logo
-                        const DocLinkLogo(size: 56),
-                        const SizedBox(height: 24),
+                        // Logo — web: `w-20 h-20 rounded-[2rem] shadow-xl mb-6` (68px)
+                        const DocLinkLogo(size: 68),
+                        const SizedBox(height: 20.4),
 
-                        // Title
+                        // Title — web: `text-3xl font-black tracking-tight mb-1`
                         RichText(
                           text: TextSpan(
                             children: [
                               TextSpan(
                                 text: 'Doctor ',
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 25.5,
                                   fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.64,
                                   color: AppColors.secondary,
                                 ),
                               ),
                               TextSpan(
                                 text: 'Login',
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 25.5,
                                   fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.64,
                                   color: isDark
                                       ? AppColors.textDarkPrimary
                                       : AppColors.textPrimary,
@@ -124,21 +139,20 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 3.4),
 
-                        // Subtitle
+                        // Subtitle — web: `text-[10px] font-black text-[#38b6ff]
+                        // uppercase tracking-[0.2em]`
                         Text(
                           AppStrings.secureGateway.toUpperCase(),
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 1.5,
-                            color: isDark
-                                ? AppColors.textDarkSecondary
-                                : AppColors.textSecondary,
+                            letterSpacing: 2.0,
+                            color: AppColors.primary,
                           ),
                         ),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 27.2),
 
                         // Email
                         CustomTextField(
@@ -153,7 +167,7 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
 
                         // Password
                         CustomTextField(
@@ -167,7 +181,7 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                               _obscurePassword
                                   ? LucideIcons.eyeOff
                                   : LucideIcons.eye,
-                              size: 18,
+                              size: 17,
                               color: AppColors.textMuted,
                             ),
                             onPressed: () {
@@ -181,9 +195,9 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6.8),
 
-                        // Forgot password
+                        // Forgot password — web: `text-xs font-bold text-blue-600`
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
@@ -191,20 +205,27 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             child: Text(
                               AppStrings.forgotPassword,
                               style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.secondary,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 10.2,
+                                color: AppColors.infoText,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
 
-                        // Login button
+                        // Login button — web: `bg-[#0f172a] py-4 rounded-2xl
+                        // font-black uppercase tracking-[0.2em] text-xs
+                        // border border-white/10`
                         GradientButton(
                           text: AppStrings.signIn,
                           isLoading: _isLoading,
-                          gradient: AppColors.secondaryGradient,
+                          height: 40.8,
+                          letterSpacing: 2.04, // web: tracking-[0.2em] on text-xs
+                          borderColor: Colors.white.withValues(alpha: 0.1),
+                          gradient: const LinearGradient(
+                            colors: [AppColors.slate900, AppColors.slate900],
+                          ),
                           onPressed: () async {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
@@ -216,20 +237,21 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             }
                           },
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 27.2),
 
-                        // Divider
+                        // Divider — web (patient pattern): `my-8`,
+                        // `text-[10px] uppercase tracking-widest font-black`
                         Row(
                           children: [
                             const Expanded(child: Divider()),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              padding: const EdgeInsets.symmetric(horizontal: 13.6),
                               child: Text(
                                 AppStrings.orContinueWith.toUpperCase(),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.5,
+                                  letterSpacing: 1.0,
                                   color: isDark
                                       ? AppColors.textDarkSecondary
                                       : AppColors.textMuted,
@@ -239,38 +261,41 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             const Expanded(child: Divider()),
                           ],
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 27.2),
 
-                        // Google Sign In
+                        // Google Sign In — Google "outline/pill/large" ≈ h-40.8, pill
                         OutlinedButton.icon(
                           onPressed: () {},
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 48),
+                            minimumSize: const Size(double.infinity, 40.8),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius:
+                                  BorderRadius.circular(AppDimensions.radiusFull),
                             ),
-                            side: const BorderSide(color: AppColors.borderLight),
+                            side: const BorderSide(color: AppColors.slate200),
                           ),
-                          icon: const Icon(LucideIcons.globe, size: 18),
+                          icon: const Icon(LucideIcons.globe, size: 17),
                           label: Text(
                             'Google'.toUpperCase(),
                             style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.5,
+                              fontSize: 11.9,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 34),
 
-                        // Sign up link
+                        // Sign up link — web: `mt-10 text-center`,
+                        // `text-gray-500 font-medium` + `text-blue-600 font-bold`
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               AppStrings.dontHaveAccount,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 13.6,
+                                fontWeight: FontWeight.w500,
                                 color: isDark
                                     ? AppColors.textDarkSecondary
                                     : AppColors.textSecondary,
@@ -280,10 +305,10 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                               onPressed: () => context.go('/doctor/signup'),
                               child: Text(
                                 AppStrings.createAccount,
-                                style: TextStyle(
-                                  fontSize: 13,
+                                style: const TextStyle(
+                                  fontSize: 13.6,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.secondary,
+                                  color: AppColors.infoText,
                                 ),
                               ),
                             ),

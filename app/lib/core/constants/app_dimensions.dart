@@ -1,14 +1,24 @@
 class AppDimensions {
   AppDimensions._();
 
-  // Border radius matching webapp
-  static const double radiusSm = 8.0;
-  static const double radiusMd = 12.0;
-  static const double radiusLg = 16.0;
-  static const double radiusXl = 20.0;
-  static const double radiusXxl = 24.0;
-  static const double radiusCard = 28.0;
+  // Border radii — the web's values as rendered on a phone.
+  // The web sets `html { font-size: 90% }` (85% below 640px), so every Tailwind
+  // *rem* radius shrinks ~15% on mobile. Tailwind's px scale -> phone values:
+  //   rounded-sm .25rem -> 3.4 | rounded-md .375rem -> 5.1 | rounded-lg .5rem -> 6.8
+  //   rounded-xl .75rem -> 10.2 | rounded-2xl 1rem -> 13.6 | rounded-3xl 1.5rem -> 20.4
+  static const double radiusSm = 3.0;
+  static const double radiusMd = 5.0;
+  static const double radiusLg = 7.0;
+  static const double radiusXl = 10.0;
+  static const double radiusXxl = 14.0;
+  static const double radiusCard = 20.0;
   static const double radiusFull = 999.0;
+
+  // Named radii used by the theme (rounded-xl controls / rounded-[2rem] cards
+  // / rounded-[2.5rem] modals — matching the web).
+  static const double radiusControl = 10.0;
+  static const double radiusCardLg = 27.0;
+  static const double radiusModal = 34.0;
 
   // Spacing
   static const double spacingXs = 4.0;

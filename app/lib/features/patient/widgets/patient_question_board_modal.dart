@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/constants/app_colors.dart';
 
 class PatientQuestionBoardModal extends StatefulWidget {
   const PatientQuestionBoardModal({super.key});
@@ -124,7 +125,7 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Your question is live. Verified doctors will respond shortly.'),
-        backgroundColor: Color(0xFF10B981),
+        backgroundColor: AppColors.emerald,
       ),
     );
   }
@@ -138,11 +139,9 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
       height: MediaQuery.of(context).size.height * 0.88,
       margin: EdgeInsets.only(top: MediaQuery.of(context).padding.top + 20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 20, offset: Offset(0, -4)),
-        ],
+        color: isDark ? AppColors.cardDark : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+        boxShadow: AppColors.shadowModal,
       ),
       child: Column(
         children: [
@@ -152,24 +151,24 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
             height: 4,
             margin: const EdgeInsets.only(top: 12, bottom: 8),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+              color: isDark ? AppColors.slate700 : AppColors.slate300,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
 
           // Header
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 10.2),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 30.6,
+                  height: 30.6,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF7ED957).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppColors.secondary.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(13.6),
                   ),
-                  child: const Icon(LucideIcons.messageSquare, color: Color(0xFF7ED957), size: 20),
+                  child: Icon(LucideIcons.messageSquare, color: AppColors.secondary, size: 17),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -179,25 +178,24 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                       Text(
                         'ASK ALL DOCTORS',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 13.6,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 0.5,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: isDark ? Colors.white : AppColors.slate800,
                         ),
                       ),
                       Text(
                         'Multi-Expert Consultation • Identity Masked',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          color: AppColors.slate400,
                         ),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(LucideIcons.x, size: 20),
+                  icon: const Icon(LucideIcons.x, size: 17),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -208,7 +206,7 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
 
           // Action Bar (Switch between Browse & Ask New)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 10.2),
             child: Row(
               children: [
                 Expanded(
@@ -217,7 +215,7 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155),
+                      color: isDark ? AppColors.slate200 : AppColors.slate700,
                     ),
                   ),
                 ),
@@ -226,13 +224,13 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                   icon: Icon(_isAskingNew ? LucideIcons.arrowLeft : LucideIcons.plus, size: 14),
                   label: Text(
                     _isAskingNew ? 'Browse Q&A' : 'Ask Question',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.1),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _isAskingNew ? (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)) : const Color(0xFF38B6FF),
-                    foregroundColor: _isAskingNew ? (isDark ? Colors.white : const Color(0xFF0F172A)) : Colors.white,
+                    backgroundColor: _isAskingNew ? (isDark ? AppColors.slate700 : AppColors.slate200) : AppColors.primary,
+                    foregroundColor: _isAskingNew ? (isDark ? Colors.white : AppColors.slate900) : Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13.6)),
                   ),
                 ),
               ],
@@ -242,7 +240,7 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
           // Body Content
           Expanded(
             child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, viewInsets + 24),
+              padding: EdgeInsets.fromLTRB(13.6, 0, 13.6, viewInsets + 10.2),
               child: _isAskingNew ? _buildAskForm(isDark) : _buildQuestionsList(isDark),
             ),
           ),
@@ -259,13 +257,13 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF38B6FF).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF38B6FF).withValues(alpha: 0.2)),
+            color: AppColors.primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
           ),
           child: const Row(
             children: [
-              Icon(LucideIcons.shieldCheck, color: Color(0xFF38B6FF), size: 20),
+              Icon(LucideIcons.shieldCheck, color: AppColors.primary, size: 20),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -277,46 +275,52 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 10.2),
 
         Text(
           'Question Title',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : const Color(0xFF475569)),
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0, color: AppColors.slate400),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 5.1),
         TextField(
           controller: _titleController,
-          style: TextStyle(fontSize: 14, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+          style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w500, color: isDark ? AppColors.slate200 : AppColors.slate800),
           decoration: InputDecoration(
             hintText: 'e.g. Recurring migraine for 3 weeks',
-            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+            hintStyle: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
             filled: true,
-            fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(13.6),
+              borderSide: BorderSide(color: isDark ? AppColors.slate700 : AppColors.borderLight),
+            ),
           ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 10.2),
 
         Text(
           'Clinical Details & Symptoms',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : const Color(0xFF475569)),
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0, color: AppColors.slate400),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 5.1),
         TextField(
           controller: _bodyController,
           maxLines: 4,
-          style: TextStyle(fontSize: 14, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+          style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w500, color: isDark ? AppColors.slate200 : AppColors.slate800),
           decoration: InputDecoration(
             hintText: 'Describe your symptoms, how long you have had them, and anything you have tried...',
-            hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+            hintStyle: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
             filled: true,
-            fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(13.6),
+              borderSide: BorderSide(color: isDark ? AppColors.slate700 : AppColors.borderLight),
+            ),
           ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 10.2),
 
         Row(
           children: [
@@ -326,21 +330,22 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                 children: [
                   Text(
                     'Category',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : const Color(0xFF475569)),
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0, color: AppColors.slate400),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5.1),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
+                      color: isDark ? AppColors.slate800 : AppColors.slate50,
+                      borderRadius: BorderRadius.circular(13.6),
+                      border: Border.all(color: isDark ? AppColors.slate700 : AppColors.borderLight),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: _selectedCategory,
                         isExpanded: true,
-                        dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                        items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c, style: const TextStyle(fontSize: 13)))).toList(),
+                        dropdownColor: isDark ? AppColors.slate800 : Colors.white,
+                        items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c, style: const TextStyle(fontSize: 11.9)))).toList(),
                         onChanged: (val) {
                           if (val != null) setState(() => _selectedCategory = val);
                         },
@@ -350,37 +355,37 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                 ],
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 10.2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Priority',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : const Color(0xFF475569)),
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0, color: AppColors.slate400),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 5.1),
                   InkWell(
                     onTap: () => setState(() => _isUrgent = !_isUrgent),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(13.6),
                     child: Container(
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: _isUrgent ? const Color(0xFFEF4444).withValues(alpha: 0.15) : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC)),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: _isUrgent ? const Color(0xFFEF4444) : Colors.transparent),
+                        color: _isUrgent ? AppColors.emergency.withValues(alpha: 0.15) : (isDark ? AppColors.slate800 : AppColors.slate50),
+                        borderRadius: BorderRadius.circular(13.6),
+                        border: Border.all(color: _isUrgent ? AppColors.emergency : (isDark ? AppColors.slate700 : AppColors.borderLight)),
                       ),
                       child: Row(
                         children: [
-                          Icon(LucideIcons.alertCircle, size: 16, color: _isUrgent ? const Color(0xFFEF4444) : const Color(0xFF94A3B8)),
+                          Icon(LucideIcons.alertCircle, size: 16, color: _isUrgent ? AppColors.emergency : AppColors.slate400),
                           const SizedBox(width: 8),
                           Text(
                             _isUrgent ? 'URGENT' : 'Standard',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: _isUrgent ? const Color(0xFFEF4444) : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                              color: _isUrgent ? AppColors.emergency : (isDark ? Colors.white70 : AppColors.slate600),
                             ),
                           ),
                         ],
@@ -393,19 +398,22 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
           ],
         ),
 
-        const SizedBox(height: 22),
+        const SizedBox(height: 10.2),
 
         SizedBox(
           width: double.infinity,
-          height: 48,
+          height: 38,
           child: ElevatedButton.icon(
             onPressed: _submitQuestion,
             icon: const Icon(LucideIcons.send, size: 16),
-            label: const Text('POST TO ALL DOCTORS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+            label: const Text(
+              'POST TO ALL DOCTORS',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+            ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF7ED957),
+              backgroundColor: AppColors.secondary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13.6)),
             ),
           ),
         ),
@@ -420,13 +428,13 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
         final bool isUrgent = q['isUrgent'] == true;
 
         return Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.only(bottom: 10.2),
+          padding: const EdgeInsets.all(13.6),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(18),
+            color: isDark ? AppColors.cardDark : Colors.white,
+            borderRadius: BorderRadius.circular(13.6),
             border: Border.all(
-              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+              color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
             ),
           ),
           child: Column(
@@ -437,12 +445,17 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       (q['category'] as String).toUpperCase(),
-                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF38B6FF)),
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.9,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                   if (isUrgent) ...[
@@ -450,19 +463,24 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                        color: Colors.transparent,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
                         'URGENT',
-                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFFEF4444)),
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.9,
+                          color: AppColors.emergency,
+                        ),
                       ),
                     ),
                   ],
                   const Spacer(),
                   Text(
                     q['timeAgo'] as String,
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                    style: const TextStyle(fontSize: 11, color: AppColors.slate400),
                   ),
                 ],
               ),
@@ -470,18 +488,19 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
               Text(
                 q['title'] as String,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 11.9,
                   fontWeight: FontWeight.w900,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  letterSpacing: -0.2975,
+                  color: isDark ? Colors.white : AppColors.slate800,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 q['body'] as String,
                 style: TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  fontSize: 10.2,
+                  height: 1.625,
+                  color: isDark ? AppColors.slate400 : AppColors.slate500,
                 ),
               ),
 
@@ -491,50 +510,56 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
                 const SizedBox(height: 12),
                 Text(
                   'DOCTOR ANSWERS (${answers.length})',
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFF7ED957)),
+                  style: const TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.9,
+                    color: AppColors.slate400,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 ...answers.map((ans) {
                   return Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(13.6),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      color: isDark ? AppColors.cardDark : Colors.white,
+                      borderRadius: BorderRadius.circular(20.4),
                       border: Border.all(
-                        color: const Color(0xFF7ED957).withValues(alpha: 0.25),
+                        color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                       ),
+                      boxShadow: AppColors.shadowSoft,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(LucideIcons.stethoscope, size: 14, color: Color(0xFF7ED957)),
+                            const Icon(LucideIcons.stethoscope, size: 14, color: AppColors.secondary),
                             const SizedBox(width: 6),
                             Text(
                               ans['doctorName'],
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                fontSize: 11.9,
+                                fontWeight: FontWeight.w900,
+                                color: isDark ? Colors.white : AppColors.slate800,
                               ),
                             ),
                             const SizedBox(width: 6),
                             Text(
                               '• ${ans['specialty']}',
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.slate400),
                             ),
                             const Spacer(),
-                            Text(ans['time'], style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8))),
+                            Text(ans['time'], style: const TextStyle(fontSize: 10, color: AppColors.slate400)),
                           ],
                         ),
                         const SizedBox(height: 8),
                         Text(
                           ans['text'],
                           style: TextStyle(
-                            fontSize: 12,
-                            height: 1.45,
-                            color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155),
+                            fontSize: 11.9,
+                            height: 1.625,
+                            color: isDark ? AppColors.slate200 : AppColors.slate700,
                           ),
                         ),
                       ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/constants/app_colors.dart';
 import '../models/doctor_model.dart';
 
 class AIAssistantModal extends StatefulWidget {
@@ -127,63 +128,93 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final screenWidth = MediaQuery.of(context).size.width;
 
-    return Dialog(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+    return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 680),
-        child: Column(
-          children: [
-            // Modal Header
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                border: Border(
-                  bottom: BorderSide(
-                    color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                  ),
-                ),
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: screenHeight * 0.92,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.cardDark : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(
+              color: isDark ? AppColors.slate800 : AppColors.borderLight,
+            ),
+            boxShadow: AppColors.shadowModal,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
               ),
-              child: Row(
+              child: Column(
+                children: [
+                  // Drag Handle
+                  Container(
+                    width: 42,
+                    height: 4,
+                    margin: const EdgeInsets.only(top: 10, bottom: 6),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.slate700 : AppColors.slate300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+
+                  // Modal Header
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.slate950 : Colors.white,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
+                        ),
+                      ),
+                    ),
+                    child: Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 34,
+                    height: 34,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(13.6),
+                      boxShadow: AppColors.shadowElevated,
                     ),
-                    child: const Icon(LucideIcons.bot, size: 22, color: Color(0xFF38B6FF)),
+                    child: const Icon(LucideIcons.bot, size: 17, color: Colors.white),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
+                      children: [
+                        const Text(
                           'AI HEALTH ASSISTANT',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: 13.6,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
+                            letterSpacing: -0.34,
                           ),
                         ),
-                        Text(
+                        const Text(
                           'Smart Symptom Analyzer & Triage',
                           style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF94A3B8),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.9,
+                            color: AppColors.emerald,
                           ),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(LucideIcons.x, size: 20),
+                    icon: const Icon(LucideIcons.x, size: 17),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -194,7 +225,7 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
             Expanded(
               child: ListView.builder(
                 controller: _scrollController,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(17),
                 itemCount: _messages.length,
                 itemBuilder: (context, index) {
                   final msg = _messages[index];
@@ -203,27 +234,38 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                   final DoctorModel? doc = msg['recommendedDoctor'] as DoctorModel?;
 
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: 27.2),
                     child: Column(
                       crossAxisAlignment: isAI ? CrossAxisAlignment.start : CrossAxisAlignment.end,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(14),
-                          constraints: const BoxConstraints(maxWidth: 360),
+                          padding: const EdgeInsets.all(13.6),
+                          constraints: BoxConstraints(maxWidth: screenWidth * 0.95),
                           decoration: BoxDecoration(
                             color: isAI
-                                ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
-                                : const Color(0xFF38B6FF),
-                            borderRadius: BorderRadius.circular(18),
+                                ? (isDark ? AppColors.slate900 : Colors.white)
+                                : (isDark ? AppColors.slate800 : AppColors.slate100),
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(20.4),
+                              topRight: const Radius.circular(20.4),
+                              bottomLeft: Radius.circular(isAI ? 3.4 : 20.4),
+                              bottomRight: Radius.circular(isAI ? 20.4 : 3.4),
+                            ),
+                            border: isAI
+                                ? Border.all(
+                                    color: isDark ? AppColors.slate800 : AppColors.cardBorderLight,
+                                  )
+                                : null,
+                            boxShadow: isAI ? AppColors.shadowDeep : null,
                           ),
                           child: Text(
                             text,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 11.9,
                               color: isAI
-                                  ? (isDark ? Colors.white : const Color(0xFF0F172A))
-                                  : Colors.white,
-                              height: 1.4,
+                                  ? (isDark ? Colors.white : AppColors.slate900)
+                                  : (isDark ? AppColors.slate100 : AppColors.slate900),
+                              height: isAI ? 1.625 : 1.4,
                             ),
                           ),
                         ),
@@ -232,20 +274,15 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                         if (doc != null) ...[
                           const SizedBox(height: 8),
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(13.6),
                             constraints: const BoxConstraints(maxWidth: 360),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                              borderRadius: BorderRadius.circular(16),
+                              color: isDark ? AppColors.slate900 : Colors.white,
+                              borderRadius: BorderRadius.circular(20.4),
                               border: Border.all(
-                                color: const Color(0xFF38B6FF).withValues(alpha: 0.4),
+                                color: isDark ? AppColors.slate800 : AppColors.cardBorderLight,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF38B6FF).withValues(alpha: 0.1),
-                                  blurRadius: 8,
-                                ),
-                              ],
+                              boxShadow: AppColors.shadowSoft,
                             ),
                             child: Row(
                               children: [
@@ -253,8 +290,8 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                                   width: 44,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: AppColors.primary.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Center(
                                     child: Text(
@@ -262,7 +299,7 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                                       style: const TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w900,
-                                        color: Color(0xFF38B6FF),
+                                        color: AppColors.primary,
                                       ),
                                     ),
                                   ),
@@ -275,16 +312,17 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                                       Text(
                                         'Dr. ${doc.name}',
                                         style: const TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 10.2,
                                           fontWeight: FontWeight.w900,
+                                          letterSpacing: -0.257,
                                         ),
                                       ),
                                       Text(
                                         doc.specialty,
                                         style: const TextStyle(
                                           fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF16A34A),
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.primary,
                                         ),
                                       ),
                                       Text(
@@ -292,7 +330,7 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                                         style: const TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.bold,
-                                          color: Color(0xFF38B6FF),
+                                          color: AppColors.primary,
                                         ),
                                       ),
                                     ],
@@ -304,11 +342,11 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                                     widget.onBookDoctor(doc);
                                   },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF38B6FF),
+                                    backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.white,
                                     elevation: 0,
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                   ),
                                   child: const Text('Book', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                                 ),
@@ -331,10 +369,17 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                 child: Row(
                   children: _quickSymptoms.map((symptom) {
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 6.8),
                       child: ActionChip(
-                        label: Text(symptom, style: const TextStyle(fontSize: 11)),
-                        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                        label: Text(
+                          symptom,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.25,
+                          ),
+                        ),
+                        backgroundColor: isDark ? AppColors.slate800 : AppColors.slate100,
                         onPressed: () => _sendMessage(symptom),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
                       ),
@@ -346,11 +391,11 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
 
             // Input Bar
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(13.6),
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(
-                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                    color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                   ),
                 ),
               ),
@@ -362,12 +407,17 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                       onSubmitted: _sendMessage,
                       decoration: InputDecoration(
                         hintText: 'Type your symptoms...',
-                        hintStyle: const TextStyle(fontSize: 13),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        hintStyle: const TextStyle(
+                          fontSize: 11.9,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slate500,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 11.9, vertical: 8.5),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(24.5),
                           borderSide: BorderSide(
-                            color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                            color: isDark ? AppColors.slate700 : AppColors.slate200,
+                            width: 2,
                           ),
                         ),
                       ),
@@ -375,14 +425,14 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 34,
+                    height: 34,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF38B6FF),
-                      shape: BoxShape.circle,
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.all(Radius.circular(13.6)),
                     ),
                     child: IconButton(
-                      icon: const Icon(LucideIcons.send, size: 18, color: Colors.white),
+                      icon: const Icon(LucideIcons.send, size: 17, color: Colors.white),
                       onPressed: () => _sendMessage(_messageController.text),
                     ),
                   ),
@@ -392,6 +442,9 @@ class _AIAssistantModalState extends State<AIAssistantModal> {
           ],
         ),
       ),
-    );
+    ),
+  ),
+),
+);
   }
 }

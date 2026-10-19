@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 
 class DoctorClinicsScreen extends StatefulWidget {
@@ -88,17 +89,24 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
             return Container(
               height: MediaQuery.of(ctx).size.height * 0.88,
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                color: isDark ? AppColors.cardDark : Colors.white,
+                // Web add/edit modal: `bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border-2`
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusCard)),
+                boxShadow: AppColors.shadowModal,
               ),
               child: Column(
                 children: [
                   // Header
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF38B6FF).withValues(alpha: isDark ? 0.2 : 0.08),
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                    // Web modal header: `sticky top-0 p-6 bg-gradient-to-r from-blue-500 to-blue-600 text-white z-10`
+                    padding: const EdgeInsets.all(20.4),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppColors.info, AppColors.infoText],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusCard)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -106,30 +114,35 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              // Web header icon chip: `w-12 h-12 bg-white/20 backdrop-blur-md rounded-xl`
+                              padding: const EdgeInsets.all(10.2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF38B6FF),
-                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                               ),
-                              child: const Icon(LucideIcons.building2, color: Colors.white, size: 20),
+                              child: const Icon(LucideIcons.building2, color: Colors.white, size: 20.4),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10.2),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   isEditing ? 'Edit Clinic Location' : 'Add New Clinic',
-                                  style: TextStyle(
-                                    fontSize: 16,
+                                  // Web modal title: `text-2xl font-black uppercase tracking-tight`
+                                  style: const TextStyle(
+                                    fontSize: 20.4,
                                     fontWeight: FontWeight.w900,
-                                    color: isDark ? Colors.white : Colors.black87,
+                                    letterSpacing: -0.51,
+                                    color: Colors.white,
                                   ),
                                 ),
                                 Text(
                                   'Set location, fees and consulting hours',
+                                  // Web modal subtitle: `text-blue-100 text-sm font-bold mt-1`
                                   style: TextStyle(
-                                    fontSize: 11,
-                                    color: isDark ? Colors.white60 : Colors.black54,
+                                    fontSize: 11.9,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? Colors.white70 : AppColors.infoSurface,
                                   ),
                                 ),
                               ],
@@ -137,7 +150,12 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                           ],
                         ),
                         IconButton(
-                          icon: const Icon(LucideIcons.x, size: 20),
+                          // Web close button: `p-2 bg-white/10 hover:bg-white/20 rounded-xl`
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white.withValues(alpha: 0.1),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
+                          ),
+                          icon: const Icon(LucideIcons.x, size: 20, color: Colors.white),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
@@ -147,7 +165,8 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                   // Form Body
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
+                      // Web modal body: `p-8 space-y-8`
+                      padding: const EdgeInsets.all(27.2),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -158,7 +177,7 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                             icon: LucideIcons.building,
                             isDark: isDark,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20.4),
                           Row(
                             children: [
                               Expanded(
@@ -185,7 +204,7 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20.4),
                           _buildTextField(
                             label: 'Street Address *',
                             controller: addressCtrl,
@@ -194,14 +213,17 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                             maxLines: 2,
                             isDark: isDark,
                           ),
-                          const SizedBox(height: 20),
+                          // Web section gap: `space-y-8`
+                          const SizedBox(height: 27.2),
 
                           // Session duration
+                          // Web section heading: `text-lg font-black uppercase tracking-tight`
                           Text(
                             'Session Duration Per Patient',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 15.3,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.38,
                               color: isDark ? Colors.white70 : Colors.black87,
                             ),
                           ),
@@ -217,23 +239,27 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                 onSelected: (sel) {
                                   if (sel) setModalState(() => visitDuration = dur);
                                 },
-                                selectedColor: const Color(0xFF38B6FF),
+                                selectedColor: AppColors.primary,
                                 labelStyle: TextStyle(
-                                  fontSize: 12,
+                                  // Web chip label: `text-sm font-bold`
+                                  fontSize: 11.9,
                                   fontWeight: FontWeight.w700,
                                   color: isSelected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
                                 ),
                               );
                             }).toList(),
                           ),
-                          const SizedBox(height: 20),
+                          // Web section gap: `space-y-8`
+                          const SizedBox(height: 27.2),
 
                           // Operating Days
+                          // Web section heading: `text-lg font-black uppercase tracking-tight`
                           Text(
                             'Consultation Days',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 15.3,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.38,
                               color: isDark ? Colors.white70 : Colors.black87,
                             ),
                           ),
@@ -255,17 +281,19 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                     }
                                   });
                                 },
-                                selectedColor: const Color(0xFF10B981).withValues(alpha: 0.25),
-                                checkmarkColor: const Color(0xFF10B981),
+                                selectedColor: AppColors.emerald.withValues(alpha: 0.25),
+                                checkmarkColor: AppColors.emerald,
                                 labelStyle: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: isSelected ? const Color(0xFF10B981) : (isDark ? Colors.white60 : Colors.black54),
+                                  // Web chip label: `text-sm font-bold`
+                                  fontSize: 11.9,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected ? AppColors.emerald : (isDark ? Colors.white60 : Colors.black54),
                                 ),
                               );
                             }).toList(),
                           ),
-                          const SizedBox(height: 20),
+                          // Web section gap: `space-y-8`
+                          const SizedBox(height: 27.2),
 
                           // Operating Hours
                           Row(
@@ -276,13 +304,15 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                   children: [
                                     Text(
                                       'Start Time',
+                                      // Web field label: `text-sm font-bold uppercase tracking-wide text-gray-700`
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: 11.9,
                                         fontWeight: FontWeight.w700,
-                                        color: isDark ? Colors.white60 : Colors.black54,
+                                        letterSpacing: 0.6,
+                                        color: isDark ? AppColors.slate300 : AppColors.slate700,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 6.8),
                                     _buildTimePickerButton(
                                       context: ctx,
                                       timeText: startTime,
@@ -299,13 +329,15 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                   children: [
                                     Text(
                                       'End Time',
+                                      // Web field label: `text-sm font-bold uppercase tracking-wide text-gray-700`
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: 11.9,
                                         fontWeight: FontWeight.w700,
-                                        color: isDark ? Colors.white60 : Colors.black54,
+                                        letterSpacing: 0.6,
+                                        color: isDark ? AppColors.slate300 : AppColors.slate700,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 6.8),
                                     _buildTimePickerButton(
                                       context: ctx,
                                       timeText: endTime,
@@ -317,7 +349,8 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 32),
+                          // Web footer: `flex gap-4 pt-6 border-t-2`
+                          const SizedBox(height: 20.4),
 
                           // Submit Button
                           SizedBox(
@@ -355,7 +388,7 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                 Navigator.pop(ctx);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    backgroundColor: const Color(0xFF10B981),
+                                    backgroundColor: AppColors.emerald,
                                     content: Text(isEditing ? 'Clinic details updated successfully!' : 'New clinic added successfully!'),
                                   ),
                                 );
@@ -363,13 +396,15 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                               icon: const Icon(LucideIcons.checkCircle, size: 18),
                               label: Text(
                                 isEditing ? 'Save Changes' : 'Register Clinic',
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                                // Web save button label: `font-black uppercase tracking-wider text-base`
+                                style: const TextStyle(fontSize: 13.6, fontWeight: FontWeight.w900, letterSpacing: 0.68),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF38B6FF),
+                                // Web save button: `bg-gradient-to-r from-green-500 to-green-600 rounded-xl px-6 py-3.5`
+                                backgroundColor: AppColors.success,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                padding: const EdgeInsets.symmetric(horizontal: 20.4, vertical: 11.9),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                               ),
                             ),
                           ),
@@ -402,23 +437,25 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
         return StatefulBuilder(
           builder: (stCtx, setModalState) {
             return AlertDialog(
-              backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              backgroundColor: isDark ? AppColors.cardDark : Colors.white,
+              // Web delete modal: `rounded-[2rem] shadow-2xl border-2 border-slate-100`
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusCardLg)),
               title: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                      color: AppColors.emergency.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(LucideIcons.shieldAlert, color: Color(0xFFEF4444), size: 22),
+                    child: const Icon(LucideIcons.shieldAlert, color: AppColors.emergency, size: 22),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Text(
                       'Security Verification',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                      // Web delete modal title: `text-xl font-black uppercase tracking-tight`
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -0.43),
                     ),
                   ),
                 ],
@@ -430,32 +467,39 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                   children: [
                     Text(
                       'You are about to delete "${clinic['clinicName']}". To protect patient access, please verify your PMDC registration.',
+                      // Web delete warning: `text-sm text-red-700 dark:text-red-400 font-medium`
                       style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                        fontSize: 11.9,
+                        fontWeight: FontWeight.w500,
+                        color: isDark ? AppColors.emergency : AppColors.dangerText,
                         height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20.4),
                     if (!otpSent) ...[
                       TextField(
                         controller: pmdcController,
                         decoration: InputDecoration(
                           labelText: 'PMDC License #',
+                          // Web label: `text-sm font-bold uppercase tracking-wide`
+                          labelStyle: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.6),
                           hintText: 'e.g. 12948-P',
                           prefixIcon: const Icon(LucideIcons.fileBadge, size: 18),
                           filled: true,
-                          fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                          // Web input: `bg-gray-50 dark:bg-slate-800 rounded-xl px-4 py-3.5`
+                          fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                             borderSide: BorderSide.none,
                           ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 11.9),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6.8),
                       Text(
                         'A 6-digit OTP will be dispatched to your registered mobile and email.',
-                        style: TextStyle(fontSize: 10, color: isDark ? Colors.white54 : Colors.black54),
+                        // Web helper: `text-[10px] text-slate-500 font-bold uppercase`
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.slate500),
                       ),
                     ] else ...[
                       TextField(
@@ -463,16 +507,19 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                         keyboardType: TextInputType.number,
                         maxLength: 6,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 8),
+                        // Web OTP input: `font-black text-3xl tracking-[1rem] text-center`
+                        style: const TextStyle(fontSize: 25.5, fontWeight: FontWeight.w900, letterSpacing: 13.6),
                         decoration: InputDecoration(
                           labelText: 'Enter 6-Digit OTP',
+                          labelStyle: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.6),
                           counterText: '',
                           filled: true,
-                          fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                          fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                             borderSide: BorderSide.none,
                           ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 13.6),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -480,9 +527,10 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                         child: Text(
                           secondsRemaining > 0 ? 'OTP expires in $secondsRemaining seconds' : 'Code expired. Tap Resend.',
                           style: TextStyle(
-                            fontSize: 11,
+                            // Web OTP helper: `text-[10px] font-bold`
+                            fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: secondsRemaining > 0 ? const Color(0xFF38B6FF) : const Color(0xFFEF4444),
+                            color: secondsRemaining > 0 ? AppColors.primary : AppColors.emergency,
                           ),
                         ),
                       ),
@@ -496,7 +544,14 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                     countdownTimer?.cancel();
                     Navigator.pop(dialogCtx);
                   },
-                  child: const Text('Cancel'),
+                  // Web cancel button: `px-6 py-3.5 bg-slate-100 text-slate-700 rounded-xl font-bold`
+                  style: TextButton.styleFrom(
+                    backgroundColor: isDark ? AppColors.slate800 : AppColors.slate100,
+                    foregroundColor: isDark ? AppColors.slate300 : AppColors.slate700,
+                    padding: const EdgeInsets.symmetric(horizontal: 20.4, vertical: 11.9),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
+                  ),
+                  child: const Text('Cancel', style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w700)),
                 ),
                 if (!otpSent) ...[
                   ElevatedButton(
@@ -523,16 +578,19 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
 
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          backgroundColor: Color(0xFF10B981),
+                          backgroundColor: AppColors.emerald,
                           content: Text('Verification OTP sent to your registered contact!'),
                         ),
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEF4444),
+                      // Web verify button: `bg-gradient-to-r from-red-500 to-red-600 rounded-xl px-6 py-3.5`
+                      backgroundColor: AppColors.emergency,
                       foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20.4, vertical: 11.9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                     ),
-                    child: const Text('Send OTP', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: const Text('Send OTP', style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w900, letterSpacing: 0.68)),
                   ),
                 ] else ...[
                   ElevatedButton(
@@ -552,16 +610,19 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                       Navigator.pop(dialogCtx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          backgroundColor: Color(0xFF10B981),
+                          backgroundColor: AppColors.emerald,
                           content: Text('Clinic successfully removed from active directory!'),
                         ),
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFEF4444),
+                      // Web confirm button: `bg-gradient-to-r from-green-500 to-green-600 rounded-xl px-6 py-3.5`
+                      backgroundColor: AppColors.success,
                       foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20.4, vertical: 11.9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                     ),
-                    child: const Text('Verify & Delete', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: const Text('Verify & Delete', style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w900, letterSpacing: 0.68)),
                   ),
                 ],
               ],
@@ -586,29 +647,35 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
       children: [
         Text(
           label,
+          // Web input label: `text-sm font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wide`
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: isDark ? Colors.white70 : Colors.black87,
+            fontSize: 11.9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+            color: isDark ? AppColors.slate300 : AppColors.slate700,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 6.8),
         TextField(
           controller: controller,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: TextStyle(fontSize: 13, color: isDark ? Colors.white : Colors.black87),
+          // Web input text: `font-medium text-gray-900 dark:text-slate-100` (text-base)
+          style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w500, color: isDark ? AppColors.slate100 : AppColors.slate900),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black38),
-            prefixIcon: Icon(icon, size: 18, color: const Color(0xFF38B6FF)),
+            // Web placeholder: `placeholder:text-gray-400`
+            hintStyle: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w500, color: AppColors.slate400),
+            prefixIcon: Icon(icon, size: 18, color: AppColors.primary),
             filled: true,
-            fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+            // Web input fill: `bg-gray-50 dark:bg-slate-800`
+            fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              // Web input: `px-4 py-3.5 border-2 border-transparent rounded-xl`
+              borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
               borderSide: BorderSide.none,
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 11.9),
           ),
         ),
       ],
@@ -634,12 +701,13 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
           onPicked('${hour.toString().padLeft(2, '0')}:$min $period');
         }
       },
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        // Web input: `px-4 py-3.5 bg-gray-50 dark:bg-slate-800 rounded-xl font-medium`
+        padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 11.9),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(12),
+          color: isDark ? AppColors.slate800 : AppColors.slate50,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -647,12 +715,12 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
             Text(
               timeText,
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: isDark ? Colors.white : Colors.black87,
+                fontSize: 13.6,
+                fontWeight: FontWeight.w500,
+                color: isDark ? AppColors.slate100 : AppColors.slate900,
               ),
             ),
-            const Icon(LucideIcons.clock, size: 16, color: Color(0xFF38B6FF)),
+            const Icon(LucideIcons.clock, size: 16, color: AppColors.primary),
           ],
         ),
       ),
@@ -673,16 +741,22 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
           children: [
             Text(
               'CLINIC LOCATIONS'.toUpperCase(),
+              // Web page heading: `text-3xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight`
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 25.5,
                 fontWeight: FontWeight.w900,
-                letterSpacing: 1.5,
-                color: isDark ? Colors.white : Colors.black87,
+                letterSpacing: -0.64,
+                color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary,
               ),
             ),
             Text(
               '${_clinics.length} active consultation facilities',
-              style: const TextStyle(fontSize: 10, color: AppColors.secondary, fontWeight: FontWeight.w700),
+              // Web page description: `text-slate-500 dark:text-slate-400 font-medium` (text-base)
+              style: TextStyle(
+                fontSize: 13.6,
+                color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
         ),
@@ -692,11 +766,12 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
             child: ElevatedButton.icon(
               onPressed: () => _openAddEditModal(),
               icon: const Icon(LucideIcons.plus, size: 16),
-              label: const Text('Add Clinic', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+              label: const Text('Add Clinic', style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w900, letterSpacing: 0.6)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF38B6FF),
+                // Web header button: `px-8 py-3.5 bg-gradient-to-r from-[#38b6ff] to-blue-600 rounded-2xl font-black tracking-wider shadow-xl`
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXxl)),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               ),
             ),
@@ -707,15 +782,17 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
         children: [
           // Search & Filter header
           Container(
-            padding: const EdgeInsets.all(16),
+            // Web search row: `p-4`
+            padding: const EdgeInsets.all(13.6),
             color: isDark ? AppColors.cardDark : Colors.white,
             child: TextField(
               controller: _searchController,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: 'Search clinic by name, city, or area...',
-                hintStyle: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black38),
-                prefixIcon: const Icon(LucideIcons.search, size: 18, color: Color(0xFF38B6FF)),
+                // Web navbar search input: `bg-gray-50 dark:bg-slate-800 border-none rounded-xl text-sm placeholder:text-gray-400`
+                hintStyle: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
+                prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.primary),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(LucideIcons.x, size: 16),
@@ -723,14 +800,13 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                       )
                     : null,
                 filled: true,
-                fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(
-                    color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
-                  ),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+                  borderSide: BorderSide.none,
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                // Web: `pl-11 pr-4 py-2.5`
+                contentPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 8.5),
               ),
             ),
           ),
@@ -742,66 +818,70 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(LucideIcons.building, size: 48, color: AppColors.textMuted),
-                        const SizedBox(height: 12),
+                        // Web empty icon: `w-16 h-16 text-slate-300 dark:text-slate-700 mb-4`
+                        Icon(LucideIcons.building, size: 54.4, color: isDark ? AppColors.slate700 : AppColors.slate300),
+                        const SizedBox(height: 13.6),
                         Text(
                           'No Clinics Found',
+                          // Web: `text-xl font-bold text-gray-900 dark:text-slate-100`
                           style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white70 : Colors.black87,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 6.8),
                         Text(
                           'Tap "+ Add Clinic" above to set up a new location.',
-                          style: TextStyle(fontSize: 12, color: isDark ? Colors.white38 : Colors.black45),
+                          // Web: `text-slate-500 dark:text-slate-400` (text-base)
+                          style: TextStyle(
+                            fontSize: 13.6,
+                            color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
+                          ),
                         ),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    // Web main padding: `p-4`
+                    padding: const EdgeInsets.all(13.6),
                     itemCount: _filteredClinics.length,
                     itemBuilder: (context, index) {
                       final clinic = _filteredClinics[index];
                       final daysList = (clinic['days'] as List<dynamic>? ?? []).join(', ');
 
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 16),
+                        // Web clinic card: `bg-white dark:bg-slate-900 rounded-3xl shadow-xl border-2 border-slate-100 dark:border-slate-800 p-6` (grid `gap-6`)
+                        margin: const EdgeInsets.only(bottom: 20.4),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.cardDark : Colors.white,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
                           border: Border.all(
-                            color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                            color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
+                            width: 2,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          boxShadow: AppColors.shadowDeep,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Top bar
+                            // Top bar — web card header: `flex items-start justify-between mb-4` (card is `p-6`)
                             Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF38B6FF).withValues(alpha: 0.06),
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                              padding: const EdgeInsets.fromLTRB(20.4, 20.4, 20.4, 0),
+                              decoration: const BoxDecoration(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusCard)),
                               ),
                               child: Row(
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.all(10),
+                                    // Web card icon chip: `w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/20`
+                                    padding: const EdgeInsets.all(10.2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF38B6FF),
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: isDark ? AppColors.info.withValues(alpha: 0.2) : AppColors.primaryLight,
+                                      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                                     ),
-                                    child: const Icon(LucideIcons.building2, color: Colors.white, size: 20),
+                                    child: const Icon(LucideIcons.building2, color: AppColors.info, size: 20.4),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -810,10 +890,11 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                       children: [
                                         Text(
                                           clinic['clinicName'],
+                                          // Web clinic name: `font-black text-lg text-gray-900 dark:text-slate-100`
                                           style: TextStyle(
-                                            fontSize: 14,
+                                            fontSize: 15.3,
                                             fontWeight: FontWeight.w900,
-                                            color: isDark ? Colors.white : Colors.black87,
+                                            color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -821,25 +902,27 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                           children: [
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                                                borderRadius: BorderRadius.circular(6),
+                                              // Web city line: plain `text-sm text-slate-500 dark:text-slate-400` (no badge surface)
+                                              decoration: const BoxDecoration(
+                                                color: Colors.transparent,
+                                                borderRadius: BorderRadius.all(Radius.circular(AppDimensions.radiusLg)),
                                               ),
                                               child: Text(
                                                 clinic['city'],
-                                                style: const TextStyle(
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: Color(0xFF10B981),
+                                                style: TextStyle(
+                                                  fontSize: 11.9,
+                                                  fontWeight: FontWeight.w400,
+                                                  color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
                                                 ),
                                               ),
                                             ),
                                             const SizedBox(width: 6),
-                                            const Icon(LucideIcons.badgeCheck, size: 14, color: Color(0xFF38B6FF)),
+                                            const Icon(LucideIcons.badgeCheck, size: 14, color: AppColors.primary),
                                             const SizedBox(width: 2),
                                             const Text(
                                               'Verified Facility',
-                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF38B6FF)),
+                                              // Web: `text-xs font-bold`
+                                              style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: AppColors.primary),
                                             ),
                                           ],
                                         ),
@@ -850,72 +933,76 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                               ),
                             ),
 
-                            // Details
+                            // Details — web card body: `p-6` + `space-y-3`
                             Padding(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.fromLTRB(20.4, 13.6, 20.4, 20.4),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(LucideIcons.mapPin, size: 16, color: Color(0xFF38B6FF)),
-                                      const SizedBox(width: 8),
+                                      // Web: `MapPin w-4 h-4 text-slate-400`
+                                      const Icon(LucideIcons.mapPin, size: 16, color: AppColors.slate400),
+                                      const SizedBox(width: 6.8),
                                       Expanded(
                                         child: Text(
                                           clinic['address'],
+                                          // Web: `text-sm text-slate-600 dark:text-slate-400`
                                           style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: isDark ? Colors.white70 : Colors.black87,
+                                            fontSize: 11.9,
+                                            fontWeight: FontWeight.w400,
+                                            color: isDark ? AppColors.slate400 : AppColors.slate600,
                                           ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 10.2),
                                   Row(
                                     children: [
                                       // Fee
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(10),
+                                          color: AppColors.emerald.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(999),
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(LucideIcons.coins, size: 14, color: Color(0xFF10B981)),
-                                            const SizedBox(width: 6),
+                                            const Icon(LucideIcons.coins, size: 14, color: AppColors.emerald),
+                                            const SizedBox(width: 6.8),
                                             Text(
                                               'PKR ${clinic['consultationFee']}',
+                                              // Web fee line: `text-sm font-bold`
                                               style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w900,
-                                                color: Color(0xFF10B981),
+                                                fontSize: 11.9,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.emerald,
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: 6.8),
                                       // Session Duration
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF38B6FF).withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(10),
+                                          color: AppColors.primary.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(999),
                                         ),
                                         child: Row(
                                           children: [
-                                            const Icon(LucideIcons.hourglass, size: 14, color: Color(0xFF38B6FF)),
-                                            const SizedBox(width: 6),
+                                            const Icon(LucideIcons.hourglass, size: 14, color: AppColors.primary),
+                                            const SizedBox(width: 6.8),
                                             Text(
                                               '${clinic['visitDuration']}m / pt',
+                                              // Web line: `text-sm font-bold`
                                               style: const TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w800,
-                                                color: Color(0xFF38B6FF),
+                                                fontSize: 11.9,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.primary,
                                               ),
                                             ),
                                           ],
@@ -923,33 +1010,34 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 10.2),
 
                                   // Timings
+                                  // Web timings line: `flex items-center gap-2 text-sm text-slate-600` (Clock `text-blue-500`)
                                   Container(
-                                    padding: const EdgeInsets.all(10),
+                                    padding: const EdgeInsets.all(10.2),
                                     decoration: BoxDecoration(
-                                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: isDark ? AppColors.slate800 : AppColors.slate50,
+                                      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(LucideIcons.clock, size: 15, color: Color(0xFFF59E0B)),
-                                        const SizedBox(width: 8),
+                                        const Icon(LucideIcons.clock, size: 15, color: AppColors.info),
+                                        const SizedBox(width: 6.8),
                                         Expanded(
                                           child: Text(
                                             '$daysList  •  ${clinic['startTime']} - ${clinic['endTime']}',
                                             style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: isDark ? Colors.white70 : Colors.black87,
+                                              fontSize: 11.9,
+                                              fontWeight: FontWeight.w400,
+                                              color: isDark ? AppColors.slate400 : AppColors.slate600,
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 13.6),
 
                                   // Action Buttons
                                   Row(
@@ -958,22 +1046,27 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                         child: OutlinedButton.icon(
                                           onPressed: () => _openAddEditModal(clinic: clinic, index: index),
                                           icon: const Icon(LucideIcons.pencil, size: 14),
-                                          label: const Text('Edit Details', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                                          // Web edit button: `px-4 py-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-xl font-bold`
+                                          label: const Text('Edit Details', style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w700)),
                                           style: OutlinedButton.styleFrom(
-                                            foregroundColor: const Color(0xFF38B6FF),
-                                            side: const BorderSide(color: Color(0xFF38B6FF)),
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            foregroundColor: isDark ? AppColors.primary : AppColors.infoText,
+                                            backgroundColor: isDark ? AppColors.info.withValues(alpha: 0.2) : AppColors.primaryLight,
+                                            side: BorderSide.none,
+                                            padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 8.5),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: 6.8),
                                       IconButton(
                                         onPressed: () => _showDeleteSecurityModal(index),
-                                        icon: const Icon(LucideIcons.trash2, size: 18, color: Color(0xFFEF4444)),
+                                        // Web delete button: `bg-red-50 dark:bg-red-900/20 text-red-600 rounded-xl`
+                                        icon: const Icon(LucideIcons.trash2, size: 18, color: AppColors.red600),
                                         style: IconButton.styleFrom(
-                                          backgroundColor: const Color(0xFFEF4444).withValues(alpha: 0.1),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                          backgroundColor: isDark
+                                              ? AppColors.emergency.withValues(alpha: 0.2)
+                                              : AppColors.dangerSurface,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                                         ),
                                       ),
                                     ],

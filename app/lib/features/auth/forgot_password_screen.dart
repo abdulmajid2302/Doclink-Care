@@ -40,16 +40,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         final isCompleted = i < _currentStep;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 300),
-          width: isActive ? 32 : 8,
-          height: 8,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
+          // Web: `h-1.5 rounded-full`, active `w-8 bg-[#38b6ff]`,
+          // done `w-4 bg-green-500`, idle `w-4 bg-gray-200`, `gap-2`
+          width: isActive ? 27.2 : 13.6,
+          height: 5.1,
+          margin: const EdgeInsets.symmetric(horizontal: 3.4),
           decoration: BoxDecoration(
             color: isCompleted
                 ? AppColors.success
                 : isActive
                     ? AppColors.primary
-                    : AppColors.borderLight,
-            borderRadius: BorderRadius.circular(4),
+                    : AppColors.slate200,
+            borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
           ),
         );
       }),
@@ -73,10 +75,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20.4),
+            // Web CTA: `bg-[#38b6ff] font-bold py-4 rounded-2xl
+            // shadow-xl shadow-blue-500/20` (no uppercase)
             GradientButton(
               text: 'Send SMS Code',
               isLoading: _isLoading,
+              height: 43.5,
+              fontSize: 13.6,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0,
+              uppercase: false,
+              gradient: const LinearGradient(
+                colors: [AppColors.primary, AppColors.primary],
+              ),
               onPressed: () {
                 setState(() => _currentStep = 1);
               },
@@ -86,24 +98,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       case 1:
         return Column(
           children: [
-            // OTP input
+            // OTP input — web uses a single `rounded-2xl` field with
+            // `text-2xl font-bold tracking-[0.5em]`
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(6, (i) {
                 return Container(
                   width: 44,
                   height: 48,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  margin: const EdgeInsets.symmetric(horizontal: 3.4),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderLight),
+                    borderRadius:
+                        BorderRadius.circular(AppDimensions.radiusXxl),
+                    border: Border.all(color: AppColors.slate100),
                   ),
                   child: const Center(
                     child: Text(
                       '',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: 20.4,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -111,22 +125,31 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 );
               }),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 13.6),
+            // Web: `text-[#38b6ff] text-sm font-bold`
             TextButton(
               onPressed: () {},
               child: Text(
                 'Did not get it? Resend',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.9,
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 13.6),
             GradientButton(
               text: 'Verify Identity',
               isLoading: _isLoading,
+              height: 43.5,
+              fontSize: 13.6,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0,
+              uppercase: false,
+              gradient: const LinearGradient(
+                colors: [AppColors.primary, AppColors.primary],
+              ),
               onPressed: () {
                 setState(() => _currentStep = 2);
               },
@@ -136,47 +159,55 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       case 2:
         return Column(
           children: [
-            // Account found card
+            // Account found card — web: `bg-[#38b6ff]/5 border-[#38b6ff]/20
+            // p-8 rounded-3xl`
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(27.2),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
                 border: Border.all(
                   color: AppColors.primary.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
                 children: [
+                  // Web: `w-20 h-20 bg-[#38b6ff]/10 rounded-full`
                   Container(
-                    width: 48,
-                    height: 48,
+                    width: 68,
+                    height: 68,
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      shape: BoxShape.circle,
                     ),
-                    child: const Icon(LucideIcons.user, color: AppColors.primary),
+                    child: const Icon(LucideIcons.user,
+                        color: AppColors.primary, size: 34),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10.2),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // Web: `text-xs font-black text-[#38b6ff] uppercase
+                        // tracking-widest`
                         Text(
                           'Account Found',
                           style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 10.2,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.02,
                             color: AppColors.primary,
                           ),
                         ),
                         const SizedBox(height: 2),
+                        // Web: `text-sm font-medium text-gray-500`
                         Text(
                           'user@example.com',
                           style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate500,
                           ),
                         ),
                       ],
@@ -185,25 +216,42 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20.4),
             Row(
               children: [
                 Expanded(
+                  // Web: `bg-gray-100 text-gray-600 font-bold py-4 rounded-2xl`
                   child: OutlinedButton(
                     onPressed: () => setState(() => _currentStep = 0),
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
+                      minimumSize: const Size(0, 43.5),
+                      backgroundColor: AppColors.slate100,
+                      foregroundColor: AppColors.slate600,
+                      side: BorderSide.none,
+                      textStyle: const TextStyle(
+                        fontSize: 13.6,
+                        fontWeight: FontWeight.w700,
+                      ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius:
+                            BorderRadius.circular(AppDimensions.radiusXxl),
                       ),
                     ),
                     child: const Text('Try Again'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 13.6),
                 Expanded(
                   child: GradientButton(
                     text: "Yes, It's Me",
+                    height: 43.5,
+                    fontSize: 13.6,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0,
+                    uppercase: false,
+                    gradient: const LinearGradient(
+                      colors: [AppColors.primary, AppColors.primary],
+                    ),
                     onPressed: () {
                       setState(() => _currentStep = 3);
                     },
@@ -231,11 +279,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               obscureText: true,
               controller: _confirmPasswordController,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 13.6),
             GradientButton(
               text: 'Reset Password',
               isLoading: _isLoading,
-              gradient: AppColors.secondaryGradient,
+              height: 43.5,
+              fontSize: 13.6,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0,
+              uppercase: false,
+              gradient: const LinearGradient(
+                colors: [AppColors.primary, AppColors.primary],
+              ),
               onPressed: () {
                 context.go('/patient/login');
               },
@@ -256,14 +311,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-              isDark ? AppColors.backgroundDark : Colors.white,
-            ],
-          ),
+          // Web: `bg-[#f8fafc]` (flat)
+          color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
         ),
         child: Stack(
           children: [
@@ -306,53 +355,72 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppDimensions.paddingXxl),
                 child: GlassCard(
+                  // Web card: `bg-white dark:bg-[#0f172a] p-8 rounded-[2.5rem]
+                  // shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-black/50
+                  // border border-white/20 dark:border-blue-900/30`
+                  backgroundColor:
+                      isDark ? AppColors.cardDark : Colors.white,
+                  borderRadius: AppDimensions.radiusModal,
+                  padding: const EdgeInsets.all(27.2),
+                  // blue-900 has no AppColors token -> nearest dark border token
+                  borderColor: isDark
+                      ? AppColors.cardBorderDark
+                      : Colors.white.withValues(alpha: 0.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.05),
+                      blurRadius: 50,
+                      offset: const Offset(0, 20),
+                    ),
+                  ],
                   child: Column(
                     children: [
-                      // Icon
+                      // Icon — web logo box: `w-20 h-20 rounded-3xl shadow-lg mb-6`
                       Container(
-                        width: 56,
-                        height: 56,
+                        width: 68,
+                        height: 68,
                         decoration: BoxDecoration(
                           color: AppColors.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius:
+                              BorderRadius.circular(AppDimensions.radiusCard),
                         ),
                         child: const Icon(
                           LucideIcons.keyRound,
                           color: AppColors.primary,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 20.4),
 
-                      // Title
+                      // Title — web: `text-3xl font-bold text-gray-900 mb-2`
                       Text(
                         'Reset Password',
                         style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 25.5,
+                          fontWeight: FontWeight.w700,
                           color: isDark
                               ? AppColors.textDarkPrimary
                               : AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6.8),
 
                       // Progress dots
                       _buildProgressDots(),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 20.4),
 
                       // Step content
                       _buildStepContent(),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 27.2),
 
-                      // Back to login
+                      // Back to login — web: `text-blue-600 font-bold`
                       TextButton(
                         onPressed: () => context.go('/patient/login'),
                         child: Text(
                           'Back to Login',
                           style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 13.6,
+                            color: AppColors.infoText,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),

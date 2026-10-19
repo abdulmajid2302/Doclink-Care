@@ -37,3 +37,42 @@ flutter:
   assets:
     - assets/images/
     - assets/videos/
+
+  fonts:
+    # Same families/weights the web frontend loads from Google Fonts
+    # (index.html: Inter wght@400;500;600;700;800).
+    # Note: the web never loads 900, so `font-black` (900) renders as ExtraBold
+    # there — weight 900 maps to the same ExtraBold face so the app matches.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 900
+
+    # Same families the web loads for Urdu/Sindhi text
+    # (index.css: Scheherazade New / Noto Naskh Arabic / Noto Sans Sindhi)
+    - family: Scheherazade New
+      fonts:
+        - asset: assets/fonts/ScheherazadeNew.ttf
+          weight: 400
+        - asset: assets/fonts/ScheherazadeNew-Bold.ttf
+          weight: 700
+    - family: Noto Naskh Arabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
+          weight: 400
+        - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+          weight: 700
+    - family: Noto Sans Sindhi
+      fonts:
+        - asset: assets/fonts/NotoSansSindhi.ttf
+          weight: 400

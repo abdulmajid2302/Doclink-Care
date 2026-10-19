@@ -25,18 +25,19 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
         children: [
           // Header
           Container(
+            // Web navbar: `px-4` (13.6) + `border-b border-gray-100`
             padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.paddingLg,
+              horizontal: 13.6,
               vertical: AppDimensions.paddingLg,
             ),
             decoration: BoxDecoration(
               color: isDark ? AppColors.cardDark : Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-                  blurRadius: 12,
+              border: Border(
+                bottom: BorderSide(
+                  color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                 ),
-              ],
+              ),
+              boxShadow: AppColors.shadowSoft,
             ),
             child: SafeArea(
               bottom: false,
@@ -46,18 +47,13 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                   Row(
                     children: [
                       Container(
-                        width: 48,
-                        height: 48,
+                        // Web logo box: `w-10 h-10 rounded-xl ... shadow-xl` (40 → 34)
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
                           gradient: AppColors.secondaryGradient,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.secondary.withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+                          boxShadow: AppColors.shadowElevated,
                         ),
                         child: const Icon(
                           LucideIcons.stethoscope,
@@ -72,9 +68,10 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           children: [
                             Text(
                               'Dr. Ahmad Khan',
+                              // Web sidebar doctor name: `text-sm font-black text-[#0f172a]`
                               style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 11.9,
+                                fontWeight: FontWeight.w900,
                                 color: isDark
                                     ? AppColors.textDarkPrimary
                                     : AppColors.textPrimary,
@@ -84,27 +81,31 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                               children: [
                                 Text(
                                   'Cardiologist',
+                                  // Web sidebar specialization: `text-[9px] font-black uppercase tracking-widest text-gray-400`
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.9,
                                     color: isDark
                                         ? AppColors.textDarkSecondary
-                                        : AppColors.textSecondary,
+                                        : AppColors.slate400,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 3.4),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(4),
+                                    color: AppColors.emerald.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
                                   ),
                                   child: const Text(
                                     'PMDC VERIFIED',
+                                    // Web chip: `text-[10px] font-black uppercase tracking-wide`
                                     style: TextStyle(
-                                      fontSize: 9,
+                                      fontSize: 10,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFF10B981),
-                                      letterSpacing: 0.5,
+                                      color: AppColors.emerald,
+                                      letterSpacing: 0.25,
                                     ),
                                   ),
                                 ),
@@ -121,7 +122,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('3 Pending appointments require slot confirmation'),
-                              backgroundColor: Color(0xFF38B6FF),
+                              backgroundColor: AppColors.primary,
                             ),
                           );
                         },
@@ -142,7 +143,8 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
           // Content
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppDimensions.paddingLg),
+              // Web main: `p-4 lg:p-10` → phone 13.6
+              padding: const EdgeInsets.all(13.6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -150,15 +152,16 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     margin: const EdgeInsets.only(bottom: 20),
+                    // Web emergency toggle: `rounded-xl border bg-red-50 text-red-600 border-red-100`
                     decoration: BoxDecoration(
                       color: _emergencyDutyActive
-                          ? const Color(0xFFEF4444).withValues(alpha: isDark ? 0.2 : 0.08)
-                          : (isDark ? const Color(0xFF1E293B) : Colors.white),
-                      borderRadius: BorderRadius.circular(16),
+                          ? AppColors.dangerSurface
+                          : (isDark ? AppColors.slate800 : Colors.white),
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                       border: Border.all(
                         color: _emergencyDutyActive
-                            ? const Color(0xFFEF4444).withValues(alpha: 0.4)
-                            : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                            ? AppColors.red600.withValues(alpha: 0.3)
+                            : (isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight),
                       ),
                     ),
                     child: Row(
@@ -167,7 +170,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: _emergencyDutyActive
-                                ? const Color(0xFFEF4444)
+                                ? AppColors.red600
                                 : Colors.grey.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                           ),
@@ -184,21 +187,23 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                             children: [
                               Text(
                                 _emergencyDutyActive ? '24/7 Rapid Emergency On-Call' : 'Emergency Duty Off',
+                                // Web: `text-sm font-black text-red-600`
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 11.9,
                                   fontWeight: FontWeight.w900,
                                   color: _emergencyDutyActive
-                                      ? const Color(0xFFEF4444)
-                                      : (isDark ? Colors.white : Colors.black87),
+                                      ? AppColors.red600
+                                      : (isDark ? Colors.white : AppColors.textPrimary),
                                 ),
                               ),
                               Text(
                                 _emergencyDutyActive
                                     ? 'Visible to nearby cardiac & critical emergency patients'
                                     : 'Toggle ON when available for acute emergency calls',
+                                // Web: `text-xs text-gray-400`
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  color: isDark ? Colors.white54 : Colors.black54,
+                                  fontSize: 10.2,
+                                  color: isDark ? AppColors.textDarkSecondary : AppColors.slate500,
                                 ),
                               ),
                             ],
@@ -206,13 +211,13 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                         ),
                         Switch(
                           value: _emergencyDutyActive,
-                          activeThumbColor: const Color(0xFFEF4444),
-                          activeTrackColor: const Color(0xFFEF4444).withValues(alpha: 0.5),
+                          activeThumbColor: AppColors.emergency,
+                          activeTrackColor: AppColors.emergency.withValues(alpha: 0.5),
                           onChanged: (val) {
                             setState(() => _emergencyDutyActive = val);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                backgroundColor: val ? const Color(0xFFEF4444) : const Color(0xFF64748B),
+                                backgroundColor: val ? AppColors.emergency : AppColors.slate500,
                                 content: Text(
                                   val
                                       ? 'You are now marked ACTIVE for immediate emergency consults.'
@@ -275,11 +280,12 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                   // Practice Quick Navigation Hub
                   Text(
                     'PRACTICE HUB'.toUpperCase(),
+                    // Web micro-label: `text-[10px] font-black uppercase tracking-widest text-slate-400`
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 1.5,
-                      color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
+                      letterSpacing: 1.0,
+                      color: isDark ? AppColors.textDarkSecondary : AppColors.slate400,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -290,7 +296,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           icon: LucideIcons.calendar,
                           title: 'Appointments',
                           desc: 'OPD Slots & Rx',
-                          color: const Color(0xFF38B6FF),
+                          color: AppColors.primary,
                           isDark: isDark,
                           onTap: () => context.go('/doctor/appointments'),
                         ),
@@ -301,7 +307,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           icon: LucideIcons.userCheck,
                           title: 'Patients Vault',
                           desc: 'History & Reports',
-                          color: const Color(0xFF10B981),
+                          color: AppColors.emerald,
                           isDark: isDark,
                           onTap: () => context.go('/doctor/patients'),
                         ),
@@ -316,7 +322,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           icon: LucideIcons.building2,
                           title: 'Manage Clinics',
                           desc: 'Locations & Fees',
-                          color: const Color(0xFF8B5CF6),
+                          color: AppColors.violet,
                           isDark: isDark,
                           onTap: () => context.go('/doctor/clinics'),
                         ),
@@ -327,7 +333,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           icon: LucideIcons.userCog,
                           title: 'Doctor Profile',
                           desc: 'Credentials & Bio',
-                          color: const Color(0xFFF59E0B),
+                          color: AppColors.elite,
                           isDark: isDark,
                           onTap: () => context.go('/doctor/profile'),
                         ),
@@ -342,24 +348,25 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     children: [
                       Text(
                         "Today's Schedule".toUpperCase(),
+                        // Web micro-label: `text-[10px] font-black uppercase tracking-widest text-slate-400`
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 1.5,
+                          letterSpacing: 1.0,
                           color: isDark
                               ? AppColors.textDarkSecondary
-                              : AppColors.textSecondary,
+                              : AppColors.slate400,
                         ),
                       ),
                       InkWell(
                         onTap: () => context.go('/doctor/appointments'),
                         child: const Text(
                           'VIEW ALL',
+                          // Web "View All": `text-sm font-bold text-[#38b6ff]`
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF38B6FF),
-                            letterSpacing: 1,
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -409,20 +416,21 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      // Web navbar buttons: `p-2.5 rounded-xl bg-gray-50 text-gray-600`
+      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
       child: Stack(
         children: [
           Container(
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(10),
+              color: isDark ? AppColors.slate800 : AppColors.slate50,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
             ),
             child: Icon(
               icon,
-              size: 18,
-              color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
+              size: 20,
+              color: isDark ? AppColors.textDarkSecondary : AppColors.slate600,
             ),
           ),
           if (badge > 0)
@@ -464,22 +472,17 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          // DashboardStats card: `rounded-2xl p-6 shadow-sm border border-gray-100`
+          padding: const EdgeInsets.all(20.4),
           decoration: BoxDecoration(
             color: isDark ? AppColors.cardDark : Colors.white,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
             border: Border.all(
-              color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.04),
+              color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.08),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            boxShadow: AppColors.shadowSoft,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,27 +490,33 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
               Container(
                 width: 36,
                 height: 36,
+                // Web icon chip: `p-3 rounded-xl shadow-lg`
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+                  boxShadow: AppColors.shadowElevated,
                 ),
                 child: Icon(icon, color: color, size: 18),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 13.6),
               Text(
                 value,
+                // Web: `text-3xl font-bold text-gray-900 tracking-tight`
                 style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 25.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.64,
                   color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6.8),
               Text(
                 label,
+                // Web: `text-sm font-semibold text-gray-500`
                 style: TextStyle(
-                  fontSize: 11,
-                  color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
+                  fontSize: 11.9,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? AppColors.textDarkSecondary : AppColors.slate500,
                   height: 1.3,
                 ),
               ),
@@ -528,51 +537,49 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      // Web compact card: `rounded-2xl shadow border-slate-100`
+      borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(13.6),
         decoration: BoxDecoration(
           color: isDark ? AppColors.cardDark : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
           border: Border.all(
-            color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.04),
+            color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: AppColors.shadowCard,
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(10.2),
+              // Web icon chip: `rounded-xl`
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
               ),
               child: Icon(icon, size: 18, color: color),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 10.2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
+                    // Web: `text-sm font-black text-slate-900`
                     style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : Colors.black87,
+                      fontSize: 11.9,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? Colors.white : AppColors.textPrimary,
                     ),
                   ),
                   Text(
                     desc,
+                    // Web: `text-xs text-slate-500`
                     style: TextStyle(
-                      fontSize: 10,
-                      color: isDark ? Colors.white54 : Colors.black54,
+                      fontSize: 10.2,
+                      color: isDark ? AppColors.textDarkSecondary : AppColors.slate500,
                     ),
                   ),
                 ],
@@ -596,36 +603,39 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+      // RecentAppointments row: `rounded-2xl` card inside `divide-y` table
+      borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 6.8),
+        padding: const EdgeInsets.all(13.6),
         decoration: BoxDecoration(
           color: isDark ? AppColors.cardDark : Colors.white,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
           border: Border.all(
-            color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.04),
+            color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
           ),
         ),
         child: Row(
           children: [
             // Time
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 5.1),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                color: AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
               ),
               child: Text(
                 time,
+                // Web date: `text-sm font-black tracking-tight`
                 style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11.9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.3,
                   color: AppColors.primary,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10.2),
 
             // Patient info
             Expanded(
@@ -634,21 +644,25 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                 children: [
                   Text(
                     patient,
+                    // Web patient name: `text-sm font-black text-slate-800`
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 11.9,
+                      fontWeight: FontWeight.w900,
                       color: isDark
                           ? AppColors.textDarkPrimary
-                          : AppColors.textPrimary,
+                          : AppColors.slate800,
                     ),
                   ),
                   Text(
                     type,
+                    // Web meta line: `text-[10px] font-black uppercase tracking-widest text-slate-400`
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
                       color: isDark
                           ? AppColors.textDarkSecondary
-                          : AppColors.textSecondary,
+                          : AppColors.slate400,
                     ),
                   ),
                 ],
@@ -657,18 +671,20 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
 
             // Status
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 5.1),
+              // Web status pill: `px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest` + 1px status border
               decoration: BoxDecoration(
                 color: statusColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+                border: Border.all(color: statusColor.withValues(alpha: 0.2)),
               ),
               child: Text(
                 status.toUpperCase(),
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: FontWeight.w900,
                   color: statusColor,
-                  letterSpacing: 1,
+                  letterSpacing: 1.0,
                 ),
               ),
             ),

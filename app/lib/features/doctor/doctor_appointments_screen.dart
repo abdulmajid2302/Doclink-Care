@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 
 class DoctorAppointmentsScreen extends StatefulWidget {
@@ -109,8 +110,8 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
       SnackBar(
         content: Text('Appointment $newStatus successfully'),
         backgroundColor: newStatus == 'Confirmed' || newStatus == 'Completed'
-            ? const Color(0xFF10B981)
-            : const Color(0xFFEF4444),
+            ? AppColors.emerald
+            : AppColors.emergency,
       ),
     );
   }
@@ -130,10 +131,11 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
 
         return Container(
           height: MediaQuery.of(ctx).size.height * 0.85,
-          padding: EdgeInsets.fromLTRB(20, 16, 20, viewInsets + 20),
+          // Web modal: `rounded-[2.5rem]` (34) top corners
+          padding: EdgeInsets.fromLTRB(20.4, 16, 20.4, viewInsets + 20.4),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0F172A) : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            color: isDark ? AppColors.cardDark : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,28 +156,32 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                   Container(
                     width: 38,
                     height: 38,
+                    // Web modal icon chip: `rounded-xl`
                     decoration: BoxDecoration(
-                      color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                     ),
-                    child: const Icon(LucideIcons.fileText, color: Color(0xFF38B6FF), size: 18),
+                    child: const Icon(LucideIcons.fileText, color: AppColors.primary, size: 18),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 10.2),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Write Clinical Prescription',
+                          // Web dialog title: `text-lg font-black text-slate-800 tracking-tight`
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 15.3,
                             fontWeight: FontWeight.w900,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            letterSpacing: -0.38,
+                            color: isDark ? Colors.white : AppColors.slate900,
                           ),
                         ),
                         Text(
                           'Patient: ${apt['patientName']} (${apt['token']})',
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          // Web: `text-sm text-slate-400`
+                          style: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
                         ),
                       ],
                     ),
@@ -192,47 +198,47 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Primary Diagnosis', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : const Color(0xFF475569))),
+                      Text('Primary Diagnosis', style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700)),
                       const SizedBox(height: 6),
                       TextField(
                         controller: diagController,
-                        style: TextStyle(fontSize: 13, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 11.9, color: isDark ? Colors.white : AppColors.slate900),
                         decoration: InputDecoration(
                           hintText: 'e.g. Essential Hypertension Grade I',
-                          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          hintStyle: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
                           filled: true,
-                          fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Text('Rx / Prescribed Medications', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : const Color(0xFF475569))),
+                      Text('Rx / Prescribed Medications', style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700)),
                       const SizedBox(height: 6),
                       TextField(
                         controller: rxController,
                         maxLines: 4,
-                        style: TextStyle(fontSize: 13, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 11.9, color: isDark ? Colors.white : AppColors.slate900),
                         decoration: InputDecoration(
                           hintText: '1. Tab Amlodipine 5mg - 1 Tab OD (Morning)\n2. Tab Aspirin 75mg - 1 Tab OD (After lunch)',
-                          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          hintStyle: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
                           filled: true,
-                          fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Text('Clinical Advice & Dietary Guidelines', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isDark ? Colors.white70 : const Color(0xFF475569))),
+                      Text('Clinical Advice & Dietary Guidelines', style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: isDark ? Colors.white70 : AppColors.slate700)),
                       const SizedBox(height: 6),
                       TextField(
                         controller: notesController,
                         maxLines: 3,
-                        style: TextStyle(fontSize: 13, color: isDark ? Colors.white : const Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 11.9, color: isDark ? Colors.white : AppColors.slate900),
                         decoration: InputDecoration(
                           hintText: 'Low sodium diet, 30 min daily brisk walking. Follow up in 2 weeks.',
-                          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                          hintStyle: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
                           filled: true,
-                          fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl), borderSide: BorderSide.none),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -245,11 +251,12 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                             _updateStatus(apt['id'], 'Completed');
                           },
                           icon: const Icon(LucideIcons.checkCheck, size: 16),
-                          label: const Text('ISSUE PRESCRIPTION & COMPLETE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                          // Web save button: `rounded-xl font-black uppercase tracking-wider px-6 py-3.5`
+                          label: const Text('ISSUE PRESCRIPTION & COMPLETE', style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w900, letterSpacing: 0.68)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF10B981),
+                            backgroundColor: AppColors.emerald,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                           ),
                         ),
                       ),
@@ -274,43 +281,41 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
       appBar: AppBar(
         title: Text(
           'Clinical Appointments'.toUpperCase(),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1.5),
+          // Web page heading: `text-3xl font-black text-gray-900 tracking-tight`
+          style: const TextStyle(fontSize: 25.5, fontWeight: FontWeight.w900, letterSpacing: -0.64),
         ),
       ),
       body: Column(
         children: [
           // Search & Filter Header
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(13.6, 10.2, 13.6, 10.2),
             color: isDark ? AppColors.cardDark : Colors.white,
             child: Column(
               children: [
-                // Search field
+                // Search field — web navbar input: `bg-gray-50 rounded-xl text-sm border-none`
                 Container(
                   height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 13.6),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                    ),
+                    color: isDark ? AppColors.slate800 : AppColors.slate50,
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
                   ),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.search, size: 16, color: Color(0xFF38B6FF)),
-                      const SizedBox(width: 10),
+                      const Icon(LucideIcons.search, size: 16, color: AppColors.primary),
+                      const SizedBox(width: 10.2),
                       Expanded(
                         child: TextField(
                           controller: _searchController,
                           onChanged: (_) => setState(() {}),
                           style: TextStyle(
-                            fontSize: 13,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            fontSize: 11.9,
+                            color: isDark ? Colors.white : AppColors.slate900,
                           ),
                           decoration: const InputDecoration(
                             hintText: 'Search patient, phone or token...',
-                            hintStyle: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                            hintStyle: TextStyle(fontSize: 11.9, color: AppColors.slate400),
                             border: InputBorder.none,
                             isDense: true,
                           ),
@@ -318,7 +323,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                       ),
                       if (_searchController.text.isNotEmpty)
                         IconButton(
-                          icon: const Icon(LucideIcons.x, size: 14, color: Color(0xFF94A3B8)),
+                          icon: const Icon(LucideIcons.x, size: 14, color: AppColors.slate400),
                           onPressed: () {
                             _searchController.clear();
                             setState(() {});
@@ -330,7 +335,9 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
 
                 const SizedBox(height: 10),
 
-                // Status Tabs
+                // Status Tabs — web filter: container `bg-gray-100 p-1 rounded-2xl`,
+                // pill `px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-wider`,
+                // selected `bg-white text-[#38b6ff] shadow-sm ring-1 ring-black/5`
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -340,22 +347,24 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                         onTap: () => setState(() => _selectedFilter = status),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.only(right: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          margin: const EdgeInsets.only(right: 6.8),
+                          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 8.5),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFF38B6FF)
-                                : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
-                            borderRadius: BorderRadius.circular(20),
+                                ? (isDark ? AppColors.slate700 : Colors.white)
+                                : (isDark ? AppColors.slate800 : AppColors.slate100),
+                            borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+                            boxShadow: isSelected ? AppColors.shadowSoft : null,
                           ),
                           child: Text(
                             status,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.55,
                               color: isSelected
-                                  ? Colors.white
-                                  : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                                  ? AppColors.primary
+                                  : (isDark ? AppColors.slate400 : AppColors.slate500),
                             ),
                           ),
                         ),
@@ -374,57 +383,62 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(LucideIcons.calendarX, size: 48, color: Color(0xFF94A3B8)),
-                        const SizedBox(height: 12),
+                        // Web empty state icon: `w-16 h-16 text-slate-200`
+                        const Icon(LucideIcons.calendarX, size: 54.4, color: AppColors.slate200),
+                        const SizedBox(height: 13.6),
                         Text(
                           'No appointments found',
+                          // Web: `font-black uppercase tracking-widest text-sm text-slate-400`
                           style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.19,
+                            color: isDark ? AppColors.slate600 : AppColors.slate400,
                           ),
                         ),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(13.6),
                     itemCount: list.length,
                     itemBuilder: (context, index) {
                       final apt = list[index];
                       final status = apt['status'] as String;
 
+                      // Web status pill surfaces: emerald-50/emerald-600, amber-50/amber-600,
+                      // blue-50/blue-600, slate-50/slate-500 (text + surface tokens)
                       Color statusColor;
+                      Color statusSurface;
                       switch (status) {
                         case 'Confirmed':
-                          statusColor = const Color(0xFF10B981);
+                          statusColor = AppColors.successText;
+                          statusSurface = AppColors.successSurface;
                           break;
                         case 'Pending':
-                          statusColor = const Color(0xFFF59E0B);
+                          statusColor = AppColors.warningText;
+                          statusSurface = AppColors.warningSurface;
                           break;
                         case 'Completed':
-                          statusColor = const Color(0xFF38B6FF);
+                          statusColor = AppColors.infoText;
+                          statusSurface = AppColors.infoSurface;
                           break;
                         default:
-                          statusColor = const Color(0xFFEF4444);
+                          statusColor = AppColors.slate500;
+                          statusSurface = AppColors.slate50;
                       }
 
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 14),
-                        padding: const EdgeInsets.all(16),
+                        margin: const EdgeInsets.only(bottom: 13.6),
+                        // Web list card: `rounded-2xl border-gray-100 shadow`
+                        padding: const EdgeInsets.symmetric(horizontal: 20.4, vertical: 13.6),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.cardDark : Colors.white,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
                           border: Border.all(
-                            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                            color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          boxShadow: AppColors.shadowCard,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,35 +446,41 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                             Row(
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  // Web chip: `rounded-lg text-[9px] font-black uppercase tracking-widest`
+                                  padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 3.4),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF38B6FF).withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: AppColors.secondary.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+                                    border: Border.all(color: AppColors.secondary.withValues(alpha: 0.2)),
                                   ),
                                   child: Text(
                                     apt['token'],
                                     style: const TextStyle(
-                                      fontSize: 11,
+                                      fontSize: 9,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFF38B6FF),
+                                      color: AppColors.secondaryHover,
+                                      letterSpacing: 0.9,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 6.8),
                                 Text(
                                   apt['patientName'],
+                                  // Web patient name: `text-sm font-medium text-gray-900`
                                   style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w900,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                    fontSize: 11.9,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark ? Colors.white : AppColors.slate900,
                                   ),
                                 ),
                                 const Spacer(),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  // Web status pill: `px-3 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest`
+                                  padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 3.4),
                                   decoration: BoxDecoration(
-                                    color: statusColor.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: statusSurface,
+                                    borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+                                    border: Border.all(color: statusSurface),
                                   ),
                                   child: Text(
                                     status.toUpperCase(),
@@ -468,44 +488,47 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                                       fontSize: 10,
                                       fontWeight: FontWeight.w900,
                                       color: statusColor,
-                                      letterSpacing: 0.8,
+                                      letterSpacing: 1.0,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6.8),
                             Text(
                               '${apt['gender']}, ${apt['age']} Yrs • ${apt['phone']}',
-                              style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                              // Web: `text-xs text-gray-500`
+                              style: const TextStyle(fontSize: 10.2, color: AppColors.slate500),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 5.1),
                             Row(
                               children: [
-                                const Icon(LucideIcons.clock, size: 13, color: Color(0xFF38B6FF)),
-                                const SizedBox(width: 6),
+                                const Icon(LucideIcons.clock, size: 13, color: AppColors.primary),
+                                const SizedBox(width: 5.1),
                                 Text(
                                   '${apt['date']} at ${apt['timeSlot']} (${apt['type']})',
+                                  // Web date: `text-sm text-gray-900`
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155),
+                                    fontSize: 11.9,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark ? AppColors.slate200 : AppColors.slate900,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6.8),
                             Text(
                               'Problem: ${apt['problem']}',
+                              // Web reason cell: `text-sm text-gray-500`
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.9,
                                 height: 1.35,
-                                color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                                color: isDark ? AppColors.slate300 : AppColors.slate500,
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 13.6),
                             const Divider(height: 1),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 10.2),
                             // Action buttons
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
@@ -514,46 +537,53 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                                   OutlinedButton(
                                     onPressed: () => _updateStatus(apt['id'], 'Cancelled'),
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: const Color(0xFFEF4444),
-                                      side: const BorderSide(color: Color(0xFFEF4444)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      foregroundColor: AppColors.red600,
+                                      side: const BorderSide(color: AppColors.red600),
+                                      // Web button: `px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest`
+                                      padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 5.1),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                                     ),
-                                    child: const Text('Decline', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                    child: const Text('Decline', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 6.8),
                                   ElevatedButton(
                                     onPressed: () => _updateStatus(apt['id'], 'Confirmed'),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF10B981),
+                                      backgroundColor: AppColors.emerald,
                                       foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 5.1),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                                     ),
-                                    child: const Text('Confirm Slot', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                    child: const Text('Confirm Slot', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                                   ),
                                 ] else if (status == 'Confirmed') ...[
                                   OutlinedButton(
                                     onPressed: () => _updateStatus(apt['id'], 'Cancelled'),
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: const Color(0xFFEF4444),
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      foregroundColor: AppColors.red600,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 5.1),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                                     ),
-                                    child: const Text('Cancel', style: TextStyle(fontSize: 11)),
+                                    child: const Text('Cancel', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 6.8),
                                   ElevatedButton.icon(
                                     onPressed: () => _showPrescriptionModal(apt),
                                     icon: const Icon(LucideIcons.filePlus, size: 13),
-                                    label: const Text('Prescribe & Complete', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                    label: const Text('Prescribe & Complete', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF38B6FF),
+                                      backgroundColor: AppColors.primary,
                                       foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 5.1),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXl)),
                                     ),
                                   ),
                                 ] else ...[
                                   Text(
                                     'Fee Paid: PKR ${apt['fee']}',
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF10B981)),
+                                    style: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w900, color: AppColors.successText),
                                   ),
                                 ],
                               ],

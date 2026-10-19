@@ -47,14 +47,8 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-              isDark ? AppColors.backgroundDark : Colors.white,
-            ],
-          ),
+          // Web: `bg-[#f8fafc] dark:bg-slate-950` (flat)
+          color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
         ),
         child: Stack(
           children: [
@@ -98,21 +92,34 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                 padding: const EdgeInsets.all(AppDimensions.paddingXxl),
                 child: GlassCard(
                   width: AppDimensions.maxSignupCardWidth,
+                  // Web step card: `bg-white dark:bg-slate-900 rounded-xl
+                  // shadow-md p-6 border border-transparent dark:border-slate-800`
+                  backgroundColor:
+                      isDark ? AppColors.cardDark : Colors.white,
+                  borderRadius: AppDimensions.radiusXl,
+                  padding: const EdgeInsets.all(20.4),
+                  borderColor:
+                      isDark ? AppColors.slate800 : Colors.transparent,
+                  boxShadow: AppColors.shadowMedium,
                   child: Form(
                     key: _formKey,
                     child: Column(
                       children: [
-                        const DocLinkLogo(size: 56),
-                        const SizedBox(height: 24),
+                        // Logo — web header logo ~68px on the auth pages
+                        const DocLinkLogo(size: 68),
+                        const SizedBox(height: 20.4),
 
+                        // Title — web: `text-2xl sm:text-4xl font-black
+                        // tracking-tight` (phone = 20.4)
                         RichText(
                           text: TextSpan(
                             children: [
                               TextSpan(
                                 text: 'Join as ',
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 20.4,
                                   fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.51,
                                   color: isDark
                                       ? AppColors.textDarkPrimary
                                       : AppColors.textPrimary,
@@ -121,50 +128,102 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                               TextSpan(
                                 text: 'Doctor',
                                 style: const TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 20.4,
                                   fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.51,
                                   color: AppColors.secondary,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 6.8),
+
+                        // Subtitle — web: `text-[#38b6ff] font-black uppercase
+                        // tracking-[0.2em] text-[8px] sm:text-[10px]`
                         Text(
                           AppStrings.verificationRequired.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
+                          style: const TextStyle(
+                            fontSize: 8,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 1.5,
-                            color: AppColors.secondary,
+                            letterSpacing: 1.6,
+                            color: AppColors.primary,
                           ),
                         ),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 20.4),
 
+                        // Web signup field styling: label `text-sm font-medium
+                        // text-gray-700`, input `px-4 py-3 rounded-lg
+                        // border-gray-300 font-medium`
                         CustomTextField(
                           label: AppStrings.fullName,
                           hint: 'Dr. Full Name',
                           prefixIcon: LucideIcons.user,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusLg,
+                          borderColor: AppColors.slate300,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           controller: _nameController,
                           validator: (v) =>
                               v == null || v.isEmpty ? 'Name is required' : null,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
 
                         CustomTextField(
                           label: 'PMDC Number',
                           hint: 'Enter your PMDC number',
                           prefixIcon: LucideIcons.badgeCheck,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusLg,
+                          borderColor: AppColors.slate300,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           controller: _pmdcController,
                           validator: (v) =>
                               v == null || v.isEmpty ? 'PMDC is required' : null,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
 
                         CustomTextField(
                           label: AppStrings.phoneNumber,
                           hint: '03XXXXXXXXX',
                           prefixIcon: LucideIcons.phone,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusLg,
+                          borderColor: AppColors.slate300,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
                           validator: (v) {
@@ -175,12 +234,27 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
 
                         CustomTextField(
                           label: AppStrings.email,
                           hint: 'Enter your email',
                           prefixIcon: LucideIcons.mail,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusLg,
+                          borderColor: AppColors.slate300,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           validator: (v) {
@@ -189,12 +263,27 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
 
                         CustomTextField(
                           label: AppStrings.password,
                           hint: 'Create a strong password',
                           prefixIcon: LucideIcons.lock,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusLg,
+                          borderColor: AppColors.slate300,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           obscureText: _obscurePassword,
                           controller: _passwordController,
                           suffixIcon: IconButton(
@@ -202,7 +291,7 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                               _obscurePassword
                                   ? LucideIcons.eyeOff
                                   : LucideIcons.eye,
-                              size: 18,
+                              size: 16,
                               color: AppColors.textMuted,
                             ),
                             onPressed: () {
@@ -215,12 +304,27 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20.4),
 
                         CustomTextField(
                           label: AppStrings.confirmPassword,
                           hint: 'Confirm your password',
                           prefixIcon: LucideIcons.lock,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 11.9,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusLg,
+                          borderColor: AppColors.slate300,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           obscureText: true,
                           controller: _confirmPasswordController,
                           validator: (v) {
@@ -231,12 +335,35 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 20.4),
 
+                        // Submit — web: `bg-[#0f172a] px-8 py-3.5 rounded-2xl
+                        // font-black uppercase tracking-[0.2em] text-[10px]
+                        // border border-white/10 shadow-xl shadow-blue-500/5`
                         GradientButton(
                           text: AppStrings.createAccount,
                           isLoading: _isLoading,
-                          gradient: AppColors.secondaryGradient,
+                          height: 35.8,
+                          fontSize: 10,
+                          letterSpacing: 2.0,
+                          borderColor: Colors.white.withValues(alpha: 0.1),
+                          gradient: const LinearGradient(
+                            colors: [AppColors.slate900, AppColors.slate900],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.05),
+                              blurRadius: 25,
+                              spreadRadius: -5,
+                              offset: const Offset(0, 20),
+                            ),
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.05),
+                              blurRadius: 10,
+                              spreadRadius: -6,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
                           onPressed: () async {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
@@ -248,15 +375,18 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                             }
                           },
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 27.2),
 
+                        // Sign in link — web footer recipe:
+                        // `text-gray-500 font-medium` + `text-blue-600 font-bold`
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               AppStrings.alreadyHaveAccount,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 13.6,
+                                fontWeight: FontWeight.w500,
                                 color: isDark
                                     ? AppColors.textDarkSecondary
                                     : AppColors.textSecondary,
@@ -267,7 +397,7 @@ class _DoctorSignupScreenState extends State<DoctorSignupScreen> {
                               child: Text(
                                 AppStrings.signIn,
                                 style: const TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 13.6,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.secondary,
                                 ),

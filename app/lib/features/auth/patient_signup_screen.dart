@@ -72,14 +72,8 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-              isDark ? AppColors.backgroundDark : Colors.white,
-            ],
-          ),
+          // Web: `bg-[#f8fafc] dark:bg-slate-950` (flat)
+          color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
         ),
         child: Stack(
           children: [
@@ -125,23 +119,43 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                 padding: const EdgeInsets.all(AppDimensions.paddingXxl),
                 child: GlassCard(
                   width: AppDimensions.maxSignupCardWidth,
+                  // Web card: `bg-white/80 dark:bg-slate-900/80 p-8
+                  // rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)]
+                  // dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)]
+                  // border border-white/20 dark:border-slate-800/50`
+                  backgroundColor: isDark
+                      ? AppColors.cardDark.withValues(alpha: 0.8)
+                      : Colors.white.withValues(alpha: 0.8),
+                  borderRadius: AppDimensions.radiusModal,
+                  padding: const EdgeInsets.all(27.2),
+                  borderColor: isDark
+                      ? AppColors.slate800.withValues(alpha: 0.5)
+                      : Colors.white.withValues(alpha: 0.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+                      blurRadius: 50,
+                      offset: const Offset(0, 20),
+                    ),
+                  ],
                   child: Form(
                     key: _formKey,
                     child: Column(
                       children: [
-                        // Logo
-                        const DocLinkLogo(size: 56),
-                        const SizedBox(height: 24),
+                        // Logo — web: `w-20 h-20 rounded-3xl shadow-lg mb-6` (68px)
+                        const DocLinkLogo(size: 68),
+                        const SizedBox(height: 20.4),
 
-                        // Title
+                        // Title — web: `text-3xl font-black tracking-tight mb-2`
                         RichText(
                           text: TextSpan(
                             children: [
                               TextSpan(
                                 text: 'Join ',
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 25.5,
                                   fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.64,
                                   color: isDark
                                       ? AppColors.textDarkPrimary
                                       : AppColors.textPrimary,
@@ -150,40 +164,79 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                               TextSpan(
                                 text: AppStrings.joinDoc,
                                 style: const TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 25.5,
                                   fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.64,
                                   color: AppColors.secondary,
                                 ),
                               ),
                               TextSpan(
                                 text: AppStrings.joinLink,
                                 style: const TextStyle(
-                                  fontSize: 24,
+                                  fontSize: 25.5,
                                   fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.64,
                                   color: AppColors.primary,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 27.2),
+
+                        // Shared field styling (web signup):
+                        // label `text-xs font-bold uppercase tracking-wider
+                        // text-gray-700`, input `pl-10 pr-4 py-3 rounded-xl
+                        // border-gray-100 font-medium`
 
                         // Name
                         CustomTextField(
                           label: AppStrings.fullName,
                           hint: 'Enter your full name',
                           prefixIcon: LucideIcons.user,
+                          uppercase: true,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 10.2,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.51,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusXl,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           controller: _nameController,
                           validator: (v) =>
                               v == null || v.isEmpty ? 'Name is required' : null,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 13.6),
 
                         // Phone
                         CustomTextField(
                           label: AppStrings.phoneNumber,
                           hint: '03XXXXXXXXX',
                           prefixIcon: LucideIcons.phone,
+                          uppercase: true,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 10.2,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.51,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusXl,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
                           validator: (v) {
@@ -194,13 +247,29 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 13.6),
 
                         // Email
                         CustomTextField(
                           label: AppStrings.email,
                           hint: 'Enter your email',
                           prefixIcon: LucideIcons.mail,
+                          uppercase: true,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 10.2,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.51,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusXl,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           validator: (v) {
@@ -211,29 +280,49 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                         ),
                         const SizedBox(height: 4),
 
-                        // Verification note
+                        // Verification note — web: `text-[10px] text-blue-500
+                        // font-bold uppercase tracking-wider`
                         Row(
                           children: [
-                            Icon(LucideIcons.info, size: 12, color: AppColors.primary),
-                            const SizedBox(width: 6),
+                            Icon(LucideIcons.info,
+                                size: 12, color: AppColors.info),
+                            const SizedBox(width: 5.1),
                             Expanded(
                               child: Text(
                                 AppStrings.verificationNote,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 10,
-                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                  color: AppColors.info,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 13.6),
 
                         // Password
                         CustomTextField(
                           label: AppStrings.password,
                           hint: 'Create a strong password',
                           prefixIcon: LucideIcons.lock,
+                          uppercase: true,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 10.2,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.51,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusXl,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           obscureText: _obscurePassword,
                           controller: _passwordController,
                           onChanged: _checkPasswordStrength,
@@ -242,7 +331,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                               _obscurePassword
                                   ? LucideIcons.eyeOff
                                   : LucideIcons.eye,
-                              size: 18,
+                              size: 16,
                               color: AppColors.textMuted,
                             ),
                             onPressed: () {
@@ -256,45 +345,66 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                           },
                         ),
 
-                        // Password strength
+                        // Password strength — web: bar `h-1.5 rounded-full
+                        // gap-1.5`, labels `text-[10px] uppercase
+                        // tracking-wider font-bold text-gray-400`
                         if (_passwordController.text.isNotEmpty) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6.8),
                           Row(
                             children: [
                               // Strength bar
                               ...List.generate(5, (i) {
                                 return Expanded(
                                   child: Container(
-                                    height: 4,
-                                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                                    height: 5.1,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 2.55),
                                     decoration: BoxDecoration(
                                       color: i < _passwordStrength
                                           ? _getStrengthColor()
-                                          : AppColors.borderLight,
-                                      borderRadius: BorderRadius.circular(2),
+                                          : AppColors.slate100,
+                                      borderRadius:
+                                          BorderRadius.circular(AppDimensions.radiusFull),
                                     ),
                                   ),
                                 );
                               }),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 6.8),
                               Text(
                                 _getStrengthText(),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
                                   color: _getStrengthColor(),
                                 ),
                               ),
                             ],
                           ),
                         ],
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 13.6),
 
                         // Confirm Password
                         CustomTextField(
                           label: AppStrings.confirmPassword,
                           hint: 'Confirm your password',
                           prefixIcon: LucideIcons.lock,
+                          uppercase: true,
+                          labelTextStyle: const TextStyle(
+                            fontSize: 10.2,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.51,
+                            color: AppColors.slate700,
+                          ),
+                          radius: AppDimensions.radiusXl,
+                          iconSize: 13.6,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 13.6, vertical: 10.2),
+                          inputStyle: const TextStyle(
+                            fontSize: 13.6,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.slate900,
+                          ),
                           obscureText: _obscureConfirm,
                           controller: _confirmPasswordController,
                           suffixIcon: Row(
@@ -304,13 +414,13 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                                   _confirmPasswordController.text ==
                                       _passwordController.text)
                                 const Icon(LucideIcons.checkCircle,
-                                    size: 18, color: AppColors.success),
+                                    size: 16, color: AppColors.success),
                               IconButton(
                                 icon: Icon(
                                   _obscureConfirm
                                       ? LucideIcons.eyeOff
                                       : LucideIcons.eye,
-                                  size: 18,
+                                  size: 16,
                                   color: AppColors.textMuted,
                                 ),
                                 onPressed: () {
@@ -327,13 +437,26 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 13.6),
 
-                        // Sign up button
+                        // Sign up button — web: `mt-4 bg-[#38b6ff] py-5
+                        // rounded-2xl shadow-2xl shadow-blue-500/20 font-black
+                        // uppercase tracking-widest text-xs`
                         GradientButton(
                           text: AppStrings.createAccount,
                           isLoading: _isLoading,
-                          gradient: AppColors.secondaryGradient,
+                          height: 47.6,
+                          gradient: const LinearGradient(
+                            colors: [AppColors.primary, AppColors.primary],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.2),
+                              blurRadius: 50,
+                              spreadRadius: -12,
+                              offset: const Offset(0, 25),
+                            ),
+                          ],
                           onPressed: () async {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
@@ -345,16 +468,18 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                             }
                           },
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 27.2),
 
-                        // Sign in link
+                        // Sign in link — web: `mt-8 text-center text-sm`,
+                        // `text-gray-500 font-medium` + `text-blue-600 font-bold`
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               AppStrings.alreadyHaveAccount,
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 11.9,
+                                fontWeight: FontWeight.w500,
                                 color: isDark
                                     ? AppColors.textDarkSecondary
                                     : AppColors.textSecondary,
@@ -364,10 +489,10 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                               onPressed: () => context.go('/patient/login'),
                               child: Text(
                                 AppStrings.signIn,
-                                style: TextStyle(
-                                  fontSize: 13,
+                                style: const TextStyle(
+                                  fontSize: 11.9,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
+                                  color: AppColors.infoText,
                                 ),
                               ),
                             ),
