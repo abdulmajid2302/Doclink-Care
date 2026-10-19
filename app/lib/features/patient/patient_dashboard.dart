@@ -69,21 +69,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
   // Appointments Filter
   String _appointmentFilter = 'All';
 
-  final List<String> _specialties = [
-    'all',
-    'Cardiologist',
-    'Dermatologist',
-    'Orthopedic',
-    'Pediatrician',
-    'Neurologist',
-    'General Physician',
-    'Dentist',
-    'Psychiatrist',
-    'Gynecologist',
-    'ENT Specialist',
-    'Eye Specialist',
-    'Urologist',
-  ];
+  final List<String> _specialties = kSpecialtyDescriptors.map((d) => d.key).toList();
 
   final List<String> _pakistaniCities = [
     'Karachi',
@@ -871,23 +857,90 @@ class _PatientDashboardState extends State<PatientDashboard> {
                             icon: const Icon(LucideIcons.chevronDown,
                                 size: 10.2, color: AppColors.primary),
                             isDense: true,
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: _selectedSpecialty != 'all'
-                                  ? FontWeight.w900
-                                  : FontWeight.w700,
-                              letterSpacing: 0.225,
-                              color: _selectedSpecialty != 'all'
-                                  ? Colors.white
-                                  : (isDark
-                                      ? Colors.white70
-                                      : AppColors.slate500),
-                            ),
-                            dropdownColor: isDark ? AppColors.slate800 : Colors.white,
-                            items: _specialties.map((s) {
-                              return DropdownMenuItem(
-                                value: s,
-                                child: Text(s == 'all' ? 'All Specialties' : s),
+                            dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            menuMaxHeight: 400,
+                            selectedItemBuilder: (BuildContext context) {
+                              return kSpecialtyDescriptors.map((desc) {
+                                final isSelected = _selectedSpecialty != 'all';
+                                final label = desc.key == 'all'
+                                    ? 'All Specialties'
+                                    : '${desc.easyName} (${desc.formalName})';
+                                return Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w900
+                                          : FontWeight.w700,
+                                      letterSpacing: 0.225,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : (isDark
+                                              ? Colors.white70
+                                              : AppColors.slate500),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }).toList();
+                            },
+                            items: kSpecialtyDescriptors.map((desc) {
+                              return DropdownMenuItem<String>(
+                                value: desc.key,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 4),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        desc.emoji,
+                                        style: const TextStyle(fontSize: 15),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                desc.easyName,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: isDark ? Colors.white : AppColors.slate900,
+                                                ),
+                                              ),
+                                              if (desc.key != 'all') ...[
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  '(${desc.formalName})',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w500,
+                                                    color: isDark ? AppColors.slate400 : AppColors.slate500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          Text(
+                                            desc.simpleExplanation,
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              color: isDark ? AppColors.slate400 : AppColors.slate500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               );
                             }).toList(),
                             onChanged: (val) {
@@ -1308,7 +1361,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: (_showNearbyOnly || _showEmergencyOnly || _searchController.text.isNotEmpty)
+                itemCount: (_showNearbyOnly || _showEmergencyOnly || _selectedSpecialty != 'all' || _searchController.text.isNotEmpty)
                     ? filtered.length
                     : (filtered.length > 4 ? 4 : filtered.length),
                 itemBuilder: (context, index) {

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/doctor_search.dart';
 import '../models/doctor_model.dart';
 
 /// Ultra-modern, professional Doctor Detail Page & Profile Modal
@@ -68,6 +69,10 @@ class DoctorProfileModal extends StatelessWidget {
       return const ['Cataract Phacoemulsification', 'Glaucoma Management', 'Refractive Vision Disorders', 'Diabetic Retinopathy', 'Dry Eye Syndrome', 'Corneal Care'];
     } else if (s.contains('gynec') || s.contains('women')) {
       return const ['Antenatal & Maternity Care', 'PCOS & Hormonal Health', 'High-Risk Pregnancy', 'Infertility Evaluation', 'Pelvic Pain Management', 'Ultrasound Screening'];
+    } else if (s.contains('urolog') || s.contains('nephro') || s.contains('kidney')) {
+      return const ['Kidney Stones & Pain', 'Urinary Tract Infection (UTI)', 'Bladder Health', 'Kidney Health Screening', 'Prostate Evaluation', 'Renal Function Management'];
+    } else if (s.contains('psych') || s.contains('mental') || s.contains('mind')) {
+      return const ['Anxiety & Panic Disorders', 'Depression & Mood Health', 'Stress & Burnout Therapy', 'Insomnia & Sleep Therapy', 'ADHD & Focus', 'Psychological Counseling'];
     } else if (s.contains('dent') || s.contains('tooth')) {
       return const ['Root Canal Therapy', 'Cavities & Dental Fillings', 'Teeth Whitening & Aesthetics', 'Gum Disease Treatment', 'Orthodontic Alignment', 'Dental Extractions'];
     }
@@ -286,7 +291,7 @@ class DoctorProfileModal extends StatelessWidget {
                                   const Icon(LucideIcons.stethoscope, size: 11, color: Color(0xFF38B6FF)),
                                   const SizedBox(width: 4),
                                   Text(
-                                    doctor.specialty.toUpperCase(),
+                                    getEasySpecialtyBadge(doctor.specialty),
                                     style: const TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w900,

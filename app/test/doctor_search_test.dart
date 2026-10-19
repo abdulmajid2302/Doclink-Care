@@ -191,5 +191,42 @@ void main() {
       expect(results.first.name, 'Dr. Close Specialist');
       expect(results.first.distance! <= 2.0, true);
     });
+
+    test('Patient-Friendly Specialty Names: Easy plain-language mapping for skin, kidney, etc.', () {
+      // Skin & Hair
+      expect(getEasySpecialtyName('Dermatologist'), 'Skin & Hair');
+      expect(getEasySpecialtyLabel('Dermatologist'), 'Skin & Hair (Dermatologist)');
+      expect(getEasySpecialtyBadge('Dermatologist'), 'SKIN & HAIR • DERMATOLOGIST');
+
+      // Kidney & Bladder
+      expect(getEasySpecialtyName('Urologist'), 'Kidney & Bladder');
+      expect(getEasySpecialtyLabel('Urologist'), 'Kidney & Bladder (Urologist)');
+      expect(getEasySpecialtyBadge('Urologist'), 'KIDNEY & BLADDER • UROLOGIST');
+
+      // Heart & Chest
+      expect(getEasySpecialtyName('Cardiologist'), 'Heart & Chest');
+      expect(getEasySpecialtyLabel('Cardiologist'), 'Heart & Chest (Cardiologist)');
+
+      // Bones & Joints
+      expect(getEasySpecialtyName('Orthopedic'), 'Bones & Joints');
+
+      // Children & Kids
+      expect(getEasySpecialtyName('Pediatrician'), 'Children & Kids');
+
+      // Brain & Nerves
+      expect(getEasySpecialtyName('Neurologist'), 'Brain & Nerves');
+
+      // Teeth & Dental
+      expect(getEasySpecialtyName('Dentist'), 'Teeth & Dental');
+
+      // All Specialties
+      expect(getEasySpecialtyName('all'), 'All Doctors');
+      expect(getEasySpecialtyLabel('all'), 'All Specialties (All Doctors)');
+
+      // Descriptors list completeness
+      expect(kSpecialtyDescriptors.any((d) => d.key == 'Dermatologist' && d.easyName == 'Skin & Hair'), true);
+      expect(kSpecialtyDescriptors.any((d) => d.key == 'Urologist' && d.easyName == 'Kidney & Bladder'), true);
+      expect(kSpecialtyDescriptors.any((d) => d.key == 'Cardiologist' && d.easyName == 'Heart & Chest'), true);
+    });
   });
 }

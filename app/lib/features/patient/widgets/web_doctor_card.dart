@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/doctor_search.dart';
 import '../models/doctor_model.dart';
 
 /// Premium full-width doctor card for the specialist directory.
@@ -180,11 +181,11 @@ class _WebDoctorCardState extends State<WebDoctorCard>
                                           const SizedBox(width: 6),
                                           Expanded(
                                             child: Text(
-                                              doc.specialty.toUpperCase(),
+                                              getEasySpecialtyBadge(doc.specialty),
                                               style: const TextStyle(
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: 0.8,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 0.7,
                                                 color: AppColors.successText,
                                               ),
                                               maxLines: 1,

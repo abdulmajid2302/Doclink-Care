@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/doctor_search.dart';
 import '../models/doctor_model.dart';
 import '../models/appointment_model.dart';
 
@@ -205,7 +206,7 @@ class _BookingModalState extends State<BookingModal> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${widget.doctor.specialty} • ${widget.doctor.clinicName}',
+                                '${getEasySpecialtyLabel(widget.doctor.specialty)} • ${widget.doctor.clinicName}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,

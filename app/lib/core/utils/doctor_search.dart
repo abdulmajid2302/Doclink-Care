@@ -572,6 +572,179 @@ String getMatchingSpecialtyLabel(String query, [List<String> knownSpecialties = 
   return query.trim();
 }
 
+/// Represents a human-friendly medical specialty description tailored
+/// for everyday patients, including those with limited formal education.
+class SpecialtyDescriptor {
+  final String key; // e.g. 'all', 'Dermatologist', 'Urologist', etc.
+  final String easyName; // e.g. 'Skin & Hair', 'Kidney & Bladder', etc.
+  final String formalName; // e.g. 'Dermatologist', 'Urologist', etc.
+  final String simpleExplanation; // e.g. 'Acne, itching, rashes, hair fall'
+  final String emoji; // e.g. '🧴', '💧', '❤️'
+
+  const SpecialtyDescriptor({
+    required this.key,
+    required this.easyName,
+    required this.formalName,
+    required this.simpleExplanation,
+    required this.emoji,
+  });
+
+  String get dropdownLabel => key == 'all' ? 'All Specialties' : '$easyName ($formalName)';
+  String get fullTitle => key == 'all' ? 'All Specialties (All Doctors)' : '$easyName • $formalName';
+  String get badgeLabel => key == 'all' ? 'ALL SPECIALISTS' : '${easyName.toUpperCase()} • ${formalName.toUpperCase()}';
+}
+
+/// Comprehensive list of patient-friendly specialties mapping complex medical
+/// terms to simple, understandable body parts and everyday health concerns.
+const List<SpecialtyDescriptor> kSpecialtyDescriptors = [
+  SpecialtyDescriptor(
+    key: 'all',
+    easyName: 'All Specialties',
+    formalName: 'All Doctors',
+    simpleExplanation: 'View every specialist doctor available',
+    emoji: '🌟',
+  ),
+  SpecialtyDescriptor(
+    key: 'Dermatologist',
+    easyName: 'Skin & Hair',
+    formalName: 'Dermatologist',
+    simpleExplanation: 'Acne, itching, rashes, hair fall, skin allergy',
+    emoji: '🧴',
+  ),
+  SpecialtyDescriptor(
+    key: 'Urologist',
+    easyName: 'Kidney & Bladder',
+    formalName: 'Urologist',
+    simpleExplanation: 'Kidney stones, urine burning, bladder pain',
+    emoji: '💧',
+  ),
+  SpecialtyDescriptor(
+    key: 'Cardiologist',
+    easyName: 'Heart & Chest',
+    formalName: 'Cardiologist',
+    simpleExplanation: 'Chest pain, high blood pressure, palpitations',
+    emoji: '❤️',
+  ),
+  SpecialtyDescriptor(
+    key: 'Orthopedic',
+    easyName: 'Bones & Joints',
+    formalName: 'Orthopedic',
+    simpleExplanation: 'Knee pain, fractures, backache, arthritis',
+    emoji: '🦴',
+  ),
+  SpecialtyDescriptor(
+    key: 'Pediatrician',
+    easyName: 'Children & Kids',
+    formalName: 'Pediatrician',
+    simpleExplanation: 'Child fever, vaccinations, baby health, cough',
+    emoji: '👶',
+  ),
+  SpecialtyDescriptor(
+    key: 'Neurologist',
+    easyName: 'Brain & Nerves',
+    formalName: 'Neurologist',
+    simpleExplanation: 'Headaches, migraines, seizures, nerve numbness',
+    emoji: '🧠',
+  ),
+  SpecialtyDescriptor(
+    key: 'General Physician',
+    easyName: 'General & Fever',
+    formalName: 'Physician',
+    simpleExplanation: 'Fever, flu, weakness, cough, infection',
+    emoji: '🩺',
+  ),
+  SpecialtyDescriptor(
+    key: 'Dentist',
+    easyName: 'Teeth & Dental',
+    formalName: 'Dentist',
+    simpleExplanation: 'Toothache, bleeding gums, cavities, braces',
+    emoji: '🦷',
+  ),
+  SpecialtyDescriptor(
+    key: 'Psychiatrist',
+    easyName: 'Mind & Mental Health',
+    formalName: 'Psychiatrist',
+    simpleExplanation: 'Stress, anxiety, sleep problems, depression',
+    emoji: '🧘',
+  ),
+  SpecialtyDescriptor(
+    key: 'Gynecologist',
+    easyName: 'Women\'s Health',
+    formalName: 'Gynecologist',
+    simpleExplanation: 'Pregnancy, periods, maternity, PCOS care',
+    emoji: '🌸',
+  ),
+  SpecialtyDescriptor(
+    key: 'ENT Specialist',
+    easyName: 'Ear, Nose & Throat',
+    formalName: 'ENT Specialist',
+    simpleExplanation: 'Ear pain, throat infection, sinus, hearing',
+    emoji: '👂',
+  ),
+  SpecialtyDescriptor(
+    key: 'Eye Specialist',
+    easyName: 'Eyes & Vision',
+    formalName: 'Eye Specialist',
+    simpleExplanation: 'Blurry vision, glasses, cataracts, eye pain',
+    emoji: '👁️',
+  ),
+];
+
+/// Resolves a simple, understandable name (e.g. "Skin & Hair", "Kidney & Bladder")
+/// for any formal medical specialty string.
+String getEasySpecialtyName(String? specialty) {
+  if (specialty == null || specialty.isEmpty || specialty.toLowerCase() == 'all') {
+    return 'All Doctors';
+  }
+  final s = normalizeSearchText(specialty);
+
+  // 1. Direct key or formal name match
+  for (final desc in kSpecialtyDescriptors) {
+    if (desc.key == 'all') continue;
+    final k = normalizeSearchText(desc.key);
+    final f = normalizeSearchText(desc.formalName);
+    if (k == s || f == s) {
+      return desc.easyName;
+    }
+  }
+
+  // 2. High-precision keyword check
+  if (s.contains('dermat') || s.contains('skin') || s.contains('hair')) return 'Skin & Hair';
+  if (s.contains('urolog') || s.contains('nephro') || s.contains('kidney') || s.contains('bladder') || s.contains('urine')) return 'Kidney & Bladder';
+  if (s.contains('cardio') || s.contains('heart') || s.contains('cardiac')) return 'Heart & Chest';
+  if (s.contains('ortho') || s.contains('bone') || s.contains('joint')) return 'Bones & Joints';
+  if (s.contains('pediat') || s.contains('child') || s.contains('baby')) return 'Children & Kids';
+  if (s.contains('neuro') || s.contains('brain') || s.contains('nerve')) return 'Brain & Nerves';
+  if (s.contains('dent') || s.contains('tooth') || s.contains('teeth')) return 'Teeth & Dental';
+  if (s.contains('psych') || s.contains('mental') || s.contains('mind')) return 'Mind & Mental Health';
+  if (s.contains('gynec') || s.contains('women') || s.contains('obgyn')) return 'Women\'s Health';
+  if (s.contains('ent') || s.contains('ear') || s.contains('nose') || s.contains('throat')) return 'Ear, Nose & Throat';
+  if (s.contains('eye') || s.contains('ophthal') || s.contains('vision')) return 'Eyes & Vision';
+  if (s.contains('general') || s.contains('physician') || s.contains('fever') || s.contains('gp')) return 'General & Fever';
+  if (s.contains('gastro') || s.contains('stomach') || s.contains('digest')) return 'Stomach & Digestion';
+
+  return specialty;
+}
+
+/// Resolves a patient-friendly combined label: "Skin & Hair (Dermatologist)", "Kidney & Bladder (Urologist)"
+String getEasySpecialtyLabel(String? specialty) {
+  if (specialty == null || specialty.isEmpty || specialty.toLowerCase() == 'all') {
+    return 'All Specialties (All Doctors)';
+  }
+  final easy = getEasySpecialtyName(specialty);
+  if (easy.toLowerCase() == specialty.toLowerCase()) return specialty;
+  return '$easy ($specialty)';
+}
+
+/// Resolves an uppercase badge string: "SKIN & HAIR • DERMATOLOGIST"
+String getEasySpecialtyBadge(String? specialty) {
+  if (specialty == null || specialty.isEmpty || specialty.toLowerCase() == 'all') {
+    return 'ALL SPECIALISTS';
+  }
+  final easy = getEasySpecialtyName(specialty);
+  return '${easy.toUpperCase()} • ${specialty.toUpperCase()}';
+}
+
 /// Primary hybrid entry point combining Two-Tower dense embedding matching,
 /// candidate generation, and multi-objective heavy ranking.
 List<DoctorModel> filterAndRankDoctors({
