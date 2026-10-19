@@ -612,12 +612,20 @@ List<DoctorModel> filterAndRankDoctors({
       continue;
     }
 
-    // 3. Hard Filter: Nearby City
-    if (showNearbyOnly && userCity != null && userCity.isNotEmpty) {
-      final docCity = normalizeSearchText(doc.city);
-      final uCity = normalizeSearchText(userCity);
-      if (docCity != uCity && !docCity.contains(uCity) && !uCity.contains(docCity)) {
-        continue;
+    // 3. Hard Filter: Nearby Proximity (strictly within 2.0 km / 2000 meters)
+    if (showNearbyOnly) {
+      final docDist = doc.distance;
+      if (docDist != null) {
+        if (docDist > 2.0) {
+          continue; // Strictly filter out doctors beyond 2.0 km (2000m)
+        }
+      } else if (userCity != null && userCity.isNotEmpty) {
+        // Fallback if distance is uncomputed: match user city
+        final docCity = normalizeSearchText(doc.city);
+        final uCity = normalizeSearchText(userCity);
+        if (docCity != uCity && !docCity.contains(uCity) && !uCity.contains(docCity)) {
+          continue;
+        }
       }
     }
 
@@ -643,8 +651,20 @@ List<DoctorModel> filterAndRankDoctors({
     scoredCandidates.add((doctor: doc, score: finalScore));
   }
 
-  // 6. Sort Candidates Descending by MTML Value Score
-  scoredCandidates.sort((a, b) => b.score.compareTo(a.score));
+  // 6. Sort Candidates:
+  // When showNearbyOnly is active, proximity takes precedence (closest distance first <= 2.0km),
+  // with MTML heavy ranking score as the secondary tie-breaker.
+  if (showNearbyOnly) {
+    scoredCandidates.sort((a, b) {
+      final distA = a.doctor.distance ?? 999.0;
+      final distB = b.doctor.distance ?? 999.0;
+      final cmp = distA.compareTo(distB);
+      if (cmp != 0) return cmp;
+      return b.score.compareTo(a.score);
+    });
+  } else {
+    scoredCandidates.sort((a, b) => b.score.compareTo(a.score));
+  }
 
   return scoredCandidates.map((e) => e.doctor).toList();
 }

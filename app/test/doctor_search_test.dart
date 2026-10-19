@@ -150,5 +150,46 @@ void main() {
       expect(getMatchingSpecialtyLabel('heart'), 'Cardio');
       expect(getMatchingSpecialtyLabel('skin'), 'Dermat');
     });
+
+    test('Nearby Filter: Strictly restricts to doctors within 2.0 km (2000m)', () {
+      final localDocs = [
+        const DoctorModel(
+          id: 'near-1',
+          name: 'Dr. Close Specialist',
+          specialty: 'Cardiologist',
+          rating: 4.8,
+          numReviews: 50,
+          experience: 10,
+          fees: 2000,
+          clinicName: 'City Clinic',
+          address: 'Main St',
+          city: 'Hyderabad',
+          distance: 1.4, // <= 2.0 km
+        ),
+        const DoctorModel(
+          id: 'far-1',
+          name: 'Dr. Far Specialist',
+          specialty: 'Dermatologist',
+          rating: 4.9,
+          numReviews: 80,
+          experience: 12,
+          fees: 2500,
+          clinicName: 'Far Hospital',
+          address: 'Ring Rd',
+          city: 'Hyderabad',
+          distance: 2.3, // > 2.0 km
+        ),
+      ];
+
+      final results = filterAndRankDoctors(
+        doctors: localDocs,
+        query: '',
+        showNearbyOnly: true,
+      );
+
+      expect(results.length, 1);
+      expect(results.first.name, 'Dr. Close Specialist');
+      expect(results.first.distance! <= 2.0, true);
+    });
   });
 }

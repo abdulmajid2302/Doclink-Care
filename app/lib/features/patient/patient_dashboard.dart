@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
@@ -42,6 +43,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
   bool _showNearbyOnly = false;
   bool _showEmergencyOnly = false;
   String _userCity = 'Hyderabad';
+  double? _userLat;
+  double? _userLng;
+  bool _isLocatingNearby = false;
   String _currentLanguage = 'EN';
   bool _showSearchSuggestions = false;
 
@@ -137,6 +141,8 @@ class _PatientDashboardState extends State<PatientDashboard> {
       showEmergencyOnly: _showEmergencyOnly,
       showNearbyOnly: _showNearbyOnly,
       userCity: _userCity,
+      userLat: _userLat,
+      userLng: _userLng,
     );
   }
 
@@ -151,6 +157,8 @@ class _PatientDashboardState extends State<PatientDashboard> {
       showEmergencyOnly: _showEmergencyOnly,
       showNearbyOnly: _showNearbyOnly,
       userCity: _userCity,
+      userLat: _userLat,
+      userLng: _userLng,
     );
   }
 
@@ -280,8 +288,10 @@ class _PatientDashboardState extends State<PatientDashboard> {
   }
 
   void _openDoctorProfile(DoctorModel doctor) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (ctx) => DoctorProfileModal(
         doctor: doctor,
         onBook: () {
@@ -294,6 +304,98 @@ class _PatientDashboardState extends State<PatientDashboard> {
         },
       ),
     );
+  }
+
+  Future<void> _handleNearbyTapped() async {
+    if (_showNearbyOnly) {
+      setState(() {
+        _showNearbyOnly = false;
+      });
+      return;
+    }
+
+    setState(() => _isLocatingNearby = true);
+
+    try {
+      bool serviceEnabled = false;
+      try {
+        serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      } catch (_) {}
+
+      if (!serviceEnabled && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Row(
+              children: [
+                Icon(LucideIcons.mapPinOff, color: Colors.white, size: 16),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text('Device location service is off. Applying standard 2 km (2000m) radius filter.'),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.slate800,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always) {
+        try {
+          final pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 4),
+            ),
+          );
+          _userLat = pos.latitude;
+          _userLng = pos.longitude;
+        } catch (e) {
+          debugPrint('Could not retrieve GPS coordinates: $e');
+        }
+      }
+    } catch (e) {
+      debugPrint('Location check error: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLocatingNearby = false;
+          _showNearbyOnly = true;
+        });
+
+        final nearbyCount = _filteredDoctors.length;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(LucideIcons.navigation, color: Colors.white, size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    nearbyCount > 0
+                        ? 'Showing $nearbyCount verified doctor(s) within 2 km (2000m)'
+                        : 'No doctors found within 2 km of your location',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.primary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   void _openAIAssistant({String? initialQuery}) {
@@ -587,8 +689,13 @@ class _PatientDashboardState extends State<PatientDashboard> {
                               _showSearchSuggestions = text.trim().isNotEmpty;
                             });
                           },
-                          onSubmitted: (_) {
+                          onSubmitted: (query) {
+                            FocusScope.of(context).unfocus();
                             setState(() => _showSearchSuggestions = false);
+                            final matches = _filteredDoctors;
+                            if (matches.length == 1) {
+                              _openDoctorProfile(matches.first);
+                            }
                           },
                           style: TextStyle(
                             fontSize: 11.9,
@@ -640,18 +747,20 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         children: _filteredDoctors.take(4).map((doc) {
                           return InkWell(
                             onTap: () {
+                              FocusScope.of(context).unfocus();
                               setState(() {
                                 _searchController.text = doc.name;
                                 _showSearchSuggestions = false;
                               });
+                              _openDoctorProfile(doc);
                             },
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                               child: Row(
                                 children: [
                                   Container(
-                                    width: 26,
-                                    height: 26,
+                                    width: 28,
+                                    height: 28,
                                     decoration: BoxDecoration(
                                       color: AppColors.primary.withValues(alpha: 0.12),
                                       shape: BoxShape.circle,
@@ -660,7 +769,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                                       child: Text(
                                         doc.initials,
                                         style: const TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 10.5,
                                           fontWeight: FontWeight.w900,
                                           color: AppColors.primary,
                                         ),
@@ -675,15 +784,15 @@ class _PatientDashboardState extends State<PatientDashboard> {
                                         Text(
                                           'Dr. ${doc.name}',
                                           style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
                                             color: isDark ? Colors.white : AppColors.slate800,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         Text(
-                                          '${doc.specialty} • ${doc.city}',
+                                          '${doc.specialty} • ${doc.city}${doc.distance != null ? ' (${doc.distance!.toStringAsFixed(1)} km)' : ''}',
                                           style: const TextStyle(
                                             fontSize: 9.5,
                                             color: AppColors.slate400,
@@ -694,7 +803,28 @@ class _PatientDashboardState extends State<PatientDashboard> {
                                       ],
                                     ),
                                   ),
-                                  const Icon(LucideIcons.arrowUpRight, size: 13, color: AppColors.slate400),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'Profile',
+                                          style: TextStyle(
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        SizedBox(width: 2),
+                                        Icon(LucideIcons.chevronRight, size: 10, color: AppColors.primary),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -773,15 +903,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
                       ),
                       const SizedBox(width: 6.8), // web chips `gap-2`
 
-                      // Near Me Toggle — web: active `bg-[#38b6ff] text-white
-                      // border-[#38b6ff] shadow-lg shadow-blue-400/30`; inactive
-                      // `bg-white text-slate-500 border-slate-200`; icon `w-3.5`.
+                      // Near Me (<= 2km / 2000m) Toggle
                       InkWell(
-                        onTap: () {
-                          setState(() {
-                            _showNearbyOnly = !_showNearbyOnly;
-                          });
-                        },
+                        onTap: _handleNearbyTapped,
                         borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
@@ -822,16 +946,28 @@ class _PatientDashboardState extends State<PatientDashboard> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                LucideIcons.mapPin,
-                                size: 11.9,
-                                color: _showNearbyOnly
-                                    ? Colors.white
-                                    : AppColors.primary,
-                              ),
-                              const SizedBox(width: 5.1),
+                              if (_isLocatingNearby) ...[
+                                const SizedBox(
+                                  width: 10,
+                                  height: 10,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 5.1),
+                              ] else ...[
+                                Icon(
+                                  LucideIcons.mapPin,
+                                  size: 11.9,
+                                  color: _showNearbyOnly
+                                      ? Colors.white
+                                      : AppColors.primary,
+                                ),
+                                const SizedBox(width: 5.1),
+                              ],
                               Text(
-                                _showNearbyOnly ? 'Near Me: $_userCity' : 'Near Me',
+                                _showNearbyOnly ? 'Nearby: ≤ 2km' : 'Nearby (2km)',
                                 style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w900,
@@ -1094,6 +1230,70 @@ class _PatientDashboardState extends State<PatientDashboard> {
               ),
             ),
 
+            if (_showNearbyOnly)
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? [const Color(0xFF0F2537), const Color(0xFF1E293B)]
+                        : [const Color(0xFFEFF6FF), const Color(0xFFF0FDF4)],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(LucideIcons.navigation, size: 14, color: Colors.white),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'NEARBY SPECIALISTS • WITHIN 2 KM (2000M)',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          Text(
+                            filtered.isNotEmpty
+                                ? '${filtered.length} doctors within 2 km of your location (closest first)'
+                                : 'No doctors found within 2,000 meters',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? AppColors.slate300 : AppColors.slate700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      onPressed: () {
+                        setState(() => _showNearbyOnly = false);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
             if (_isLoadingDoctors)
               const Center(
                 child: Padding(
@@ -1108,7 +1308,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: filtered.length > 4 ? 4 : filtered.length,
+                itemCount: (_showNearbyOnly || _showEmergencyOnly || _searchController.text.isNotEmpty)
+                    ? filtered.length
+                    : (filtered.length > 4 ? 4 : filtered.length),
                 itemBuilder: (context, index) {
                   final doctor = filtered[index];
                   return RepaintBoundary(
@@ -2281,6 +2483,28 @@ class _PatientDashboardState extends State<PatientDashboard> {
             const SizedBox(height: 16),
             Builder(
               builder: (context) {
+                if (_showNearbyOnly) {
+                  return Column(
+                    children: [
+                      Text(
+                        'No doctors within 2 km (2000m)',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'No verified doctors were found within 2,000 meters of your location. Try expanding your search to view all doctors in $_userCity.',
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  );
+                }
+
                 final query = _searchController.text.trim();
                 final knownSpecialties = _specialties.where((s) => s != 'all').toList();
                 final isSpecSearch = query.length >= 2 && isLikelySpecialtySearch(query, knownSpecialties);
