@@ -638,30 +638,24 @@ class _PatientDashboardState extends State<PatientDashboard> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 768;
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 1. Modern App Search Bar
+                _buildModernSearchBar(isDark),
 
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isWide)
-                      _buildUnifiedCommandBarDesktop(isDark)
-                    else
-                      _buildMobileSearchAndFilters(isDark),
+                const SizedBox(height: 10),
 
-                    // Quick 1-Tap Search Suggestion Chips
-                    _buildQuickSearchTags(isDark, isWide),
+                // 2. Favorable Filter Bar (Specialty, Nearby, Emergency, Reset)
+                _buildModernFilterBar(isDark),
 
-                    // Search Auto-Complete Suggestions Dropdown
-                    if (_showSearchSuggestions &&
-                        _searchController.text.trim().isNotEmpty &&
-                        _filteredDoctors.isNotEmpty)
-                      _buildSearchSuggestionsDropdown(isDark),
-                  ],
-                );
-              },
+                // 3. Search Auto-Complete Suggestions Dropdown
+                if (_showSearchSuggestions &&
+                    _searchController.text.trim().isNotEmpty &&
+                    _filteredDoctors.isNotEmpty)
+                  _buildSearchSuggestionsDropdown(isDark),
+              ],
             ),
           ),
         ),
@@ -669,14 +663,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
     );
   }
 
-  /// Desktop & Tablet (>= 768px): Unified, all-in-one command bar integrating
-  /// search query, text-only specialty dropdown, nearby toggle, emergency filter, and action trigger.
-  Widget _buildUnifiedCommandBarDesktop(bool isDark) {
+  /// Modern, favorable healthcare app search bar
+  Widget _buildModernSearchBar(bool isDark) {
     final strong = isDark ? Colors.white : AppColors.slate900;
-    final isAnyFilterActive = _selectedSpecialty != 'all' ||
-        _showNearbyOnly ||
-        _showEmergencyOnly ||
-        _searchController.text.trim().isNotEmpty;
 
     return Container(
       height: 52,
@@ -684,373 +673,153 @@ class _PatientDashboardState extends State<PatientDashboard> {
         color: isDark ? const Color(0xFF131D38) : Colors.white,
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: isDark ? const Color(0xFF2A3756) : AppColors.slate200,
-          width: 1.2,
+          color: isDark ? const Color(0xFF2A3756) : const Color(0xFFE2E8F0),
+          width: 1.4,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+            color: const Color(0xFF0F172A).withValues(alpha: isDark ? 0.35 : 0.05),
             blurRadius: 18,
             offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: isDark ? 0.12 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 1),
           ),
         ],
       ),
       child: Row(
         children: [
-          // 1. Search Query Input Field
-          Expanded(
-            flex: 5,
-            child: Row(
-              children: [
-                const SizedBox(width: 14),
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Icon(LucideIcons.search, size: 15, color: AppColors.primary),
-                  ),
+          const SizedBox(width: 8),
+          // Glowing Search Icon Orb
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0284C7).withValues(alpha: 0.35),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onTap: () {
-                      if (_searchController.text.trim().isNotEmpty) {
-                        setState(() => _showSearchSuggestions = true);
-                      }
-                    },
-                    onChanged: (text) {
-                      setState(() {
-                        _showSearchSuggestions = text.trim().isNotEmpty;
-                      });
-                    },
-                    onSubmitted: (query) {
-                      FocusScope.of(context).unfocus();
-                      setState(() => _showSearchSuggestions = false);
-                      final matches = _filteredDoctors;
-                      if (matches.length == 1) {
-                        _openDoctorProfile(matches.first);
-                      }
-                    },
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: strong,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search doctor, specialty, illness, or clinic...',
-                      hintStyle: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: isDark ? AppColors.slate400 : AppColors.slate400,
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                    ),
-                  ),
-                ),
-                if (_searchController.text.isNotEmpty)
-                  IconButton(
-                    icon: const Icon(LucideIcons.x, size: 14, color: AppColors.slate400),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _showSearchSuggestions = false);
-                    },
-                    tooltip: 'Clear search',
-                  ),
               ],
             ),
-          ),
-
-          // Vertical Divider
-          Container(
-            width: 1.2,
-            height: 28,
-            color: isDark ? const Color(0xFF2A3756) : AppColors.slate200,
-          ),
-
-          // 2. Specialty Dropdown Selector (Clean Text-Only, No Images)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: _selectedSpecialty,
-                icon: const Icon(LucideIcons.chevronDown, size: 12, color: AppColors.primary),
-                isDense: true,
-                dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                menuMaxHeight: 400,
-                selectedItemBuilder: (BuildContext context) {
-                  return kSpecialtyDescriptors.map((desc) {
-                    final isFiltered = _selectedSpecialty != 'all';
-                    final label = desc.key == 'all'
-                        ? 'All Specialties'
-                        : desc.easyName;
-
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isFiltered ? LucideIcons.stethoscope : LucideIcons.layers,
-                          size: 14,
-                          color: isFiltered ? AppColors.primary : AppColors.slate400,
-                        ),
-                        const SizedBox(width: 6),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 130),
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isFiltered ? FontWeight.w900 : FontWeight.w700,
-                              color: isFiltered ? AppColors.primary : strong,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    );
-                  }).toList();
-                },
-                items: kSpecialtyDescriptors.map((desc) {
-                  final isSelected = desc.key == _selectedSpecialty;
-                  return DropdownMenuItem<String>(
-                    value: desc.key,
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 260),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              desc.key == 'all'
-                                  ? 'All Specialties'
-                                  : '${desc.easyName} (${desc.formalName})',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : (isDark ? Colors.white : AppColors.slate800),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (isSelected)
-                            const Icon(LucideIcons.check, size: 14, color: AppColors.primary),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() {
-                      _selectedSpecialty = val;
-                    });
-                    _loadLiveDataFromBackend();
-                  }
-                },
-              ),
+            child: const Center(
+              child: Icon(LucideIcons.search, size: 16, color: Colors.white),
             ),
           ),
-
-          // Vertical Divider
-          Container(
-            width: 1.2,
-            height: 28,
-            color: isDark ? const Color(0xFF2A3756) : AppColors.slate200,
-          ),
-
-          // 3. Nearby Toggle Pill
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: InkWell(
-              onTap: _handleNearbyTapped,
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _showNearbyOnly
-                      ? AppColors.primary
-                      : (_showNearbyOnly ? AppColors.primary.withValues(alpha: 0.1) : Colors.transparent),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _showNearbyOnly
-                        ? AppColors.primary
-                        : (isDark ? const Color(0xFF2A3756) : AppColors.slate300),
-                    width: 1.0,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_isLocatingNearby) ...[
-                      const SizedBox(
-                        width: 10,
-                        height: 10,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      ),
-                      const SizedBox(width: 5),
-                    ] else ...[
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: 13,
-                        color: _showNearbyOnly ? Colors.white : AppColors.primary,
-                      ),
-                      const SizedBox(width: 5),
-                    ],
-                    Text(
-                      _showNearbyOnly ? 'Nearby: ≤2km' : 'Nearby (2km)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: _showNearbyOnly ? Colors.white : strong,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // Vertical Divider
-          Container(
-            width: 1.2,
-            height: 28,
-            color: isDark ? const Color(0xFF2A3756) : AppColors.slate200,
-          ),
-
-          // 4. Emergency 24/7 Filter Pill
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: InkWell(
+          const SizedBox(width: 12),
+          // Input Field
+          Expanded(
+            child: TextField(
+              controller: _searchController,
               onTap: () {
-                setState(() {
-                  _showEmergencyOnly = !_showEmergencyOnly;
-                });
-                _loadLiveDataFromBackend();
+                if (_searchController.text.trim().isNotEmpty) {
+                  setState(() => _showSearchSuggestions = true);
+                }
               },
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _showEmergencyOnly
-                      ? AppColors.emergency
-                      : (_showEmergencyOnly ? AppColors.emergency.withValues(alpha: 0.1) : Colors.transparent),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _showEmergencyOnly ? AppColors.emergency : const Color(0xFFFCA5A5),
-                    width: 1.0,
-                  ),
-                  boxShadow: _showEmergencyOnly
-                      ? [
-                          BoxShadow(
-                            color: AppColors.emergency.withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ]
-                      : null,
+              onChanged: (text) {
+                setState(() {
+                  _showSearchSuggestions = text.trim().isNotEmpty;
+                });
+              },
+              onSubmitted: (query) {
+                FocusScope.of(context).unfocus();
+                setState(() => _showSearchSuggestions = false);
+                final matches = _filteredDoctors;
+                if (matches.length == 1) {
+                  _openDoctorProfile(matches.first);
+                }
+              },
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: strong,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Search doctor, specialty, clinic, or symptom...',
+                hintStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? AppColors.slate400 : AppColors.slate400,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      LucideIcons.shieldAlert,
-                      size: 13,
-                      color: _showEmergencyOnly ? Colors.white : AppColors.red600,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'Emergency 24/7',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.3,
-                        color: _showEmergencyOnly ? Colors.white : AppColors.red600,
-                      ),
-                    ),
-                  ],
-                ),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
               ),
             ),
           ),
-
-          // Optional: Reset All Quick Button
-          if (isAnyFilterActive) ...[
+          if (_searchController.text.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: InkWell(
                 onTap: () {
-                  setState(() {
-                    _searchController.clear();
-                    _selectedSpecialty = 'all';
-                    _showNearbyOnly = false;
-                    _showEmergencyOnly = false;
-                    _showSearchSuggestions = false;
-                  });
-                  _loadLiveDataFromBackend();
+                  _searchController.clear();
+                  setState(() => _showSearchSuggestions = false);
                 },
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  width: 26,
+                  height: 26,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.25)),
+                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                    shape: BoxShape.circle,
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(LucideIcons.x, size: 12, color: Color(0xFFEF4444)),
-                      SizedBox(width: 4),
-                      Text(
-                        'Reset',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFEF4444),
-                        ),
-                      ),
-                    ],
+                  child: const Center(
+                    child: Icon(LucideIcons.x, size: 13, color: AppColors.slate500),
                   ),
                 ),
               ),
             ),
-          ],
-
-          // 5. Refresh / Action Trigger Button
+          // Action button inside search bar
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: InkWell(
-              onTap: _loadLiveDataFromBackend,
+              onTap: () {
+                FocusScope.of(context).unfocus();
+                setState(() => _showSearchSuggestions = false);
+                _loadLiveDataFromBackend();
+              },
               borderRadius: BorderRadius.circular(20),
               child: Container(
-                width: 38,
-                height: 38,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.35),
+                      color: const Color(0xFF0284C7).withValues(alpha: 0.35),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: const Center(
-                  child: Icon(LucideIcons.refreshCw, size: 15, color: Colors.white),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Find Doctors',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    SizedBox(width: 5),
+                    Icon(LucideIcons.arrowRight, size: 13, color: Colors.white),
+                  ],
                 ),
               ),
             ),
@@ -1060,454 +829,345 @@ class _PatientDashboardState extends State<PatientDashboard> {
     );
   }
 
-  /// 1-Tap Quick Search Tag Chips for common ailments & live match counter
-  Widget _buildQuickSearchTags(bool isDark, bool isWide) {
-    final quickSpecialties = [
-      {'key': 'general', 'label': 'Fever & Flu'},
-      {'key': 'dermatology', 'label': 'Skin & Hair'},
-      {'key': 'cardiology', 'label': 'Heart & Chest'},
-      {'key': 'dentist', 'label': 'Dental'},
-      {'key': 'pediatrics', 'label': 'Kids & Child'},
-      {'key': 'orthopedics', 'label': 'Bones & Joints'},
-      {'key': 'neurology', 'label': 'Brain & Nerves'},
-    ];
-
-    final doctorCount = _filteredDoctors.length;
-    final isFiltered = _selectedSpecialty != 'all' ||
+  /// Modern, favorable filter bar with clean text-only specialty dropdown, nearby toggle, and emergency button
+  Widget _buildModernFilterBar(bool isDark) {
+    final strong = isDark ? Colors.white : AppColors.slate900;
+    final isSpecialtyActive = _selectedSpecialty != 'all';
+    final isAnyFilterActive = isSpecialtyActive ||
         _showNearbyOnly ||
         _showEmergencyOnly ||
         _searchController.text.trim().isNotEmpty;
+    final count = _filteredDoctors.length;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(LucideIcons.sparkles, size: 12, color: AppColors.primary),
-              const SizedBox(width: 5),
-              Text(
-                'Quick:',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? AppColors.slate400 : AppColors.slate500,
-                ),
-              ),
-              const SizedBox(width: 6),
-            ],
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: quickSpecialties.map((spec) {
-                  final isSelected = _selectedSpecialty == spec['key'];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: InkWell(
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedSpecialty = 'all';
-                          } else {
-                            _selectedSpecialty = spec['key']!;
-                          }
-                        });
-                        _loadLiveDataFromBackend();
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.primary
-                              : (isDark ? const Color(0xFF192440) : const Color(0xFFF1F5F9)),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.primary
-                                : (isDark ? const Color(0xFF2A3756) : AppColors.slate200),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          spec['label']!,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            color: isSelected
-                                ? Colors.white
-                                : (isDark ? AppColors.slate300 : AppColors.slate700),
-                          ),
+    return Row(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: [
+                // 1. Specialty Dropdown Pill (100% Pure Text, No Images)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    gradient: isSpecialtyActive
+                        ? const LinearGradient(
+                            colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                          )
+                        : null,
+                    color: isSpecialtyActive
+                        ? null
+                        : (isDark ? const Color(0xFF131D38) : Colors.white),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSpecialtyActive
+                          ? const Color(0xFF0284C7)
+                          : (isDark ? const Color(0xFF2A3756) : const Color(0xFFE2E8F0)),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isSpecialtyActive
+                            ? const Color(0xFF0284C7).withValues(alpha: 0.3)
+                            : Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedSpecialty,
+                      icon: Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Icon(
+                          LucideIcons.chevronDown,
+                          size: 13,
+                          color: isSpecialtyActive ? Colors.white : AppColors.primary,
                         ),
                       ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Live status badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: isFiltered
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC)),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isFiltered
-                    ? AppColors.primary.withValues(alpha: 0.3)
-                    : (isDark ? const Color(0xFF2A3756) : AppColors.slate200),
-              ),
-            ),
-            child: Text(
-              isFiltered ? '$doctorCount doctors matched' : '$doctorCount doctors available',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: isFiltered ? FontWeight.w800 : FontWeight.w600,
-                color: isFiltered ? AppColors.primary : AppColors.slate500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Mobile (< 768px): Clean two-tier discovery console with comfortable 46px search bar
-  /// and horizontal scrollable filter chips with pure-text dropdown.
-  Widget _buildMobileSearchAndFilters(bool isDark) {
-    final strong = isDark ? Colors.white : AppColors.slate900;
-
-    return Column(
-      children: [
-        // 1. Mobile Search Bar
-        Container(
-          height: 46,
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF131D38) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? const Color(0xFF2A3756) : AppColors.slate200,
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                blurRadius: 14,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              const SizedBox(width: 12),
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Icon(LucideIcons.search, size: 14, color: AppColors.primary),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  onTap: () {
-                    if (_searchController.text.trim().isNotEmpty) {
-                      setState(() => _showSearchSuggestions = true);
-                    }
-                  },
-                  onChanged: (text) {
-                    setState(() {
-                      _showSearchSuggestions = text.trim().isNotEmpty;
-                    });
-                  },
-                  onSubmitted: (query) {
-                    FocusScope.of(context).unfocus();
-                    setState(() => _showSearchSuggestions = false);
-                    final matches = _filteredDoctors;
-                    if (matches.length == 1) {
-                      _openDoctorProfile(matches.first);
-                    }
-                  },
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: strong,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Search doctor, specialty, illness, or clinic...',
-                    hintStyle: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: isDark ? AppColors.slate400 : AppColors.slate400,
-                    ),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                  ),
-                ),
-              ),
-              if (_searchController.text.isNotEmpty)
-                IconButton(
-                  icon: const Icon(LucideIcons.x, size: 14, color: AppColors.slate400),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _showSearchSuggestions = false);
-                  },
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // 2. Mobile Filter Pills (Horizontal Scroll)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              // Specialty Dropdown Pill (Text Only)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _selectedSpecialty != 'all'
-                      ? AppColors.primary
-                      : (isDark ? const Color(0xFF131D38) : Colors.white),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _selectedSpecialty != 'all'
-                        ? AppColors.primary
-                        : (isDark ? const Color(0xFF2A3756) : AppColors.slate200),
-                  ),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedSpecialty,
-                    icon: Icon(
-                      LucideIcons.chevronDown,
-                      size: 11,
-                      color: _selectedSpecialty != 'all' ? Colors.white : AppColors.primary,
-                    ),
-                    isDense: true,
-                    dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    menuMaxHeight: 400,
-                    selectedItemBuilder: (BuildContext context) {
-                      return kSpecialtyDescriptors.map((desc) {
-                        final isFiltered = _selectedSpecialty != 'all';
-                        final label = desc.key == 'all'
-                            ? 'All Specialties'
-                            : desc.easyName;
-                        return Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: isFiltered ? Colors.white : strong,
+                      isDense: true,
+                      dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      menuMaxHeight: 400,
+                      selectedItemBuilder: (BuildContext context) {
+                        return kSpecialtyDescriptors.map((desc) {
+                          final label = desc.key == 'all'
+                              ? 'All Specialties'
+                              : desc.easyName;
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                LucideIcons.stethoscope,
+                                size: 14,
+                                color: isSpecialtyActive ? Colors.white : AppColors.primary,
+                              ),
+                              const SizedBox(width: 6),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 160),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: isSpecialtyActive ? FontWeight.w900 : FontWeight.w700,
+                                    color: isSpecialtyActive ? Colors.white : strong,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          );
+                        }).toList();
+                      },
+                      items: kSpecialtyDescriptors.map((desc) {
+                        final isSelected = desc.key == _selectedSpecialty;
+                        return DropdownMenuItem<String>(
+                          value: desc.key,
+                          child: Container(
+                            constraints: const BoxConstraints(maxWidth: 260),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    desc.key == 'all'
+                                        ? 'All Specialties'
+                                        : '${desc.easyName} (${desc.formalName})',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : (isDark ? Colors.white : AppColors.slate800),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (isSelected)
+                                  const Icon(LucideIcons.check, size: 14, color: AppColors.primary),
+                              ],
+                            ),
                           ),
                         );
-                      }).toList();
-                    },
-                    items: kSpecialtyDescriptors.map((desc) {
-                      final isSelected = desc.key == _selectedSpecialty;
-                      return DropdownMenuItem<String>(
-                        value: desc.key,
-                        child: Text(
-                          desc.key == 'all' ? 'All Specialties' : '${desc.easyName} (${desc.formalName})',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                            color: isSelected ? AppColors.primary : (isDark ? Colors.white : AppColors.slate900),
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() {
-                          _selectedSpecialty = val;
-                        });
-                        _loadLiveDataFromBackend();
-                      }
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Nearby (2km) Toggle
-              InkWell(
-                onTap: _handleNearbyTapped,
-                borderRadius: BorderRadius.circular(20),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: _showNearbyOnly
-                        ? AppColors.primary
-                        : (isDark ? const Color(0xFF131D38) : Colors.white),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: _showNearbyOnly
-                          ? AppColors.primary
-                          : (isDark ? const Color(0xFF2A3756) : AppColors.slate200),
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() {
+                            _selectedSpecialty = val;
+                          });
+                          _loadLiveDataFromBackend();
+                        }
+                      },
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: 12,
-                        color: _showNearbyOnly ? Colors.white : AppColors.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _showNearbyOnly ? 'Nearby: ≤2km' : 'Nearby (2km)',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: _showNearbyOnly ? Colors.white : strong,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-
-              // Emergency 24/7 Filter
-              InkWell(
-                onTap: () {
-                  setState(() {
-                    _showEmergencyOnly = !_showEmergencyOnly;
-                  });
-                  _loadLiveDataFromBackend();
-                },
-                borderRadius: BorderRadius.circular(20),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: _showEmergencyOnly
-                        ? AppColors.emergency
-                        : (isDark ? const Color(0xFF131D38) : Colors.white),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: _showEmergencyOnly ? AppColors.emergency : const Color(0xFFFCA5A5),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.shieldAlert,
-                        size: 12,
-                        color: _showEmergencyOnly ? Colors.white : AppColors.red600,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Emergency 24/7',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w900,
-                          color: _showEmergencyOnly ? Colors.white : AppColors.red600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-
-              // Refresh Button
-              InkWell(
-                onTap: _loadLiveDataFromBackend,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF131D38) : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isDark ? const Color(0xFF2A3756) : AppColors.slate200,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.refreshCw,
-                        size: 12,
-                        color: isDark ? Colors.white70 : AppColors.slate600,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Refresh',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white70 : AppColors.slate600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Reset All Pill if any filter active
-              if (_selectedSpecialty != 'all' || _showNearbyOnly || _showEmergencyOnly || _searchController.text.isNotEmpty) ...[
                 const SizedBox(width: 8),
+
+                // 2. Nearby (2km) Toggle Pill
                 InkWell(
-                  onTap: () {
-                    setState(() {
-                      _searchController.clear();
-                      _selectedSpecialty = 'all';
-                      _showNearbyOnly = false;
-                      _showEmergencyOnly = false;
-                      _showSearchSuggestions = false;
-                    });
-                    _loadLiveDataFromBackend();
-                  },
+                  onTap: _handleNearbyTapped,
                   borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                      gradient: _showNearbyOnly
+                          ? const LinearGradient(
+                              colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                            )
+                          : null,
+                      color: _showNearbyOnly
+                          ? null
+                          : (isDark ? const Color(0xFF131D38) : Colors.white),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: _showNearbyOnly
+                            ? const Color(0xFF0284C7)
+                            : (isDark ? const Color(0xFF2A3756) : const Color(0xFFE2E8F0)),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _showNearbyOnly
+                              ? const Color(0xFF0284C7).withValues(alpha: 0.3)
+                              : Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(LucideIcons.x, size: 11, color: Color(0xFFEF4444)),
-                        SizedBox(width: 4),
+                        if (_isLocatingNearby) ...[
+                          const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          ),
+                          const SizedBox(width: 6),
+                        ] else ...[
+                          Icon(
+                            LucideIcons.mapPin,
+                            size: 13,
+                            color: _showNearbyOnly ? Colors.white : AppColors.primary,
+                          ),
+                          const SizedBox(width: 6),
+                        ],
                         Text(
-                          'Reset Filters',
+                          _showNearbyOnly ? 'Nearby: ≤2km' : 'Nearby (2km)',
                           style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFFEF4444),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: _showNearbyOnly ? Colors.white : strong,
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
+
+                // 3. Emergency 24/7 Filter Pill
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _showEmergencyOnly = !_showEmergencyOnly;
+                    });
+                    _loadLiveDataFromBackend();
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      gradient: _showEmergencyOnly
+                          ? const LinearGradient(
+                              colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
+                            )
+                          : null,
+                      color: _showEmergencyOnly
+                          ? null
+                          : (isDark ? const Color(0xFF131D38) : Colors.white),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: _showEmergencyOnly ? const Color(0xFFEF4444) : const Color(0xFFFCA5A5),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _showEmergencyOnly
+                              ? const Color(0xFFEF4444).withValues(alpha: 0.35)
+                              : Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.shieldAlert,
+                          size: 13,
+                          color: _showEmergencyOnly ? Colors.white : AppColors.red600,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Emergency 24/7',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.2,
+                            color: _showEmergencyOnly ? Colors.white : AppColors.red600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // 4. Reset Filters Button
+                if (isAnyFilterActive) ...[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _searchController.clear();
+                        _selectedSpecialty = 'all';
+                        _showNearbyOnly = false;
+                        _showEmergencyOnly = false;
+                        _showSearchSuggestions = false;
+                      });
+                      _loadLiveDataFromBackend();
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.3), width: 1.2),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(LucideIcons.rotateCcw, size: 12, color: Color(0xFFEF4444)),
+                          SizedBox(width: 5),
+                          Text(
+                            'Reset',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFFEF4444),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        // Live match status badge
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: isAnyFilterActive
+                ? AppColors.primary.withValues(alpha: 0.1)
+                : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isAnyFilterActive
+                  ? AppColors.primary.withValues(alpha: 0.25)
+                  : (isDark ? const Color(0xFF2A3756) : const Color(0xFFE2E8F0)),
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isAnyFilterActive ? LucideIcons.filter : LucideIcons.stethoscope,
+                size: 12,
+                color: isAnyFilterActive ? AppColors.primary : AppColors.slate500,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                isAnyFilterActive ? '$count matched' : '$count doctors',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: isAnyFilterActive ? FontWeight.w800 : FontWeight.w600,
+                  color: isAnyFilterActive ? AppColors.primary : AppColors.slate600,
+                ),
+              ),
             ],
           ),
         ),
