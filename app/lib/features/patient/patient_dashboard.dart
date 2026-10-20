@@ -651,6 +651,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
                     else
                       _buildMobileSearchAndFilters(isDark),
 
+                    // Quick 1-Tap Search Suggestion Chips
+                    _buildQuickSearchTags(isDark, isWide),
+
                     // Search Auto-Complete Suggestions Dropdown
                     if (_showSearchSuggestions &&
                         _searchController.text.trim().isNotEmpty &&
@@ -667,9 +670,13 @@ class _PatientDashboardState extends State<PatientDashboard> {
   }
 
   /// Desktop & Tablet (>= 768px): Unified, all-in-one command bar integrating
-  /// search query, specialty dropdown, nearby toggle, emergency filter, and action trigger.
+  /// search query, text-only specialty dropdown, nearby toggle, emergency filter, and action trigger.
   Widget _buildUnifiedCommandBarDesktop(bool isDark) {
     final strong = isDark ? Colors.white : AppColors.slate900;
+    final isAnyFilterActive = _selectedSpecialty != 'all' ||
+        _showNearbyOnly ||
+        _showEmergencyOnly ||
+        _searchController.text.trim().isNotEmpty;
 
     return Container(
       height: 52,
@@ -683,7 +690,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-            blurRadius: 20,
+            blurRadius: 18,
             offset: const Offset(0, 4),
           ),
         ],
@@ -695,7 +702,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
             flex: 5,
             child: Row(
               children: [
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Container(
                   width: 32,
                   height: 32,
@@ -735,7 +742,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                       color: strong,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Search doctors, conditions, clinics...',
+                      hintText: 'Search doctor, specialty, illness, or clinic...',
                       hintStyle: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
@@ -767,7 +774,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
             color: isDark ? const Color(0xFF2A3756) : AppColors.slate200,
           ),
 
-          // 2. Specialty Dropdown Selector
+          // 2. Specialty Dropdown Selector (Clean Text-Only, No Images)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: DropdownButtonHideUnderline(
@@ -794,12 +801,17 @@ class _PatientDashboardState extends State<PatientDashboard> {
                           color: isFiltered ? AppColors.primary : AppColors.slate400,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isFiltered ? FontWeight.w900 : FontWeight.w700,
-                            color: isFiltered ? AppColors.primary : strong,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: isFiltered ? FontWeight.w900 : FontWeight.w700,
+                              color: isFiltered ? AppColors.primary : strong,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -807,64 +819,32 @@ class _PatientDashboardState extends State<PatientDashboard> {
                   }).toList();
                 },
                 items: kSpecialtyDescriptors.map((desc) {
+                  final isSelected = desc.key == _selectedSpecialty;
                   return DropdownMenuItem<String>(
                     value: desc.key,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (desc.imageAsset != null)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: Image.asset(
-                                desc.imageAsset!,
-                                width: 28,
-                                height: 28,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Text(desc.emoji, style: const TextStyle(fontSize: 16)),
+                          Expanded(
+                            child: Text(
+                              desc.key == 'all'
+                                  ? 'All Specialties'
+                                  : '${desc.easyName} (${desc.formalName})',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : (isDark ? Colors.white : AppColors.slate800),
                               ),
-                            )
-                          else
-                            Text(desc.emoji, style: const TextStyle(fontSize: 16)),
-                          const SizedBox(width: 10),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    desc.easyName,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: isDark ? Colors.white : AppColors.slate900,
-                                    ),
-                                  ),
-                                  if (desc.key != 'all') ...[
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      '(${desc.formalName})',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: isDark ? AppColors.slate400 : AppColors.slate500,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              Text(
-                                desc.simpleExplanation,
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  color: isDark ? AppColors.slate400 : AppColors.slate500,
-                                ),
-                              ),
-                            ],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
+                          if (isSelected)
+                            const Icon(LucideIcons.check, size: 14, color: AppColors.primary),
                         ],
                       ),
                     ),
@@ -1006,6 +986,49 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ),
           ),
 
+          // Optional: Reset All Quick Button
+          if (isAnyFilterActive) ...[
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: InkWell(
+                onTap: () {
+                  setState(() {
+                    _searchController.clear();
+                    _selectedSpecialty = 'all';
+                    _showNearbyOnly = false;
+                    _showEmergencyOnly = false;
+                    _showSearchSuggestions = false;
+                  });
+                  _loadLiveDataFromBackend();
+                },
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.25)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.x, size: 12, color: Color(0xFFEF4444)),
+                      SizedBox(width: 4),
+                      Text(
+                        'Reset',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFEF4444),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+
           // 5. Refresh / Action Trigger Button
           Padding(
             padding: const EdgeInsets.only(right: 6),
@@ -1037,8 +1060,128 @@ class _PatientDashboardState extends State<PatientDashboard> {
     );
   }
 
+  /// 1-Tap Quick Search Tag Chips for common ailments & live match counter
+  Widget _buildQuickSearchTags(bool isDark, bool isWide) {
+    final quickSpecialties = [
+      {'key': 'general', 'label': 'Fever & Flu'},
+      {'key': 'dermatology', 'label': 'Skin & Hair'},
+      {'key': 'cardiology', 'label': 'Heart & Chest'},
+      {'key': 'dentist', 'label': 'Dental'},
+      {'key': 'pediatrics', 'label': 'Kids & Child'},
+      {'key': 'orthopedics', 'label': 'Bones & Joints'},
+      {'key': 'neurology', 'label': 'Brain & Nerves'},
+    ];
+
+    final doctorCount = _filteredDoctors.length;
+    final isFiltered = _selectedSpecialty != 'all' ||
+        _showNearbyOnly ||
+        _showEmergencyOnly ||
+        _searchController.text.trim().isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(LucideIcons.sparkles, size: 12, color: AppColors.primary),
+              const SizedBox(width: 5),
+              Text(
+                'Quick:',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? AppColors.slate400 : AppColors.slate500,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: quickSpecialties.map((spec) {
+                  final isSelected = _selectedSpecialty == spec['key'];
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: InkWell(
+                      onTap: () {
+                        setState(() {
+                          if (isSelected) {
+                            _selectedSpecialty = 'all';
+                          } else {
+                            _selectedSpecialty = spec['key']!;
+                          }
+                        });
+                        _loadLiveDataFromBackend();
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.primary
+                              : (isDark ? const Color(0xFF192440) : const Color(0xFFF1F5F9)),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.primary
+                                : (isDark ? const Color(0xFF2A3756) : AppColors.slate200),
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          spec['label']!,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                            color: isSelected
+                                ? Colors.white
+                                : (isDark ? AppColors.slate300 : AppColors.slate700),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Live status badge
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: isFiltered
+                  ? AppColors.primary.withValues(alpha: 0.12)
+                  : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC)),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isFiltered
+                    ? AppColors.primary.withValues(alpha: 0.3)
+                    : (isDark ? const Color(0xFF2A3756) : AppColors.slate200),
+              ),
+            ),
+            child: Text(
+              isFiltered ? '$doctorCount doctors matched' : '$doctorCount doctors available',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: isFiltered ? FontWeight.w800 : FontWeight.w600,
+                color: isFiltered ? AppColors.primary : AppColors.slate500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Mobile (< 768px): Clean two-tier discovery console with comfortable 46px search bar
-  /// and horizontal scrollable filter chips.
+  /// and horizontal scrollable filter chips with pure-text dropdown.
   Widget _buildMobileSearchAndFilters(bool isDark) {
     final strong = isDark ? Colors.white : AppColors.slate900;
 
@@ -1104,7 +1247,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                     color: strong,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Search doctor, illness or clinic...',
+                    hintText: 'Search doctor, specialty, illness, or clinic...',
                     hintStyle: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -1135,7 +1278,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: [
-              // Specialty Dropdown Pill
+              // Specialty Dropdown Pill (Text Only)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
@@ -1178,15 +1321,17 @@ class _PatientDashboardState extends State<PatientDashboard> {
                       }).toList();
                     },
                     items: kSpecialtyDescriptors.map((desc) {
+                      final isSelected = desc.key == _selectedSpecialty;
                       return DropdownMenuItem<String>(
                         value: desc.key,
                         child: Text(
                           desc.key == 'all' ? 'All Specialties' : '${desc.easyName} (${desc.formalName})',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : AppColors.slate900,
+                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                            color: isSelected ? AppColors.primary : (isDark ? Colors.white : AppColors.slate900),
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       );
                     }).toList(),
@@ -1324,14 +1469,16 @@ class _PatientDashboardState extends State<PatientDashboard> {
               ),
 
               // Reset All Pill if any filter active
-              if (_selectedSpecialty != 'all' || _showNearbyOnly || _showEmergencyOnly) ...[
+              if (_selectedSpecialty != 'all' || _showNearbyOnly || _showEmergencyOnly || _searchController.text.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 InkWell(
                   onTap: () {
                     setState(() {
+                      _searchController.clear();
                       _selectedSpecialty = 'all';
                       _showNearbyOnly = false;
                       _showEmergencyOnly = false;
+                      _showSearchSuggestions = false;
                     });
                     _loadLiveDataFromBackend();
                   },
