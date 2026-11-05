@@ -646,42 +646,38 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ],
           ),
 
-          // Floating Action Buttons (Emergency + AI Assistant)
+          // Floating Action Buttons (Emergency + AI Assistant) - Squircles matching Web
           Positioned(
             right: 18,
             bottom: 16,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Red Emergency Button - Circular with glowing pulse
+                // Red Emergency Button - Squircle rounded-xl with triangle icon matching web
                 Tooltip(
                   message: 'Emergency 24/7',
                   child: InkWell(
                     onTap: _openEmergencySheet,
-                    customBorder: const CircleBorder(),
+                    borderRadius: BorderRadius.circular(14),
                     child: Container(
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppColors.emergency,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.35),
-                          width: 1.2,
-                        ),
+                        color: const Color(0xFFEF4444),
+                        borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.emergency.withValues(alpha: 0.45),
-                            blurRadius: 14,
+                            color: const Color(0xFFEF4444).withValues(alpha: 0.4),
+                            blurRadius: 16,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
                       child: const Center(
                         child: Icon(
-                          LucideIcons.shieldAlert,
+                          LucideIcons.triangleAlert,
                           color: Colors.white,
-                          size: 20,
+                          size: 22,
                         ),
                       ),
                     ),
@@ -689,26 +685,22 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 ),
                 const SizedBox(height: 10),
 
-                // Blue AI Assistant Button - Luminous static primary baby blue
+                // Blue AI Assistant Button - Squircle rounded-2xl matching web
                 Tooltip(
                   message: 'DocLink AI Assistant',
                   child: InkWell(
                     onTap: () => _openAIAssistant(),
-                    customBorder: const CircleBorder(),
+                    borderRadius: BorderRadius.circular(16),
                     child: Container(
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.4),
-                          width: 1.5,
-                        ),
+                        color: const Color(0xFF38B6FF),
+                        borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.45),
-                            blurRadius: 16,
+                            color: const Color(0xFF1E88E5).withValues(alpha: 0.4),
+                            blurRadius: 18,
                             offset: const Offset(0, 5),
                           ),
                         ],
