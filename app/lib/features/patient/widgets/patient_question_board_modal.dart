@@ -268,7 +268,7 @@ class _PatientQuestionBoardModalState extends State<PatientQuestionBoardModal> {
               Expanded(
                 child: Text(
                   'Your name is hidden. Doctors will only see your age, gender, and description.',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF0284C7)),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E88E5)),
                 ),
               ),
             ],

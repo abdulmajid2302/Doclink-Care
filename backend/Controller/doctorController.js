@@ -1354,7 +1354,7 @@ export const getAllApprovedDoctors = async (req, res) => {
 
     // High performance query: lean() skips heavy Mongoose document hydration
     const result = await Doctor.find(query)
-      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates')
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates isApproved isDeleted isSuspended')
       .sort({ emergencyAvailableNow: -1, rating: -1, createdAt: -1 })
       .lean();
 

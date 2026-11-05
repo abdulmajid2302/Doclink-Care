@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_dimensions.dart';
 
 /// Quick Action Cards prominently featuring large, photorealistic doctor portraits
 /// and streamlined healthcare actions for teleconsultation, messaging, questions & roadmap.
@@ -104,15 +103,15 @@ class QuickHelpCards extends StatelessWidget {
       onTap: onChatWithDoctor,
       badgeLabel: '100% PRIVATE • INSTANT',
       badgeIcon: LucideIcons.messageSquare,
-      badgeColor: const Color(0xFF38B6FF),
+      badgeColor: AppColors.primary,
       title: 'Chat with a Doctor',
       description: 'Confidential 1-on-1 medical advice and quick symptom triage.',
       buttonLabel: 'Start Chat',
-      buttonColor: const Color(0xFF38B6FF),
+      buttonColor: AppColors.primary,
       buttonIcon: LucideIcons.messageCircle,
       imageAsset: 'assets/images/doctor_female_chat.jpg',
       imageStatusLabel: 'VERIFIED MD',
-      imageStatusColor: const Color(0xFF38B6FF),
+      imageStatusColor: AppColors.primary,
     );
   }
 
@@ -141,19 +140,19 @@ class QuickHelpCards extends StatelessWidget {
     final muted = isDark ? AppColors.slate400 : AppColors.slate500;
 
     return Container(
-      height: 195,
+      height: 200,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? AppColors.cardBorderDark : AppColors.slate200,
-          width: 1.2,
+          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+          width: 1.1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
-            blurRadius: 14,
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+            blurRadius: 16,
             offset: const Offset(0, 4),
           ),
         ],
@@ -175,7 +174,7 @@ class QuickHelpCards extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
                           width: 0.8,
@@ -189,7 +188,7 @@ class QuickHelpCards extends StatelessWidget {
                           Text(
                             'CLINICAL ROADMAP',
                             style: TextStyle(
-                              fontSize: 8,
+                              fontSize: 8.5,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.5,
                               color: Color(0xFFF59E0B),
@@ -277,22 +276,23 @@ class QuickHelpCards extends StatelessWidget {
     final strong = isDark ? Colors.white : AppColors.slate900;
     final muted = isDark ? AppColors.slate400 : AppColors.slate500;
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
       child: Container(
-        height: 195,
+        height: 200,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.cardDark : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: isDark ? const Color(0xFF0F172A) : Colors.white,
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: isDark ? AppColors.cardBorderDark : AppColors.slate200,
-            width: 1.2,
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+            width: 1.1,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
-              blurRadius: 14,
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+              blurRadius: 16,
               offset: const Offset(0, 4),
             ),
           ],
@@ -314,7 +314,7 @@ class QuickHelpCards extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                         decoration: BoxDecoration(
                           color: badgeColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+                          borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: badgeColor.withValues(alpha: 0.3),
                             width: 0.8,
@@ -325,13 +325,17 @@ class QuickHelpCards extends StatelessWidget {
                           children: [
                             Icon(badgeIcon, size: 10, color: badgeColor),
                             const SizedBox(width: 4),
-                            Text(
-                              badgeLabel,
-                              style: TextStyle(
-                                fontSize: 8,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.4,
-                                color: badgeColor,
+                            Flexible(
+                              child: Text(
+                                badgeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.4,
+                                  color: badgeColor,
+                                ),
                               ),
                             ),
                           ],
@@ -428,14 +432,14 @@ class QuickHelpCards extends StatelessWidget {
       children: [
         // Large Doctor Image Container
         Container(
-          width: 118,
-          height: 155,
+          width: 122,
+          height: 168,
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: isDark ? AppColors.slate700 : AppColors.slate200,
-              width: 1.2,
+              width: 1.1,
             ),
             boxShadow: [
               BoxShadow(
@@ -446,11 +450,11 @@ class QuickHelpCards extends StatelessWidget {
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(17),
             child: Image.asset(
               imageAsset,
-              width: 118,
-              height: 155,
+              width: 122,
+              height: 168,
               fit: BoxFit.cover,
               filterQuality: FilterQuality.high,
               errorBuilder: (_, _, _) => Container(
@@ -465,13 +469,13 @@ class QuickHelpCards extends StatelessWidget {
 
         // Floating Status Badge on Top Right
         Positioned(
-          top: 7,
-          right: 7,
+          top: 8,
+          right: 8,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(6),
+              color: Colors.black.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(7),
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.25),
                 width: 0.8,
@@ -499,7 +503,7 @@ class QuickHelpCards extends StatelessWidget {
                 Text(
                   badgeLabel,
                   style: const TextStyle(
-                    fontSize: 7.5,
+                    fontSize: 8,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.4,
                     color: Colors.white,

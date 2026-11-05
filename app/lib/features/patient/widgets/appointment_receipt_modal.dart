@@ -24,15 +24,15 @@ class AppointmentReceiptModal extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(34)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 13.6),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 381),
+        constraints: const BoxConstraints(maxWidth: 420),
         decoration: BoxDecoration(
           color: isDark ? AppColors.cardDark : Colors.white,
-          borderRadius: BorderRadius.circular(34),
+          borderRadius: BorderRadius.circular(28),
           border: Border.all(
             color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
           ),
@@ -43,29 +43,29 @@ class AppointmentReceiptModal extends StatelessWidget {
           children: [
             // Header with Green accent
             Container(
-              padding: const EdgeInsets.fromLTRB(23.8, 20.4, 23.8, 17),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.slate900 : Colors.white,
                 border: Border(
                   bottom: BorderSide(
-                    color: isDark ? Colors.white : AppColors.slate900,
-                    width: 4,
+                    color: isDark ? AppColors.slate800 : AppColors.slate100,
+                    width: 2,
                   ),
                 ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.slate800 : AppColors.slate100,
+                      color: AppColors.secondary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
+                    child: const Icon(
                       LucideIcons.check,
-                      color: isDark ? AppColors.slate400 : AppColors.slate600,
+                      color: AppColors.secondary,
                       size: 20,
                     ),
                   ),
@@ -77,18 +77,18 @@ class AppointmentReceiptModal extends StatelessWidget {
                         Text(
                           'OFFICIAL RECEIPT',
                           style: TextStyle(
-                            fontSize: 8,
+                            fontSize: 12,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                            letterSpacing: 1.0,
                             color: isDark ? Colors.white : AppColors.slate900,
                           ),
                         ),
-                        Text(
-                          'Appointment Verified',
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.35,
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Appointment Verified & Confirmed',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.slate500,
                           ),
                         ),
@@ -120,7 +120,7 @@ class AppointmentReceiptModal extends StatelessWidget {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.1),
+                            color: AppColors.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: const Icon(LucideIcons.stethoscope, color: AppColors.primary, size: 24),
@@ -138,11 +138,12 @@ class AppointmentReceiptModal extends StatelessWidget {
                                   color: isDark ? Colors.white : AppColors.slate900,
                                 ),
                               ),
+                              const SizedBox(height: 2),
                               Text(
                                 appointment.doctorSpecialty,
                                 style: const TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
                                 ),
                               ),
@@ -152,33 +153,33 @@ class AppointmentReceiptModal extends StatelessWidget {
                       ],
                     ),
 
-                    const SizedBox(height: 17),
+                    const SizedBox(height: 16),
                     const Divider(height: 1),
-                    const SizedBox(height: 17),
+                    const SizedBox(height: 16),
 
                     // Information Grid
                     _buildInfoRow('APPOINTMENT ID', appointment.id, isDark, isMonospace: true),
-                    const SizedBox(height: 6.8),
+                    const SizedBox(height: 10),
                     _buildInfoRow('PATIENT NAME', appointment.patientName, isDark),
-                    const SizedBox(height: 6.8),
+                    const SizedBox(height: 10),
                     _buildInfoRow('CONTACT', appointment.patientPhone, isDark),
-                    const SizedBox(height: 6.8),
+                    const SizedBox(height: 10),
                     _buildInfoRow('DATE & TIME', '${appointment.date} • ${appointment.timeSlot}', isDark),
-                    const SizedBox(height: 6.8),
+                    const SizedBox(height: 10),
                     _buildInfoRow('TYPE', appointment.consultationType, isDark),
-                    const SizedBox(height: 6.8),
+                    const SizedBox(height: 10),
                     _buildInfoRow('CLINIC', '${appointment.clinicName}, ${appointment.city}', isDark),
 
-                    const SizedBox(height: 17),
+                    const SizedBox(height: 16),
                     const Divider(height: 1),
-                    const SizedBox(height: 17),
+                    const SizedBox(height: 16),
 
                     // Fee & Status breakdown
                     Container(
-                      padding: const EdgeInsets.all(11.9),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isDark ? AppColors.slate800 : AppColors.slate50,
-                        borderRadius: BorderRadius.circular(10.2),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
                         ),
@@ -192,17 +193,17 @@ class AppointmentReceiptModal extends StatelessWidget {
                               const Text(
                                 'TOTAL CONSULTATION FEE',
                                 style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.9,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
                                   color: AppColors.slate500,
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 4),
                               Text(
                                 'Rs. ${appointment.fee}',
                                 style: TextStyle(
-                                  fontSize: 17,
+                                  fontSize: 18,
                                   fontWeight: FontWeight.w900,
                                   color: isDark ? Colors.white : AppColors.slate900,
                                 ),
@@ -210,28 +211,28 @@ class AppointmentReceiptModal extends StatelessWidget {
                             ],
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 3.4),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
-                              color: isDark ? AppColors.slate800 : AppColors.slate100,
+                              color: AppColors.secondary.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: isDark ? AppColors.slate700 : AppColors.slate200,
+                                color: AppColors.secondary.withValues(alpha: 0.4),
                               ),
                             ),
                             child: Row(
                               children: [
-                                Icon(
+                                const Icon(
                                   LucideIcons.shieldCheck,
-                                  color: isDark ? AppColors.slate400 : AppColors.slate600,
+                                  color: AppColors.secondary,
                                   size: 14,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   appointment.status.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 8,
+                                  style: const TextStyle(
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w900,
-                                    color: isDark ? AppColors.slate200 : AppColors.slate800,
+                                    color: AppColors.secondary,
                                     letterSpacing: 0.8,
                                   ),
                                 ),
@@ -248,16 +249,16 @@ class AppointmentReceiptModal extends StatelessWidget {
 
             // Footer action
             Padding(
-              padding: const EdgeInsets.fromLTRB(23.8, 0, 23.8, 17),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(LucideIcons.check, size: 13.6),
+                  icon: const Icon(LucideIcons.check, size: 16),
                   label: const Text(
                     'DONE',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.0,
                     ),
@@ -265,8 +266,8 @@ class AppointmentReceiptModal extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: isDark ? Colors.white : AppColors.slate900,
                     foregroundColor: isDark ? AppColors.slate900 : Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 13.6),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13.6)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
               ),
@@ -285,9 +286,9 @@ class AppointmentReceiptModal extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 9,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.9,
+            letterSpacing: 0.6,
             color: AppColors.slate500,
           ),
         ),
@@ -297,8 +298,8 @@ class AppointmentReceiptModal extends StatelessWidget {
             value,
             textAlign: TextAlign.right,
             style: TextStyle(
-              fontSize: 10.2,
-              fontWeight: FontWeight.w900,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
               fontFamily: isMonospace ? 'monospace' : null,
               color: isDark ? AppColors.slate100 : AppColors.slate800,
             ),

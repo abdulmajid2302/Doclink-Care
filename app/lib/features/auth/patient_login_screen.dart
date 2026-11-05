@@ -231,10 +231,9 @@ class _PatientLoginScreenState extends State<PatientLoginScreen> {
                               setState(() => _isLoading = true);
                               // TODO: Implement login
                               await Future.delayed(const Duration(seconds: 1));
-                              if (mounted) {
-                                setState(() => _isLoading = false);
-                                context.go('/patient');
-                              }
+                              if (!context.mounted) return;
+                              setState(() => _isLoading = false);
+                              context.go('/patient');
                             }
                           },
                         ),

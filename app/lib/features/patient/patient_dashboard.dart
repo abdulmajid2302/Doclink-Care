@@ -22,6 +22,8 @@ import 'widgets/appointment_receipt_modal.dart';
 import 'widgets/patient_question_board_modal.dart';
 import 'widgets/patient_chat_drawer_modal.dart';
 import 'widgets/disease_condition_section.dart';
+import 'widgets/feedback_modal.dart';
+import 'widgets/vitals_log_modal.dart';
 
 class PatientDashboard extends StatefulWidget {
   final int initialTabIndex;
@@ -59,6 +61,14 @@ class _PatientDashboardState extends State<PatientDashboard> {
   List<AppointmentModel> _appointments = [];
 
   // Profile state
+  bool? _isDarkModeOverride;
+  final Map<String, String> _patientVitals = {
+    'bp': '120/80',
+    'sugar': '95',
+    'heart': '72',
+    'temp': '98.6',
+    'spo2': '99',
+  };
   final TextEditingController _nameController = TextEditingController(text: 'Majid Iqbal');
   final TextEditingController _phoneController = TextEditingController(text: '+92 300 1234567');
   final TextEditingController _emailController = TextEditingController(text: 'majid.iqbal@doclink.com');
@@ -93,9 +103,11 @@ class _PatientDashboardState extends State<PatientDashboard> {
   void initState() {
     super.initState();
     _currentNavIndex = widget.initialTabIndex;
-    _doctors = List.from(DoctorModel.sampleDoctors);
-    _eliteDoctors = List.from(DoctorModel.sampleDoctors.where((d) => d.rating >= 4.5));
-    _appointments = List.from(AppointmentModel.sampleAppointments);
+    _doctors = PatientApiService.getCachedOrSampleDoctors();
+    _eliteDoctors = PatientApiService.getCachedOrSampleElite();
+    _appointments = PatientApiService.getCachedOrSampleAppointments();
+    _isLoadingDoctors = false;
+    _isLoadingAppointments = false;
     _recomputeFilteredDoctors();
 
     // High performance debounced search: avoids triggering full-tree rebuild on every keypress
@@ -150,19 +162,39 @@ class _PatientDashboardState extends State<PatientDashboard> {
 
   // Ultra-fast parallel data loading via Future.wait
   Future<void> _loadLiveDataFromBackend({bool forceRefresh = false}) async {
-    setState(() {
-      _isLoadingDoctors = true;
-      _isLoadingAppointments = true;
-    });
+    // If standalone mode is active, load instant records without any network delays
+    if (PatientApiService.isStandaloneMode) {
+      if (mounted) {
+        setState(() {
+          _doctors = PatientApiService.getCachedOrSampleDoctors();
+          _eliteDoctors = PatientApiService.getCachedOrSampleElite();
+          _appointments = PatientApiService.getCachedOrSampleAppointments();
+          _recomputeFilteredDoctors();
+          _isLoadingDoctors = false;
+          _isLoadingAppointments = false;
+        });
+      }
+      return;
+    }
+
     try {
       final results = await Future.wait([
         PatientApiService.fetchApprovedDoctors(
           specialty: _selectedSpecialty == 'all' ? null : _selectedSpecialty,
           emergencyNow: _showEmergencyOnly ? true : null,
           forceRefresh: forceRefresh,
-        ),
-        PatientApiService.fetchTopRatedDoctors(forceRefresh: forceRefresh),
-        PatientApiService.fetchAppointments(),
+        ).catchError((e) {
+          debugPrint('[PatientDashboard] fetchApprovedDoctors error: $e');
+          return PatientApiService.getCachedOrSampleDoctors();
+        }),
+        PatientApiService.fetchTopRatedDoctors(forceRefresh: forceRefresh).catchError((e) {
+          debugPrint('[PatientDashboard] fetchTopRatedDoctors error: $e');
+          return PatientApiService.getCachedOrSampleElite();
+        }),
+        PatientApiService.fetchAppointments().catchError((e) {
+          debugPrint('[PatientDashboard] fetchAppointments error: $e');
+          return PatientApiService.getCachedOrSampleAppointments();
+        }),
       ]);
 
       final liveDoctors = results[0] as List<DoctorModel>;
@@ -180,7 +212,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
         });
       }
     } catch (e) {
-      debugPrint('[PatientDashboard] _loadLiveDataFromBackend error: $e');
+      debugPrint('[PatientDashboard] _loadLiveDataFromBackend fallback: $e');
       if (mounted) {
         setState(() {
           _isLoadingDoctors = false;
@@ -215,37 +247,20 @@ class _PatientDashboardState extends State<PatientDashboard> {
         .toList();
   }
 
-  void _openBookingModal(DoctorModel doctor) {
+  void _openBookingModal(DoctorModel doctor, {bool initialUrgent = false}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => BookingModal(
         doctor: doctor,
-        onBookingConfirmed: (newAppointment) async {
-          // 1. Instantly update UI
+        initialUrgent: initialUrgent,
+        onBookingConfirmed: (newAppointment) {
           setState(() {
+            _appointments.removeWhere((a) => a.id == newAppointment.id);
             _appointments.insert(0, newAppointment);
-            _currentNavIndex = 3; // Navigate to Appointments view
+            _currentNavIndex = 3; // Navigate to Bookings / Appointments view
           });
-
-          // 2. Perform live backend booking
-          final confirmed = await PatientApiService.bookAppointment(
-            doctor: doctor,
-            date: newAppointment.date,
-            timeSlot: newAppointment.timeSlot,
-            consultationType: newAppointment.consultationType,
-            patientName: newAppointment.patientName,
-            patientPhone: newAppointment.patientPhone,
-            problem: newAppointment.problem,
-          );
-
-          if (confirmed != null && mounted) {
-            setState(() {
-              final idx = _appointments.indexWhere((a) => a.id == newAppointment.id);
-              if (idx != -1) _appointments[idx] = confirmed;
-            });
-          }
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -256,7 +271,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Appointment confirmed with ${doctor.name}!',
+                        'Appointment request sent to Dr. ${doctor.name} for ${newAppointment.date} at ${newAppointment.timeSlot}!',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -439,6 +454,59 @@ class _PatientDashboardState extends State<PatientDashboard> {
     AppointmentReceiptModal.show(context, appointment);
   }
 
+  void _openFeedbackModal(AppointmentModel appointment) {
+    FeedbackModal.show(
+      context: context,
+      doctorName: appointment.doctorName,
+      doctorSpecialty: appointment.doctorSpecialty,
+      appointmentId: appointment.id,
+      onSubmit: (rating, comment) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(LucideIcons.star, color: Colors.white, size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('Thank you! $rating-star review submitted for Dr. ${appointment.doctorName}.'),
+                ),
+              ],
+            ),
+            backgroundColor: AppColors.secondary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      },
+    );
+  }
+
+  void _openVitalsLog(String type) {
+    VitalsLogModal.show(
+      context: context,
+      initialType: type,
+      onSave: (savedType, val, notes) {
+        setState(() {
+          _patientVitals[savedType] = val;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(LucideIcons.activity, color: Colors.white, size: 18),
+                const SizedBox(width: 8),
+                Text('Recorded $val for ${savedType.toUpperCase()}'),
+              ],
+            ),
+            backgroundColor: AppColors.secondary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
+      },
+    );
+  }
+
   void _cancelAppointment(AppointmentModel appointment) {
     showDialog(
       context: context,
@@ -530,7 +598,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = _isDarkModeOverride ?? (Theme.of(context).brightness == Brightness.dark);
 
     return Scaffold(
       key: _scaffoldKey,
@@ -580,28 +648,80 @@ class _PatientDashboardState extends State<PatientDashboard> {
 
           // Floating Action Buttons (Emergency + AI Assistant)
           Positioned(
-            right: 20,
-            bottom: 20,
+            right: 18,
+            bottom: 16,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Red Emergency Button
-                FloatingActionButton.small(
-                  heroTag: 'emergency_fab',
-                  onPressed: _openEmergencySheet,
-                  backgroundColor: const Color(0xFFEF4444),
-                  elevation: 8,
-                  child: const Icon(LucideIcons.alertTriangle, color: Colors.white, size: 20),
+                // Red Emergency Button - Circular with glowing pulse
+                Tooltip(
+                  message: 'Emergency 24/7',
+                  child: InkWell(
+                    onTap: _openEmergencySheet,
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.emergency,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.emergency.withValues(alpha: 0.45),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.shieldAlert,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
 
-                // Blue AI Assistant Button
-                FloatingActionButton(
-                  heroTag: 'ai_assistant_fab',
-                  onPressed: () => _openAIAssistant(),
-                  backgroundColor: const Color(0xFF38B6FF),
-                  elevation: 8,
-                  child: const Icon(LucideIcons.bot, color: Colors.white, size: 28),
+                // Blue AI Assistant Button - Luminous static primary baby blue
+                Tooltip(
+                  message: 'DocLink AI Assistant',
+                  child: InkWell(
+                    onTap: () => _openAIAssistant(),
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.4),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.45),
+                            blurRadius: 16,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          LucideIcons.bot,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -680,7 +800,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                colors: [Color(0xFF0084FF), Color(0xFF38B6FF)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -774,7 +894,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                    colors: [Color(0xFF0084FF), Color(0xFF38B6FF)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -813,28 +933,27 @@ class _PatientDashboardState extends State<PatientDashboard> {
         _showEmergencyOnly ||
         _searchController.text.trim().isNotEmpty;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 1. Specialty Dropdown Pill (100% Pure Text, No Images)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    return Row(
+      children: [
+        // 1. Specialty Dropdown Pill (Decreased width, 100% Pure Text)
+        Expanded(
+          flex: 8,
+          child: Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               gradient: isSpecialtyActive
                   ? const LinearGradient(
-                      colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                      colors: [Color(0xFF0084FF), Color(0xFF38B6FF)],
                     )
                   : null,
               color: isSpecialtyActive
                   ? null
                   : (isDark ? const Color(0xFF131D38) : Colors.white),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: isSpecialtyActive
-                    ? const Color(0xFF0284C7)
+                    ? const Color(0xFF0084FF)
                     : (isDark ? const Color(0xFF2A3756) : const Color(0xFFE2E8F0)),
                 width: 1.2,
               ),
@@ -842,13 +961,11 @@ class _PatientDashboardState extends State<PatientDashboard> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: _selectedSpecialty,
-                icon: Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Icon(
-                    LucideIcons.chevronDown,
-                    size: 13,
-                    color: isSpecialtyActive ? Colors.white : AppColors.primary,
-                  ),
+                isExpanded: true,
+                icon: Icon(
+                  LucideIcons.chevronDown,
+                  size: 12,
+                  color: isSpecialtyActive ? Colors.white : AppColors.primary,
                 ),
                 isDense: true,
                 dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -857,23 +974,21 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 selectedItemBuilder: (BuildContext context) {
                   return kSpecialtyDescriptors.map((desc) {
                     final label = desc.key == 'all'
-                        ? 'All Specialties'
+                        ? 'Specialties'
                         : desc.easyName;
                     return Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           LucideIcons.stethoscope,
-                          size: 14,
+                          size: 13,
                           color: isSpecialtyActive ? Colors.white : AppColors.primary,
                         ),
-                        const SizedBox(width: 6),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 110),
+                        const SizedBox(width: 4),
+                        Expanded(
                           child: Text(
                             label,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: isSpecialtyActive ? FontWeight.w900 : FontWeight.w700,
                               color: isSpecialtyActive ? Colors.white : strong,
                             ),
@@ -889,31 +1004,27 @@ class _PatientDashboardState extends State<PatientDashboard> {
                   final isSelected = desc.key == _selectedSpecialty;
                   return DropdownMenuItem<String>(
                     value: desc.key,
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 260),
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              desc.key == 'all'
-                                  ? 'All Specialties'
-                                  : '${desc.easyName} (${desc.formalName})',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : (isDark ? Colors.white : AppColors.slate800),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            desc.key == 'all'
+                                ? 'All Specialties'
+                                : '${desc.easyName} (${desc.formalName})',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : (isDark ? Colors.white : AppColors.slate800),
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          if (isSelected)
-                            const Icon(LucideIcons.check, size: 14, color: AppColors.primary),
-                        ],
-                      ),
+                        ),
+                        if (isSelected)
+                          const Icon(LucideIcons.check, size: 14, color: AppColors.primary),
+                      ],
                     ),
                   );
                 }).toList(),
@@ -928,76 +1039,88 @@ class _PatientDashboardState extends State<PatientDashboard> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+        ),
+        const SizedBox(width: 6),
 
-          // 2. Nearby (2km) Toggle Pill
-          InkWell(
+        // 2. Nearby Toggle Pill
+        Expanded(
+          flex: 6,
+          child: InkWell(
             onTap: _handleNearbyTapped,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 gradient: _showNearbyOnly
                     ? const LinearGradient(
-                        colors: [Color(0xFF0284C7), Color(0xFF38B6FF)],
+                        colors: [Color(0xFF0084FF), Color(0xFF38B6FF)],
                       )
                     : null,
                 color: _showNearbyOnly
                     ? null
                     : (isDark ? const Color(0xFF131D38) : Colors.white),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: _showNearbyOnly
-                      ? const Color(0xFF0284C7)
+                      ? const Color(0xFF0084FF)
                       : (isDark ? const Color(0xFF2A3756) : const Color(0xFFE2E8F0)),
                   width: 1.2,
                 ),
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (_isLocatingNearby) ...[
                     const SizedBox(
-                      width: 12,
-                      height: 12,
+                      width: 11,
+                      height: 11,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 3),
                   ] else ...[
                     Icon(
                       LucideIcons.mapPin,
                       size: 13,
                       color: _showNearbyOnly ? Colors.white : AppColors.primary,
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 3),
                   ],
-                  Text(
-                    _showNearbyOnly ? 'Nearby: ≤2km' : 'Nearby (2km)',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                      color: _showNearbyOnly ? Colors.white : strong,
+                  Flexible(
+                    child: Text(
+                      _showNearbyOnly ? '≤2km' : 'Nearby',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: _showNearbyOnly ? Colors.white : strong,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 8),
+        ),
+        const SizedBox(width: 6),
 
-          // 3. Emergency 24/7 Filter Pill
-          InkWell(
+        // 3. Emergency Filter Pill
+        Expanded(
+          flex: 7,
+          child: InkWell(
             onTap: () {
               setState(() {
                 _showEmergencyOnly = !_showEmergencyOnly;
               });
               _loadLiveDataFromBackend();
             },
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 gradient: _showEmergencyOnly
                     ? const LinearGradient(
@@ -1007,77 +1130,82 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 color: _showEmergencyOnly
                     ? null
                     : (isDark ? const Color(0xFF131D38) : Colors.white),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: _showEmergencyOnly ? const Color(0xFFEF4444) : const Color(0xFFFCA5A5),
                   width: 1.2,
                 ),
               ),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     LucideIcons.shieldAlert,
                     size: 13,
                     color: _showEmergencyOnly ? Colors.white : AppColors.red600,
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    'Emergency 24/7',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.2,
-                      color: _showEmergencyOnly ? Colors.white : AppColors.red600,
+                  const SizedBox(width: 3),
+                  Flexible(
+                    child: Text(
+                      'Emergency',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.1,
+                        color: _showEmergencyOnly ? Colors.white : AppColors.red600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
             ),
           ),
+        ),
 
-          // 4. Reset Filters Button
-          if (isAnyFilterActive) ...[
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: () {
-                setState(() {
-                  _searchController.clear();
-                  _selectedSpecialty = 'all';
-                  _showNearbyOnly = false;
-                  _showEmergencyOnly = false;
-                  _showSearchSuggestions = false;
-                });
-                _loadLiveDataFromBackend();
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.3), width: 1.2),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(LucideIcons.rotateCcw, size: 12, color: Color(0xFFEF4444)),
-                    SizedBox(width: 4),
-                    Text(
-                      'Reset',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFFEF4444),
-                      ),
+        // 4. Reset Filters Button
+        if (isAnyFilterActive) ...[
+          const SizedBox(width: 5),
+          InkWell(
+            onTap: () {
+              setState(() {
+                _searchController.clear();
+                _selectedSpecialty = 'all';
+                _showNearbyOnly = false;
+                _showEmergencyOnly = false;
+                _showSearchSuggestions = false;
+              });
+              _loadLiveDataFromBackend();
+            },
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.3), width: 1.2),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.rotateCcw, size: 12, color: Color(0xFFEF4444)),
+                  SizedBox(width: 3),
+                  Text(
+                    'Reset',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFEF4444),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -1217,7 +1345,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
       color: const Color(0xFF38B6FF),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 90),
+        padding: const EdgeInsets.only(bottom: 120),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1227,7 +1355,8 @@ class _PatientDashboardState extends State<PatientDashboard> {
               onStartChat: _openChatDrawer,
             ),
 
-            // 2. Quick Action Help Cards (4 cards)
+
+            // 3. Quick Action Help Cards (4 cards)
             QuickHelpCards(
               onAskAllDoctors: _openQuestionBoard,
               onChatWithDoctor: _openChatDrawer,
@@ -1239,7 +1368,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
               },
             ),
 
-            // 3. Common Diseases & Health Conditions Explorer (Realistic 3D Medical Images)
+            // 4. Common Diseases & Health Conditions Explorer (Realistic 3D Medical Images)
             DiseaseConditionSection(
               selectedSpecialty: _selectedSpecialty,
               onSelectSpecialty: (specialty) {
@@ -1256,14 +1385,14 @@ class _PatientDashboardState extends State<PatientDashboard> {
               },
             ),
 
-            // 4. Elite Top Choice Carousel
+            // 5. Elite Top Choice Carousel
             EliteCarousel(
               eliteDoctors: _filteredEliteDoctors,
               onBookDoctor: (doctor) => _openBookingModal(doctor),
               onViewProfile: (doctor) => _openDoctorProfile(doctor),
             ),
 
-            // 4. Available Specialists Directory
+            // 6. Available Specialists Directory
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
               child: Row(
@@ -1280,15 +1409,12 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      // Web results heading: `text-2xl font-black text-slate-900
-                      // uppercase tracking-tighter` (sm:text-3xl/md:text-4xl are
-                      // desktop-only) -> 20.4 / -1.02.
                       Text(
                         'AVAILABLE SPECIALISTS',
                         style: TextStyle(
-                          fontSize: 20.4,
+                          fontSize: 20,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: -1.02,
+                          letterSpacing: -0.8,
                           color: isDark ? Colors.white : AppColors.slate900,
                         ),
                       ),
@@ -1477,13 +1603,12 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      // Web heading: `text-2xl font-black tracking-tighter` -> 20.4 / -1.02.
                       Text(
                         '${filtered.length} Doctors Available',
                         style: TextStyle(
-                          fontSize: 20.4,
+                          fontSize: 20,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: -1.02,
+                          letterSpacing: -0.8,
                           color: isDark ? Colors.white : AppColors.slate900,
                         ),
                       ),
@@ -1525,7 +1650,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ),
           ),
           const SliverPadding(
-            padding: EdgeInsets.only(bottom: 90),
+            padding: EdgeInsets.only(bottom: 120),
           ),
         ],
       ),
@@ -1656,7 +1781,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
           ),
         ),
         const SliverPadding(
-          padding: EdgeInsets.only(bottom: 90),
+          padding: EdgeInsets.only(bottom: 120),
         ),
       ],
     );
@@ -1673,7 +1798,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(13.6, 13.6, 13.6, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1688,9 +1813,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
                           text: TextSpan(
                             text: 'My ',
                             style: TextStyle(
-                              fontSize: 25.5,
+                              fontSize: 24,
                               fontWeight: FontWeight.w900,
-                              letterSpacing: -1.275,
+                              letterSpacing: -0.5,
                               color: isDark ? Colors.white : AppColors.slate900,
                             ),
                             children: const [
@@ -1701,11 +1826,11 @@ class _PatientDashboardState extends State<PatientDashboard> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 13.6),
+                        const SizedBox(height: 4),
                         Text(
                           'View your visit records and official receipts',
                           style: TextStyle(
-                            fontSize: 17,
+                            fontSize: 13,
                             fontWeight: FontWeight.w500,
                             color: isDark ? AppColors.slate400 : AppColors.slate500,
                           ),
@@ -1714,11 +1839,11 @@ class _PatientDashboardState extends State<PatientDashboard> {
                     ),
                     ElevatedButton.icon(
                       onPressed: () => _onNavTap(1),
-                      icon: const Icon(LucideIcons.plus, size: 15),
+                      icon: const Icon(LucideIcons.plus, size: 14),
                       label: const Text(
                         'Book New',
                         style: TextStyle(
-                          fontSize: 11.9,
+                          fontSize: 12,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
@@ -1727,13 +1852,13 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13.6)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 27.2),
+                const SizedBox(height: 20),
 
                 // Status Filter Tabs
                 SingleChildScrollView(
@@ -1745,8 +1870,8 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         onTap: () => setState(() => _appointmentFilter = status),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.only(right: 6.8),
-                          padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 6.8),
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? AppColors.primary
@@ -1756,9 +1881,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
                           child: Text(
                             status,
                             style: TextStyle(
-                              fontSize: 10.2,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.255,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
                               color: isSelected
                                   ? Colors.white
                                   : (isDark ? AppColors.slate400 : AppColors.slate500),
@@ -1770,7 +1895,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                   ),
                 ),
 
-                const SizedBox(height: 13.6),
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -1791,7 +1916,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 13.6),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList.builder(
               itemCount: list.length,
               itemBuilder: (context, index) {
@@ -1805,7 +1930,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
           ),
 
         const SliverPadding(
-          padding: EdgeInsets.only(bottom: 90),
+          padding: EdgeInsets.only(bottom: 120),
         ),
       ],
     );
@@ -1817,7 +1942,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
 
     switch (app.status) {
       case 'Confirmed':
-        statusColor = const Color(0xFF10B981);
+        statusColor = AppColors.secondary;
         statusIcon = LucideIcons.checkCircle;
         break;
       case 'Pending':
@@ -1825,7 +1950,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
         statusIcon = LucideIcons.clock;
         break;
       case 'Completed':
-        statusColor = const Color(0xFF38B6FF);
+        statusColor = AppColors.primary;
         statusIcon = LucideIcons.fileText;
         break;
       default:
@@ -1834,11 +1959,11 @@ class _PatientDashboardState extends State<PatientDashboard> {
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 13.6),
-      padding: const EdgeInsets.all(13.6),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? AppColors.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(13.6),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
         ),
@@ -1859,43 +1984,43 @@ class _PatientDashboardState extends State<PatientDashboard> {
                     Text(
                       app.doctorName,
                       style: TextStyle(
-                        fontSize: 13.6,
+                        fontSize: 15,
                         fontWeight: FontWeight.w900,
-                        letterSpacing: -0.34,
+                        letterSpacing: -0.3,
                         color: isDark ? Colors.white : AppColors.slate900,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       app.doctorSpecialty,
                       style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.9,
-                        color: AppColors.info,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: AppColors.primary,
                       ),
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 3.4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6.8),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(statusIcon, color: statusColor, size: 12),
-                    const SizedBox(width: 4),
+                    Icon(statusIcon, color: statusColor, size: 13),
+                    const SizedBox(width: 5),
                     Text(
                       app.status.toUpperCase(),
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 10,
                         fontWeight: FontWeight.w900,
                         color: statusColor,
-                        letterSpacing: 0.9,
+                        letterSpacing: 0.8,
                       ),
                     ),
                   ],
@@ -1904,19 +2029,19 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ],
           ),
 
-          const SizedBox(height: 10.2),
+          const SizedBox(height: 12),
           const Divider(height: 1),
-          const SizedBox(height: 10.2),
+          const SizedBox(height: 12),
 
           // Date, Time & Clinic
           Row(
             children: [
-              const Icon(LucideIcons.calendar, size: 13.6, color: AppColors.slate400),
-              const SizedBox(width: 8.5),
+              const Icon(LucideIcons.calendar, size: 14, color: AppColors.slate400),
+              const SizedBox(width: 8),
               Text(
                 '${app.date} • ${app.timeSlot}',
                 style: TextStyle(
-                  fontSize: 10.2,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: isDark ? AppColors.slate200 : AppColors.slate800,
                 ),
@@ -1926,15 +2051,15 @@ class _PatientDashboardState extends State<PatientDashboard> {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(LucideIcons.mapPin, size: 15, color: AppColors.slate400),
+              const Icon(LucideIcons.mapPin, size: 14, color: AppColors.slate400),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '${app.clinicName}, ${app.city}',
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? AppColors.slate200 : AppColors.slate700,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppColors.slate300 : AppColors.slate700,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1942,43 +2067,206 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ],
           ),
 
-          const SizedBox(height: 10.2),
+          // Real-time Queue Progress (Confirmed Appointments)
+          if (app.status == 'Confirmed') ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF0F2537) : const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.secondary.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: AppColors.secondary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'CONFIRMED • READY FOR VISIT',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Queue #3 • ~15m wait',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: 0.65,
+                      backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.secondary),
+                      minHeight: 5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // Completed Session Banner
+          if (app.status == 'Completed') ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF132035) : const Color(0xFFF0F9FF),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.3),
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Icon(LucideIcons.checkCircle2, color: AppColors.primary, size: 14),
+                  SizedBox(width: 8),
+                  Text(
+                    'Session Completed • Medical Report Ready',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // Pending Session Banner
+          if (app.status == 'Pending') ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF2A1F0D) : const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Icon(LucideIcons.clock, color: Color(0xFFF59E0B), size: 14),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Awaiting doctor acceptance • Receipt ready on confirm',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 14),
 
           // Action Buttons based on status
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (app.status == 'Confirmed') ...[
-                OutlinedButton.icon(
+                ElevatedButton.icon(
                   onPressed: () => _openReceiptModal(app),
-                  icon: const Icon(LucideIcons.receipt, size: 10.2),
+                  icon: const Icon(LucideIcons.receipt, size: 13),
                   label: const Text(
                     'View Receipt',
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 11,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 0.9,
+                      letterSpacing: 0.5,
                     ),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: isDark ? AppColors.slate100 : AppColors.slate900,
-                    side: BorderSide(color: isDark ? AppColors.slate100 : AppColors.slate900),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.2)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isDark ? Colors.white : AppColors.slate900,
+                    foregroundColor: isDark ? AppColors.slate900 : Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 TextButton(
                   onPressed: () => _cancelAppointment(app),
                   child: const Text(
-                    'Cancel',
+                    'Cancel Slot',
                     style: TextStyle(
-                      fontSize: 8,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.emergency,
                     ),
                   ),
+                ),
+              ] else if (app.status == 'Completed') ...[
+                OutlinedButton.icon(
+                  onPressed: () => _openReceiptModal(app),
+                  icon: const Icon(LucideIcons.receipt, size: 13),
+                  label: const Text(
+                    'Receipt',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: isDark ? Colors.white : AppColors.slate900,
+                    side: BorderSide(color: isDark ? AppColors.slate600 : AppColors.slate300),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  onPressed: () => _openFeedbackModal(app),
+                  icon: const Icon(LucideIcons.star, size: 13, color: Colors.white),
+                  label: const Text(
+                    'Rate Doctor',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: () => _deleteAppointment(app.id),
+                  icon: const Icon(LucideIcons.trash2, size: 14, color: AppColors.slate400),
+                  tooltip: 'Delete from history',
                 ),
               ] else if (app.status == 'Pending') ...[
                 OutlinedButton(
@@ -1987,28 +2275,26 @@ class _PatientDashboardState extends State<PatientDashboard> {
                     foregroundColor: AppColors.emergency,
                     side: const BorderSide(color: AppColors.emergency),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.2)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   child: const Text(
                     'Cancel Booking',
                     style: TextStyle(
-                      fontSize: 8,
+                      fontSize: 11,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
                     ),
                   ),
                 ),
               ] else ...[
                 TextButton.icon(
                   onPressed: () => _deleteAppointment(app.id),
-                  icon: const Icon(LucideIcons.trash2, size: 11.9, color: AppColors.slate300),
+                  icon: const Icon(LucideIcons.trash2, size: 13, color: AppColors.slate400),
                   label: const Text(
-                    'Remove',
+                    'Remove from History',
                     style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
-                      color: AppColors.slate300,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.slate400,
                     ),
                   ),
                 ),
@@ -2025,18 +2311,18 @@ class _PatientDashboardState extends State<PatientDashboard> {
   // ==========================================
   Widget _buildProfileView(bool isDark) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // User Card
           Container(
-            padding: const EdgeInsets.all(20.4),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: isDark ? AppColors.cardDark : Colors.white,
-              borderRadius: BorderRadius.circular(20.4),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: isDark ? AppColors.cardBorderDark : AppColors.slate50,
+                color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
               ),
               boxShadow: AppColors.shadowDeep,
             ),
@@ -2045,8 +2331,8 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 Stack(
                   children: [
                     Container(
-                      width: 81.6,
-                      height: 81.6,
+                      width: 72,
+                      height: 72,
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           colors: [AppColors.primary, Color(0xFF0072CE)],
@@ -2069,16 +2355,16 @@ class _PatientDashboardState extends State<PatientDashboard> {
                       right: 0,
                       bottom: 0,
                       child: Container(
-                        padding: const EdgeInsets.all(10.2),
+                        padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: AppColors.emerald,
+                          color: AppColors.secondary,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: isDark ? AppColors.slate900 : Colors.white,
                             width: 2,
                           ),
                         ),
-                        child: const Icon(LucideIcons.camera, size: 17, color: Colors.white),
+                        child: const Icon(LucideIcons.camera, size: 14, color: Colors.white),
                       ),
                     ),
                   ],
@@ -2091,9 +2377,9 @@ class _PatientDashboardState extends State<PatientDashboard> {
                       Text(
                         _nameController.text,
                         style: TextStyle(
-                          fontSize: 20.4,
+                          fontSize: 18,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: -0.51,
+                          letterSpacing: -0.4,
                           color: isDark ? Colors.white : AppColors.slate900,
                         ),
                       ),
@@ -2101,25 +2387,25 @@ class _PatientDashboardState extends State<PatientDashboard> {
                       Text(
                         _emailController.text,
                         style: const TextStyle(
-                          fontSize: 11.9,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.slate400,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 5.1),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.emerald.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6.8),
+                          color: AppColors.secondary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           '$_userCity • Verified Patient',
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 0.25,
-                            color: AppColors.emerald,
+                            letterSpacing: 0.3,
+                            color: AppColors.secondary,
                           ),
                         ),
                       ),
@@ -2130,45 +2416,252 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
+
+          // HEALTH VITALS QUICK BAR (Clinical Guardian)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'HEALTH VITALS & BIOMARKERS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                ),
+              ),
+              InkWell(
+                onTap: () => _openVitalsLog('bp'),
+                borderRadius: BorderRadius.circular(8),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    children: [
+                      Icon(LucideIcons.plus, size: 13, color: AppColors.primary),
+                      SizedBox(width: 4),
+                      Text(
+                        'LOG VITAL',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.primary,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Vitals 4-Card Grid
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 2.1,
+            children: [
+              _buildVitalQuickCard(
+                type: 'bp',
+                title: 'Blood Pressure',
+                value: _patientVitals['bp'] ?? '120/80',
+                unit: 'mmHg',
+                status: 'Optimal',
+                icon: LucideIcons.activity,
+                accentColor: const Color(0xFF38B6FF),
+                isDark: isDark,
+              ),
+              _buildVitalQuickCard(
+                type: 'sugar',
+                title: 'Blood Sugar',
+                value: _patientVitals['sugar'] ?? '95',
+                unit: 'mg/dL',
+                status: 'Normal',
+                icon: LucideIcons.droplets,
+                accentColor: AppColors.secondary,
+                isDark: isDark,
+              ),
+              _buildVitalQuickCard(
+                type: 'heart',
+                title: 'Heart Rate',
+                value: _patientVitals['heart'] ?? '72',
+                unit: 'BPM',
+                status: 'Resting',
+                icon: LucideIcons.heartPulse,
+                accentColor: const Color(0xFFEF4444),
+                isDark: isDark,
+              ),
+              _buildVitalQuickCard(
+                type: 'spo2',
+                title: 'Oxygen (SpO2)',
+                value: _patientVitals['spo2'] ?? '99',
+                unit: '%',
+                status: 'Normal',
+                icon: LucideIcons.wind,
+                accentColor: const Color(0xFFF59E0B),
+                isDark: isDark,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 24),
+
+          // APPEARANCE SETTINGS SECTION
+          Text(
+            'APPEARANCE & THEME',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
+              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.cardDark : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
+              ),
+              boxShadow: AppColors.shadowSoft,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.primary.withValues(alpha: 0.15)
+                            : const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        isDark ? LucideIcons.moon : LucideIcons.sun,
+                        color: isDark ? AppColors.primary : const Color(0xFFD97706),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Theme Mode',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: isDark ? Colors.white : AppColors.slate900,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Currently: ${isDark ? 'Dark Theme' : 'Light Theme'}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? AppColors.primary : const Color(0xFFD97706),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                // Smooth Theme Toggle Switch
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _isDarkModeOverride = !isDark;
+                    });
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    width: 58,
+                    height: 32,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      color: isDark ? AppColors.primary : const Color(0xFFCBD5E1),
+                    ),
+                    child: AnimatedAlign(
+                      duration: const Duration(milliseconds: 250),
+                      alignment: isDark ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black26,
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          isDark ? LucideIcons.moon : LucideIcons.sun,
+                          size: 14,
+                          color: isDark ? AppColors.primary : const Color(0xFFD97706),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
 
           // Guest Banner (if browsing as guest)
           if (_isGuest)
             Container(
               margin: const EdgeInsets.only(bottom: 20),
-              padding: const EdgeInsets.all(27.2),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(27.2),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: AppColors.primary.withValues(alpha: 0.3),
-                  width: 2,
-                  strokeAlign: BorderSide.strokeAlignInside,
+                  width: 1.5,
                 ),
               ),
               child: Row(
                 children: [
                   const Icon(LucideIcons.info, color: AppColors.primary, size: 24),
                   const SizedBox(width: 12),
-                  Expanded(
+                  const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'You are browsing as a guest',
                           style: TextStyle(
                             fontWeight: FontWeight.w900,
-                            fontSize: 11.9,
-                            letterSpacing: 1.19,
+                            fontSize: 12,
+                            letterSpacing: 0.8,
                             color: AppColors.infoText,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        const Text(
+                        SizedBox(height: 2),
+                        Text(
                           'Log in or sign up to save medical history and manage visits.',
                           style: TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.slate500,
                           ),
                         ),
@@ -2192,16 +2685,16 @@ class _PatientDashboardState extends State<PatientDashboard> {
           Text(
             'PERSONAL DETAILS',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w900,
-              letterSpacing: 1.5,
+              letterSpacing: 1.2,
               color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
           Container(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: isDark ? AppColors.cardDark : Colors.white,
               borderRadius: BorderRadius.circular(24),
@@ -2219,31 +2712,31 @@ class _PatientDashboardState extends State<PatientDashboard> {
                   icon: LucideIcons.user,
                   isDark: isDark,
                 ),
-                const SizedBox(height: 27.2),
+                const SizedBox(height: 16),
                 _buildProfileField(
                   label: 'Phone Number',
                   controller: _phoneController,
                   icon: LucideIcons.phone,
                   isDark: isDark,
                 ),
-                const SizedBox(height: 27.2),
+                const SizedBox(height: 16),
 
                 // City Selector
                 Text(
                   'City / Location',
                   style: TextStyle(
-                    fontSize: 11.9,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.2975,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
                     color: isDark ? AppColors.slate300 : AppColors.slate700,
                   ),
                 ),
-                const SizedBox(height: 6.8),
+                const SizedBox(height: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.4),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                              color: isDark ? AppColors.slate800 : AppColors.slate50,
-                    borderRadius: BorderRadius.circular(13.6),
+                    color: isDark ? AppColors.slate800 : AppColors.slate50,
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isDark ? AppColors.slate700 : AppColors.cardBorderLight,
                     ),
@@ -2264,7 +2757,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                   ),
                 ),
 
-                const SizedBox(height: 27.2),
+                const SizedBox(height: 16),
 
                 // Gender & Blood Group Row
                 Row(
@@ -2276,18 +2769,18 @@ class _PatientDashboardState extends State<PatientDashboard> {
                           Text(
                             'Gender',
                             style: TextStyle(
-                              fontSize: 11.9,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.2975,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
                               color: isDark ? AppColors.slate300 : AppColors.slate700,
                             ),
                           ),
-                          const SizedBox(height: 6.8),
+                          const SizedBox(height: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 20.4),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
                               color: isDark ? AppColors.slate800 : AppColors.slate50,
-                              borderRadius: BorderRadius.circular(13.6),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isDark ? AppColors.slate700 : AppColors.cardBorderLight,
                               ),
@@ -2310,7 +2803,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 20.4),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2318,18 +2811,18 @@ class _PatientDashboardState extends State<PatientDashboard> {
                           Text(
                             'Blood Group',
                             style: TextStyle(
-                              fontSize: 11.9,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.2975,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
                               color: isDark ? AppColors.slate300 : AppColors.slate700,
                             ),
                           ),
-                          const SizedBox(height: 6.8),
+                          const SizedBox(height: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 20.4),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
                               color: isDark ? AppColors.slate800 : AppColors.slate50,
-                              borderRadius: BorderRadius.circular(13.6),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isDark ? AppColors.slate700 : AppColors.cardBorderLight,
                               ),
@@ -2355,15 +2848,11 @@ class _PatientDashboardState extends State<PatientDashboard> {
                   ],
                 ),
 
-                const SizedBox(height: 20.4),
+                const SizedBox(height: 20),
 
                 // Save Changes Button
                 SizedBox(
                   width: double.infinity,
-                  // Web: `w-full py-5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a]
-                  // text-white rounded-[2rem] font-black uppercase tracking-widest
-                  // shadow-[0_20px_50px_-15px_rgba(56,182,255,0.4)]
-                  // border-b-[6px] border-black/20 text-sm`
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
@@ -2371,16 +2860,16 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       ),
-                      borderRadius: BorderRadius.circular(27.2),
+                      borderRadius: BorderRadius.circular(20),
                       border: const Border(
-                        bottom: BorderSide(color: Color(0x33000000), width: 6),
+                        bottom: BorderSide(color: Color(0x33000000), width: 4),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF38B6FF).withValues(alpha: 0.4),
-                          offset: const Offset(0, 20),
-                          blurRadius: 50,
-                          spreadRadius: -15,
+                          color: const Color(0xFF38B6FF).withValues(alpha: 0.35),
+                          offset: const Offset(0, 10),
+                          blurRadius: 25,
+                          spreadRadius: -5,
                         ),
                       ],
                     ),
@@ -2392,17 +2881,17 @@ class _PatientDashboardState extends State<PatientDashboard> {
                         shadowColor: Colors.transparent,
                         surfaceTintColor: Colors.transparent,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 17),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(27.2),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                       ),
                       child: const Text(
                         'SAVE PROFILE CHANGES',
                         style: TextStyle(
-                          fontSize: 11.9,
+                          fontSize: 12,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 1.19,
+                          letterSpacing: 1.0,
                         ),
                       ),
                     ),
@@ -2412,19 +2901,19 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
           // Settings Section
           Text(
             'PREFERENCES & SECURITY',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w900,
-              letterSpacing: 1.5,
+              letterSpacing: 1.2,
               color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
           Container(
             decoration: BoxDecoration(
@@ -2437,6 +2926,16 @@ class _PatientDashboardState extends State<PatientDashboard> {
             ),
             child: Column(
               children: [
+                _buildMenuRow(
+                  icon: LucideIcons.server,
+                  title: 'Server & Data Connectivity',
+                  trailing: PatientApiService.isStandaloneMode
+                      ? 'Standalone'
+                      : (PatientApiService.isServerReachable ? 'Live Online' : 'Standalone'),
+                  onTap: () => _showServerSettingsDialog(isDark),
+                  isDark: isDark,
+                ),
+                const Divider(height: 1),
                 _buildMenuRow(
                   icon: LucideIcons.globe,
                   title: 'Language',
@@ -2468,6 +2967,89 @@ class _PatientDashboardState extends State<PatientDashboard> {
     );
   }
 
+  Widget _buildVitalQuickCard({
+    required String type,
+    required String title,
+    required String value,
+    required String unit,
+    required String status,
+    required IconData icon,
+    required Color accentColor,
+    required bool isDark,
+  }) {
+    return InkWell(
+      onTap: () => _openVitalsLog(type),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.cardDark : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark ? AppColors.cardBorderDark : AppColors.cardBorderLight,
+          ),
+          boxShadow: AppColors.shadowSoft,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: accentColor, size: 16),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? AppColors.slate400 : AppColors.slate500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        value,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? Colors.white : AppColors.slate900,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        unit,
+                        style: const TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slate400,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildProfileField({
     required String label,
     required TextEditingController controller,
@@ -2480,19 +3062,19 @@ class _PatientDashboardState extends State<PatientDashboard> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 11.9,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.2975,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.3,
             color: isDark ? AppColors.slate300 : AppColors.slate700,
           ),
         ),
-        const SizedBox(height: 6.8),
+        const SizedBox(height: 6),
         Container(
           height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 20.4),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: isDark ? AppColors.slate800 : AppColors.slate50,
-            borderRadius: BorderRadius.circular(13.6),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isDark ? AppColors.slate700 : AppColors.cardBorderLight,
             ),
@@ -2506,7 +3088,7 @@ class _PatientDashboardState extends State<PatientDashboard> {
                 child: TextField(
                   controller: controller,
                   style: TextStyle(
-                    fontSize: 13.6,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: isDark ? AppColors.slate200 : AppColors.slate800,
                   ),
@@ -2760,6 +3342,265 @@ class _PatientDashboardState extends State<PatientDashboard> {
           ),
         );
       },
+    );
+  }
+
+  void _showServerSettingsDialog(bool isDark) {
+    final controller = TextEditingController(
+      text: PatientApiService.customUrl ?? PatientApiService.baseUrl,
+    );
+    bool isStandalone = PatientApiService.isStandaloneMode;
+    bool isTesting = false;
+    String? pingResult;
+    Color pingColor = AppColors.primary;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) {
+          final strong = isDark ? Colors.white : AppColors.slate900;
+          return Dialog(
+            backgroundColor: isDark ? AppColors.cardDark : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 480),
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(LucideIcons.server, color: AppColors.primary, size: 20),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Server Connectivity',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: strong,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isStandalone ? 'Mode: Standalone (No Backend Needed)' : 'Mode: Live Backend Server',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: isStandalone ? AppColors.primary : AppColors.secondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(LucideIcons.x, size: 18),
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const Divider(height: 1),
+                  const SizedBox(height: 18),
+
+                  // Standalone Toggle
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.slate800 : AppColors.slate50,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isDark ? AppColors.slate700 : AppColors.slate200,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Work Without Backend',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: strong,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Run 100% offline with built-in specialists, local appointments & clinical AI.',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark ? AppColors.slate400 : AppColors.slate600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: isStandalone,
+                          activeThumbColor: AppColors.primary,
+                          onChanged: (val) {
+                            setDialogState(() {
+                              isStandalone = val;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  if (!isStandalone) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Backend Server API URL',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? AppColors.slate300 : AppColors.slate700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: controller,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: strong,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'http://localhost:5000/api',
+                        filled: true,
+                        fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: isTesting
+                              ? null
+                              : () async {
+                                  setDialogState(() {
+                                    isTesting = true;
+                                    pingResult = null;
+                                  });
+                                  await PatientApiService.setCustomUrl(controller.text);
+                                  final online = await PatientApiService.checkServerReachability();
+                                  setDialogState(() {
+                                    isTesting = false;
+                                    if (online) {
+                                      pingResult = 'Server Connected! (200 OK)';
+                                      pingColor = AppColors.secondary;
+                                    } else {
+                                      pingResult = 'Server Unreachable (Operating in Standalone)';
+                                      pingColor = const Color(0xFFF59E0B);
+                                    }
+                                  });
+                                },
+                          icon: isTesting
+                              ? const SizedBox(
+                                  width: 12,
+                                  height: 12,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(LucideIcons.wifi, size: 14),
+                          label: const Text('Test Connection', style: TextStyle(fontSize: 11)),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                        if (pingResult != null) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              pingResult!,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: pingColor,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        await PatientApiService.setStandaloneMode(isStandalone);
+                        if (!isStandalone) {
+                          await PatientApiService.setCustomUrl(controller.text);
+                        }
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                        }
+                        if (!mounted) return;
+                        setState(() {});
+                        _loadLiveDataFromBackend(forceRefresh: true);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Row(
+                              children: [
+                                const Icon(LucideIcons.checkCircle2, color: Colors.white, size: 16),
+                                const SizedBox(width: 8),
+                                Text(
+                                  isStandalone
+                                      ? 'Running in Standalone Mode (No Backend Needed)'
+                                      : 'Backend connection settings saved',
+                                ),
+                              ],
+                            ),
+                            backgroundColor: isStandalone ? AppColors.primary : AppColors.secondary,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: const Text(
+                        'APPLY SETTINGS',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 0.8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

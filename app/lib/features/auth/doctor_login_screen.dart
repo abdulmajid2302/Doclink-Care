@@ -230,10 +230,9 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
                               await Future.delayed(const Duration(seconds: 1));
-                              if (mounted) {
-                                setState(() => _isLoading = false);
-                                context.go('/doctor');
-                              }
+                              if (!context.mounted) return;
+                              setState(() => _isLoading = false);
+                              context.go('/doctor');
                             }
                           },
                         ),

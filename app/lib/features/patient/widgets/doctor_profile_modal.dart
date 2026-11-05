@@ -43,7 +43,7 @@ class DoctorProfileModal extends StatelessWidget {
             Text('Doctor profile link copied to clipboard!'),
           ],
         ),
-        backgroundColor: const Color(0xFF10B981),
+        backgroundColor: AppColors.secondary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: const Duration(seconds: 2),
@@ -238,7 +238,7 @@ class DoctorProfileModal extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: doctor.emergencyAvailableNow
                                     ? const Color(0xFFEF4444)
-                                    : const Color(0xFF10B981),
+                                    : AppColors.secondary,
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: isDark ? const Color(0xFF0F172A) : Colors.white,
@@ -356,7 +356,7 @@ class DoctorProfileModal extends StatelessWidget {
                         _buildDivider(isDark),
                         _buildMetricCol(
                           icon: LucideIcons.users,
-                          iconColor: const Color(0xFF10B981),
+                          iconColor: AppColors.secondary,
                           val: '5,000+',
                           label: 'Treated',
                           strong: strong,
@@ -508,20 +508,20 @@ class DoctorProfileModal extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                              color: AppColors.secondary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(LucideIcons.footprints, size: 12, color: Color(0xFF10B981)),
+                                const Icon(LucideIcons.footprints, size: 12, color: AppColors.secondary),
                                 const SizedBox(width: 6),
                                 Text(
                                   '${doctor.distance!.toStringAsFixed(1)} km from your location (~${(doctor.distance! * 3.5).round().clamp(3, 40)} mins drive)',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF059669),
+                                    color: isDark ? AppColors.secondary : const Color(0xFF15803D),
                                   ),
                                 ),
                               ],
@@ -663,19 +663,19 @@ class DoctorProfileModal extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                                color: AppColors.secondary.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Row(
                                 children: [
-                                  Icon(LucideIcons.shieldCheck, size: 12, color: Color(0xFF10B981)),
+                                  Icon(LucideIcons.shieldCheck, size: 12, color: AppColors.secondary),
                                   SizedBox(width: 4),
                                   Text(
                                     'Fixed Price',
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFF10B981),
+                                      color: AppColors.secondary,
                                     ),
                                   ),
                                 ],
@@ -871,12 +871,12 @@ class DoctorProfileModal extends StatelessWidget {
   Widget _buildCheckBenefit(String text) {
     return Row(
       children: [
-        const Icon(LucideIcons.checkCircle2, size: 12, color: Color(0xFF10B981)),
+        const Icon(LucideIcons.checkCircle2, size: 12, color: AppColors.secondary),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF047857)),
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF15803D)),
           ),
         ),
       ],

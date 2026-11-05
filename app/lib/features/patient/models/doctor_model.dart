@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class DoctorModel {
   final String id;
   final String name;
@@ -82,13 +84,61 @@ class DoctorModel {
 
     final specialty = json['specialty'] ?? json['specialization'] ?? 'Specialist';
 
+    // Parse real available days from backend timings
+    List<String> days = [];
+    dynamic rawTimings = json['timings'];
+    if (rawTimings == null && json['clinics'] is List && (json['clinics'] as List).isNotEmpty) {
+      final c0 = (json['clinics'] as List)[0];
+      if (c0 is Map) rawTimings = c0['timings'];
+    }
+    if (rawTimings is String && rawTimings.trim().startsWith('{')) {
+      try {
+        rawTimings = jsonDecode(rawTimings);
+      } catch (_) {}
+    } else if (rawTimings is List && rawTimings.isNotEmpty) {
+      try {
+        final last = rawTimings.last;
+        if (last is String && last.trim().startsWith('{')) {
+          rawTimings = jsonDecode(last);
+        } else if (last is Map) {
+          rawTimings = last;
+        }
+      } catch (_) {}
+    }
+
+    if (rawTimings is Map) {
+      const dayMap = {
+        'monday': 'Mon',
+        'tuesday': 'Tue',
+        'wednesday': 'Wed',
+        'thursday': 'Thu',
+        'friday': 'Fri',
+        'saturday': 'Sat',
+        'sunday': 'Sun',
+      };
+      dayMap.forEach((k, v) {
+        final dayData = rawTimings[k];
+        if (dayData is Map && dayData['isAvailable'] == true) {
+          days.add(v);
+        }
+      });
+    }
+    if (days.isEmpty) {
+      days = const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    }
+
+    final double rawRating = (json['rating'] is num)
+        ? (json['rating'] as num).toDouble()
+        : 4.8;
+    final double displayRating = rawRating > 0 ? rawRating : 4.8;
+
     return DoctorModel(
       id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
       name: name,
       specialty: specialty,
-      rating: (json['rating'] is num) ? (json['rating'] as num).toDouble() : 4.8,
-      numReviews: json['numReviews'] is int ? json['numReviews'] : int.tryParse(json['numReviews']?.toString() ?? '25') ?? 25,
-      experience: json['experience'] is int ? json['experience'] : int.tryParse(json['experience']?.toString() ?? '8') ?? 8,
+      rating: displayRating,
+      numReviews: json['numReviews'] is int ? json['numReviews'] : int.tryParse(json['numReviews']?.toString() ?? '12') ?? 12,
+      experience: json['experience'] is int ? json['experience'] : int.tryParse(json['experience']?.toString() ?? '5') ?? 5,
       fees: json['fees'] is int
           ? json['fees']
           : int.tryParse(json['fees']?.toString() ?? json['consultationFee']?.toString() ?? '2000') ?? 2000,
@@ -101,6 +151,7 @@ class DoctorModel {
       profileImage: json['profileImage']?.toString(),
       bio: json['bio']?.toString() ?? 'Experienced medical specialist committed to evidence-based healthcare excellence.',
       education: json['education']?.toString() ?? 'MBBS, FCPS',
+      availableDays: days,
     );
   }
 

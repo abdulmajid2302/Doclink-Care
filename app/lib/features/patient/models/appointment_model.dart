@@ -36,24 +36,105 @@ class AppointmentModel {
   });
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
+    String docId = '';
+    String docName = 'Doctor';
+    String docSpecialty = 'Specialist';
+    String docClinic = 'DocLink Clinic';
+    String docAddress = '';
+    String docCity = 'Karachi';
+
+    if (json['doctorId'] is Map) {
+      final docMap = json['doctorId'] as Map;
+      docId = docMap['_id']?.toString() ?? docMap['id']?.toString() ?? '';
+      if (docMap['name'] != null) docName = docMap['name'].toString();
+      if (docMap['specialization'] != null) docSpecialty = docMap['specialization'].toString();
+      if (docMap['clinicName'] != null) docClinic = docMap['clinicName'].toString();
+      if (docMap['city'] != null) docCity = docMap['city'].toString();
+      if (docMap['hospital'] != null && docClinic == 'DocLink Clinic') docClinic = docMap['hospital'].toString();
+    } else {
+      docId = json['doctorId']?.toString() ?? '';
+    }
+
+    if (json['doctorName'] != null && json['doctorName'].toString().isNotEmpty) {
+      docName = json['doctorName'].toString();
+    }
+    if (json['specialization'] != null && json['specialization'].toString().isNotEmpty) {
+      docSpecialty = json['specialization'].toString();
+    } else if (json['doctorSpecialty'] != null && json['doctorSpecialty'].toString().isNotEmpty) {
+      docSpecialty = json['doctorSpecialty'].toString();
+    }
+    if (json['clinicName'] != null && json['clinicName'].toString().isNotEmpty) {
+      docClinic = json['clinicName'].toString();
+    }
+    if (json['clinicAddress'] != null && json['clinicAddress'].toString().isNotEmpty) {
+      docAddress = json['clinicAddress'].toString();
+    }
+    if (json['city'] != null && json['city'].toString().isNotEmpty) {
+      docCity = json['city'].toString();
+    }
+
+    String dateStr = '';
+    if (json['date'] != null && json['date'].toString().isNotEmpty) {
+      dateStr = json['date'].toString();
+    } else if (json['preferredDate'] != null) {
+      final raw = json['preferredDate'].toString();
+      final dt = DateTime.tryParse(raw);
+      if (dt != null) {
+        dateStr = '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+      } else {
+        dateStr = raw;
+      }
+    } else if (json['appointmentDate'] != null) {
+      final raw = json['appointmentDate'].toString();
+      final dt = DateTime.tryParse(raw);
+      if (dt != null) {
+        dateStr = '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+      } else {
+        dateStr = raw;
+      }
+    }
+    if (dateStr.isEmpty) {
+      final now = DateTime.now();
+      dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    }
+
+    final slotStr = json['timeSlot']?.toString() ??
+        json['preferredTime']?.toString() ??
+        json['appointmentTime']?.toString() ??
+        '10:00 AM';
+
+    int parsedFee = 2000;
+    if (json['consultationFee'] != null) {
+      parsedFee = int.tryParse(json['consultationFee'].toString()) ?? 2000;
+    } else if (json['fee'] != null) {
+      parsedFee = int.tryParse(json['fee'].toString()) ?? 2000;
+    }
+
+    final probStr = json['problem']?.toString() ?? json['notes']?.toString() ?? 'General Consultation';
+
+    final rawStatus = json['status']?.toString() ?? 'Confirmed';
+    final normStatus = rawStatus.isNotEmpty
+        ? rawStatus[0].toUpperCase() + rawStatus.substring(1).toLowerCase()
+        : 'Confirmed';
+
     return AppointmentModel(
-      id: json['id'] ?? json['_id'] ?? '',
-      doctorId: json['doctorId'] ?? '',
-      doctorName: json['doctorName'] ?? 'Doctor',
-      doctorSpecialty: json['doctorSpecialty'] ?? 'Specialist',
-      clinicName: json['clinicName'] ?? 'Clinic',
-      clinicAddress: json['clinicAddress'] ?? '',
-      city: json['city'] ?? 'Karachi',
-      date: json['date'] ?? '',
-      timeSlot: json['timeSlot'] ?? '',
-      consultationType: json['consultationType'] ?? 'In-Person',
-      patientName: json['patientName'] ?? 'Patient',
-      patientPhone: json['patientPhone'] ?? '',
-      problem: json['problem'] ?? '',
-      fee: json['fee'] is int ? json['fee'] : int.tryParse(json['fee']?.toString() ?? '2000') ?? 2000,
-      status: json['status'] ?? 'Confirmed',
+      id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
+      doctorId: docId,
+      doctorName: docName,
+      doctorSpecialty: docSpecialty,
+      clinicName: docClinic,
+      clinicAddress: docAddress,
+      city: docCity,
+      date: dateStr,
+      timeSlot: slotStr,
+      consultationType: json['consultationType']?.toString() ?? 'In-Person',
+      patientName: json['patientName']?.toString() ?? 'Patient',
+      patientPhone: json['patientPhone']?.toString() ?? '',
+      problem: probStr,
+      fee: parsedFee,
+      status: normStatus,
       createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt']) ?? DateTime.now()
+          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
     );
   }

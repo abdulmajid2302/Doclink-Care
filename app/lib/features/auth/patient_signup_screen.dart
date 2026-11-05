@@ -461,10 +461,9 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
                               await Future.delayed(const Duration(seconds: 1));
-                              if (mounted) {
-                                setState(() => _isLoading = false);
-                                context.go('/patient/login');
-                              }
+                              if (!context.mounted) return;
+                              setState(() => _isLoading = false);
+                              context.go('/patient/login');
                             }
                           },
                         ),

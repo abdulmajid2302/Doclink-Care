@@ -248,7 +248,7 @@ class _DoctorCardState extends State<DoctorCard>
                         fontWeight: FontWeight.w700,
                         color: isDark
                             ? AppColors.primary
-                            : const Color(0xFF0284C7),
+                            : const Color(0xFF1E88E5),
                         letterSpacing: 0.2,
                       ),
                       maxLines: 1,
