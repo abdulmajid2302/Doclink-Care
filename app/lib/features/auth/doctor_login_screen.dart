@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../services/auth_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
@@ -229,10 +231,23 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                           onPressed: () async {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
-                              await Future.delayed(const Duration(seconds: 1));
+                              final authService = Provider.of<AuthService>(context, listen: false);
+                              final res = await authService.loginDoctorRemote(
+                                _emailController.text,
+                                _passwordController.text,
+                              );
                               if (!context.mounted) return;
                               setState(() => _isLoading = false);
-                              context.go('/doctor');
+                              if (res['success'] == true) {
+                                context.go('/doctor');
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(res['message'] ?? 'Doctor login failed. Please check credentials.'),
+                                    backgroundColor: AppColors.emergency,
+                                  ),
+                                );
+                              }
                             }
                           },
                         ),

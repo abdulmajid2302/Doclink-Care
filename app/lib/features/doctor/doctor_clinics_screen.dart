@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
+import '../../services/doctor_api_service.dart';
 
 class DoctorClinicsScreen extends StatefulWidget {
   const DoctorClinicsScreen({super.key});
@@ -15,7 +16,7 @@ class DoctorClinicsScreen extends StatefulWidget {
 class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
   final TextEditingController _searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> _clinics = [
+  List<Map<String, dynamic>> _clinics = [
     {
       'id': 'cln-1',
       'clinicName': 'Ahmad Heart & Vascular Center',
@@ -53,6 +54,28 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
       'isActive': true,
     },
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadClinics();
+  }
+
+  Future<void> _loadClinics() async {
+    try {
+      final profile = await DoctorApiService.fetchProfile();
+      if (mounted) {
+        setState(() {
+          if (profile['clinics'] is List && (profile['clinics'] as List).isNotEmpty) {
+            _clinics = List<Map<String, dynamic>>.from(
+              (profile['clinics'] as List).map((c) => Map<String, dynamic>.from(c as Map)),
+            );
+          }
+        });
+      }
+    } catch (_) {
+    }
+  }
 
   List<Map<String, dynamic>> get _filteredClinics {
     final query = _searchController.text.trim().toLowerCase();
@@ -384,6 +407,7 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                                     _clinics.insert(0, updatedClinic);
                                   }
                                 });
+                                DoctorApiService.updateProfile({'clinics': _clinics});
 
                                 Navigator.pop(ctx);
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -606,6 +630,7 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                       setState(() {
                         _clinics.removeAt(index);
                       });
+                      DoctorApiService.updateProfile({'clinics': _clinics});
 
                       Navigator.pop(dialogCtx);
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -813,7 +838,9 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
 
           // Clinics List
           Expanded(
-            child: _filteredClinics.isEmpty
+            child: RefreshIndicator(
+              onRefresh: _loadClinics,
+              child: _filteredClinics.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1079,6 +1106,7 @@ class _DoctorClinicsScreenState extends State<DoctorClinicsScreen> {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),

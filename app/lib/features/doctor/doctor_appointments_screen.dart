@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
+import '../../services/doctor_api_service.dart';
 
 class DoctorAppointmentsScreen extends StatefulWidget {
   const DoctorAppointmentsScreen({super.key});
@@ -15,7 +16,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
   String _selectedFilter = 'All';
   final TextEditingController _searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> _appointments = [
+  List<Map<String, dynamic>> _appointments = [
     {
       'id': 'apt-101',
       'token': 'TK-04',
@@ -75,6 +76,24 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadAppointments();
+  }
+
+  Future<void> _loadAppointments() async {
+    try {
+      final list = await DoctorApiService.fetchAppointments();
+      if (mounted && list.isNotEmpty) {
+        setState(() {
+          _appointments = list;
+        });
+      }
+    } catch (_) {
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -99,13 +118,15 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
     }).toList();
   }
 
-  void _updateStatus(String id, String newStatus) {
+  void _updateStatus(String id, String newStatus) async {
     setState(() {
       final index = _appointments.indexWhere((a) => a['id'] == id);
       if (index != -1) {
         _appointments[index]['status'] = newStatus;
       }
     });
+    await DoctorApiService.updateAppointmentStatus(id, newStatus);
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Appointment $newStatus successfully'),
@@ -378,7 +399,9 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
 
           // Appointments List
           Expanded(
-            child: list.isEmpty
+            child: RefreshIndicator(
+              onRefresh: _loadAppointments,
+              child: list.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -593,6 +616,7 @@ class _DoctorAppointmentsScreenState extends State<DoctorAppointmentsScreen> {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),

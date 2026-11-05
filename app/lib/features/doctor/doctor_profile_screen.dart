@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
+import '../../services/doctor_api_service.dart';
 
 class DoctorProfileScreen extends StatefulWidget {
   const DoctorProfileScreen({super.key});
@@ -26,6 +27,36 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
   bool _emergencyAvailable = true;
   bool _isSaving = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final p = await DoctorApiService.fetchProfile();
+      if (mounted) {
+        setState(() {
+          if (p['name'] != null) _nameController.text = p['name'].toString();
+          if (p['phone'] != null) _phoneController.text = p['phone'].toString();
+          if (p['email'] != null) _emailController.text = p['email'].toString();
+          if (p['experience'] != null) _experienceController.text = p['experience'].toString();
+          if (p['bio'] != null) _bioController.text = p['bio'].toString();
+          if (p['specialization'] != null) {
+            final spec = p['specialization'].toString();
+            if (_specialties.contains(spec)) {
+              _selectedSpecialty = spec;
+            }
+          }
+          if (p['emergencyAvailableNow'] != null) {
+            _emergencyAvailable = p['emergencyAvailableNow'] == true;
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
   final List<String> _specialties = [
     'Cardiology',
     'Dermatology',
@@ -46,9 +77,17 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
     'Nephrologist',
   ];
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     setState(() => _isSaving = true);
-    Future.delayed(const Duration(milliseconds: 600), () {
+    try {
+      await DoctorApiService.updateProfile({
+        'name': _nameController.text.trim(),
+        'phone': _phoneController.text.trim(),
+        'specialization': _selectedSpecialty,
+        'experience': int.tryParse(_experienceController.text.trim()) ?? 10,
+        'bio': _bioController.text.trim(),
+        'emergencyAvailableNow': _emergencyAvailable,
+      });
       if (mounted) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -58,7 +97,9 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           ),
         );
       }
-    });
+    } catch (_) {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   void _showChangePasswordDialog() {
@@ -225,8 +266,11 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(13.6),
+      body: RefreshIndicator(
+        onRefresh: _loadProfile,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(13.6),
         child: Column(
           children: [
             // Hero Profile Card — web: `rounded-2xl shadow-sm border-gray-100`
@@ -667,6 +711,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
             ),
             const SizedBox(height: 40),
           ],
+        ),
         ),
       ),
       bottomNavigationBar: const DoctorBottomNavBar(activeTab: DoctorNavTab.profile),

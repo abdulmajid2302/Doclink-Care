@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
+import '../../services/doctor_api_service.dart';
 
 class DoctorPatientsScreen extends StatefulWidget {
   const DoctorPatientsScreen({super.key});
@@ -14,7 +15,7 @@ class DoctorPatientsScreen extends StatefulWidget {
 class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
   final TextEditingController _searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> _patients = [
+  List<Map<String, dynamic>> _patients = [
     {
       'id': 'p-1',
       'name': 'Muhammad Ali',
@@ -76,6 +77,24 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
       'lastRx': 'Tab Metoprolol 25mg OD',
     },
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPatients();
+  }
+
+  Future<void> _loadPatients() async {
+    try {
+      final list = await DoctorApiService.fetchPatients();
+      if (mounted && list.isNotEmpty) {
+        setState(() {
+          _patients = list;
+        });
+      }
+    } catch (_) {
+    }
+  }
 
   @override
   void dispose() {
@@ -274,7 +293,9 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
 
           // Patients List
           Expanded(
-            child: list.isEmpty
+            child: RefreshIndicator(
+              onRefresh: _loadPatients,
+              child: list.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -378,6 +399,7 @@ class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
+import '../../services/doctor_api_service.dart';
 
 class DoctorHomeScreen extends StatefulWidget {
   const DoctorHomeScreen({super.key});
@@ -14,6 +15,46 @@ class DoctorHomeScreen extends StatefulWidget {
 
 class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
   bool _emergencyDutyActive = false;
+  String _doctorName = 'Dr. Ahmad Khan';
+  String _doctorSpecialty = 'Cardiologist';
+  Map<String, dynamic> _stats = {
+    'totalAppointments': 48,
+    'pendingAppointments': 5,
+    'confirmedAppointments': 24,
+    'completedAppointments': 19,
+    'totalEarnings': 48500,
+    'patientsToday': 12,
+    'rating': 4.9,
+  };
+  List<Map<String, dynamic>> _todayAppointments = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    try {
+      final results = await Future.wait([
+        DoctorApiService.fetchDashboardStats(),
+        DoctorApiService.fetchAppointments(),
+        DoctorApiService.fetchProfile(),
+      ]);
+      if (mounted) {
+        setState(() {
+          _stats = results[0] as Map<String, dynamic>;
+          _todayAppointments = (results[1] as List<Map<String, dynamic>>).take(3).toList();
+          final profile = results[2] as Map<String, dynamic>;
+          if (profile['name'] != null) _doctorName = profile['name'].toString();
+          if (profile['specialization'] != null) _doctorSpecialty = profile['specialization'].toString();
+          if (profile['emergencyAvailableNow'] != null) {
+            _emergencyDutyActive = profile['emergencyAvailableNow'] == true;
+          }
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +108,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Dr. Ahmad Khan',
+                              _doctorName,
                               // Web sidebar doctor name: `text-sm font-black text-[#0f172a]`
                               style: TextStyle(
                                 fontSize: 11.9,
@@ -80,7 +121,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                             Row(
                               children: [
                                 Text(
-                                  'Cardiologist',
+                                  _doctorSpecialty,
                                   // Web sidebar specialization: `text-[9px] font-black uppercase tracking-widest text-gray-400`
                                   style: TextStyle(
                                     fontSize: 9,
@@ -142,7 +183,10 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
 
           // Content
           Expanded(
-            child: SingleChildScrollView(
+            child: RefreshIndicator(
+              onRefresh: _loadDashboardData,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
               // Web main: `p-4 lg:p-10` → phone 13.6
               padding: const EdgeInsets.all(13.6),
               child: Column(
@@ -215,6 +259,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                           activeTrackColor: AppColors.emergency.withValues(alpha: 0.5),
                           onChanged: (val) {
                             setState(() => _emergencyDutyActive = val);
+                            DoctorApiService.updateEmergencyAvailability(val);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: val ? AppColors.emergency : AppColors.slate500,
@@ -236,7 +281,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     children: [
                       _buildStatCard(
                         icon: LucideIcons.calendarCheck,
-                        value: '12',
+                        value: '${_stats['patientsToday'] ?? _stats['confirmedAppointments'] ?? 12}',
                         label: "Today's\nAppointments",
                         color: AppColors.primary,
                         isDark: isDark,
@@ -245,7 +290,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                       const SizedBox(width: 12),
                       _buildStatCard(
                         icon: LucideIcons.users,
-                        value: '89',
+                        value: '${_stats['totalAppointments'] ?? 89}',
                         label: 'Total\nPatients',
                         color: AppColors.secondary,
                         isDark: isDark,
@@ -258,7 +303,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     children: [
                       _buildStatCard(
                         icon: LucideIcons.clock,
-                        value: '5',
+                        value: '${_stats['pendingAppointments'] ?? 5}',
                         label: 'Pending\nConfirmations',
                         color: AppColors.warning,
                         isDark: isDark,
@@ -267,7 +312,7 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                       const SizedBox(width: 12),
                       _buildStatCard(
                         icon: LucideIcons.star,
-                        value: '4.8',
+                        value: '${_stats['rating'] ?? 4.9}',
                         label: 'Average\nRating',
                         color: AppColors.elite,
                         isDark: isDark,
@@ -373,35 +418,49 @@ class _DoctorHomeScreenState extends State<DoctorHomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _buildScheduleItem(
-                    time: '09:30 AM',
-                    patient: 'Muhammad Ali',
-                    type: 'Hypertension Follow-up',
-                    status: 'confirmed',
-                    isDark: isDark,
-                    onTap: () => context.go('/doctor/appointments'),
-                  ),
-                  _buildScheduleItem(
-                    time: '10:15 AM',
-                    patient: 'Ayesha Noor',
-                    type: 'Acute Palpitations',
-                    status: 'pending',
-                    isDark: isDark,
-                    onTap: () => context.go('/doctor/appointments'),
-                  ),
-                  _buildScheduleItem(
-                    time: '11:00 AM',
-                    patient: 'Zainab Bibi',
-                    type: 'Post-PCI Checkup',
-                    status: 'confirmed',
-                    isDark: isDark,
-                    onTap: () => context.go('/doctor/appointments'),
-                  ),
+                  if (_todayAppointments.isNotEmpty)
+                    ..._todayAppointments.map((apt) {
+                      return _buildScheduleItem(
+                        time: apt['timeSlot']?.toString() ?? apt['preferredTime']?.toString() ?? '10:00 AM',
+                        patient: apt['patientName']?.toString() ?? 'Patient',
+                        type: apt['problem']?.toString() ?? apt['type']?.toString() ?? 'Consultation',
+                        status: apt['status']?.toString() ?? 'confirmed',
+                        isDark: isDark,
+                        onTap: () => context.go('/doctor/appointments'),
+                      );
+                    })
+                  else ...[
+                    _buildScheduleItem(
+                      time: '09:30 AM',
+                      patient: 'Muhammad Ali',
+                      type: 'Hypertension Follow-up',
+                      status: 'confirmed',
+                      isDark: isDark,
+                      onTap: () => context.go('/doctor/appointments'),
+                    ),
+                    _buildScheduleItem(
+                      time: '10:15 AM',
+                      patient: 'Ayesha Noor',
+                      type: 'Acute Palpitations',
+                      status: 'pending',
+                      isDark: isDark,
+                      onTap: () => context.go('/doctor/appointments'),
+                    ),
+                    _buildScheduleItem(
+                      time: '11:00 AM',
+                      patient: 'Zainab Bibi',
+                      type: 'Post-PCI Checkup',
+                      status: 'confirmed',
+                      isDark: isDark,
+                      onTap: () => context.go('/doctor/appointments'),
+                    ),
+                  ],
                   const SizedBox(height: 40),
                 ],
               ),
             ),
           ),
+        ),
         ],
       ),
       bottomNavigationBar: const DoctorBottomNavBar(activeTab: DoctorNavTab.home),

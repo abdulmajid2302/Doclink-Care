@@ -196,7 +196,7 @@ class _BookingModalState extends State<BookingModal> {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
-          _errorMessage = err.toString().replaceAll('Exception:', widget.doctor.rating.toStringAsFixed(1)).trim();
+          _errorMessage = err.toString().replaceAll('Exception:', '').trim();
           _showErrorModal = true;
         });
       }
