@@ -988,3 +988,5 @@ iframe.goog-te-banner-frame {
 .VIpgJd-ZVi9nd-ORHb-nS1RWf {
   display: none !important;
 }
+/* Hide the floating voice guide while the AI chat is open (it covered the chat's buttons). */
+body.ai-chat-open .narrator-controller { display: none !important; }

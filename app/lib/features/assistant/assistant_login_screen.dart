@@ -11,6 +11,7 @@ import '../../shared/widgets/gradient_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
 import '../../core/auth/new_device_prompt.dart';
 import '../../shared/widgets/glass_card.dart';
+import '../../core/l10n/app_lang.dart';
 
 class AssistantLoginScreen extends ConsumerStatefulWidget {
   const AssistantLoginScreen({super.key});
@@ -131,7 +132,7 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                           text: TextSpan(
                             children: [
                               TextSpan(
-                                text: 'Assistant ',
+                                text: bidiStart + 'Assistant '.trRaw,
                                 style: TextStyle(
                                     fontSize: 20.4,
                                     fontWeight: FontWeight.w900,
@@ -139,7 +140,7 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                                     color: Colors.white),
                               ),
                               TextSpan(
-                                text: 'Login',
+                                text: 'Login'.trRaw + bidiEnd,
                                 style: TextStyle(
                                     fontSize: 20.4,
                                     fontWeight: FontWeight.w900,
@@ -152,7 +153,7 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                         const SizedBox(height: 3.4),
                         // Web: `text-xs text-slate-400 mt-1 uppercase
                         // tracking-widest font-black`
-                        Text('Clinic Desk Access'.toUpperCase(),
+                        Text('Clinic Desk Access'.tr.toUpperCase(),
                             style: const TextStyle(
                                 fontSize: 10.2,
                                 fontWeight: FontWeight.w900,
@@ -164,7 +165,7 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                         // py-3.5 bg-slate-950/60 border-slate-800 rounded-xl
                         // text-white placeholder-slate-600`
                         CustomTextField(
-                          label: 'Email',
+                          label: 'Email'.tr,
                           prefixIcon: LucideIcons.mail,
                           uppercase: true,
                           labelTextStyle: const TextStyle(
@@ -189,7 +190,7 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                         ),
                         const SizedBox(height: 13.6),
                         CustomTextField(
-                          label: 'Password',
+                          label: 'Password'.tr,
                           prefixIcon: LucideIcons.lock,
                           uppercase: true,
                           labelTextStyle: const TextStyle(
@@ -226,7 +227,7 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: () => context.push('/forgot-password?role=assistant'),
-                            child: const Text('Forgot password?',
+                            child: Text('Forgot password?'.tr,
                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
                           ),
                         ),
@@ -235,7 +236,7 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                         // uppercase tracking-widest font-black shadow-lg
                         // shadow-[#38b6ff]/10 mt-6`
                         GradientButton(
-                          text: 'Sign In',
+                          text: 'Sign In'.tr,
                           height: 37.4,
                           borderRadius: AppDimensions.radiusXl,
                           gradient: const LinearGradient(
@@ -277,8 +278,8 @@ class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
                                   BorderRadius.circular(AppDimensions.radiusXxl),
                             ),
                           ),
-                          child: const Text(
-                            'Continue as Patient',
+                          child: Text(
+                            'Continue as Patient'.tr,
                             style: TextStyle(
                               fontSize: 11.9,
                               fontWeight: FontWeight.w900,

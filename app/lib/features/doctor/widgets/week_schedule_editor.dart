@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../shared/widgets/portal_ui.dart';
 import '../data/clinic_schedule.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// Weekly clinic sessions: each day on/off with morning, evening and night
 /// sessions (same model as the web's TimingsSection). Edits [week] in place
@@ -85,7 +86,7 @@ class _WeekScheduleEditorState extends State<WeekScheduleEditor> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+                        Text(label.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                         Text(
                           open ? '${d.summary()} · ${d.slotCount(widget.visitMinutes)} slots' : 'Closed',
                           style: TextStyle(fontSize: 12, color: open ? PortalColors.body : PortalColors.muted),
@@ -129,7 +130,7 @@ class _WeekScheduleEditorState extends State<WeekScheduleEditor> {
                 child: TextButton.icon(
                   onPressed: () => _copyToWeekdays(day),
                   icon: const Icon(LucideIcons.copy, size: 14),
-                  label: const Text('Copy to Monday–Saturday', style: TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text('Copy to Monday–Saturday'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -172,7 +173,7 @@ class _WeekScheduleEditorState extends State<WeekScheduleEditor> {
         Icon(icon, size: 15, color: b.enabled ? PortalColors.amber : PortalColors.muted),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(label,
+          child: Text(label.tr,
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: b.enabled ? PortalColors.ink : PortalColors.muted)),
         ),
         timeButton(true),

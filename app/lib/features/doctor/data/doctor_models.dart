@@ -2,6 +2,7 @@
 // a missing field is empty or zero and the screens decide how to show it.
 
 import '../../patient/models/appointment_model.dart';
+import '../../../core/l10n/app_lang.dart';
 
 String _s(Object? v) => v == null || v.toString() == 'null' ? '' : v.toString().trim();
 int _i(Object? v) => v is num ? v.toInt() : num.tryParse(_s(v))?.toInt() ?? 0;
@@ -228,7 +229,7 @@ class PatientMask {
 
   String get label {
     final g = switch (gender) { 'male' => 'Male', 'female' => 'Female', _ => '' };
-    final a = age == null ? '' : '$age yrs';
+    final a = age == null ? '' : '{n} yrs'.trf({'n': age});
     final parts = [a, g].where((p) => p.isNotEmpty);
     return parts.isEmpty ? 'Anonymous patient' : parts.join(' · ');
   }

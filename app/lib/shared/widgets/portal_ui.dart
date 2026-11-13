@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Shared building blocks for the doctor and clinic-assistant portals,
 /// in the web's slate + brand palette.
@@ -33,7 +34,7 @@ class PortalLabel extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              text.toUpperCase(),
+              text.tr.toUpperCase(),
               style: const TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w900,
@@ -127,7 +128,7 @@ class PortalStat extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            label,
+            label.tr,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: PortalColors.body),
@@ -159,7 +160,7 @@ class StatusPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
       child: Text(
-        status.toUpperCase(),
+        status.tr.toUpperCase(),
         style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 1, color: fg),
       ),
     );
@@ -199,7 +200,7 @@ class PortalNotice extends StatelessWidget {
           child: Icon(icon, size: compact ? 20 : 26, color: PortalColors.muted),
         ),
         const SizedBox(height: 12),
-        Text(title,
+        Text(title.tr,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: PortalColors.ink)),
         const SizedBox(height: 4),
@@ -235,9 +236,9 @@ class PortalError extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PortalNotice(
         icon: LucideIcons.wifiOff,
-        title: 'Could not load',
+        title: 'Could not load'.tr,
         message: message,
-        actionLabel: 'Try again',
+        actionLabel: 'Try again'.tr,
         onAction: onRetry,
         compact: compact,
       );
@@ -266,8 +267,8 @@ class PortalSearchField extends StatelessWidget {
 
 /// Input decoration used by every portal form field.
 InputDecoration portalInput(String hint, {String? label}) => InputDecoration(
-      hintText: hint,
-      labelText: label,
+      hintText: hint.tr,
+      labelText: label?.tr,
       hintStyle: const TextStyle(fontSize: 13, color: PortalColors.muted),
       filled: true,
       fillColor: Colors.white,
@@ -319,7 +320,7 @@ class PortalChips extends StatelessWidget {
                 border: Border.all(color: active ? PortalColors.ink : PortalColors.border),
               ),
               child: Text(
-                label,
+                label.tr,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -357,14 +358,14 @@ Future<bool> portalConfirm(
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+      title: Text(title.tr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancel'.tr)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: destructive ? PortalColors.red : PortalColors.ink),
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(confirmLabel),
+          child: Text(confirmLabel.tr),
         ),
       ],
     ),
@@ -453,7 +454,7 @@ class _PromptDialogState extends State<_PromptDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+      title: Text(widget.title.tr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -472,11 +473,11 @@ class _PromptDialogState extends State<_PromptDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(widget.cancelLabel)),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(widget.cancelLabel.tr)),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: widget.destructive ? PortalColors.red : PortalColors.ink),
           onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
-          child: Text(widget.confirmLabel),
+          child: Text(widget.confirmLabel.tr),
         ),
       ],
     );

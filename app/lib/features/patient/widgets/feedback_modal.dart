@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/l10n/app_lang.dart';
 
 class FeedbackModal extends StatefulWidget {
   final String doctorName;
@@ -71,8 +72,8 @@ class _FeedbackModalState extends State<FeedbackModal> {
   void _submit() {
     if (_rating == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a star rating'),
+        SnackBar(
+          content: Text('Please select a star rating'.tr),
           backgroundColor: AppColors.emergency,
         ),
       );
@@ -92,7 +93,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Thank you! Your review for ${widget.doctorName} was submitted.'),
+        content: Text('Thank you! Your review for {name} was submitted.'.trf({'name': widget.doctorName})),
         backgroundColor: AppColors.secondary,
       ),
     );
@@ -137,13 +138,13 @@ class _FeedbackModalState extends State<FeedbackModal> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.elite.withValues(alpha: 0.3)),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(LucideIcons.star, size: 12, color: AppColors.elite),
                         SizedBox(width: 5),
                         Text(
-                          'VISIT FEEDBACK',
+                          'VISIT FEEDBACK'.tr,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
@@ -173,7 +174,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
 
               // Title & Doctor Info
               Text(
-                'How was your visit?',
+                'How was your visit?'.tr,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
@@ -225,7 +226,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
 
               // Rating text descriptor
               Text(
-                _ratingLabels[activeRating],
+                _ratingLabels[activeRating].tr,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -239,7 +240,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'WHAT WENT WELL?',
+                  'WHAT WENT WELL?'.tr,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -256,7 +257,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
                 children: _quickTags.map((tag) {
                   final isSelected = _selectedTags.contains(tag);
                   return FilterChip(
-                    label: Text(tag),
+                    label: Text(tag.tr),
                     selected: isSelected,
                     onSelected: (selected) {
                       setState(() {
@@ -295,7 +296,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'DETAILED EXPERIENCE (OPTIONAL)',
+                  'DETAILED EXPERIENCE (OPTIONAL)'.tr,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -323,7 +324,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
                     fontWeight: FontWeight.w500,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Share more details about your doctor visit, consultation, or clinical care...',
+                    hintText: 'Share more details about your doctor visit, consultation, or clinical care...'.tr,
                     hintStyle: TextStyle(fontSize: 12, color: muted),
                     contentPadding: const EdgeInsets.all(12),
                     border: InputBorder.none,
@@ -350,7 +351,7 @@ class _FeedbackModalState extends State<FeedbackModal> {
                         ),
                       ),
                       child: Text(
-                        'Cancel',
+                        'Cancel'.tr,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -365,8 +366,8 @@ class _FeedbackModalState extends State<FeedbackModal> {
                     child: ElevatedButton.icon(
                       onPressed: _submit,
                       icon: const Icon(LucideIcons.check, size: 16),
-                      label: const Text(
-                        'Submit Review',
+                      label: Text(
+                        'Submit Review'.tr,
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w900,

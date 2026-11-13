@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../models/doctor_model.dart';
 import '../models/next_slots.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// "Top-rated doctors": a header and a horizontal row of photo cards with
 /// rating, next free time, fee and Book. Matches `TopRatedDoctors.jsx`.
@@ -60,7 +61,7 @@ class EliteCarousel extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(
-                  'Top-rated doctors',
+                  'Top-rated doctors'.tr,
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
@@ -69,7 +70,7 @@ class EliteCarousel extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Rated highest by patients on DocLink',
+                  'Rated highest by patients on DocLink'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 13, color: isDark ? AppColors.slate400 : AppColors.slate500),
@@ -149,10 +150,10 @@ class _TopRatedCard extends StatelessWidget {
     final ink = isDark ? AppColors.slate100 : AppColors.slate900;
     final muted = isDark ? AppColors.slate400 : AppColors.slate500;
     final meta = [
-      if (doctor.specialty.isNotEmpty) doctor.specialty,
-      if (doctor.experience > 0) '${doctor.experience} yrs',
+      if (doctor.specialty.isNotEmpty) doctor.specialty.tr,
+      if (doctor.experience > 0) '{n} yrs'.trf({'n': doctor.experience}),
     ].join(' · ');
-    final place = doctor.distance != null ? '${doctor.distance!.toStringAsFixed(1)} km away' : doctor.city;
+    final place = doctor.distance != null ? '{km} km away'.trf({'km': doctor.distance!.toStringAsFixed(1)}) : doctor.city.tr;
     final first = next?.slots.isNotEmpty == true ? next!.slots.first : null;
     final hasPhoto = (doctor.profileImage ?? '').isNotEmpty;
 
@@ -245,12 +246,12 @@ class _TopRatedCard extends StatelessWidget {
                           key: Key('top-urgent-${doctor.id}'),
                           borderRadius: BorderRadius.circular(8),
                           onTap: onUrgent,
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
                               Icon(LucideIcons.alertCircle, size: 11, color: Colors.white),
                               SizedBox(width: 4),
-                              Text('Urgent',
+                              Text('Urgent'.tr,
                                   style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
                             ]),
                           ),
@@ -268,7 +269,7 @@ class _TopRatedCard extends StatelessWidget {
                     Row(children: [
                       Flexible(
                         child: Text(
-                          doctor.displayName,
+                          doctor.displayName.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: ink),
@@ -278,7 +279,7 @@ class _TopRatedCard extends StatelessWidget {
                       const Icon(LucideIcons.badgeCheck, size: 15, color: Color(0xFF38B6FF)),
                     ]),
                     if (meta.isNotEmpty)
-                      Text(meta,
+                      Text(meta.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 12.5, color: muted)),
@@ -289,7 +290,7 @@ class _TopRatedCard extends StatelessWidget {
                           const Icon(LucideIcons.mapPin, size: 12, color: AppColors.slate400),
                           const SizedBox(width: 4),
                           Expanded(
-                            child: Text(place,
+                            child: Text(place.tr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 12, color: AppColors.slate400)),
@@ -304,7 +305,7 @@ class _TopRatedCard extends StatelessWidget {
                     Row(children: [
                       Expanded(
                         child: Text(
-                          doctor.fees > 0 ? 'Rs ${_money(doctor.fees)}' : '',
+                          doctor.fees > 0 ? 'Rs {amount}'.trf({'amount': _money(doctor.fees)}) : '',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ink),
                         ),
                       ),
@@ -315,9 +316,9 @@ class _TopRatedCard extends StatelessWidget {
                           key: Key('top-book-${doctor.id}'),
                           borderRadius: BorderRadius.circular(12),
                           onTap: onBook,
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 9),
-                            child: Text('Book',
+                            child: Text('Book'.tr,
                                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
                           ),
                         ),
@@ -363,7 +364,7 @@ class _TopRatedCard extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                hasTime ? 'Next: ${next!.dayLabel}, ${first.displayTime}' : 'See available days',
+                hasTime ? 'Next: {day}, {time}'.trf({'day': next!.dayLabel, 'time': first.displayTime}) : 'See available days'.tr,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg),

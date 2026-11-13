@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_lang.dart';
 /// One patient in today's clinic queue (an appointment that has been
 /// checked in), exactly as the backend reports it.
 class QueueEntry {
@@ -188,7 +189,7 @@ class PatientQueueStatus {
 String formatWait(int? minutes) {
   if (minutes == null) return '—';
   if (minutes <= 0) return 'Now';
-  if (minutes < 60) return '~$minutes min';
+  if (minutes < 60) return '~{n} min'.trf({'n': minutes});
   final h = minutes ~/ 60;
   final m = minutes % 60;
   return '~${h}h${m > 0 ? ' ${m}m' : ''}';

@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/portal_ui.dart';
 import '../data/doctor_models.dart';
 import '../data/doctor_repository.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// What a doctor can do with an appointment. The backend allows:
 /// pending → confirmed / rejected / cancelled, confirmed → completed / cancelled.
@@ -50,9 +51,9 @@ Future<String?> runAppointmentAction(
     case AppointmentAction.decline:
       final r = await _askReason(
         context,
-        title: 'Decline this request?',
+        title: 'Decline this request?'.tr,
         message: '${a.patientName} will be told by email. Three declines block a patient from booking you again.',
-        confirm: 'Decline',
+        confirm: 'Decline'.tr,
         fallback: 'Doctor unavailable',
       );
       if (r == null) return null;
@@ -61,7 +62,7 @@ Future<String?> runAppointmentAction(
     case AppointmentAction.cancel:
       final r = await _askReason(
         context,
-        title: 'Cancel this appointment?',
+        title: 'Cancel this appointment?'.tr,
         message: '${a.patientName} will be told by email. This cannot be undone.',
         confirm: 'Cancel appointment',
         fallback: '',
@@ -96,9 +97,9 @@ Future<String?> _askReason(
     context,
     title: title,
     message: message,
-    hint: 'Reason for the patient (optional)',
+    hint: 'Reason for the patient (optional)'.tr,
     confirmLabel: confirm,
-    cancelLabel: 'Keep',
+    cancelLabel: 'Keep'.tr,
     destructive: true,
     maxLines: 2,
     fieldKey: const Key('reason-field'),
@@ -128,8 +129,8 @@ class AppointmentCard extends ConsumerWidget {
     final ap = a.appointment;
     final when = [ap.displayDate, ap.displayTime].where((s) => s.isNotEmpty).join(' · ');
     final details = [
-      if (a.patient?.age != null) '${a.patient!.age} yrs',
-      if ((a.patient?.gender ?? '').isNotEmpty) _cap(a.patient!.gender),
+      if (a.patient?.age != null) '{n} yrs'.trf({'n': a.patient!.age}),
+      if ((a.patient?.gender ?? '').isNotEmpty) _cap(a.patient!.gender).tr,
       if (ap.bookedAtClinic) 'Clinic booking',
     ].join(' · ');
     return PortalCard(
@@ -154,12 +155,12 @@ class AppointmentCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(a.patientName,
+                    Text(a.patientName.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                     if (details.isNotEmpty)
-                      Text(details,
+                      Text(details.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: PortalColors.body)),
@@ -190,7 +191,7 @@ class AppointmentCard extends ConsumerWidget {
           ),
           if (ap.problem.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(ap.problem,
+            Text(ap.problem.tr,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12.5, color: PortalColors.body, height: 1.35)),
@@ -218,10 +219,10 @@ class ActionButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget button(AppointmentAction action) {
       final (label, icon, primary) = switch (action) {
-        AppointmentAction.accept => ('Accept', LucideIcons.check, true),
-        AppointmentAction.decline => ('Decline', LucideIcons.x, false),
-        AppointmentAction.complete => ('Complete', LucideIcons.clipboardCheck, true),
-        AppointmentAction.cancel => ('Cancel', LucideIcons.ban, false),
+        AppointmentAction.accept => ('Accept'.tr, LucideIcons.check, true),
+        AppointmentAction.decline => ('Decline'.tr, LucideIcons.x, false),
+        AppointmentAction.complete => ('Complete'.tr, LucideIcons.clipboardCheck, true),
+        AppointmentAction.cancel => ('Cancel'.tr, LucideIcons.ban, false),
       };
       return Expanded(
         child: SizedBox(
@@ -234,7 +235,7 @@ class ActionButtons extends StatelessWidget {
                   ),
                   onPressed: () => onAction(action),
                   icon: Icon(icon, size: 15),
-                  label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                  label: Text(label.tr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
                 )
               : OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
@@ -244,7 +245,7 @@ class ActionButtons extends StatelessWidget {
                   ),
                   onPressed: () => onAction(action),
                   icon: Icon(icon, size: 15),
-                  label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                  label: Text(label.tr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
                 ),
         ),
       );
@@ -285,11 +286,11 @@ Future<void> showAppointmentDetails(
         (LucideIcons.clock, 'Time', ap.displayTime.isEmpty ? 'Not set' : ap.displayTime),
         if (ap.clinicName.isNotEmpty) (LucideIcons.building2, 'Clinic', ap.clinicName),
         if (ap.fee > 0) (LucideIcons.wallet, 'Fee', formatRupees(ap.fee)),
-        if (a.patientPhone.isNotEmpty) (LucideIcons.phone, 'Phone', a.patientPhone),
+        if (a.patientPhone.isNotEmpty) (LucideIcons.phone, 'Phone'.tr, a.patientPhone),
         if (a.patientEmail.isNotEmpty || (p?.email ?? '').isNotEmpty)
           (LucideIcons.mail, 'Email', a.patientEmail.isNotEmpty ? a.patientEmail : p!.email),
         if (p?.age != null) (LucideIcons.user, 'Age', '${p!.age} years'),
-        if ((p?.gender ?? '').isNotEmpty) (LucideIcons.venusAndMars, 'Gender', _cap(p!.gender)),
+        if ((p?.gender ?? '').isNotEmpty) (LucideIcons.venusAndMars, 'Gender', _cap(p!.gender).tr),
         if ((p?.bloodGroup ?? '').isNotEmpty) (LucideIcons.droplet, 'Blood group', p!.bloodGroup),
         (LucideIcons.smartphone, 'Booked by', ap.bookedAtClinic ? 'Clinic assistant' : 'Patient (online)'),
       ];
@@ -312,19 +313,19 @@ Future<void> showAppointmentDetails(
             Row(
               children: [
                 Expanded(
-                  child: Text(a.patientName,
+                  child: Text(a.patientName.tr,
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                 ),
                 StatusPill(a.status),
               ],
             ),
             if (ap.isUrgent)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Row(children: [
                   Icon(LucideIcons.triangleAlert, size: 14, color: PortalColors.red),
                   SizedBox(width: 5),
-                  Text('Urgent booking',
+                  Text('Urgent booking'.tr,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: PortalColors.red)),
                 ]),
               ),
@@ -338,7 +339,7 @@ Future<void> showAppointmentDetails(
                     const SizedBox(width: 12),
                     SizedBox(
                       width: 92,
-                      child: Text(label,
+                      child: Text(label.tr,
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: PortalColors.body)),
                     ),
                     Expanded(
@@ -358,13 +359,13 @@ Future<void> showAppointmentDetails(
                   ),
                   onPressed: () => launchUrl(Uri(scheme: 'tel', path: a.patientPhone)),
                   icon: const Icon(LucideIcons.phone, size: 16),
-                  label: const Text('Call patient', style: TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text('Call patient'.tr, style: TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),
             if (ap.problem.isNotEmpty) ...[
               const SizedBox(height: 18),
               const PortalLabel('Reason for visit'),
-              Text(ap.problem, style: const TextStyle(fontSize: 13.5, color: PortalColors.ink, height: 1.45)),
+              Text(ap.problem.tr, style: const TextStyle(fontSize: 13.5, color: PortalColors.ink, height: 1.45)),
             ],
             if (ap.hasPrescription) ...[
               const SizedBox(height: 18),
@@ -411,14 +412,14 @@ class PrescriptionView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (label, key) in const [('Symptoms', 'symptoms'), ('Diagnosis', 'diagnosis')])
+          for (final (label, key) in [('Symptoms', 'symptoms'), ('Diagnosis'.tr, 'diagnosis'.tr)])
             if (s(prescription[key]).isNotEmpty) ...[
-              Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
+              Text(label.tr, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
               Text(s(prescription[key]), style: const TextStyle(fontSize: 13, color: PortalColors.ink, height: 1.4)),
               const SizedBox(height: 8),
             ],
           if (meds.isNotEmpty) ...[
-            const Text('Medicines', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
+            Text('Medicines'.tr, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
             for (final m in meds)
               Padding(
                 padding: const EdgeInsets.only(top: 3),
@@ -430,7 +431,7 @@ class PrescriptionView extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           if (s(prescription['additionalNotes']).isNotEmpty) ...[
-            const Text('Advice', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
+            Text('Advice'.tr, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
             Text(s(prescription['additionalNotes']), style: const TextStyle(fontSize: 13, color: PortalColors.ink, height: 1.4)),
           ],
         ],
@@ -535,23 +536,23 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text('Complete visit',
+            Text('Complete visit'.tr,
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: PortalColors.ink)),
-            Text('Prescription for ${widget.appointment.patientName}',
+            Text('Prescription for {name}'.trf({'name': widget.appointment.patientName}),
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: PortalColors.body)),
             const SizedBox(height: 16),
             TextField(
               key: const Key('rx-symptoms'),
               controller: _symptoms,
               maxLines: 2,
-              decoration: portalInput('Describe current condition…', label: 'Symptoms observed'),
+              decoration: portalInput('Describe current condition…'.tr, label: 'Symptoms observed'.tr),
             ),
             const SizedBox(height: 10),
             TextField(
               key: const Key('rx-diagnosis'),
               controller: _diagnosis,
               maxLines: 2,
-              decoration: portalInput('Diagnosis', label: 'Diagnosis'),
+              decoration: portalInput('Diagnosis'.tr, label: 'Diagnosis'.tr),
             ),
             const SizedBox(height: 16),
             PortalLabel(
@@ -559,7 +560,7 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
               trailing: TextButton.icon(
                 onPressed: () => setState(() => _meds.add(_Med())),
                 icon: const Icon(LucideIcons.plus, size: 14),
-                label: const Text('Add', style: TextStyle(fontWeight: FontWeight.w900)),
+                label: Text('Add'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
             for (var i = 0; i < _meds.length; i++) _medRow(i),
@@ -567,7 +568,7 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
             TextField(
               controller: _notes,
               maxLines: 3,
-              decoration: portalInput('Advice on diet, rest, or follow-up…', label: 'Additional instructions'),
+              decoration: portalInput('Advice on diet, rest, or follow-up…'.tr, label: 'Additional instructions'.tr),
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -580,14 +581,14 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
                 ),
                 onPressed: _submit,
                 icon: const Icon(LucideIcons.send, size: 16),
-                label: const Text('Save & complete', style: TextStyle(fontWeight: FontWeight.w900)),
+                label: Text('Save & complete'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
             const SizedBox(height: 8),
             TextButton(
               key: const Key('rx-skip'),
               onPressed: () => Navigator.pop(context, {'skipped': true}),
-              child: const Text('Complete without a prescription',
+              child: Text('Complete without a prescription'.tr,
                   style: TextStyle(fontWeight: FontWeight.w800, color: PortalColors.body)),
             ),
           ],
@@ -614,12 +615,12 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
                 child: TextField(
                   key: Key('rx-med-$i'),
                   controller: m.name,
-                  decoration: portalInput('e.g. Panadol 500mg', label: 'Medicine'),
+                  decoration: portalInput('e.g. Panadol 500mg'.tr, label: 'Medicine'.tr),
                 ),
               ),
               if (_meds.length > 1)
                 IconButton(
-                  tooltip: 'Remove medicine',
+                  tooltip: 'Remove medicine'.tr,
                   onPressed: () => setState(() => _meds.removeAt(i).dispose()),
                   icon: const Icon(LucideIcons.trash2, size: 16, color: PortalColors.red),
                 ),
@@ -632,7 +633,7 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
                 child: TextField(
                   controller: m.dosage,
                   inputFormatters: [LengthLimitingTextInputFormatter(40)],
-                  decoration: portalInput('1+0+1', label: 'Dosage'),
+                  decoration: portalInput('1+0+1', label: 'Dosage'.tr),
                 ),
               ),
               const SizedBox(width: 8),
@@ -640,7 +641,7 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
                 child: TextField(
                   controller: m.duration,
                   inputFormatters: [LengthLimitingTextInputFormatter(40)],
-                  decoration: portalInput('5 Days', label: 'Duration'),
+                  decoration: portalInput('5 Days', label: 'Duration'.tr),
                 ),
               ),
             ],
@@ -648,8 +649,8 @@ class _PrescriptionSheetState extends State<PrescriptionSheet> {
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: m.timing,
-            decoration: portalInput('', label: 'Timing'),
-            items: [for (final t in _timings) DropdownMenuItem(value: t, child: Text(t))],
+            decoration: portalInput('', label: 'Timing'.tr),
+            items: [for (final t in _timings) DropdownMenuItem(value: t, child: Text(t.tr))],
             onChanged: (v) => setState(() => m.timing = v ?? m.timing),
           ),
         ],

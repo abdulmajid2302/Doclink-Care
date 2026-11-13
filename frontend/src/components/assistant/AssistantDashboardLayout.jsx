@@ -9,10 +9,12 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.png';
 import Footer from '../common/Footer';
 import ThemeToggle from '../common/ThemeToggle';
+import LanguageToggle from '../common/LanguageToggle';
 import { useAuth } from '../../contexts/AuthContext';
 import { AssistantProfileProvider } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import { beginLogoutOnce, showLogoutSuccessToast } from '../../utils/toastMessages';
+import { useT } from '../../i18n/useT';
 
 export const NAV_ITEMS = [
     { key: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: Home, route: '/assistant/home', breadcrumb: 'Dashboard' },
@@ -109,21 +111,25 @@ const MobileBottomNavItem = ({ icon: Icon, shortLabel, to, onNavigate }) => (
     </NavLink>
 );
 
-const BreadcrumbBar = ({ currentLabel, onNavigate }) => (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-2 min-w-0 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest">
+const BreadcrumbBar = ({ currentLabel, onNavigate }) => {
+    const { t } = useT();
+    return (
+    <nav aria-label={t('Breadcrumb')} className="flex items-center gap-2 min-w-0 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest">
         <button
             type="button"
             onClick={() => onNavigate('/assistant/home')}
             className="text-gray-400 hover:text-[#38b6ff] transition-colors shrink-0"
         >
-            Clinic Desk
+            {t('Clinic Desk')}
         </button>
         <ChevronRight className="w-3.5 h-3.5 text-gray-300 dark:text-slate-600 shrink-0" />
         <span className="text-[#7ed957] truncate">{currentLabel}</span>
     </nav>
 );
+};
 
 const ProfileMenu = ({ assistant, clinicName, doctorName, onLogout, onNavigate }) => {
+    const { t } = useT();
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -155,10 +161,11 @@ const ProfileMenu = ({ assistant, clinicName, doctorName, onLogout, onNavigate }
             {open && (
                 <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-800 py-2 z-[100] animate-in fade-in zoom-in-95 duration-150">
                     <div className="px-4 py-3 border-b border-gray-50 dark:border-slate-800">
-                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Signed in as</p>
+                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{t('Signed in as')}</p>
                         <p className="text-sm font-black text-slate-800 dark:text-white truncate mt-0.5">
                             {assistant?.name || 'Assistant'}
                         </p>
+                        <LanguageToggle className="mt-3 sm:hidden" />
                         <p className="text-[10px] text-gray-400 truncate">{assistant?.email}</p>
                         {clinicName && (
                             <p className="text-[10px] text-[#7ed957] font-bold mt-1 truncate">
@@ -172,7 +179,7 @@ const ProfileMenu = ({ assistant, clinicName, doctorName, onLogout, onNavigate }
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-[#7ed957]/10 hover:text-[#7ed957] transition-all"
                     >
                         <Settings className="w-4 h-4 shrink-0" />
-                        Settings
+                        {t('Settings')}
                     </button>
                     <button
                         type="button"
@@ -180,7 +187,7 @@ const ProfileMenu = ({ assistant, clinicName, doctorName, onLogout, onNavigate }
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-[#38b6ff]/10 hover:text-[#38b6ff] transition-all"
                     >
                         <User className="w-4 h-4 shrink-0" />
-                        Patient Portal
+                        {t('Patient Portal')}
                     </button>
                     <div className="h-px bg-gray-50 dark:bg-slate-800 mx-4 my-1" />
                     <button
@@ -189,7 +196,7 @@ const ProfileMenu = ({ assistant, clinicName, doctorName, onLogout, onNavigate }
                         className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all"
                     >
                         <LogOut className="w-4 h-4 shrink-0" />
-                        Logout
+                        {t('Logout')}
                     </button>
                 </div>
             )}
@@ -200,7 +207,9 @@ const ProfileMenu = ({ assistant, clinicName, doctorName, onLogout, onNavigate }
 const SidebarContent = ({
     assistant, clinicName, doctorName, timeStr, dateStr, shift, shiftColor,
     onLogout, closeMobile,
-}) => (
+}) => {
+    const { t } = useT();
+    return (
     <div className="flex flex-col h-full">
         <div className="p-5 sm:p-6 border-b border-gray-100 dark:border-slate-800">
             <NavLink
@@ -209,15 +218,15 @@ const SidebarContent = ({
                 className="flex items-center gap-3 mb-5 group"
             >
                 <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-md flex items-center justify-center border border-gray-100 dark:border-slate-700 shrink-0 group-hover:scale-105 transition-transform">
-                    <img src={logo} alt="DocLink" className="w-8 h-8 rounded-lg object-cover" />
+                    <img src={logo} alt={t('DocLink')} className="w-8 h-8 rounded-lg object-cover" />
                 </div>
                 <div>
                     <h1 className="text-base font-black tracking-tight leading-none">
-                        <span className="text-[#7ed957]">Clinic</span>{' '}
-                        <span className="text-[#38b6ff]">Desk</span>
+                        <span className="text-[#7ed957]">{t('Clinic')}</span>{' '}
+                        <span className="text-[#38b6ff]">{t('Desk')}</span>
                     </h1>
                     <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mt-0.5">
-                        Assistant Portal
+                        {t('Assistant Portal')}
                     </p>
                 </div>
             </NavLink>
@@ -243,7 +252,7 @@ const SidebarContent = ({
                             <Building2 className="w-4 h-4 text-[#7ed957]" />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-[9px] font-black text-[#7ed957] uppercase tracking-widest">Active Clinic</p>
+                            <p className="text-[9px] font-black text-[#7ed957] uppercase tracking-widest">{t('Active Clinic')}</p>
                             <p className="text-xs font-black text-slate-700 dark:text-slate-200 truncate mt-0.5">{clinicName}</p>
                             {doctorName && (
                                 <p className="text-[10px] text-gray-400 mt-0.5">Dr. {doctorName}</p>
@@ -256,7 +265,7 @@ const SidebarContent = ({
 
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
             <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest px-4 mb-3">
-                Main Menu
+                {t('Main Menu')}
             </p>
             {NAV_ITEMS.map(item => (
                 <SidebarItem
@@ -289,13 +298,15 @@ const SidebarContent = ({
                 className="w-full flex items-center justify-center gap-2 py-3 bg-red-50 dark:bg-red-950/20 text-red-500 rounded-2xl hover:bg-red-500 hover:text-white transition-all text-xs font-black uppercase tracking-widest group"
             >
                 <LogOut className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                Logout
+                {t('Logout')}
             </button>
         </div>
     </div>
 );
+};
 
 const AssistantDashboardLayout = () => {
+    const { t } = useT();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [currentTime, setCurrentTime] = useState(new Date());
     const [profile, setProfile] = useState(null);
@@ -395,7 +406,7 @@ const AssistantDashboardLayout = () => {
                                     type="button"
                                     onClick={closeMobile}
                                     className="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800"
-                                    aria-label="Close menu"
+                                    aria-label={t('Close menu')}
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -414,16 +425,16 @@ const AssistantDashboardLayout = () => {
                                     type="button"
                                     onClick={() => setIsSidebarOpen(true)}
                                     className="p-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 transition-all xl:hidden shrink-0"
-                                    aria-label="Open menu"
+                                    aria-label={t('Open menu')}
                                 >
                                     <Menu className="w-5 h-5" />
                                 </button>
                                 <NavLink to="/assistant/home" className="flex items-center gap-2 min-w-0 group shrink-0">
-                                    <img src={logo} alt="DocLink" className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover group-hover:scale-105 transition-transform" />
+                                    <img src={logo} alt={t('DocLink')} className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover group-hover:scale-105 transition-transform" />
                                     <div className="min-w-0 hidden xs:block">
                                         <p className="text-sm sm:text-base font-black leading-none">
-                                            <span className="text-[#7ed957]">Clinic</span>{' '}
-                                            <span className="text-[#38b6ff]">Desk</span>
+                                            <span className="text-[#7ed957]">{t('Clinic')}</span>{' '}
+                                            <span className="text-[#38b6ff]">{t('Desk')}</span>
                                         </p>
                                         <p className="text-[8px] sm:text-[9px] font-black text-gray-400 uppercase tracking-widest mt-0.5 truncate max-w-[140px] sm:max-w-none">
                                             {profile?.clinicName || 'Assistant Portal'}
@@ -438,8 +449,8 @@ const AssistantDashboardLayout = () => {
                                     className="hidden sm:inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 bg-gradient-to-r from-[#7ed957] to-[#6bc84a] text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-md shadow-[#7ed957]/20 hover:shadow-lg transition-all active:scale-95"
                                 >
                                     <Sparkles className="w-3.5 h-3.5" />
-                                    <span className="hidden md:inline">New Walk-in</span>
-                                    <span className="md:hidden">Walk-in</span>
+                                    <span className="hidden md:inline">{t('New Walk-in')}</span>
+                                    <span className="md:hidden">{t('Walk-in')}</span>
                                 </NavLink>
 
                                 <div className="hidden md:block text-right px-2">
@@ -447,6 +458,7 @@ const AssistantDashboardLayout = () => {
                                     <p className={`text-[8px] font-black uppercase ${shiftColor}`}>{shift}</p>
                                 </div>
 
+                                <LanguageToggle className="hidden sm:inline-flex shrink-0" />
                                 <ThemeToggle className="!w-10 !h-10 !rounded-xl shrink-0" />
 
                                 <ProfileMenu
@@ -489,13 +501,13 @@ const AssistantDashboardLayout = () => {
                     <main className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0">
                         {profileError ? (
                             <div className="flex flex-col items-center justify-center py-24 gap-4 text-center px-6">
-                                <p className="font-black text-slate-700 dark:text-white">Unable to load clinic profile</p>
+                                <p className="font-black text-slate-700 dark:text-white">{t('Unable to load clinic profile')}</p>
                                 <button
                                     type="button"
                                     onClick={() => { setProfileLoading(true); loadProfile(); }}
                                     className="px-6 py-3 bg-[#7ed957] text-white font-black rounded-2xl text-xs uppercase tracking-widest"
                                 >
-                                    Retry
+                                    {t('Retry')}
                                 </button>
                             </div>
                         ) : (
@@ -512,7 +524,7 @@ const AssistantDashboardLayout = () => {
                     {/* Mobile-only bottom bar — hidden on md+ (sidebar / top pills instead) */}
                     <nav
                         className="fixed bottom-0 inset-x-0 z-30 md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-gray-100 dark:border-slate-800 px-1 pt-1 safe-bottom shadow-[0_-8px_30px_rgba(0,0,0,0.06)]"
-                        aria-label="Clinic desk navigation"
+                        aria-label={t('Clinic desk navigation')}
                     >
                         <div className="flex items-stretch justify-around max-w-lg mx-auto">
                             {NAV_ITEMS.filter((item) => item.key !== 'settings').map(item => (

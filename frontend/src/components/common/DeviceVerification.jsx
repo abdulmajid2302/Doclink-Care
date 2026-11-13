@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, MailCheck, ShieldCheck, X } from 'lucide-react';
 import api from '../../utils/api';
 import { getDeviceId } from '../../utils/authStorage';
+import { useT } from '../../i18n/useT';
 
 /**
  * New-device sign-in ("bank style"): after a correct password on an unknown
@@ -25,6 +26,7 @@ export const confirmNewDevice = (challenge) =>
 export const withDevice = (body) => ({ ...body, deviceId: getDeviceId() });
 
 export const DeviceVerificationHost = () => {
+    const { t } = useT();
     const [challenge, setChallenge] = useState(null);
     const [code, setCode] = useState('');
     const [error, setError] = useState('');
@@ -104,11 +106,11 @@ export const DeviceVerificationHost = () => {
                     <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center text-[#38b6ff]">
                         <MailCheck className="w-6 h-6" />
                     </div>
-                    <button type="button" onClick={() => close(null)} disabled={busy} aria-label="Cancel sign-in" className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <button type="button" onClick={() => close(null)} disabled={busy} aria-label={t('Cancel sign-in')} className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
-                <h2 id="device-verify-title" className="mt-5 text-2xl font-black text-slate-900 dark:text-white tracking-tight">Confirm it's you</h2>
+                <h2 id="device-verify-title" className="mt-5 text-2xl font-black text-slate-900 dark:text-white tracking-tight">{t("Confirm it's you")}</h2>
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                     {challenge.message || `We sent a 6-digit code to ${challenge.maskedEmail}.`} You'll only be asked once on this device.
                 </p>
@@ -118,7 +120,7 @@ export const DeviceVerificationHost = () => {
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    aria-label="6-digit code"
+                    aria-label={t('6-digit code')}
                     placeholder="••••••"
                     className="mt-6 w-full text-center text-3xl font-black tracking-[0.6em] py-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-[#38b6ff]"
                 />
@@ -129,9 +131,9 @@ export const DeviceVerificationHost = () => {
                     Verify & sign in
                 </button>
                 <button type="button" onClick={resend} disabled={busy} className="mt-3 w-full text-sm font-bold text-[#38b6ff] disabled:opacity-50">
-                    Send a new code
+                    {t('Send a new code')}
                 </button>
-                <p className="mt-4 text-xs text-slate-400 text-center">Not you trying to sign in? Close this and change your password.</p>
+                <p className="mt-4 text-xs text-slate-400 text-center">{t('Not you trying to sign in? Close this and change your password.')}</p>
             </form>
         </div>
     );

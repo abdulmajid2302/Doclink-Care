@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import {
     downloadCsv, downloadExcel, PATIENT_EXPORT_HEADERS, formatPatientExportRows
 } from '../../utils/exportData';
+import { useT } from '../../i18n/useT';
 
 const STATUS_BADGE = {
     completed: 'bg-green-100 dark:bg-green-900/40 text-green-600',
@@ -26,6 +27,7 @@ const BLOOD_COLORS = {
 };
 
 const AssistantPatients = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const { profile, profileLoading } = useAssistantProfile();
     const [patients, setPatients] = useState([]);
@@ -43,7 +45,7 @@ const AssistantPatients = () => {
             setPatients(historyRes.data || []);
         } catch (err) {
             if (err.status === 401 || err.status === 403) navigate('/assistant/login');
-            else toast.error('Could not load patients');
+            else toast.error(t('Could not load patients'));
         } finally {
             setLoading(false);
         }
@@ -61,12 +63,12 @@ const AssistantPatients = () => {
 
     const handleExportCsv = () => {
         downloadCsv(formatPatientExportRows(filtered), PATIENT_EXPORT_HEADERS, `clinic-patients-${Date.now()}.csv`);
-        toast.success('CSV downloaded');
+        toast.success(t('CSV downloaded'));
     };
 
     const handleExportExcel = () => {
         downloadExcel(formatPatientExportRows(filtered), PATIENT_EXPORT_HEADERS, `clinic-patients-${Date.now()}.xls`);
-        toast.success('Excel file downloaded');
+        toast.success(t('Excel file downloaded'));
     };
 
     if (profileLoading || loading) {
@@ -78,7 +80,7 @@ const AssistantPatients = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">
-                        Patients
+                        {t('Patients')}
                     </h1>
                     <p className="text-gray-400 text-sm mt-1">
                         {patients.length} patients · Dr. {profile?.doctorName || '—'}
@@ -90,21 +92,21 @@ const AssistantPatients = () => {
                         onClick={() => navigate('/assistant/walk-in')}
                         className="flex items-center gap-2 px-4 py-2.5 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
                     >
-                        <Sparkles className="w-4 h-4" /> New Walk-in
+                        <Sparkles className="w-4 h-4" /> {t('New Walk-in')}
                     </button>
                     <button
                         type="button"
                         onClick={handleExportCsv}
                         className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl text-xs font-black uppercase tracking-widest hover:border-[#38b6ff] transition-all"
                     >
-                        <Download className="w-4 h-4" /> CSV
+                        <Download className="w-4 h-4" /> {t('CSV')}
                     </button>
                     <button
                         type="button"
                         onClick={handleExportExcel}
                         className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl text-xs font-black uppercase tracking-widest hover:border-[#7ed957] transition-all"
                     >
-                        <FileSpreadsheet className="w-4 h-4" /> Excel
+                        <FileSpreadsheet className="w-4 h-4" /> {t('Excel')}
                     </button>
                 </div>
             </div>
@@ -150,7 +152,7 @@ const AssistantPatients = () => {
                 <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search by name, phone, or email..."
+                    placeholder={t('Search by name, phone, or email...')}
                     className="w-full pl-11 pr-4 py-3.5 sm:py-4 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl outline-none focus:border-[#7ed957] dark:text-white"
                 />
             </div>
@@ -159,13 +161,13 @@ const AssistantPatients = () => {
                 {filtered.length === 0 ? (
                     <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-gray-100 dark:border-slate-800 py-16 text-center px-4">
                         <Users className="w-12 h-12 mx-auto text-gray-200 dark:text-slate-700 mb-4" />
-                        <p className="font-black text-gray-400">No patients found</p>
+                        <p className="font-black text-gray-400">{t('No patients found')}</p>
                         <button
                             type="button"
                             onClick={() => navigate('/assistant/walk-in')}
                             className="mt-4 text-xs font-black text-[#7ed957] uppercase tracking-widest"
                         >
-                            Register a walk-in →
+                            {t('Register a walk-in →')}
                         </button>
                     </div>
                 ) : (
@@ -241,21 +243,21 @@ const AssistantPatients = () => {
                                                 onClick={() => navigate('/assistant/slots')}
                                                 className="flex items-center gap-2 px-4 py-2.5 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest"
                                             >
-                                                <Calendar className="w-3.5 h-3.5" /> Book Slot
+                                                <Calendar className="w-3.5 h-3.5" /> {t('Book Slot')}
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => navigate('/assistant/appointments')}
                                                 className="flex items-center gap-2 px-4 py-2.5 bg-[#38b6ff]/10 text-[#38b6ff] rounded-xl text-xs font-black uppercase tracking-widest"
                                             >
-                                                <ArrowRight className="w-3.5 h-3.5" /> Appointments
+                                                <ArrowRight className="w-3.5 h-3.5" /> {t('Appointments')}
                                             </button>
                                         </div>
 
                                         {patient.appointments?.length > 0 && (
                                             <div>
                                                 <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                                    <History className="w-3 h-3" /> Visit History
+                                                    <History className="w-3 h-3" /> {t('Visit History')}
                                                 </p>
                                                 <div className="space-y-2 max-h-64 overflow-y-auto">
                                                     {patient.appointments.map((apt, i) => (

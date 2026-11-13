@@ -16,6 +16,7 @@ import 'data/doctor_repository.dart';
 import 'widgets/appointment_actions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Doctor home — the day at a glance: duty switch, live queue, requests
 /// waiting for a decision, today's schedule, inbox and practice numbers.
@@ -149,7 +150,7 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
     final h = DateTime.now().hour;
     if (h < 12) return 'Good morning';
     if (h < 17) return 'Good afternoon';
-    return 'Good evening';
+    return 'Good evening'.tr;
   }
 
   @override
@@ -159,12 +160,12 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
             ? 'Dr. ${ref.watch(sessionProvider).user['name'].toString().replaceFirst(RegExp(r'^(dr\.?\s*)+', caseSensitive: false), '')}'
             : 'Doctor');
     return DoctorPage(
-      title: 'Dashboard',
+      title: 'Dashboard'.tr,
       caption: _todayLabel(),
       tab: DoctorNavTab.home,
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: 'Refresh'.tr,
           icon: const Icon(LucideIcons.refreshCw, size: 18, color: PortalColors.body),
           onPressed: _load,
         ),
@@ -217,10 +218,10 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_greeting.toUpperCase(),
+          Text(_greeting.tr.toUpperCase(),
               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: PortalColors.green)),
           const SizedBox(height: 4),
-          Text(name,
+          Text(name.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.4)),
@@ -242,9 +243,9 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(on ? 'On emergency duty' : 'Emergency duty off',
+                      Text(on ? 'On emergency duty' : 'Emergency duty off'.tr,
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
-                      Text(on ? 'Patients can book you urgently now.' : 'Turn on to accept urgent bookings.',
+                      Text(on ? 'Patients can book you urgently now.' : 'Turn on to accept urgent bookings.'.tr,
                           style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                     ],
                   ),
@@ -289,7 +290,7 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('NOW', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF4D7C0F))),
+                      Text('NOW'.tr, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF4D7C0F))),
                       Text('#${q!.nowServingToken}',
                           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF365314))),
                     ],
@@ -300,15 +301,15 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Live Queue', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+                Text('Live Queue'.tr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                 const SizedBox(height: 2),
                 Text(
                   q == null
                       ? 'Open to see who is waiting today'
                       : q.waiting == 0 && q.inConsultation == 0
-                          ? (q.notArrived > 0 ? '${q.notArrived} booked, not arrived yet' : 'Nobody waiting right now')
-                          : '${q.waiting} waiting · ${q.done} seen'
-                              '${q.estimatedClearMinutes > 0 ? ' · ~${q.estimatedClearMinutes} min left' : ''}',
+                          ? (q.notArrived > 0 ? '{n} booked, not arrived yet'.trf({'n': q.notArrived}) : 'Nobody waiting right now'.tr)
+                          : '${'{n} waiting · {m} seen'.trf({'n': q.waiting, 'm': q.done})}'
+                              '${q.estimatedClearMinutes > 0 ? ' · ${'~{n} min left'.trf({'n': q.estimatedClearMinutes})}' : ''}',
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: PortalColors.body),
                 ),
               ],
@@ -327,25 +328,25 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
       PortalStat(
           icon: LucideIcons.hourglass,
           value: '${s.pending}',
-          label: 'Pending requests',
+          label: 'Pending requests'.tr,
           color: PortalColors.amber,
           onTap: () => context.go('/doctor/appointments?status=pending')),
       PortalStat(
           icon: LucideIcons.calendarClock,
           value: '$today',
-          label: 'Confirmed today',
+          label: 'Confirmed today'.tr,
           color: PortalColors.blue,
           onTap: () => context.go('/doctor/appointments?status=confirmed')),
       PortalStat(
           icon: LucideIcons.circleCheck,
           value: '${s.completed}',
-          label: 'Completed',
+          label: 'Completed'.tr,
           color: PortalColors.emerald,
           onTap: () => context.go('/doctor/appointments?status=completed')),
       PortalStat(
           icon: LucideIcons.users,
           value: '${s.patients}',
-          label: 'Patients',
+          label: 'Patients'.tr,
           color: PortalColors.violet,
           onTap: () => context.push('/doctor/patients')),
     ];
@@ -361,8 +362,8 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
             children: [
               const Icon(LucideIcons.wallet, size: 18, color: PortalColors.emerald),
               const SizedBox(width: 10),
-              const Expanded(
-                child: Text('Earnings from completed visits',
+              Expanded(
+                child: Text('Earnings from completed visits'.tr,
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: PortalColors.body)),
               ),
               Text(formatRupees(s.earnings),
@@ -383,11 +384,11 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PortalLabel(
-            'Waiting for your decision (${pending.length})',
+            'Waiting for your decision ({n})'.trf({'n': pending.length}),
             trailing: pending.length > 3
                 ? GestureDetector(
                     onTap: () => context.go('/doctor/appointments?status=pending'),
-                    child: const Text('VIEW ALL',
+                    child: Text('VIEW ALL'.tr,
                         style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: PortalColors.blue)),
                   )
                 : null,
@@ -414,13 +415,13 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PortalLabel("Today's schedule (${today.length})"),
+          PortalLabel("Today's schedule ({n})".trf({'n': today.length})),
           if (today.isEmpty)
-            const PortalCard(
+            PortalCard(
               child: PortalNotice(
                 icon: LucideIcons.calendar,
-                title: 'No confirmed visits today',
-                message: 'Confirmed appointments for today appear here in time order.',
+                title: 'No confirmed visits today'.tr,
+                message: 'Confirmed appointments for today appear here in time order.'.tr,
                 compact: true,
               ),
             )
@@ -453,7 +454,7 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
         child: Text(a.appointment.displayTime.isEmpty ? '—' : a.appointment.displayTime,
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: PortalColors.ink)),
       ),
-      title: Text(a.patientName,
+      title: Text(a.patientName.tr,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: PortalColors.ink)),
@@ -485,7 +486,7 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
                 Icon(icon, size: 18, color: color),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(label,
+                  child: Text(label.tr,
                       maxLines: 2,
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: PortalColors.ink)),
                 ),
@@ -506,11 +507,11 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const PortalLabel('Inbox'),
+        PortalLabel('Inbox'.tr),
         Row(children: [
-          item(LucideIcons.messageCircle, 'Unread chat messages', _unreadChats, PortalColors.blue, 'chats'),
+          item(LucideIcons.messageCircle, 'Unread chat messages'.tr, _unreadChats, PortalColors.blue, 'chats'.tr),
           const SizedBox(width: 10),
-          item(LucideIcons.circleHelp, 'Open patient questions', _openQuestions, PortalColors.violet, 'questions'),
+          item(LucideIcons.circleHelp, 'Open patient questions'.tr, _openQuestions, PortalColors.violet, 'questions'.tr),
         ]),
       ],
     );
@@ -522,7 +523,7 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const PortalLabel('Completed visits · last 6 months'),
+        PortalLabel('Completed visits · last 6 months'.tr),
         PortalCard(
           child: Column(
             children: [
@@ -553,7 +554,7 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(p.month,
+                              Text(p.month.tr,
                                   style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: PortalColors.muted)),
                             ],
                           ),
@@ -568,7 +569,7 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Text('Busiest times',
+                    Text('Busiest times'.tr,
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: PortalColors.body)),
                     const SizedBox(width: 10),
                     Expanded(

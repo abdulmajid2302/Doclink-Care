@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// Bottom navigation for the patient portal.
 ///
@@ -33,10 +34,10 @@ class PatientMobileTabBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final tabs = <_Tab>[
-      const _Tab(0, 'Home', LucideIcons.home),
+      _Tab(0, 'Home'.tr, LucideIcons.home),
       const _Tab(1, 'Doctors', LucideIcons.search),
       if (!isLoggedIn) const _Tab(2, 'Elite', LucideIcons.star, amber: true),
-      if (isLoggedIn) const _Tab(3, 'Appointments', LucideIcons.calendar),
+      if (isLoggedIn) _Tab(3, 'Appointments'.tr, LucideIcons.calendar),
       if (isLoggedIn) const _Tab(4, 'Profile', LucideIcons.user),
     ];
 
@@ -113,7 +114,7 @@ class PatientMobileTabBar extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isActive,
-      label: tab.label,
+      label: tab.label.tr,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
@@ -155,7 +156,7 @@ class PatientMobileTabBar extends StatelessWidget {
                   Icon(tab.icon, size: 13.6, color: color), // 1rem
                   const SizedBox(height: 1.36), // gap 0.1rem
                   Text(
-                    tab.label.toUpperCase(),
+                    tab.label.tr.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

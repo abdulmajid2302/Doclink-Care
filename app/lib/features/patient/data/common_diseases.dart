@@ -13,6 +13,8 @@ class CommonDisease {
     required this.search,
     required this.symptoms,
     required this.seeDoctor,
+    required this.ur,
+    required this.sd,
   });
 
   final String id;
@@ -27,7 +29,19 @@ class CommonDisease {
   final List<String> symptoms;
   final String seeDoctor;
 
+  /// Urdu and Sindhi texts: name, system, symptoms, seeDoctor.
+  final DiseaseText ur;
+  final DiseaseText sd;
+
   String get imageAsset => 'assets/images/disease_$image.jpg';
+}
+
+class DiseaseText {
+  const DiseaseText({required this.name, required this.system, required this.symptoms, required this.seeDoctor});
+  final String name;
+  final String system;
+  final List<String> symptoms;
+  final String seeDoctor;
 }
 
 const List<CommonDisease> kCommonDiseases = [
@@ -41,6 +55,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'diabetes',
     symptoms: ['Feeling very thirsty', 'Passing urine often', 'Tiredness', 'Slow-healing wounds'],
     seeDoctor: 'If you have these signs, or a family history of diabetes, get your blood sugar checked.',
+    ur: DiseaseText(
+      name: 'شوگر',
+      system: 'ہارمون',
+      symptoms: ['بہت پیاس لگنا', 'بار بار پیشاب آنا', 'تھکن', 'زخم دیر سے بھرنا'],
+      seeDoctor: 'اگر یہ نشانیاں ہوں یا گھر میں کسی کو شوگر ہو تو شوگر کا ٹیسٹ کروائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'شوگر',
+      system: 'هارمون',
+      symptoms: ['تمام گهڻي اڃ لڳڻ', 'بار بار پيشاب اچڻ', 'ٿڪاوٽ', 'زخم دير سان ڀرجڻ'],
+      seeDoctor: 'جيڪڏهن هي نشانيون هجن يا گهر ۾ ڪنهن کي شوگر هجي ته شوگر جو ٽيسٽ ڪرايو.',
+    ),
   ),
   CommonDisease(
     id: 'hypertension',
@@ -52,6 +78,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'blood pressure',
     symptoms: ['Often no symptoms', 'Headache', 'Dizziness', 'Blurred vision'],
     seeDoctor: 'Check your BP regularly after 30; see a doctor if readings stay above 140/90.',
+    ur: DiseaseText(
+      name: 'بلڈ پریشر',
+      system: 'دل',
+      symptoms: ['اکثر کوئی نشانی نہیں', 'سر درد', 'چکر آنا', 'دھندلا نظر آنا'],
+      seeDoctor: '30 سال کے بعد باقاعدگی سے بی پی چیک کریں؛ اگر ریڈنگ 140/90 سے اوپر رہے تو ڈاکٹر کو دکھائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'بلڊ پريشر',
+      system: 'دل',
+      symptoms: ['اڪثر ڪا نشاني ناهي', 'مٿي ۾ سور', 'چڪر اچڻ', 'ڌنڌلو نظر اچڻ'],
+      seeDoctor: '30 سالن کانپوءِ باقاعدي بي پي چيڪ ڪريو؛ جيڪڏهن ريڊنگ 140/90 کان مٿي رهي ته ڊاڪٽر کي ڏيکاريو.',
+    ),
   ),
   CommonDisease(
     id: 'asthma',
@@ -63,6 +101,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'asthma',
     symptoms: ['Wheezing', 'Shortness of breath', 'Chest tightness', 'Night-time cough'],
     seeDoctor: 'If an inhaler does not help or lips turn blue, get urgent care.',
+    ur: DiseaseText(
+      name: 'دمہ',
+      system: 'پھیپھڑے',
+      symptoms: ['سانس میں سیٹی کی آواز', 'سانس پھولنا', 'سینے میں جکڑن', 'رات کو کھانسی'],
+      seeDoctor: 'اگر انہیلر سے آرام نہ آئے یا ہونٹ نیلے ہو جائیں تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'دمو',
+      system: 'ڦڦڙ',
+      symptoms: ['ساهه ۾ سيٽي جو آواز', 'ساهه ڦٽڻ', 'سيني ۾ جڪڙ', 'رات جو کنگهه'],
+      seeDoctor: 'جيڪڏهن انهيلر سان آرام نه اچي يا چپ نيرا ٿي وڃن ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'migraine',
@@ -74,6 +124,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'migraine',
     symptoms: ['Throbbing one-sided headache', 'Nausea', 'Sensitivity to light', 'Seeing flashes'],
     seeDoctor: 'A sudden, worst-ever headache needs urgent care.',
+    ur: DiseaseText(
+      name: 'آدھے سر کا درد',
+      system: 'دماغ',
+      symptoms: ['سر کے ایک طرف دھڑکتا درد', 'متلی', 'روشنی بری لگنا', 'آنکھوں کے آگے چمک'],
+      seeDoctor: 'اچانک زندگی کا سب سے شدید سر درد ہو تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'اڌ مٿي جو سور',
+      system: 'دماغ',
+      symptoms: ['مٿي جي هڪ پاسي ڌڙڪندڙ سور', 'اُلٽي جهڙي طبيعت', 'روشني خراب لڳڻ', 'اکين اڳيان چمڪ'],
+      seeDoctor: 'اوچتو زندگيءَ جو سڀ کان سخت مٿي جو سور ٿئي ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'acidity',
@@ -85,6 +147,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'acidity',
     symptoms: ['Burning in the chest', 'Sour taste', 'Upper stomach pain', 'Bloating'],
     seeDoctor: 'Black stools or vomiting blood need urgent care.',
+    ur: DiseaseText(
+      name: 'تیزابیت اور السر',
+      system: 'معدہ',
+      symptoms: ['سینے میں جلن', 'منہ کا ذائقہ کھٹا', 'پیٹ کے اوپر درد', 'پیٹ پھولنا'],
+      seeDoctor: 'کالا پاخانہ یا خون کی الٹی ہو تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'تيزابيت ۽ السر',
+      system: 'معدو',
+      symptoms: ['سيني ۾ ساڙو', 'وات جو ذائقو کٽو', 'پيٽ جي مٿين حصي ۾ سور', 'پيٽ ڦوڪجڻ'],
+      seeDoctor: 'ڪارو پاخانو يا رت جي الٽي ٿئي ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'kidney-stones',
@@ -96,6 +170,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'kidney stone',
     symptoms: ['Severe side or back pain', 'Blood in urine', 'Painful urination', 'Nausea'],
     seeDoctor: 'Pain with fever or vomiting needs quick care.',
+    ur: DiseaseText(
+      name: 'گردے کی پتھری',
+      system: 'گردے',
+      symptoms: ['پہلو یا کمر میں شدید درد', 'پیشاب میں خون', 'پیشاب میں درد', 'متلی'],
+      seeDoctor: 'درد کے ساتھ بخار یا الٹی ہو تو جلدی ڈاکٹر کو دکھائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'گُردي جي پٿري',
+      system: 'گردا',
+      symptoms: ['پاسي يا ڪمر ۾ سخت سور', 'پيشاب ۾ رت', 'پيشاب ۾ سور', 'اُلٽي جهڙي طبيعت'],
+      seeDoctor: 'سور سان گڏ بخار يا الٽي هجي ته جلدي ڊاڪٽر کي ڏيکاريو.',
+    ),
   ),
   CommonDisease(
     id: 'back-pain',
@@ -107,6 +193,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'back pain',
     symptoms: ['Lower back pain', 'Neck stiffness', 'Pain down the leg', 'Numbness'],
     seeDoctor: 'Leg weakness or loss of bladder control needs urgent care.',
+    ur: DiseaseText(
+      name: 'کمر اور گردن کا درد',
+      system: 'ریڑھ کی ہڈی',
+      symptoms: ['کمر کے نچلے حصے میں درد', 'گردن اکڑنا', 'ٹانگ تک جاتا درد', 'سن ہونا'],
+      seeDoctor: 'ٹانگ میں کمزوری یا پیشاب پر قابو نہ رہے تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'ڪمر ۽ ڳچيءَ جو سور',
+      system: 'ريڙهه جي هڏي',
+      symptoms: ['ڪمر جي هيٺين حصي ۾ سور', 'ڳچي اڪڙجڻ', 'ٽنگ تائين ويندڙ سور', 'سُن ٿيڻ'],
+      seeDoctor: 'ٽنگ ۾ ڪمزوري يا پيشاب تي ضابطو نه رهي ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'acne',
@@ -118,6 +216,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'acne',
     symptoms: ['Pimples', 'Blackheads', 'Oily skin', 'Scars'],
     seeDoctor: 'If acne is painful, widespread or leaving scars.',
+    ur: DiseaseText(
+      name: 'کیل مہاسے',
+      system: 'جلد',
+      symptoms: ['دانے', 'بلیک ہیڈز', 'چکنی جلد', 'نشان'],
+      seeDoctor: 'اگر دانے دردناک ہوں، زیادہ پھیل جائیں یا نشان چھوڑیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'منهن جا داڻا',
+      system: 'چمڙي',
+      symptoms: ['داڻا', 'بليڪ هيڊز', 'چڪڻي چمڙي', 'نشان'],
+      seeDoctor: 'جيڪڏهن داڻا ڏکوئيندڙ هجن، گهڻا پکڙجي وڃن يا نشان ڇڏين.',
+    ),
   ),
   CommonDisease(
     id: 'cataract',
@@ -129,6 +239,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'cataract',
     symptoms: ['Cloudy vision', 'Glare from lights', 'Faded colours', 'Poor night vision'],
     seeDoctor: 'A short operation restores vision for most people.',
+    ur: DiseaseText(
+      name: 'موتیا',
+      system: 'آنکھیں',
+      symptoms: ['دھندلا نظر آنا', 'روشنی سے چکاچوند', 'رنگ پھیکے لگنا', 'رات کو کم نظر آنا'],
+      seeDoctor: 'ایک چھوٹے آپریشن سے زیادہ تر لوگوں کی نظر واپس آ جاتی ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'موتيو',
+      system: 'اکيون',
+      symptoms: ['ڌنڌلو نظر اچڻ', 'روشنيءَ سان چمڪ', 'رنگ ڦڪا لڳڻ', 'رات جو گهٽ نظر اچڻ'],
+      seeDoctor: 'هڪ ننڍي آپريشن سان گهڻن ماڻهن جي نظر واپس اچي وڃي ٿي.',
+    ),
   ),
   CommonDisease(
     id: 'dental',
@@ -140,6 +262,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'dental',
     symptoms: ['Toothache', 'Bleeding gums', 'Sensitivity to cold', 'Bad breath'],
     seeDoctor: 'See a dentist every 6 months and for any lasting toothache.',
+    ur: DiseaseText(
+      name: 'دانتوں کی خرابی',
+      system: 'دانت',
+      symptoms: ['دانت میں درد', 'مسوڑھوں سے خون', 'ٹھنڈا لگنا', 'منہ سے بو'],
+      seeDoctor: 'ہر 6 مہینے دانتوں کے ڈاکٹر کو دکھائیں، اور دانت کا درد رہے تو بھی۔',
+    ),
+    sd: DiseaseText(
+      name: 'ڏندن جي خرابي',
+      system: 'ڏند',
+      symptoms: ['ڏند ۾ سور', 'مسوڙن مان رت', 'ٿڌو لڳڻ', 'وات مان بُوءِ'],
+      seeDoctor: 'هر 6 مهينن ۾ ڏندن جي ڊاڪٽر کي ڏيکاريو، ۽ ڏند جو سور رهي ته به.',
+    ),
   ),
   CommonDisease(
     id: 'pregnancy',
@@ -151,6 +285,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'pregnancy',
     symptoms: ['Missed period', 'Morning sickness', 'Tiredness', 'Breast tenderness'],
     seeDoctor: 'Start check-ups early. Bleeding or severe pain needs urgent care.',
+    ur: DiseaseText(
+      name: 'حمل کی دیکھ بھال',
+      system: 'خواتین کی صحت',
+      symptoms: ['ماہواری نہ آنا', 'صبح متلی', 'تھکن', 'چھاتی میں درد'],
+      seeDoctor: 'جلد چیک اَپ شروع کریں۔ خون آنا یا شدید درد ہو تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'حمل جي سنڀال',
+      system: 'عورتن جي صحت',
+      symptoms: ['ماهواري نه اچڻ', 'صبح جو اُلٽي جهڙي طبيعت', 'ٿڪاوٽ', 'ڇاتيءَ ۾ سور'],
+      seeDoctor: 'جلدي چيڪ اَپ شروع ڪريو. رت اچڻ يا سخت سور هجي ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'child-fever',
@@ -162,6 +308,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'child',
     symptoms: ['Fever', 'Cough or cold', 'Poor feeding', 'Unusual crying'],
     seeDoctor: 'Babies under 3 months with fever, or a child who is very drowsy, need urgent care.',
+    ur: DiseaseText(
+      name: 'بچوں کا بخار',
+      system: 'بچے',
+      symptoms: ['بخار', 'کھانسی یا نزلہ', 'دودھ یا کھانا کم لینا', 'غیر معمولی رونا'],
+      seeDoctor: '3 ماہ سے چھوٹے بچے کو بخار ہو، یا بچہ بہت سست ہو تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'ٻارن جو بخار',
+      system: 'ٻار',
+      symptoms: ['بخار', 'کنگهه يا زڪام', 'کير يا کاڌو گهٽ کائڻ', 'غير معمولي روئڻ'],
+      seeDoctor: '3 مهينن کان ننڍي ٻار کي بخار هجي، يا ٻار تمام سست هجي ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'flu',
@@ -173,6 +331,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'fever',
     symptoms: ['Fever', 'Body aches', 'Sore throat', 'Runny nose'],
     seeDoctor: 'If fever lasts more than 3 days or is very high, see a doctor.',
+    ur: DiseaseText(
+      name: 'نزلہ زکام اور بخار',
+      system: 'عام',
+      symptoms: ['بخار', 'جسم میں درد', 'گلا خراب', 'ناک بہنا'],
+      seeDoctor: 'اگر بخار 3 دن سے زیادہ رہے یا بہت تیز ہو تو ڈاکٹر کو دکھائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'زڪام ۽ بخار',
+      system: 'عام',
+      symptoms: ['بخار', 'جسم ۾ سور', 'ڳلو خراب', 'نڪ وهڻ'],
+      seeDoctor: 'جيڪڏهن بخار 3 ڏينهن کان وڌيڪ رهي يا تمام تيز هجي ته ڊاڪٽر کي ڏيکاريو.',
+    ),
   ),
   CommonDisease(
     id: 'dengue',
@@ -184,6 +354,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'dengue',
     symptoms: ['High fever', 'Severe body and joint pain', 'Pain behind the eyes', 'Rash'],
     seeDoctor: 'Bleeding gums, vomiting or severe tummy pain need urgent care.',
+    ur: DiseaseText(
+      name: 'ڈینگی',
+      system: 'عام',
+      symptoms: ['تیز بخار', 'جسم اور جوڑوں میں شدید درد', 'آنکھوں کے پیچھے درد', 'جلد پر دانے'],
+      seeDoctor: 'مسوڑھوں سے خون، الٹی یا پیٹ میں شدید درد ہو تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'ڊينگي',
+      system: 'عام',
+      symptoms: ['تيز بخار', 'جسم ۽ جوڙن ۾ سخت سور', 'اکين پويان سور', 'چمڙيءَ تي داڻا'],
+      seeDoctor: 'مسوڙن مان رت، الٽي يا پيٽ ۾ سخت سور هجي ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'typhoid',
@@ -195,6 +377,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'typhoid',
     symptoms: ['Fever rising day by day', 'Stomach pain', 'Weakness', 'Loss of appetite'],
     seeDoctor: 'Needs proper testing and a full antibiotic course.',
+    ur: DiseaseText(
+      name: 'ٹائیفائیڈ',
+      system: 'معدہ',
+      symptoms: ['ہر روز بڑھتا بخار', 'پیٹ میں درد', 'کمزوری', 'بھوک نہ لگنا'],
+      seeDoctor: 'صحیح ٹیسٹ اور ڈاکٹر کی بتائی ہوئی دوا کا پورا کورس ضروری ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'ٽائيفائيڊ',
+      system: 'معدو',
+      symptoms: ['هر روز وڌندڙ بخار', 'پيٽ ۾ سور', 'ڪمزوري', 'بک نه لڳڻ'],
+      seeDoctor: 'صحيح ٽيسٽ ۽ ڊاڪٽر جي ٻڌايل دوا جو پورو ڪورس ضروري آهي.',
+    ),
   ),
   CommonDisease(
     id: 'tuberculosis',
@@ -206,6 +400,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'tuberculosis',
     symptoms: ['Cough for more than 2 weeks', 'Fever at night', 'Night sweats', 'Weight loss'],
     seeDoctor: 'A cough lasting over 2 weeks should be tested. TB is curable with full treatment.',
+    ur: DiseaseText(
+      name: 'ٹی بی',
+      system: 'پھیپھڑے',
+      symptoms: ['2 ہفتے سے زیادہ کھانسی', 'رات کو بخار', 'رات کو پسینہ', 'وزن کم ہونا'],
+      seeDoctor: '2 ہفتے سے زیادہ کھانسی ہو تو ٹیسٹ کروائیں۔ پورے علاج سے ٹی بی ٹھیک ہو جاتی ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'ٽي بي',
+      system: 'ڦڦڙ',
+      symptoms: ['2 هفتن کان وڌيڪ کنگهه', 'رات جو بخار', 'رات جو پگهر', 'وزن گهٽجڻ'],
+      seeDoctor: '2 هفتن کان وڌيڪ کنگهه هجي ته ٽيسٽ ڪرايو. پوري علاج سان ٽي بي ٺيڪ ٿي وڃي ٿي.',
+    ),
   ),
   CommonDisease(
     id: 'depression',
@@ -217,6 +423,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'depression',
     symptoms: ['Low mood most days', 'Loss of interest', 'Poor sleep', 'Feeling hopeless'],
     seeDoctor: 'Help works. If you think of harming yourself, get help right away.',
+    ur: DiseaseText(
+      name: 'ڈپریشن',
+      system: 'ذہن',
+      symptoms: ['زیادہ تر دن اداسی', 'کسی چیز میں دل نہ لگنا', 'نیند خراب', 'ناامیدی'],
+      seeDoctor: 'علاج سے فائدہ ہوتا ہے۔ اگر خود کو نقصان پہنچانے کا خیال آئے تو فوراً مدد لیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'ڊپريشن',
+      system: 'ذهن',
+      symptoms: ['گهڻا ڏينهن اداسي', 'ڪنهن شيءِ ۾ دل نه لڳڻ', 'ننڊ خراب', 'نااميدي'],
+      seeDoctor: 'علاج سان فائدو ٿئي ٿو. جيڪڏهن پاڻ کي نقصان پهچائڻ جو خيال اچي ته فوري مدد وٺو.',
+    ),
   ),
   CommonDisease(
     id: 'hepatitis',
@@ -228,6 +446,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'hepatitis',
     symptoms: ['Yellow eyes and skin', 'Dark urine', 'Tiredness', 'Stomach pain'],
     seeDoctor: 'Can be silent for years — a simple blood test detects it.',
+    ur: DiseaseText(
+      name: 'یرقان / ہیپاٹائٹس',
+      system: 'جگر',
+      symptoms: ['آنکھیں اور جلد پیلی', 'گہرا پیشاب', 'تھکن', 'پیٹ میں درد'],
+      seeDoctor: 'یہ برسوں تک چھپا رہ سکتا ہے — ایک سادہ خون کا ٹیسٹ اسے پکڑ لیتا ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'يرقان / هيپاٽائيٽس',
+      system: 'جگر',
+      symptoms: ['اکيون ۽ چمڙي پيلي', 'گهرو پيشاب', 'ٿڪاوٽ', 'پيٽ ۾ سور'],
+      seeDoctor: 'هي سالن تائين لڪل رهي سگهي ٿو — هڪ سادو رت جو ٽيسٽ ان کي پڪڙي وٺي ٿو.',
+    ),
   ),
   CommonDisease(
     id: 'uti',
@@ -239,6 +469,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'urine infection',
     symptoms: ['Burning urination', 'Passing urine often', 'Cloudy urine', 'Lower tummy pain'],
     seeDoctor: 'Fever or back pain may mean the kidneys are affected.',
+    ur: DiseaseText(
+      name: 'پیشاب کی نالی کا انفیکشن',
+      system: 'پیشاب',
+      symptoms: ['پیشاب میں جلن', 'بار بار پیشاب آنا', 'گدلا پیشاب', 'پیٹ کے نیچے درد'],
+      seeDoctor: 'بخار یا کمر میں درد ہو تو ہو سکتا ہے گردے متاثر ہوں۔',
+    ),
+    sd: DiseaseText(
+      name: 'پيشاب جي نالي جو انفيڪشن',
+      system: 'پيشاب',
+      symptoms: ['پيشاب ۾ ساڙو', 'بار بار پيشاب اچڻ', 'گدلو پيشاب', 'پيٽ جي هيٺين حصي ۾ سور'],
+      seeDoctor: 'بخار يا ڪمر ۾ سور هجي ته ٿي سگهي ٿو گردا متاثر هجن.',
+    ),
   ),
   CommonDisease(
     id: 'arthritis',
@@ -250,6 +492,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'joint pain',
     symptoms: ['Joint pain', 'Stiffness in the morning', 'Swelling', 'Less movement'],
     seeDoctor: 'If pain limits daily activity or a joint is hot and swollen.',
+    ur: DiseaseText(
+      name: 'جوڑوں کا درد',
+      system: 'ہڈیاں اور جوڑ',
+      symptoms: ['جوڑوں میں درد', 'صبح اکڑاؤ', 'سوجن', 'حرکت کم ہونا'],
+      seeDoctor: 'اگر درد روز کے کاموں میں رکاوٹ بنے یا جوڑ گرم اور سوجا ہو۔',
+    ),
+    sd: DiseaseText(
+      name: 'جوڙن جو سور',
+      system: 'هڏا ۽ جوڙ',
+      symptoms: ['جوڙن ۾ سور', 'صبح جو اڪڙ', 'سوڄ', 'حرڪت گهٽجڻ'],
+      seeDoctor: 'جيڪڏهن سور روزاني ڪمن ۾ رڪاوٽ بڻجي يا جوڙ گرم ۽ سُڄيل هجي.',
+    ),
   ),
   CommonDisease(
     id: 'hair-loss',
@@ -261,6 +515,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'hair',
     symptoms: ['Thinning hair', 'Bald patches', 'Hair falling in clumps', 'Dandruff'],
     seeDoctor: 'Sudden patchy loss can be treated better when seen early.',
+    ur: DiseaseText(
+      name: 'بال گرنا',
+      system: 'بال',
+      symptoms: ['بال پتلے ہونا', 'گنج کے دھبے', 'گچھوں میں بال گرنا', 'خشکی'],
+      seeDoctor: 'اچانک دھبوں میں بال گریں تو جلدی دکھانے سے علاج بہتر ہوتا ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'وار ڇڻڻ',
+      system: 'وار',
+      symptoms: ['وار سنها ٿيڻ', 'گنج جا داغ', 'گُڇن ۾ وار ڇڻڻ', 'سِڪري'],
+      seeDoctor: 'اوچتو داغن ۾ وار ڇڻن ته جلدي ڏيکارڻ سان علاج بهتر ٿئي ٿو.',
+    ),
   ),
   CommonDisease(
     id: 'sinusitis',
@@ -272,6 +538,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'sinus',
     symptoms: ['Blocked nose', 'Pain around eyes and cheeks', 'Thick nasal discharge', 'Headache'],
     seeDoctor: 'If it lasts more than 10 days or keeps coming back.',
+    ur: DiseaseText(
+      name: 'سائنس',
+      system: 'کان، ناک، گلا',
+      symptoms: ['ناک بند', 'آنکھوں اور گالوں کے گرد درد', 'گاڑھا نزلہ', 'سر درد'],
+      seeDoctor: 'اگر 10 دن سے زیادہ رہے یا بار بار ہو۔',
+    ),
+    sd: DiseaseText(
+      name: 'سائنس',
+      system: 'ڪن، نڪ، ڳلو',
+      symptoms: ['نڪ بند', 'اکين ۽ ڳلن جي چوڌاري سور', 'ڳاڙهو زڪام', 'مٿي ۾ سور'],
+      seeDoctor: 'جيڪڏهن 10 ڏينهن کان وڌيڪ رهي يا بار بار ٿئي.',
+    ),
   ),
   CommonDisease(
     id: 'thyroid',
@@ -283,6 +561,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'thyroid',
     symptoms: ['Weight change', 'Tiredness', 'Feeling too hot or cold', 'Swelling in the neck'],
     seeDoctor: 'A simple blood test (TSH) can confirm it.',
+    ur: DiseaseText(
+      name: 'تھائیرائیڈ',
+      system: 'ہارمون',
+      symptoms: ['وزن بدلنا', 'تھکن', 'بہت گرمی یا سردی لگنا', 'گردن میں سوجن'],
+      seeDoctor: 'ایک سادہ خون کا ٹیسٹ (TSH) اس کی تصدیق کر سکتا ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'ٿائيرائيڊ',
+      system: 'هارمون',
+      symptoms: ['وزن بدلجڻ', 'ٿڪاوٽ', 'تمام گهڻي گرمي يا سردي لڳڻ', 'ڳچيءَ ۾ سوڄ'],
+      seeDoctor: 'هڪ سادو رت جو ٽيسٽ (TSH) ان جي تصديق ڪري سگهي ٿو.',
+    ),
   ),
   CommonDisease(
     id: 'heart-disease',
@@ -294,6 +584,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'heart',
     symptoms: ['Chest pain or pressure', 'Shortness of breath', 'Fast or uneven heartbeat', 'Swollen feet'],
     seeDoctor: 'Chest pain spreading to the arm or jaw is an emergency — call 1122.',
+    ur: DiseaseText(
+      name: 'دل کی بیماری',
+      system: 'دل',
+      symptoms: ['سینے میں درد یا دباؤ', 'سانس پھولنا', 'دل کی تیز یا بے ترتیب دھڑکن', 'پاؤں سوجنا'],
+      seeDoctor: 'سینے کا درد بازو یا جبڑے تک جائے تو یہ ایمرجنسی ہے — 1122 پر کال کریں۔',
+    ),
+    sd: DiseaseText(
+      name: 'دل جي بيماري',
+      system: 'دل',
+      symptoms: ['سيني ۾ سور يا دٻاءُ', 'ساهه ڦٽڻ', 'دل جي تيز يا بي ترتيب ڌڙڪن', 'پير سُڄڻ'],
+      seeDoctor: 'سيني جو سور ٻانهن يا جبڙي تائين وڃي ته هي ايمرجنسي آهي — 1122 تي ڪال ڪريو.',
+    ),
   ),
   CommonDisease(
     id: 'anemia',
@@ -305,6 +607,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'anemia',
     symptoms: ['Weakness', 'Pale skin', 'Shortness of breath', 'Dizziness'],
     seeDoctor: 'Common in women and children; a blood test (CBC) confirms it.',
+    ur: DiseaseText(
+      name: 'خون کی کمی',
+      system: 'خون',
+      symptoms: ['کمزوری', 'پیلی جلد', 'سانس پھولنا', 'چکر آنا'],
+      seeDoctor: 'خواتین اور بچوں میں عام ہے؛ خون کا ٹیسٹ (CBC) اس کی تصدیق کرتا ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'رت جي گهٽتائي',
+      system: 'رت',
+      symptoms: ['ڪمزوري', 'پيلي چمڙي', 'ساهه ڦٽڻ', 'چڪر اچڻ'],
+      seeDoctor: 'عورتن ۽ ٻارن ۾ عام آهي؛ رت جو ٽيسٽ (CBC) ان جي تصديق ڪري ٿو.',
+    ),
   ),
   CommonDisease(
     id: 'pneumonia',
@@ -316,6 +630,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'pneumonia',
     symptoms: ['Fever with cough', 'Fast breathing', 'Chest pain when breathing', 'Weakness'],
     seeDoctor: 'See a doctor quickly, especially for children and older adults.',
+    ur: DiseaseText(
+      name: 'نمونیا',
+      system: 'پھیپھڑے',
+      symptoms: ['کھانسی کے ساتھ بخار', 'تیز سانس', 'سانس لیتے وقت سینے میں درد', 'کمزوری'],
+      seeDoctor: 'جلدی ڈاکٹر کو دکھائیں، خاص طور پر بچوں اور بزرگوں کو۔',
+    ),
+    sd: DiseaseText(
+      name: 'نمونيا',
+      system: 'ڦڦڙ',
+      symptoms: ['کنگهه سان گڏ بخار', 'تيز ساهه', 'ساهه کڻندي سيني ۾ سور', 'ڪمزوري'],
+      seeDoctor: 'جلدي ڊاڪٽر کي ڏيکاريو، خاص ڪري ٻارن ۽ وڏڙن کي.',
+    ),
   ),
   CommonDisease(
     id: 'allergies',
@@ -327,6 +653,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'allergy',
     symptoms: ['Sneezing', 'Itchy, watery eyes', 'Skin rash', 'Blocked nose'],
     seeDoctor: 'Swelling of the face or trouble breathing is an emergency.',
+    ur: DiseaseText(
+      name: 'الرجی',
+      system: 'مدافعتی نظام',
+      symptoms: ['چھینکیں', 'آنکھوں میں خارش اور پانی', 'جلد پر دانے', 'ناک بند'],
+      seeDoctor: 'چہرہ سوج جائے یا سانس لینے میں مشکل ہو تو یہ ایمرجنسی ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'الرجي',
+      system: 'مدافعتي نظام',
+      symptoms: ['ڇِڪون', 'اکين ۾ خارش ۽ پاڻي', 'چمڙيءَ تي داڻا', 'نڪ بند'],
+      seeDoctor: 'منهن سُڄي وڃي يا ساهه کڻڻ ۾ ڏکيائي ٿئي ته هي ايمرجنسي آهي.',
+    ),
   ),
   CommonDisease(
     id: 'ear-infection',
@@ -338,6 +676,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'ear',
     symptoms: ['Ear pain', 'Fever', 'Fluid from the ear', 'Reduced hearing'],
     seeDoctor: 'Common in children; see a doctor if pain or discharge continues.',
+    ur: DiseaseText(
+      name: 'کان کا انفیکشن',
+      system: 'کان، ناک، گلا',
+      symptoms: ['کان میں درد', 'بخار', 'کان سے پانی آنا', 'کم سنائی دینا'],
+      seeDoctor: 'بچوں میں عام ہے؛ درد یا پانی آنا جاری رہے تو ڈاکٹر کو دکھائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'ڪن جو انفيڪشن',
+      system: 'ڪن، نڪ، ڳلو',
+      symptoms: ['ڪن ۾ سور', 'بخار', 'ڪن مان پاڻي اچڻ', 'گهٽ ٻڌڻ'],
+      seeDoctor: 'ٻارن ۾ عام آهي؛ سور يا پاڻي اچڻ جاري رهي ته ڊاڪٽر کي ڏيکاريو.',
+    ),
   ),
   CommonDisease(
     id: 'stroke',
@@ -349,6 +699,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'stroke',
     symptoms: ['Face drooping', 'Arm weakness', 'Slurred speech', 'Sudden confusion'],
     seeDoctor: 'Every minute counts — call 1122 immediately.',
+    ur: DiseaseText(
+      name: 'فالج',
+      system: 'دماغ',
+      symptoms: ['چہرہ ٹیڑھا ہونا', 'بازو میں کمزوری', 'بولنے میں لڑکھڑاہٹ', 'اچانک الجھن'],
+      seeDoctor: 'ہر منٹ قیمتی ہے — فوراً 1122 پر کال کریں۔',
+    ),
+    sd: DiseaseText(
+      name: 'فالج',
+      system: 'دماغ',
+      symptoms: ['منهن ڏنگو ٿيڻ', 'ٻانهن ۾ ڪمزوري', 'ڳالهائڻ ۾ ٿڙڪڻ', 'اوچتو مونجهارو'],
+      seeDoctor: 'هر منٽ قيمتي آهي — فوري 1122 تي ڪال ڪريو.',
+    ),
   ),
   CommonDisease(
     id: 'epilepsy',
@@ -360,6 +722,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'epilepsy',
     symptoms: ['Fits or jerking', 'Staring spells', 'Loss of awareness', 'Confusion after a fit'],
     seeDoctor: 'A first fit, or one lasting over 5 minutes, needs urgent care.',
+    ur: DiseaseText(
+      name: 'مرگی',
+      system: 'دماغ',
+      symptoms: ['دورے یا جھٹکے', 'ایک ٹک دیکھتے رہنا', 'ہوش کھو دینا', 'دورے کے بعد الجھن'],
+      seeDoctor: 'پہلا دورہ، یا 5 منٹ سے لمبا دورہ ہو تو فوراً ہسپتال جائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'مرگي',
+      system: 'دماغ',
+      symptoms: ['دورا يا جهٽڪا', 'هڪ ٽڪ ڏسندو رهڻ', 'هوش وڃائڻ', 'دوري کانپوءِ مونجهارو'],
+      seeDoctor: 'پهريون دورو، يا 5 منٽن کان ڊگهو دورو هجي ته فوري اسپتال وڃو.',
+    ),
   ),
   CommonDisease(
     id: 'anxiety',
@@ -371,6 +745,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'anxiety',
     symptoms: ['Constant worry', 'Fast heartbeat', 'Restlessness', 'Trouble sleeping'],
     seeDoctor: 'If worry affects daily life, talk to a doctor.',
+    ur: DiseaseText(
+      name: 'گھبراہٹ',
+      system: 'ذہن',
+      symptoms: ['ہر وقت فکر', 'دل کی تیز دھڑکن', 'بے چینی', 'نیند نہ آنا'],
+      seeDoctor: 'اگر فکر روز کی زندگی پر اثر ڈالے تو ڈاکٹر سے بات کریں۔',
+    ),
+    sd: DiseaseText(
+      name: 'پريشاني',
+      system: 'ذهن',
+      symptoms: ['هر وقت فڪر', 'دل جي تيز ڌڙڪن', 'بي چيني', 'ننڊ نه اچڻ'],
+      seeDoctor: 'جيڪڏهن فڪر روزاني زندگيءَ تي اثر وجهي ته ڊاڪٽر سان ڳالهايو.',
+    ),
   ),
   CommonDisease(
     id: 'insomnia',
@@ -382,6 +768,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'sleep',
     symptoms: ['Trouble falling asleep', 'Waking often', 'Daytime tiredness', 'Poor focus'],
     seeDoctor: 'If poor sleep lasts more than a few weeks.',
+    ur: DiseaseText(
+      name: 'نیند کے مسائل',
+      system: 'ذہن',
+      symptoms: ['نیند آنے میں مشکل', 'بار بار آنکھ کھلنا', 'دن میں تھکن', 'دھیان نہ لگنا'],
+      seeDoctor: 'اگر نیند کی خرابی چند ہفتوں سے زیادہ رہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'ننڊ جا مسئلا',
+      system: 'ذهن',
+      symptoms: ['ننڊ اچڻ ۾ ڏکيائي', 'بار بار اک کلڻ', 'ڏينهن جو ٿڪاوٽ', 'ڌيان نه لڳڻ'],
+      seeDoctor: 'جيڪڏهن ننڊ جي خرابي ڪجهه هفتن کان وڌيڪ رهي.',
+    ),
   ),
   CommonDisease(
     id: 'diarrhea',
@@ -393,6 +791,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'diarrhea',
     symptoms: ['Loose stools', 'Stomach cramps', 'Weakness', 'Thirst'],
     seeDoctor: 'Give ORS. See a doctor for blood in stool or signs of dehydration.',
+    ur: DiseaseText(
+      name: 'دست',
+      system: 'معدہ',
+      symptoms: ['پتلا پاخانہ', 'پیٹ میں مروڑ', 'کمزوری', 'پیاس'],
+      seeDoctor: 'او آر ایس دیں۔ پاخانے میں خون یا پانی کی کمی کی نشانیاں ہوں تو ڈاکٹر کو دکھائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'دست',
+      system: 'معدو',
+      symptoms: ['پتلو پاخانو', 'پيٽ ۾ مروڙ', 'ڪمزوري', 'اڃ'],
+      seeDoctor: 'او آر ايس ڏيو. پاخاني ۾ رت يا پاڻيءَ جي کوٽ جون نشانيون هجن ته ڊاڪٽر کي ڏيکاريو.',
+    ),
   ),
   CommonDisease(
     id: 'fatty-liver',
@@ -404,6 +814,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'liver',
     symptoms: ['Usually no symptoms', 'Tiredness', 'Discomfort in upper right tummy', 'Weight gain'],
     seeDoctor: 'Often found on ultrasound; lifestyle changes help.',
+    ur: DiseaseText(
+      name: 'جگر پر چربی',
+      system: 'جگر',
+      symptoms: ['عام طور پر کوئی نشانی نہیں', 'تھکن', 'پیٹ کے اوپر دائیں طرف بے آرامی', 'وزن بڑھنا'],
+      seeDoctor: 'اکثر الٹراساؤنڈ میں پتہ چلتا ہے؛ طرزِ زندگی بدلنے سے فائدہ ہوتا ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'جگر تي چرٻي',
+      system: 'جگر',
+      symptoms: ['عام طور ڪا نشاني ناهي', 'ٿڪاوٽ', 'پيٽ جي مٿي ساڄي پاسي بي آرامي', 'وزن وڌڻ'],
+      seeDoctor: 'اڪثر الٽراسائونڊ ۾ پتو پوي ٿو؛ زندگي گذارڻ جو طريقو بدلائڻ سان فائدو ٿئي ٿو.',
+    ),
   ),
   CommonDisease(
     id: 'kidney-disease',
@@ -415,6 +837,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'kidney',
     symptoms: ['Swelling of feet', 'Less urine', 'Tiredness', 'Itching'],
     seeDoctor: 'People with diabetes or high BP should test kidneys yearly.',
+    ur: DiseaseText(
+      name: 'گردوں کی بیماری',
+      system: 'گردے',
+      symptoms: ['پاؤں سوجنا', 'پیشاب کم آنا', 'تھکن', 'خارش'],
+      seeDoctor: 'شوگر یا ہائی بی پی والے ہر سال گردوں کا ٹیسٹ کروائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'گُردن جي بيماري',
+      system: 'گردا',
+      symptoms: ['پير سُڄڻ', 'پيشاب گهٽ اچڻ', 'ٿڪاوٽ', 'خارش'],
+      seeDoctor: 'شوگر يا هاءِ بي پي وارا هر سال گُردن جو ٽيسٽ ڪرائين.',
+    ),
   ),
   CommonDisease(
     id: 'osteoporosis',
@@ -426,6 +860,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'bones',
     symptoms: ['Often no symptoms', 'Fractures from small falls', 'Back pain', 'Loss of height'],
     seeDoctor: 'Women after menopause should ask about a bone density test.',
+    ur: DiseaseText(
+      name: 'ہڈیوں کی کمزوری',
+      system: 'ہڈیاں اور جوڑ',
+      symptoms: ['اکثر کوئی نشانی نہیں', 'معمولی گرنے سے ہڈی ٹوٹنا', 'کمر درد', 'قد کم ہونا'],
+      seeDoctor: 'ماہواری بند ہونے کے بعد خواتین ہڈیوں کے ٹیسٹ کے بارے میں پوچھیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'هڏن جي ڪمزوري',
+      system: 'هڏا ۽ جوڙ',
+      symptoms: ['اڪثر ڪا نشاني ناهي', 'معمولي ڪرڻ سان هڏي ڀڄڻ', 'ڪمر جو سور', 'قد گهٽجڻ'],
+      seeDoctor: 'ماهواري بند ٿيڻ کانپوءِ عورتون هڏن جي ٽيسٽ بابت پڇن.',
+    ),
   ),
   CommonDisease(
     id: 'eczema',
@@ -437,6 +883,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'skin',
     symptoms: ['Itchy skin', 'Dry patches', 'Redness', 'Rash'],
     seeDoctor: 'If the rash spreads, oozes or does not settle with moisturiser.',
+    ur: DiseaseText(
+      name: 'خارش اور جلد کی الرجی',
+      system: 'جلد',
+      symptoms: ['جلد پر خارش', 'خشک دھبے', 'سرخی', 'دانے'],
+      seeDoctor: 'اگر دانے پھیلیں، پانی نکلے یا موئسچرائزر سے ٹھیک نہ ہوں۔',
+    ),
+    sd: DiseaseText(
+      name: 'خارش ۽ چمڙيءَ جي الرجي',
+      system: 'چمڙي',
+      symptoms: ['چمڙيءَ تي خارش', 'سڪل داغ', 'ڳاڙهاڻ', 'داڻا'],
+      seeDoctor: 'جيڪڏهن داڻا پکڙجن، پاڻي نڪري يا موئسچرائيزر سان ٺيڪ نه ٿين.',
+    ),
   ),
   CommonDisease(
     id: 'fungal',
@@ -448,6 +906,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'fungal',
     symptoms: ['Itchy ring-shaped rash', 'Redness in skin folds', 'Peeling skin', 'Nail changes'],
     seeDoctor: 'Very common in hot weather; needs the right cream for long enough.',
+    ur: DiseaseText(
+      name: 'پھپھوندی کا انفیکشن',
+      system: 'جلد',
+      symptoms: ['گول دائرے والی خارش', 'جلد کی تہوں میں سرخی', 'جلد اترنا', 'ناخن بدلنا'],
+      seeDoctor: 'گرمی میں بہت عام ہے؛ صحیح کریم کافی دن تک لگانی ہوتی ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'ڦڦوندي جو انفيڪشن',
+      system: 'چمڙي',
+      symptoms: ['گول دائري واري خارش', 'چمڙيءَ جي ورن ۾ ڳاڙهاڻ', 'چمڙي لهڻ', 'ننهن بدلجڻ'],
+      seeDoctor: 'گرميءَ ۾ تمام عام آهي؛ صحيح ڪريم ڪافي ڏينهن تائين لڳائڻي پوي ٿي.',
+    ),
   ),
   CommonDisease(
     id: 'eye-infection',
@@ -459,6 +929,18 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'eye',
     symptoms: ['Red eye', 'Itching or burning', 'Discharge', 'Swollen eyelids'],
     seeDoctor: 'Eye pain or blurred vision needs a doctor the same day.',
+    ur: DiseaseText(
+      name: 'آنکھ کا انفیکشن',
+      system: 'آنکھیں',
+      symptoms: ['آنکھ سرخ', 'خارش یا جلن', 'آنکھ سے پانی یا میل', 'پپوٹے سوجنا'],
+      seeDoctor: 'آنکھ میں درد یا دھندلا نظر آئے تو اسی دن ڈاکٹر کو دکھائیں۔',
+    ),
+    sd: DiseaseText(
+      name: 'اک جو انفيڪشن',
+      system: 'اکيون',
+      symptoms: ['اک ڳاڙهي', 'خارش يا ساڙو', 'اک مان پاڻي يا ميرو', 'پپوٽا سُڄڻ'],
+      seeDoctor: 'اک ۾ سور يا ڌنڌلو نظر اچي ته ساڳئي ڏينهن ڊاڪٽر کي ڏيکاريو.',
+    ),
   ),
   CommonDisease(
     id: 'pcos',
@@ -470,5 +952,17 @@ const List<CommonDisease> kCommonDiseases = [
     search: 'pcos',
     symptoms: ['Irregular periods', 'Weight gain', 'Acne', 'Extra facial hair'],
     seeDoctor: 'Treatable — an ultrasound and blood tests help confirm it.',
+    ur: DiseaseText(
+      name: 'پی سی او ایس',
+      system: 'خواتین کی صحت',
+      symptoms: ['ماہواری بے قاعدہ', 'وزن بڑھنا', 'دانے', 'چہرے پر زیادہ بال'],
+      seeDoctor: 'قابلِ علاج ہے — الٹراساؤنڈ اور خون کے ٹیسٹ سے تصدیق ہوتی ہے۔',
+    ),
+    sd: DiseaseText(
+      name: 'پي سي او ايس',
+      system: 'عورتن جي صحت',
+      symptoms: ['ماهواري بي قاعدي', 'وزن وڌڻ', 'داڻا', 'منهن تي وڌيڪ وار'],
+      seeDoctor: 'علاج ٿي سگهي ٿو — الٽراسائونڊ ۽ رت جي ٽيسٽن سان تصديق ٿئي ٿي.',
+    ),
   ),
 ];

@@ -8,6 +8,7 @@ import '../../../core/config/env.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../data/chat_models.dart';
 import '../models/doctor_model.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// Shared look for the chat pages (matches the web's slate/brand palette).
 class ChatPalette {
@@ -91,7 +92,7 @@ class ChatPageHeader extends StatelessWidget implements PreferredSizeWidget {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Back',
+                tooltip: 'Back'.tr,
                 icon: const Icon(LucideIcons.arrowLeft, size: 20, color: ChatPalette.body),
                 onPressed: onBack ?? () => Navigator.of(context).maybePop(),
               ),
@@ -102,7 +103,7 @@ class ChatPageHeader extends StatelessWidget implements PreferredSizeWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      title.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -119,7 +120,7 @@ class ChatPageHeader extends StatelessWidget implements PreferredSizeWidget {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            caption.toUpperCase(),
+                            caption.tr.toUpperCase(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -180,7 +181,7 @@ class ChatNotice extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              title,
+              title.tr,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: ChatPalette.ink),
             ),
@@ -222,9 +223,9 @@ class ChatSignInRequired extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ChatNotice(
       icon: LucideIcons.lock,
-      title: 'Sign in required',
-      message: 'Please sign in as a patient to $what.',
-      actionLabel: 'Sign in',
+      title: 'Sign in required'.tr,
+      message: 'Please sign in as a patient to {what}.'.trf({'what': what.tr}),
+      actionLabel: 'Sign in'.tr,
       onAction: () => context.go('/patient/login'),
     );
   }
@@ -281,17 +282,17 @@ class MedicalReplyCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(LucideIcons.clipboardPlus, size: 13, color: Color(0xFF15803D)),
               SizedBox(width: 5),
-              Text('MEDICAL REPLY',
+              Text('MEDICAL REPLY'.tr,
                   style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFF15803D))),
             ],
           ),
           for (final (label, value) in rows) ...[
             const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: ChatPalette.body)),
+            Text(label.tr, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: ChatPalette.body)),
             Text(value, style: const TextStyle(fontSize: 13, color: ChatPalette.ink, height: 1.35)),
           ],
         ],

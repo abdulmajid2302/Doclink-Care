@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_lang.dart';
 // Chat and Ask-All-Doctors data, exactly as the backend returns it.
 
 String _s(Object? v) => v?.toString() ?? '';
@@ -225,5 +226,5 @@ String chatTime(DateTime? t) {
   final clock = '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour >= 12 ? 'PM' : 'AM'}';
   if (t.year == now.year && t.month == now.month && t.day == now.day) return clock;
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return '${months[t.month - 1]} ${t.day}';
+  return '${months[t.month - 1].tr} ${t.day}';
 }

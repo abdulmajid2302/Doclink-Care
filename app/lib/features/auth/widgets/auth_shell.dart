@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/l10n/app_lang.dart';
+import '../../../shared/widgets/language_switcher.dart';
 
 /// Colours the web's auth pages use (Tailwind gray/blue scale).
 class AuthColors {
@@ -59,7 +61,8 @@ class AuthShell extends StatelessWidget {
         style: const TextStyle(fontFamily: 'Inter'),
         child: Scaffold(
           backgroundColor: AuthColors.page,
-          body: Stack(
+          body: Stack(children: [
+            Stack(
             children: [
               // `top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 blur-[100px] opacity-50`
               const _Blob(alignment: Alignment(-1.2, -1.2), color: Color(0xFFDBEAFE)),
@@ -155,6 +158,9 @@ class AuthShell extends StatelessWidget {
               ),
             ],
           ),
+            // Language switcher (English / اردو / سنڌي), always on top.
+            const SafeArea(child: Align(alignment: AlignmentDirectional.topEnd, child: Padding(padding: EdgeInsets.all(12), child: LanguageSwitcher()))),
+          ]),
         ),
       ),
     );
@@ -178,9 +184,7 @@ class _Blob extends StatelessWidget {
           height: size.height * 0.5,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [color.withValues(alpha: 0.5), color.withValues(alpha: 0)],
-            ),
+            gradient: RadialGradient(colors: [color.withValues(alpha: 0.5), color.withValues(alpha: 0)]),
           ),
         ),
       ),
@@ -245,9 +249,9 @@ class AuthField extends StatelessWidget {
     final hasError = errorText != null;
 
     OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: color, width: width),
-        );
+      borderRadius: radius,
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     final labelText = Text(
       compact ? label.toUpperCase() : label,
@@ -267,10 +271,7 @@ class AuthField extends StatelessWidget {
           padding: const EdgeInsets.only(left: 3.4),
           child: labelTrailing == null
               ? labelText
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [labelText, labelTrailing!],
-                ),
+              : Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [labelText, labelTrailing!]),
         ),
         SizedBox(height: compact ? 5.1 : 6.8), // space-y-1.5 / space-y-2
         TextField(
@@ -377,12 +378,7 @@ class AuthSubmitButton extends StatelessWidget {
           borderRadius: radius,
           boxShadow: const [
             // shadow-xl shadow-blue-500/20
-            BoxShadow(
-              color: Color(0x333B82F6),
-              blurRadius: 25,
-              offset: Offset(0, 20),
-              spreadRadius: -5,
-            ),
+            BoxShadow(color: Color(0x333B82F6), blurRadius: 25, offset: Offset(0, 20), spreadRadius: -5),
           ],
         ),
         child: Material(
@@ -451,7 +447,7 @@ class AuthFooterLink extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          '$prompt ',
+          '${prompt.tr} ',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: fontSize,

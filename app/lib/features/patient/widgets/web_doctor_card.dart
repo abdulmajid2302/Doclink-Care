@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/web_type.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../models/doctor_model.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// Horizontal inset of the doctor directory on a phone, measured on the web:
 /// page gutter `px-4` + section `px-4` + grid `p-2` = 34px.
@@ -96,8 +97,8 @@ class WebDoctorCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
-                            'CONSULT FEE',
+                          Text(
+                            'CONSULT FEE'.tr,
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
@@ -120,8 +121,8 @@ class WebDoctorCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 3.4),
-                              const Text(
-                                'PKR',
+                              Text(
+                                'PKR'.tr,
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -149,8 +150,8 @@ class WebDoctorCard extends StatelessWidget {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(10.2),
                               onTap: _openMap,
-                              child: const Tooltip(
-                                message: 'Clinic Map',
+                              child: Tooltip(
+                                message: 'Clinic Map'.tr,
                                 child: SizedBox(
                                   width: 37.4,
                                   height: 37.4,
@@ -179,7 +180,7 @@ class WebDoctorCard extends StatelessWidget {
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(10.2),
                                 onTap: onBook,
-                                child: const SizedBox(
+                                child: SizedBox(
                                   height: 37.4,
                                   child: Padding(
                                     padding: EdgeInsets.symmetric(horizontal: 20.4),
@@ -187,7 +188,7 @@ class WebDoctorCard extends StatelessWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          'BOOK NOW',
+                                          'BOOK NOW'.tr,
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w900,
@@ -277,17 +278,17 @@ class WebDoctorCard extends StatelessWidget {
                 height: 5.1,
                 decoration: const BoxDecoration(color: Color(0xFF22C55E), shape: BoxShape.circle),
               ),
-              label: 'Available',
+              label: 'Available'.tr,
             ),
             if (doctor.emergencyAvailableNow)
               GestureDetector(
                 onTap: onUrgentBook ?? onBook,
-                child: const _Chip(
+                child: _Chip(
                   background: Color(0xFFFEF2F2),
                   border: Color(0xFFFECACA),
                   foreground: Color(0xFFDC2626),
                   leading: Icon(LucideIcons.alertCircle, size: 10, color: Color(0xFFDC2626)),
-                  label: 'On Emergency Duty',
+                  label: 'On Emergency Duty'.tr,
                 ),
               ),
             if (doctor.distance != null)
@@ -321,7 +322,7 @@ class WebDoctorCard extends StatelessWidget {
 
         // `text-xl font-bold tracking-tight leading-tight line-clamp-1 mb-1`
         Text(
-          doctor.displayName,
+          doctor.displayName.tr,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: WebType.heading(
@@ -334,7 +335,7 @@ class WebDoctorCard extends StatelessWidget {
         const SizedBox(height: 3.4),
         // `text-xs font-semibold text-[#16a34a] uppercase tracking-wide mb-2`
         Text(
-          doctor.specialty.toUpperCase(),
+          doctor.specialty.tr.toUpperCase(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -352,7 +353,7 @@ class WebDoctorCard extends StatelessWidget {
           runSpacing: 3.4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _stat(LucideIcons.activity, '${doctor.experience}+ Years'),
+            _stat(LucideIcons.activity, '{n}+ Years'.trf({'n': doctor.experience})),
             Container(
               width: 3.4,
               height: 3.4,
@@ -361,7 +362,7 @@ class WebDoctorCard extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-            _stat(LucideIcons.messageSquare, '${doctor.numReviews} Reviews'),
+            _stat(LucideIcons.messageSquare, '{n} Reviews'.trf({'n': doctor.numReviews})),
           ],
         ),
       ],
@@ -375,7 +376,7 @@ class WebDoctorCard extends StatelessWidget {
         Icon(icon, size: 12, color: AppColors.slate300),
         const SizedBox(width: 3.4),
         Text(
-          label.toUpperCase(),
+          label.tr.toUpperCase(),
           style: const TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w700,
@@ -421,7 +422,7 @@ class _Chip extends StatelessWidget {
           leading,
           const SizedBox(width: 5.1),
           Text(
-            label.toUpperCase(),
+            label.tr.toUpperCase(),
             style: TextStyle(
               fontSize: 9,
               fontWeight: FontWeight.w900,
@@ -511,7 +512,7 @@ class MedicalDirectoryHeader extends StatelessWidget {
                   children: [
                     // `text-2xl font-black uppercase tracking-tighter leading-none`
                     Text(
-                      'MEDICAL DIRECTORY',
+                      'MEDICAL DIRECTORY'.tr,
                       style: WebType.heading(
                         size: 20.4,
                         letterSpacing: -1.02,
@@ -532,7 +533,7 @@ class MedicalDirectoryHeader extends StatelessWidget {
                           child: Text(
                             showEmergencyOnly
                                 ? 'SHOWING EMERGENCY-AVAILABLE DOCTORS'
-                                : 'SHOWING $count VERIFIED EXPERTS',
+                                : 'SHOWING {n} VERIFIED EXPERTS'.trf({'n': count}),
                             style: const TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
@@ -581,7 +582,7 @@ class MedicalDirectoryHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 6.8),
                     Text(
-                      'EMERGENCY NOW',
+                      'EMERGENCY NOW'.tr,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w900,

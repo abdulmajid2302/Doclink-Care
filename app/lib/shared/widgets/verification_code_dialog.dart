@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/network/api_exception.dart';
 import 'portal_ui.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Asks for the 6-digit code the backend emailed and checks it with
 /// [onSubmit]. Returns true once the code is accepted.
@@ -64,7 +65,7 @@ class _VerificationCodeDialogState extends State<VerificationCodeDialog> {
   Future<void> _submit() async {
     final code = _code.text.trim();
     if (code.length < 4) {
-      setState(() => _error = 'Enter the code from your email.');
+      setState(() => _error = 'Enter the code from your email.'.tr);
       return;
     }
     setState(() {
@@ -106,13 +107,13 @@ class _VerificationCodeDialogState extends State<VerificationCodeDialog> {
       title: Row(children: [
         const Icon(LucideIcons.mailCheck, size: 20, color: PortalColors.blue),
         const SizedBox(width: 8),
-        Expanded(child: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
+        Expanded(child: Text(widget.title.tr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
       ]),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_message, style: const TextStyle(fontSize: 13, color: PortalColors.body)),
+          Text(_message.tr, style: const TextStyle(fontSize: 13, color: PortalColors.body)),
           const SizedBox(height: 14),
           TextField(
             key: const Key('code-field'),
@@ -132,19 +133,19 @@ class _VerificationCodeDialogState extends State<VerificationCodeDialog> {
           if (widget.onResend != null)
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: _busy ? null : _resend, child: const Text('Send a new code')),
+              child: TextButton(onPressed: _busy ? null : _resend, child: Text('Send a new code'.tr)),
             ),
         ],
       ),
       actions: [
-        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: Text('Cancel'.tr)),
         FilledButton(
           key: const Key('code-submit'),
           style: FilledButton.styleFrom(backgroundColor: PortalColors.ink),
           onPressed: _busy ? null : _submit,
           child: _busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : Text(widget.confirmLabel),
+              : Text(widget.confirmLabel.tr),
         ),
       ],
     );

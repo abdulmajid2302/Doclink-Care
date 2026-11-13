@@ -13,6 +13,7 @@ import '../../shared/widgets/portal_ui.dart';
 import '../doctor/data/clinic_schedule.dart';
 import '../doctor/widgets/week_schedule_editor.dart';
 import 'data/doctor_signup_repository.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Doctor registration in short, one-topic steps (easy on a phone), sending
 /// exactly what the web sign-up and the backend validators expect:
@@ -145,13 +146,13 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
       case 0:
         final name = _name.text.trim();
         if (name.length < 3) {
-          e['name'] = 'Enter your full name.';
+          e['name'] = 'Enter your full name.'.tr;
         } else if (!RegExp(r"^[A-Za-z .'-]+$").hasMatch(name)) {
           e['name'] = 'Use letters only (no numbers).';
         }
         if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) e['email'] = 'Enter a valid email address.';
         if (!RegExp(r'^0\d{10}$').hasMatch(_phoneDigits)) e['phone'] = 'Enter 11 digits starting with 0, e.g. 0300 1234567.';
-        if (!(_pwLength && _pwUpper && _pwLower && _pwDigit)) e['password'] = 'Your password needs all four ticks below.';
+        if (!(_pwLength && _pwUpper && _pwLower && _pwDigit)) e['password'] = 'Your password needs all four ticks below.'.tr;
       case 1:
         if (_idType == 'cnic') {
           if (_cnicDigits.length != 13) e['cnic'] = 'CNIC has 13 digits, e.g. 42101-1234567-1.';
@@ -420,10 +421,10 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
             onPressed: _submitting ? null : _back,
             icon: const Icon(LucideIcons.arrowLeft, size: 22, color: PortalColors.ink),
           ),
-          const Expanded(
+          Expanded(
             child: Text.rich(TextSpan(
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: PortalColors.ink),
-              children: [TextSpan(text: 'Join as '), TextSpan(text: 'Doctor', style: TextStyle(color: PortalColors.blue))],
+              children: [TextSpan(text: bidiStart + 'Join as '.trRaw), TextSpan(text: 'Doctor'.trRaw + bidiEnd, style: TextStyle(color: PortalColors.blue))],
             )),
           ),
           Text('${_step + 1}/${_steps.length}',
@@ -464,15 +465,15 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
             onPressed: busy ? null : (last ? _submit : _next),
             child: busy
                 ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                : Text(last ? 'Submit for approval' : 'Next', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                : Text(last ? 'Submit for approval' : 'Next'.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           ),
         ),
         if (_step == 0)
           TextButton(
             onPressed: () => context.go('/doctor/login'),
-            child: const Text.rich(TextSpan(children: [
-              TextSpan(text: 'Already have an account? ', style: TextStyle(color: PortalColors.body)),
-              TextSpan(text: 'Sign in', style: TextStyle(fontWeight: FontWeight.w900, color: PortalColors.blue)),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: 'Already have an account? '.tr, style: TextStyle(color: PortalColors.body)),
+              TextSpan(text: 'Sign in'.tr, style: TextStyle(fontWeight: FontWeight.w900, color: PortalColors.blue)),
             ])),
           ),
       ]),
@@ -483,15 +484,15 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
   Widget _title(String title, String subtitle) => Padding(
         padding: const EdgeInsets.only(bottom: 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink, letterSpacing: -0.5)),
+          Text(title.tr, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink, letterSpacing: -0.5)),
           const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(fontSize: 14, color: PortalColors.body, height: 1.4)),
+          Text(subtitle.tr, style: const TextStyle(fontSize: 14, color: PortalColors.body, height: 1.4)),
         ]),
       );
 
   Widget _label(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: PortalColors.ink)),
+        child: Text(text.tr, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: PortalColors.ink)),
       );
 
   Widget _field(
@@ -564,7 +565,7 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (icon != null) ...[Icon(icon, size: 16, color: selected ? PortalColors.blue : PortalColors.body), const SizedBox(width: 6)],
               Flexible(
-                child: Text(label,
+                child: Text(label.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: selected ? PortalColors.blue : PortalColors.body)),
               ),
@@ -589,19 +590,19 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
         child: Row(children: [
           Icon(ok ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: ok ? PortalColors.emerald : PortalColors.muted),
           const SizedBox(width: 8),
-          Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ok ? PortalColors.ink : PortalColors.body)),
+          Text(text.tr, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ok ? PortalColors.ink : PortalColors.body)),
         ]),
       );
 
   // ---- step 1
   Widget _account() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('Create your account', 'You will use your email and password to sign in.'),
-      _field('name', _name, 'Full name', 'e.g. Sana Malik',
+      _title('Create your account'.tr, 'You will use your email and password to sign in.'.tr),
+      _field('name'.tr, _name, 'Full name', 'e.g. Sana Malik',
           caps: TextCapitalization.words, autofill: const [AutofillHints.name], prefix: const Icon(LucideIcons.user, size: 18)),
       _field('email', _email, 'Email', 'name@example.com',
           keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.email], prefix: const Icon(LucideIcons.mail, size: 18)),
-      _field('phone', _phone, 'Mobile number', '03XX XXXXXXX',
+      _field('phone'.tr, _phone, 'Mobile number'.tr, '03XX XXXXXXX',
           keyboard: TextInputType.phone,
           formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11), _PhoneFormatter()],
           autofill: const [AutofillHints.telephoneNumber],
@@ -630,8 +631,8 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
     final daysInMonth = _dobMonth == null || _dobYear == null ? 31 : DateTime(_dobYear!, _dobMonth! + 1, 0).day;
     InputDecoration dd(String hint) => portalInput(hint).copyWith(contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _title('About you', 'Used only to verify you. Patients do not see these details.'),
-      _label('ID document'),
+      _title('About you'.tr, 'Used only to verify you. Patients do not see these details.'.tr),
+      _label('ID document'.tr),
       Row(children: [
         _choice('CNIC', _idType == 'cnic', () => setState(() => _idType = 'cnic'), icon: LucideIcons.idCard),
         const SizedBox(width: 10),
@@ -639,30 +640,30 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
       ]),
       const SizedBox(height: 16),
       if (_idType == 'cnic')
-        _field('cnic', _cnic, 'CNIC number', 'XXXXX-XXXXXXX-X',
+        _field('cnic', _cnic, 'CNIC number'.tr, 'XXXXX-XXXXXXX-X',
             keyboard: TextInputType.number,
             formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(13), _CnicFormatter()])
       else
         _field('passcode', _passcode, 'Passport number', 'e.g. AB1234567', maxLength: 30),
-      _label('Gender'),
+      _label('Gender'.tr),
       Row(children: [
         _choice('Male', _gender == 'male', () => setState(() {
               _gender = 'male';
-              _errors.remove('gender');
+              _errors.remove('gender'.tr);
             }), key: const Key('ds-gender-male')),
         const SizedBox(width: 10),
         _choice('Female', _gender == 'female', () => setState(() {
               _gender = 'female';
-              _errors.remove('gender');
+              _errors.remove('gender'.tr);
             }), key: const Key('ds-gender-female')),
         const SizedBox(width: 10),
         _choice('Other', _gender == 'other', () => setState(() {
               _gender = 'other';
-              _errors.remove('gender');
+              _errors.remove('gender'.tr);
             })),
       ]),
-      _error('gender'),
-      _label('Date of birth'),
+      _error('gender'.tr),
+      _label('Date of birth'.tr),
       Row(children: [
         Expanded(
           flex: 3,
@@ -686,7 +687,7 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
             initialValue: _dobMonth,
             isExpanded: true,
             decoration: dd('Month'),
-            items: [for (var m = 1; m <= 12; m++) DropdownMenuItem(value: m, child: Text(_months[m - 1]))],
+            items: [for (var m = 1; m <= 12; m++) DropdownMenuItem(value: m, child: Text(_months[m - 1].tr))],
             onChanged: (v) => setState(() {
               _dobMonth = v;
               _errors.remove('dob');
@@ -722,7 +723,7 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
         for (final s in _specializations)
           ChoiceChip(
             key: Key('ds-spec-$s'),
-            label: Text(s),
+            label: Text(s.tr),
             selected: _specialization == s,
             showCheckmark: false,
             selectedColor: PortalColors.blue.withValues(alpha: 0.12),
@@ -742,7 +743,7 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
       _field('experience', _experience, 'Years of experience', 'e.g. 8',
           keyboard: TextInputType.number,
           formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)]),
-      _field('pmdcNumber', _pmdc, 'PMDC number', 'e.g. 12345-P',
+      _field('pmdcNumber', _pmdc, 'PMDC number'.tr, 'e.g. 12345-P',
           formatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]')), LengthLimitingTextInputFormatter(15)],
           caps: TextCapitalization.characters,
           helper: 'Don’t have it to hand? Upload your licence instead.'),
@@ -902,14 +903,14 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
             padding: const EdgeInsets.fromLTRB(16, 10, 6, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink))),
-                TextButton(onPressed: () => _goTo(step), child: const Text('Edit', style: TextStyle(fontWeight: FontWeight.w900))),
+                Expanded(child: Text(title.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink))),
+                TextButton(onPressed: () => _goTo(step), child: Text('Edit'.tr, style: TextStyle(fontWeight: FontWeight.w900))),
               ]),
               for (final (k, v) in rows)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4, right: 10),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 100, child: Text(k, style: const TextStyle(fontSize: 13, color: PortalColors.body))),
+                    SizedBox(width: 100, child: Text(k.tr, style: const TextStyle(fontSize: 13, color: PortalColors.body))),
                     Expanded(
                         child: Text(v.isEmpty ? '—' : v,
                             style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: PortalColors.ink))),
@@ -920,10 +921,10 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _title('Check and submit', 'Tap Edit to fix anything. An admin approves new doctors before patients can book.'),
-      group('Account', 0, [('Name', 'Dr. ${_name.text.trim()}'), ('Email', _email.text.trim()), ('Mobile', _phone.text)]),
-      group('About you', 1, [
+      group('Account', 0, [('Name'.tr, 'Dr. ${_name.text.trim()}'), ('Email', _email.text.trim()), ('Mobile', _phone.text)]),
+      group('About you'.tr, 1, [
         (_idType == 'cnic' ? 'CNIC' : 'Passport', _idType == 'cnic' ? _cnic.text : _passcode.text.trim()),
-        ('Gender', _gender.isEmpty ? '' : '${_gender[0].toUpperCase()}${_gender.substring(1)}'),
+        ('Gender'.tr, _gender.isEmpty ? '' : '${_gender[0].toUpperCase()}${_gender.substring(1)}'),
         ('Born', d == null ? '' : '${d.day} ${_months[d.month - 1]} ${d.year}'),
       ]),
       group('Practice', 2, [
@@ -941,7 +942,7 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
       ]),
       group('Hours', 4, [
         ('Per patient', '$_visitMinutes min'),
-        ('Weekly', '${_schedule.weeklySlots(_visitMinutes)} appointments'),
+        ('Weekly', '{n} appointments'.trf({'n': _schedule.weeklySlots(_visitMinutes)})),
       ]),
       const SizedBox(height: 4),
       InkWell(
@@ -965,12 +966,12 @@ class _DoctorSignupScreenState extends ConsumerState<DoctorSignupScreen> {
                       _terms = v ?? false;
                       _errors.remove('terms');
                     })),
-            const Expanded(
+            Expanded(
               child: Padding(
                 padding: EdgeInsets.only(top: 12),
                 child: Text(
-                  'I agree to the Terms of Service and Privacy Policy, and confirm I am a licensed medical professional '
-                  'and these details are correct.',
+                  ('I agree to the Terms of Service and Privacy Policy, and confirm I am a licensed medical professional '
+                  'and these details are correct.').tr,
                   style: TextStyle(fontSize: 13, color: PortalColors.body, height: 1.4),
                 ),
               ),

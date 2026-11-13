@@ -16,6 +16,7 @@ import '../patient/data/chat_models.dart';
 import 'data/doctor_models.dart';
 import 'data/doctor_repository.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// A doctor's side of one private chat: messages live over the socket,
 /// plain replies, photos, structured medical replies, and closing the chat.
@@ -290,12 +291,12 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
           if (m.error != null) Padding(padding: const EdgeInsets.all(16), child: Text(m.error!, textAlign: TextAlign.center)),
           ListTile(
             leading: const Icon(LucideIcons.refreshCw),
-            title: const Text('Try again'),
+            title: Text('Try again'.tr),
             onTap: () => Navigator.pop(ctx, 'retry'),
           ),
           ListTile(
             leading: const Icon(LucideIcons.trash2, color: PortalColors.red),
-            title: const Text('Delete message', style: TextStyle(color: PortalColors.red)),
+            title: Text('Delete message'.tr, style: TextStyle(color: PortalColors.red)),
             onTap: () => Navigator.pop(ctx, 'delete'),
           ),
         ]),
@@ -313,9 +314,9 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
   Future<void> _close() async {
     final ok = await portalConfirm(
       context,
-      title: 'Close this chat?',
-      message: 'The patient will no longer be able to send messages here.',
-      confirmLabel: 'Close chat',
+      title: 'Close this chat?'.tr,
+      message: 'The patient will no longer be able to send messages here.'.tr,
+      confirmLabel: 'Close chat'.tr,
       destructive: true,
     );
     if (!ok) return;
@@ -333,12 +334,12 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
   Widget build(BuildContext context) {
     return DoctorPage(
       title: _mask.label,
-      caption: _patientTyping ? 'Typing…' : (_closed ? 'Closed' : 'Private consultation'),
+      caption: _patientTyping ? 'Typing…' : (_closed ? 'Closed' : 'Private consultation'.tr),
       backTo: '/doctor/inbox',
       actions: [
         if (!_closed && !_loading)
           IconButton(
-            tooltip: 'Close chat',
+            tooltip: 'Close chat'.tr,
             icon: const Icon(LucideIcons.lock, size: 18, color: PortalColors.body),
             onPressed: _close,
           ),
@@ -351,10 +352,10 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
                   children: [
                     Expanded(
                       child: _messages.isEmpty && _outbox.items.isEmpty
-                          ? const PortalNotice(
+                          ? PortalNotice(
                               icon: LucideIcons.messageCircle,
-                              title: 'No messages yet',
-                              message: 'The patient opened this chat. Say hello or ask about their symptoms.',
+                              title: 'No messages yet'.tr,
+                              message: 'The patient opened this chat. Say hello or ask about their symptoms.'.tr,
                             )
                           : ListView.builder(
                               controller: _scroll,
@@ -394,9 +395,9 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (m.isUrgent)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 4),
-                  child: Text('URGENT',
+                  child: Text('URGENT'.tr,
                       style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: PortalColors.red, letterSpacing: 1)),
                 ),
               if (m.imageUrl != null)
@@ -435,7 +436,7 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
     );
   }
 
-  Widget _closedBar() => const SafeArea(
+  Widget _closedBar() => SafeArea(
         top: false,
         child: Padding(
           padding: EdgeInsets.all(16),
@@ -444,7 +445,7 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
             children: [
               Icon(LucideIcons.lock, size: 14, color: PortalColors.muted),
               SizedBox(width: 6),
-              Text('This chat is closed.',
+              Text('This chat is closed.'.tr,
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: PortalColors.body)),
             ],
           ),
@@ -465,12 +466,12 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             IconButton(
-              tooltip: 'Medical reply',
+              tooltip: 'Medical reply'.tr,
               onPressed: _medicalReply,
               icon: const Icon(LucideIcons.clipboardPlus, size: 20, color: PortalColors.emerald),
             ),
             IconButton(
-              tooltip: 'Send a photo',
+              tooltip: 'Send a photo'.tr,
               onPressed: _sendImage,
               icon: const Icon(LucideIcons.imagePlus, size: 20, color: PortalColors.body),
             ),
@@ -484,7 +485,7 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
                 maxLength: 5000,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: 'Reply…',
+                  hintText: 'Reply…'.tr,
                   counterText: '',
                   filled: true,
                   fillColor: PortalColors.page,
@@ -605,8 +606,8 @@ class _MedicalReplySheetState extends State<MedicalReplySheet> {
               ),
             ),
             const SizedBox(height: 14),
-            const Text('Medical reply', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: PortalColors.ink)),
-            const Text('Sent to the patient as a structured card.',
+            Text('Medical reply'.tr, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+            Text('Sent to the patient as a structured card.'.tr,
                 style: TextStyle(fontSize: 12.5, color: PortalColors.body)),
             const SizedBox(height: 16),
             TextField(
@@ -614,7 +615,7 @@ class _MedicalReplySheetState extends State<MedicalReplySheet> {
               controller: _diagnosis,
               maxLines: 3,
               maxLength: 3000,
-              decoration: portalInput('Likely diagnosis', label: 'Diagnosis'),
+              decoration: portalInput('Likely diagnosis', label: 'Diagnosis'.tr),
             ),
             const SizedBox(height: 12),
             PortalLabel(
@@ -622,7 +623,7 @@ class _MedicalReplySheetState extends State<MedicalReplySheet> {
               trailing: TextButton.icon(
                 onPressed: _meds.length >= 30 ? null : () => setState(() => _meds.add(_ReplyMed())),
                 icon: const Icon(LucideIcons.plus, size: 14),
-                label: const Text('Add', style: TextStyle(fontWeight: FontWeight.w900)),
+                label: Text('Add'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
             for (var i = 0; i < _meds.length; i++)
@@ -640,12 +641,12 @@ class _MedicalReplySheetState extends State<MedicalReplySheet> {
                       child: TextField(
                         controller: _meds[i].name,
                         maxLength: 200,
-                        decoration: portalInput('Medicine name', label: 'Medicine'),
+                        decoration: portalInput('Medicine name', label: 'Medicine'.tr),
                       ),
                     ),
                     if (_meds.length > 1)
                       IconButton(
-                        tooltip: 'Remove medicine',
+                        tooltip: 'Remove medicine'.tr,
                         onPressed: () => setState(() => _meds.removeAt(i).dispose()),
                         icon: const Icon(LucideIcons.trash2, size: 16, color: PortalColors.red),
                       ),
@@ -654,30 +655,30 @@ class _MedicalReplySheetState extends State<MedicalReplySheet> {
                   Row(children: [
                     Expanded(
                         child: TextField(
-                            controller: _meds[i].dosage, maxLength: 200, decoration: portalInput('1+0+1', label: 'Dosage'))),
+                            controller: _meds[i].dosage, maxLength: 200, decoration: portalInput('1+0+1', label: 'Dosage'.tr))),
                     const SizedBox(width: 8),
                     Expanded(
                         child: TextField(
                             controller: _meds[i].timing,
                             maxLength: 200,
-                            decoration: portalInput('After food', label: 'Timing'))),
+                            decoration: portalInput('After food', label: 'Timing'.tr))),
                   ]),
                   const SizedBox(height: 8),
                   TextField(
-                      controller: _meds[i].duration, maxLength: 200, decoration: portalInput('5 days', label: 'Duration')),
+                      controller: _meds[i].duration, maxLength: 200, decoration: portalInput('5 days', label: 'Duration'.tr)),
                 ]),
               ),
             TextField(
               controller: _advice,
               maxLines: 3,
               maxLength: 3000,
-              decoration: portalInput('Rest, fluids, diet…', label: 'Advice'),
+              decoration: portalInput('Rest, fluids, diet…', label: 'Advice'.tr),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: _followUp,
               maxLength: 1000,
-              decoration: portalInput('e.g. Visit the clinic if fever lasts 3 more days', label: 'Follow-up'),
+              decoration: portalInput('e.g. Visit the clinic if fever lasts 3 more days', label: 'Follow-up'.tr),
             ),
             const SizedBox(height: 18),
             SizedBox(
@@ -690,7 +691,7 @@ class _MedicalReplySheetState extends State<MedicalReplySheet> {
                 ),
                 onPressed: _submit,
                 icon: const Icon(LucideIcons.send, size: 16),
-                label: const Text('Send medical reply', style: TextStyle(fontWeight: FontWeight.w900)),
+                label: Text('Send medical reply'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
           ],

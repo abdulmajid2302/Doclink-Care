@@ -8,6 +8,7 @@ import { AssistantPageLoader } from '../../components/assistant/AssistantDashboa
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import CurrencyIcon from '../../components/common/CurrencyIcon';
 import api from '../../utils/api';
+import { useT } from '../../i18n/useT';
 
 const STATUS_CONFIG = {
     pending:   { bg: 'bg-amber-50 dark:bg-amber-950/30',   text: 'text-amber-600',  dot: 'bg-amber-400'  },
@@ -55,6 +56,7 @@ const QuickAction = ({ icon: Icon, label, desc, color, onClick }) => (
 );
 
 const AssistantHome = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const { profile, profileLoading } = useAssistantProfile();
     const [stats, setStats] = useState(null);
@@ -94,14 +96,14 @@ const AssistantHome = () => {
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-4 text-center px-6">
                 <AlertCircle className="w-12 h-12 text-amber-400" />
-                <p className="font-black text-slate-700 dark:text-white text-lg">Unable to load dashboard</p>
-                <p className="text-sm text-gray-400">Please check your connection and try again.</p>
+                <p className="font-black text-slate-700 dark:text-white text-lg">{t('Unable to load dashboard')}</p>
+                <p className="text-sm text-gray-400">{t('Please check your connection and try again.')}</p>
                 <button
                     type="button"
                     onClick={() => { setLoading(true); loadData(); }}
                     className="px-6 py-3 bg-[#7ed957] text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
                 >
-                    Retry
+                    {t('Retry')}
                 </button>
             </div>
         );
@@ -126,7 +128,7 @@ const AssistantHome = () => {
                         <h1 className="text-3xl font-black text-[#0f172a] dark:text-white">
                             {profile?.name?.split(' ')[0]}
                             <span className="text-gray-300 dark:text-slate-700 mx-2">·</span>
-                            <span className="text-xl text-gray-400 font-bold">Clinic Desk</span>
+                            <span className="text-xl text-gray-400 font-bold">{t('Clinic Desk')}</span>
                         </h1>
                         <p className="text-gray-400 text-sm mt-1">Dr. {profile?.doctorName} · {profile?.clinicName}</p>
                     </div>
@@ -135,13 +137,13 @@ const AssistantHome = () => {
                             onClick={() => navigate('/assistant/walk-in')}
                             className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-[#7ed957] to-[#6bc84a] text-white font-black rounded-2xl text-xs uppercase tracking-widest shadow-lg shadow-[#7ed957]/20 hover:shadow-xl transition-all hover:-translate-y-0.5"
                         >
-                            <Sparkles className="w-4 h-4" /> Walk-in
+                            <Sparkles className="w-4 h-4" /> {t('Walk-in')}
                         </button>
                         <button
                             onClick={() => navigate('/assistant/slots')}
                             className="flex items-center gap-2 px-5 py-3 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-slate-700 dark:text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:border-[#7ed957] transition-all"
                         >
-                            <LayoutGrid className="w-4 h-4" /> Book Slot
+                            <LayoutGrid className="w-4 h-4" /> {t('Book Slot')}
                         </button>
                     </div>
                 </div>
@@ -186,21 +188,21 @@ const AssistantHome = () => {
                                     <Activity className="w-4 h-4 text-[#38b6ff]" />
                                 </div>
                                 <h2 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-tight">
-                                    Recent Activity
+                                    {t('Recent Activity')}
                                 </h2>
                             </div>
                             <button
                                 onClick={() => navigate('/assistant/appointments')}
                                 className="text-xs font-black text-[#38b6ff] uppercase tracking-widest hover:underline flex items-center gap-1"
                             >
-                                View All <ArrowRight className="w-3 h-3" />
+                                {t('View All')} <ArrowRight className="w-3 h-3" />
                             </button>
                         </div>
                         <div className="divide-y divide-gray-50 dark:divide-slate-800">
                             {recent.length === 0 ? (
                                 <div className="text-center py-16 text-gray-400">
                                     <Calendar className="w-10 h-10 mx-auto mb-3 opacity-20" />
-                                    <p className="font-black text-sm">No appointments yet</p>
+                                    <p className="font-black text-sm">{t('No appointments yet')}</p>
                                 </div>
                             ) : recent.slice(0, 6).map(apt => {
                                 const cfg = STATUS_CONFIG[apt.status] || STATUS_CONFIG.pending;
@@ -238,12 +240,12 @@ const AssistantHome = () => {
                             <div className="relative z-10">
                                 <div className="flex items-center gap-2 mb-3">
                                     <TrendingUp className="w-4 h-4 text-[#7ed957]" />
-                                    <p className="text-[10px] font-black text-white/50 uppercase tracking-widest">Total Revenue</p>
+                                    <p className="text-[10px] font-black text-white/50 uppercase tracking-widest">{t('Total Revenue')}</p>
                                 </div>
                                 <p className="text-3xl font-black">
                                     PKR {(stats?.totalEarnings ?? 0).toLocaleString()}
                                 </p>
-                                <p className="text-xs text-white/40 mt-1">From completed appointments</p>
+                                <p className="text-xs text-white/40 mt-1">{t('From completed appointments')}</p>
                             </div>
                         </div>
 
@@ -252,14 +254,14 @@ const AssistantHome = () => {
                             <div className="flex items-center justify-between mb-4">
                                 <div className="flex items-center gap-2">
                                     <Clock className="w-4 h-4 text-[#38b6ff]" />
-                                    <p className="text-xs font-black text-gray-500 uppercase tracking-widest">Today's Queue</p>
+                                    <p className="text-xs font-black text-gray-500 uppercase tracking-widest">{t("Today's Queue")}</p>
                                 </div>
                                 <span className="text-[10px] font-black bg-[#38b6ff]/10 text-[#38b6ff] px-2 py-0.5 rounded-full">
                                     {todayApts.length} apts
                                 </span>
                             </div>
                             {todayApts.length === 0 ? (
-                                <p className="text-center text-gray-400 text-xs py-4 font-bold">No appointments today</p>
+                                <p className="text-center text-gray-400 text-xs py-4 font-bold">{t('No appointments today')}</p>
                             ) : (
                                 <div className="space-y-2">
                                     {todayApts.slice(0, 4).map(a => {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../models/appointment_model.dart';
+import '../../../core/l10n/app_lang.dart';
 
 class AppointmentReceiptModal extends StatelessWidget {
   final AppointmentModel appointment;
@@ -75,7 +76,7 @@ class AppointmentReceiptModal extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'OFFICIAL RECEIPT',
+                          'OFFICIAL RECEIPT'.tr,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w900,
@@ -84,8 +85,8 @@ class AppointmentReceiptModal extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'Appointment Verified & Confirmed',
+                        Text(
+                          'Appointment Verified & Confirmed'.tr,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -131,7 +132,7 @@ class AppointmentReceiptModal extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                appointment.doctorName,
+                                appointment.doctorName.tr,
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
@@ -140,7 +141,7 @@ class AppointmentReceiptModal extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                appointment.doctorSpecialty,
+                                appointment.doctorSpecialty.tr,
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -168,7 +169,7 @@ class AppointmentReceiptModal extends StatelessWidget {
                     const SizedBox(height: 10),
                     _buildInfoRow('TYPE', appointment.consultationType, isDark),
                     const SizedBox(height: 10),
-                    _buildInfoRow('CLINIC', '${appointment.clinicName}, ${appointment.city}', isDark),
+                    _buildInfoRow('CLINIC'.tr, '${appointment.clinicName}, ${appointment.city}', isDark),
 
                     const SizedBox(height: 16),
                     const Divider(height: 1),
@@ -190,8 +191,8 @@ class AppointmentReceiptModal extends StatelessWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'TOTAL CONSULTATION FEE',
+                              Text(
+                                'TOTAL CONSULTATION FEE'.tr,
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -228,7 +229,7 @@ class AppointmentReceiptModal extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  appointment.status.toUpperCase(),
+                                  appointment.status.tr.toUpperCase(),
                                   style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w900,
@@ -255,8 +256,8 @@ class AppointmentReceiptModal extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(LucideIcons.check, size: 16),
-                  label: const Text(
-                    'DONE',
+                  label: Text(
+                    'DONE'.tr,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
@@ -284,7 +285,7 @@ class AppointmentReceiptModal extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          label.tr,
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,

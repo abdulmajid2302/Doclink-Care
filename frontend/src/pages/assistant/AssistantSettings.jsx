@@ -7,8 +7,10 @@ import ActiveSessionsPanel from '../../components/common/ActiveSessionsPanel';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
+import { useT } from '../../i18n/useT';
 
 const AssistantSettings = () => {
+    const { t } = useT();
   const { profile, profileLoading } = useAssistantProfile();
   const { isDark, toggleTheme } = useTheme();
   const [showCurrent, setShowCurrent] = useState(false);
@@ -65,10 +67,10 @@ const AssistantSettings = () => {
         setOtpSent(true);
         toast.success(res.message || `Code sent to ${profile?.email || 'your email'}`);
       } else {
-        toast.error(getErrorMessage(res, 'Could not send verification code'));
+        toast.error(getErrorMessage(res, t('Could not send verification code')));
       }
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not send verification code'));
+      toast.error(getErrorMessage(error, t('Could not send verification code')));
     } finally {
       setSendingOtp(false);
     }
@@ -84,7 +86,7 @@ const AssistantSettings = () => {
     }
 
     if (!form.otp || form.otp.length < 4) {
-      toast.error('Enter the verification code from your email');
+      toast.error(t('Enter the verification code from your email'));
       return;
     }
 
@@ -99,14 +101,14 @@ const AssistantSettings = () => {
         }
       });
       if (res.success) {
-        toast.success('Password updated successfully');
+        toast.success(t('Password updated successfully'));
         setForm({ currentPassword: '', newPassword: '', confirmPassword: '', otp: '' });
         setOtpSent(false);
       } else {
-        toast.error(getErrorMessage(res, 'Could not change password'));
+        toast.error(getErrorMessage(res, t('Could not change password')));
       }
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not change password'));
+      toast.error(getErrorMessage(error, t('Could not change password')));
     } finally {
       setSaving(false);
     }
@@ -121,7 +123,7 @@ const AssistantSettings = () => {
       <div>
         <h1 className="text-2xl sm:text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight flex items-center gap-2">
           <Settings className="w-7 h-7 text-[#38b6ff]" />
-          Settings
+          {t('Settings')}
         </h1>
         <p className="text-gray-400 text-sm mt-1">
           {profile?.name} · {profile?.email}
@@ -129,12 +131,12 @@ const AssistantSettings = () => {
       </div>
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-5 sm:p-6">
-        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">Appearance</h2>
+        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">{t('Appearance')}</h2>
         <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-slate-800/50 rounded-xl">
           <div className="flex items-center gap-3">
             {isDark ? <Moon className="w-5 h-5 text-blue-500" /> : <Sun className="w-5 h-5 text-yellow-500" />}
             <div>
-              <p className="font-bold text-gray-900 dark:text-gray-100">Theme Mode</p>
+              <p className="font-bold text-gray-900 dark:text-gray-100">{t('Theme Mode')}</p>
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Current: {isDark ? 'Dark' : 'Light'} Mode
               </p>
@@ -146,7 +148,7 @@ const AssistantSettings = () => {
             className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors ${
               isDark ? 'bg-[#38b6ff]' : 'bg-gray-300'
             }`}
-            aria-label="Toggle theme"
+            aria-label={t('Toggle theme')}
           >
             <span
               className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${
@@ -160,7 +162,7 @@ const AssistantSettings = () => {
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-5 sm:p-6">
         <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2 flex items-center gap-2">
           <Lock className="w-5 h-5 text-blue-500" />
-          Change Password
+          {t('Change Password')}
         </h2>
         <p className="text-xs text-gray-400 mb-5 flex items-center gap-1.5">
           <Mail className="w-3.5 h-3.5" />
@@ -170,7 +172,7 @@ const AssistantSettings = () => {
         <form onSubmit={handlePasswordChange} className="space-y-4">
           <div>
             <label className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 block">
-              Current Password
+              {t('Current Password')}
             </label>
             <div className="relative">
               <input
@@ -179,7 +181,7 @@ const AssistantSettings = () => {
                 value={form.currentPassword}
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-800 border-none rounded-xl focus:ring-2 focus:ring-blue-100 dark:text-white"
-                placeholder="Enter current password"
+                placeholder={t('Enter current password')}
                 autoComplete="current-password"
               />
               <button
@@ -194,7 +196,7 @@ const AssistantSettings = () => {
 
           <div>
             <label className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 block">
-              New Password
+              {t('New Password')}
             </label>
             <div className="relative">
               <input
@@ -203,7 +205,7 @@ const AssistantSettings = () => {
                 value={form.newPassword}
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-800 border-none rounded-xl focus:ring-2 focus:ring-blue-100 dark:text-white"
-                placeholder="Min 6 characters"
+                placeholder={t('Min 6 characters')}
                 autoComplete="new-password"
               />
               <button
@@ -218,7 +220,7 @@ const AssistantSettings = () => {
 
           <div>
             <label className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-2 block">
-              Confirm New Password
+              {t('Confirm New Password')}
             </label>
             <input
               type="password"
@@ -226,7 +228,7 @@ const AssistantSettings = () => {
               value={form.confirmPassword}
               onChange={handleChange}
               className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-800 border-none rounded-xl focus:ring-2 focus:ring-blue-100 dark:text-white"
-              placeholder="Confirm new password"
+              placeholder={t('Confirm new password')}
               autoComplete="new-password"
             />
           </div>
@@ -235,7 +237,7 @@ const AssistantSettings = () => {
             <div className="rounded-2xl border border-[#38b6ff]/30 bg-[#38b6ff]/5 p-4 space-y-3">
               <p className="text-xs font-bold text-[#38b6ff] flex items-center gap-2">
                 <KeyRound className="w-4 h-4" />
-                Enter the 6-digit code sent to your email
+                {t('Enter the 6-digit code sent to your email')}
               </p>
               <input
                 type="text"
@@ -290,7 +292,7 @@ const AssistantSettings = () => {
       <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800 p-4 flex gap-3 text-sm text-slate-500">
         <Shield className="w-5 h-5 text-[#7ed957] shrink-0 mt-0.5" />
         <p>
-          Password changes require a one-time code on your email. Sign out other devices if you used a shared computer.
+          {t('Password changes require a one-time code on your email. Sign out other devices if you used a shared computer.')}
         </p>
       </div>
     </div>

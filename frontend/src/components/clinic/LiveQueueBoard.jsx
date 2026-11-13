@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import { socket } from '../../utils/socket';
 import { getErrorMessage } from '../../utils/toastMessages';
+import { useT } from '../../i18n/useT';
 
 /**
  * Live smart queue — one line for walk-ins and online bookings.
@@ -60,6 +61,7 @@ const StatTile = ({ icon: Icon, label, value, tone }) => (
 );
 
 const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
+    const { t } = useT();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -81,7 +83,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
             setError(null);
             lastLoad.current = Date.now();
         } catch (err) {
-            setError(getErrorMessage(err, 'Could not load the queue.'));
+            setError(getErrorMessage(err, t('Could not load the queue.')));
         } finally {
             setLoading(false);
         }
@@ -113,7 +115,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
             if (successText) toast.success(successText);
             await load({ quiet: true });
         } catch (err) {
-            toast.error(getErrorMessage(err, 'Could not update the queue.'));
+            toast.error(getErrorMessage(err, t('Could not update the queue.')));
         } finally {
             setBusyId(null);
         }
@@ -126,7 +128,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
             toast.success(res.message || 'Checked in');
             await load({ quiet: true });
         } catch (err) {
-            toast.error(getErrorMessage(err, 'Could not check the patient in.'));
+            toast.error(getErrorMessage(err, t('Could not check the patient in.')));
         } finally {
             setBusyId(null);
         }
@@ -143,7 +145,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
             toast.success(res.message || 'Confirmed and checked in');
             await load({ quiet: true });
         } catch (err) {
-            toast.error(getErrorMessage(err, 'Could not check the patient in.'));
+            toast.error(getErrorMessage(err, t('Could not check the patient in.')));
         } finally {
             setBusyId(null);
         }
@@ -159,7 +161,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
             toast.success(res.message || 'Next patient called');
             await load({ quiet: true });
         } catch (err) {
-            toast.error(getErrorMessage(err, 'Could not call the next patient.'));
+            toast.error(getErrorMessage(err, t('Could not call the next patient.')));
         } finally {
             setCalling(false);
         }
@@ -192,7 +194,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-3">
                 <Loader2 className="w-8 h-8 animate-spin text-[#38b6ff]" />
-                <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Loading live queue</p>
+                <p className="text-xs font-black text-slate-400 uppercase tracking-widest">{t('Loading live queue')}</p>
             </div>
         );
     }
@@ -201,10 +203,10 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
         return (
             <div className="max-w-md mx-auto text-center py-16 px-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800">
                 <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-                <p className="font-black text-slate-900 dark:text-white">Queue unavailable</p>
+                <p className="font-black text-slate-900 dark:text-white">{t('Queue unavailable')}</p>
                 <p className="text-sm text-slate-500 mt-1">{error}</p>
                 <button onClick={() => load()} className="mt-5 px-5 py-2.5 rounded-xl bg-[#38b6ff] text-white text-xs font-black uppercase tracking-widest">
-                    Try again
+                    {t('Try again')}
                 </button>
             </div>
         );
@@ -218,7 +220,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                 <div className="relative flex flex-col lg:flex-row lg:items-center gap-6">
                     <div className="flex items-center gap-5 flex-1 min-w-0">
                         <div className="w-24 h-24 md:w-28 md:h-28 rounded-3xl bg-white/10 border border-white/10 flex flex-col items-center justify-center shrink-0">
-                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#7ed957]">Now serving</span>
+                            <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#7ed957]">{t('Now serving')}</span>
                             <span className="text-4xl md:text-5xl font-black tabular-nums leading-none mt-1">
                                 {stats?.nowServingToken ?? '—'}
                             </span>
@@ -250,7 +252,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                         <button
                             onClick={() => load()}
                             className="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-black uppercase tracking-widest text-xs transition-all"
-                            title="Refresh"
+                            title={t('Refresh')}
                         >
                             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                         </button>
@@ -274,7 +276,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search name, phone or token"
+                        placeholder={t('Search name, phone or token')}
                         className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-semibold outline-none focus:border-[#38b6ff]"
                     />
                 </div>
@@ -284,7 +286,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                         onChange={(e) => setClinic(e.target.value)}
                         className="px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-bold outline-none"
                     >
-                        <option value="">All clinics</option>
+                        <option value="">{t('All clinics')}</option>
                         {clinics.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                 )}
@@ -299,8 +301,8 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                     {active.length === 0 ? (
                         <div className="text-center py-14 bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800">
                             <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                            <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Queue is empty</p>
-                            <p className="text-xs text-slate-400 mt-1">Check patients in as they arrive to give them a token.</p>
+                            <p className="text-sm font-black text-slate-400 uppercase tracking-widest">{t('Queue is empty')}</p>
+                            <p className="text-xs text-slate-400 mt-1">{t('Check patients in as they arrive to give them a token.')}</p>
                         </div>
                     ) : active.map((e) => {
                         const s = STATUS[e.queue.status];
@@ -315,7 +317,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                             >
                                 <div className="flex items-center gap-4 flex-1 min-w-0">
                                     <div className="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 flex flex-col items-center justify-center shrink-0">
-                                        <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Token</span>
+                                        <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">{t('Token')}</span>
                                         <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white leading-none">{e.queue.token}</span>
                                     </div>
                                     <div className="min-w-0">
@@ -323,11 +325,11 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                                             <p className="font-black text-slate-900 dark:text-white truncate">{e.patientName}</p>
                                             {e.queue.priority > 0 && (
                                                 <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
-                                                    <Zap className="w-3 h-3" /> Urgent
+                                                    <Zap className="w-3 h-3" /> {t('Urgent')}
                                                 </span>
                                             )}
                                             {e.bookedVia === 'patient' && (
-                                                <span className="text-[9px] font-black uppercase tracking-widest text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">Online</span>
+                                                <span className="text-[9px] font-black uppercase tracking-widest text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">{t('Online')}</span>
                                             )}
                                         </div>
                                         <p className="text-xs text-slate-500 font-semibold mt-0.5 truncate">
@@ -394,7 +396,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                                                 <button
                                                     onClick={() => act(e._id, 'requeue', `Token ${e.queue.token} back in the queue`)}
                                                     className="p-1.5 rounded-lg text-slate-400 hover:text-[#38b6ff] hover:bg-white"
-                                                    title="Put back in the queue"
+                                                    title={t('Put back in the queue')}
                                                 >
                                                     <RotateCcw className="w-4 h-4" />
                                                 </button>
@@ -414,7 +416,7 @@ const LiveQueueBoard = ({ role = 'assistant', clinics = [] }) => {
                     </h3>
                     {notCheckedIn.length === 0 ? (
                         <div className="text-center py-10 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800">
-                            <p className="text-xs font-bold text-slate-400">Everyone booked for today has arrived.</p>
+                            <p className="text-xs font-bold text-slate-400">{t('Everyone booked for today has arrived.')}</p>
                         </div>
                     ) : notCheckedIn.map((a) => (
                         <div key={a._id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">

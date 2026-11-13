@@ -13,6 +13,7 @@ import 'data/doctor_repository.dart';
 import 'doctor_chat_thread_screen.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Inbox: private patient chats, open questions from the "Ask all doctors"
 /// board, and the doctor's own answers. Patients appear only by age and gender.
@@ -103,7 +104,7 @@ class _DoctorInboxScreenState extends ConsumerState<DoctorInboxScreen> {
       MaterialPageRoute(builder: (_) => _AnswerScreen(question: q)),
     );
     if (answered == true && mounted) {
-      portalToast(context, 'Answer sent. The patient has been notified.');
+      portalToast(context, 'Answer sent. The patient has been notified.'.tr);
       _load(quiet: true);
     }
   }
@@ -113,8 +114,8 @@ class _DoctorInboxScreenState extends ConsumerState<DoctorInboxScreen> {
   @override
   Widget build(BuildContext context) {
     return DoctorPage(
-      title: 'Inbox',
-      caption: 'Patients are shown by age and gender only',
+      title: 'Inbox'.tr,
+      caption: 'Patients are shown by age and gender only'.tr,
       tab: DoctorNavTab.inbox,
       bottom: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -170,9 +171,9 @@ class _DoctorInboxScreenState extends ConsumerState<DoctorInboxScreen> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: PortalColors.page, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
-        tab(0, 'Chats', _unread),
-        tab(1, 'Questions', _questions.length),
-        tab(2, 'My answers', 0),
+        tab(0, 'Chats'.tr, _unread),
+        tab(1, 'Questions'.tr, _questions.length),
+        tab(2, 'My answers'.tr, 0),
       ]),
     );
   }
@@ -280,7 +281,7 @@ class _DoctorInboxScreenState extends ConsumerState<DoctorInboxScreen> {
                 margin: const EdgeInsets.only(right: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(6)),
-                child: const Text('URGENT',
+                child: Text('URGENT'.tr,
                     style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: PortalColors.red, letterSpacing: 1)),
               ),
             Expanded(
@@ -307,10 +308,10 @@ class _DoctorInboxScreenState extends ConsumerState<DoctorInboxScreen> {
             Row(children: [
               const Icon(LucideIcons.messageSquareText, size: 14, color: PortalColors.muted),
               const SizedBox(width: 5),
-              Text('${q.answerCount} ${q.answerCount == 1 ? 'answer' : 'answers'} so far',
+              Text((q.answerCount == 1 ? '{n} answer so far' : '{n} answers so far').trf({'n': q.answerCount}),
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PortalColors.body)),
               const Spacer(),
-              const Text('ANSWER', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: PortalColors.blue)),
+              Text('ANSWER'.tr, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: PortalColors.blue)),
               const Icon(LucideIcons.chevronRight, size: 14, color: PortalColors.blue),
             ]),
           ],
@@ -337,14 +338,14 @@ class _DoctorInboxScreenState extends ConsumerState<DoctorInboxScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                const Text('YOUR ANSWER',
+                Text('YOUR ANSWER'.tr,
                     style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 1, color: PortalColors.muted)),
                 const Spacer(),
                 if (a.isHelpful)
-                  const Row(children: [
+                  Row(children: [
                     Icon(LucideIcons.thumbsUp, size: 12, color: PortalColors.emerald),
                     SizedBox(width: 4),
-                    Text('Marked helpful',
+                    Text('Marked helpful'.tr,
                         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: PortalColors.emerald)),
                   ]),
               ]),
@@ -399,7 +400,7 @@ class _AnswerScreenState extends ConsumerState<_AnswerScreen> {
   Widget build(BuildContext context) {
     final q = widget.question;
     return DoctorPage(
-      title: 'Answer question',
+      title: 'Answer question'.tr,
       caption: q.mask.label,
       backTo: '/doctor/inbox',
       body: ListView(
@@ -414,7 +415,7 @@ class _AnswerScreenState extends ConsumerState<_AnswerScreen> {
                 Text(q.body, style: const TextStyle(fontSize: 13.5, color: PortalColors.body, height: 1.45)),
                 if (q.lastDisease.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text('Past illness: ${q.lastDisease}',
+                  Text('Past illness: {x}'.trf({'x': q.lastDisease}),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PortalColors.body)),
                 ],
               ],
@@ -429,11 +430,11 @@ class _AnswerScreenState extends ConsumerState<_AnswerScreen> {
             maxLength: 5000,
             onChanged: (_) => setState(() {}),
             textCapitalization: TextCapitalization.sentences,
-            decoration: portalInput('Write a clear, general answer. Advise a visit when an exam is needed.'),
+            decoration: portalInput('Write a clear, general answer. Advise a visit when an exam is needed.'.tr),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Your name and specialty are shown with your answer. One answer per question.',
+          Text(
+            'Your name and specialty are shown with your answer. One answer per question.'.tr,
             style: TextStyle(fontSize: 11.5, color: PortalColors.muted),
           ),
           const SizedBox(height: 16),
@@ -449,7 +450,7 @@ class _AnswerScreenState extends ConsumerState<_AnswerScreen> {
               icon: _sending
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(LucideIcons.send, size: 16),
-              label: const Text('Send answer', style: TextStyle(fontWeight: FontWeight.w900)),
+              label: Text('Send answer'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
             ),
           ),
         ],

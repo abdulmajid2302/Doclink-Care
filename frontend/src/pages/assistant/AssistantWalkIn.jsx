@@ -9,12 +9,14 @@ import { AssistantPageLoader } from '../../components/assistant/AssistantDashboa
 import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
+import { useT } from '../../i18n/useT';
 
 const STEPS = ['Patient Details', 'Select Slot', 'Confirm'];
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const AssistantWalkIn = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const { profile, profileLoading } = useAssistantProfile();
     const [slotsData, setSlotsData] = useState([]);
@@ -58,7 +60,7 @@ const AssistantWalkIn = () => {
             setSelectedDayIndex(0);
             setSelectedSlot(null);
         } catch {
-            toast.error('Failed to load fixed slots');
+            toast.error(t('Failed to load fixed slots'));
         }
     };
 
@@ -86,11 +88,11 @@ const AssistantWalkIn = () => {
 
     const validateStep = () => {
         if (step === 0) {
-            if (form.name.trim().length < 2) { toast.error('Enter patient full name (min 2 chars)'); return false; }
-            if (form.phone.length !== 11) { toast.error('Enter valid 11-digit phone (e.g. 03XXXXXXXXX)'); return false; }
+            if (form.name.trim().length < 2) { toast.error(t('Enter patient full name (min 2 chars)')); return false; }
+            if (form.phone.length !== 11) { toast.error(t('Enter valid 11-digit phone (e.g. 03XXXXXXXXX)')); return false; }
         }
         if (step === 1) {
-            if (!selectedSlot || !selectedDay) { toast.error('Please select an available slot'); return false; }
+            if (!selectedSlot || !selectedDay) { toast.error(t('Please select an available slot')); return false; }
         }
         return true;
     };
@@ -103,7 +105,7 @@ const AssistantWalkIn = () => {
     const handleSubmit = async () => {
         if (!validateStep()) return;
         setSubmitting(true);
-        const loadingToast = toast.loading('Registering patient & booking slot...');
+        const loadingToast = toast.loading(t('Registering patient & booking slot...'));
         try {
             const data = await api('/api/clinic/assistant/walk-in', {
                 method: 'POST',
@@ -157,7 +159,7 @@ const AssistantWalkIn = () => {
             <div>
                 <div className="flex items-center gap-2 mb-1">
                     <Sparkles className="w-5 h-5 text-[#7ed957]" />
-                    <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">Walk-in Desk</h1>
+                    <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">{t('Walk-in Desk')}</h1>
                 </div>
                 <p className="text-gray-400 text-sm">
                     Register patient → book fixed slot with Dr. {profile?.doctorName}
@@ -200,14 +202,14 @@ const AssistantWalkIn = () => {
                                 <User className="w-5 h-5 text-[#38b6ff]" />
                             </div>
                             <div>
-                                <h2 className="text-lg font-black text-slate-900 dark:text-white uppercase">Patient Details</h2>
-                                <p className="text-xs text-gray-400">* Required fields</p>
+                                <h2 className="text-lg font-black text-slate-900 dark:text-white uppercase">{t('Patient Details')}</h2>
+                                <p className="text-xs text-gray-400">{t('* Required fields')}</p>
                             </div>
                         </div>
 
                         <div className="grid sm:grid-cols-2 gap-4">
                             <div className="sm:col-span-2">
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Full Name *</label>
+                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Full Name *')}</label>
                                 <div className="relative">
                                     <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                     <input
@@ -215,13 +217,13 @@ const AssistantWalkIn = () => {
                                         value={form.name}
                                         onChange={handleChange}
                                         className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
-                                        placeholder="Patient full name"
+                                        placeholder={t('Patient full name')}
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Phone (11 digits) *</label>
+                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Phone (11 digits) *')}</label>
                                 <div className="relative">
                                     <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                     <input
@@ -230,13 +232,13 @@ const AssistantWalkIn = () => {
                                         onChange={handleChange}
                                         inputMode="numeric"
                                         className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
-                                        placeholder="03XXXXXXXXX"
+                                        placeholder={t('03XXXXXXXXX')}
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Email</label>
+                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Email')}</label>
                                 <div className="relative">
                                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                     <input
@@ -245,29 +247,29 @@ const AssistantWalkIn = () => {
                                         value={form.email}
                                         onChange={handleChange}
                                         className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white"
-                                        placeholder="Auto-generated if empty"
+                                        placeholder={t('Auto-generated if empty')}
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Gender</label>
+                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Gender')}</label>
                                 <select
                                     name="gender"
                                     value={form.gender}
                                     onChange={handleChange}
                                     className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white"
                                 >
-                                    <option value="">Select gender</option>
-                                    <option value="male">Male</option>
-                                    <option value="female">Female</option>
-                                    <option value="other">Other</option>
+                                    <option value="">{t('Select gender')}</option>
+                                    <option value="male">{t('Male')}</option>
+                                    <option value="female">{t('Female')}</option>
+                                    <option value="other">{t('Other')}</option>
                                 </select>
                             </div>
 
                             <div>
                                 <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5 flex items-center gap-1">
-                                    <Droplet className="w-3 h-3" /> Blood Group
+                                    <Droplet className="w-3 h-3" /> {t('Blood Group')}
                                 </label>
                                 <select
                                     name="bloodGroup"
@@ -275,7 +277,7 @@ const AssistantWalkIn = () => {
                                     onChange={handleChange}
                                     className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white"
                                 >
-                                    <option value="">Select blood group</option>
+                                    <option value="">{t('Select blood group')}</option>
                                     {BLOOD_GROUPS.map(bg => (
                                         <option key={bg} value={bg}>{bg}</option>
                                     ))}
@@ -283,7 +285,7 @@ const AssistantWalkIn = () => {
                             </div>
 
                             <div>
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Date of Birth</label>
+                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Date of Birth')}</label>
                                 <div className="relative">
                                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                     <input
@@ -307,7 +309,7 @@ const AssistantWalkIn = () => {
                                 <LayoutGrid className="w-5 h-5 text-[#7ed957]" />
                             </div>
                             <div>
-                                <h2 className="text-lg font-black text-slate-900 dark:text-white uppercase">Select Fixed Slot</h2>
+                                <h2 className="text-lg font-black text-slate-900 dark:text-white uppercase">{t('Select Fixed Slot')}</h2>
                                 <p className="text-xs text-[#38b6ff] font-black">{sessionDuration} min per session · Auto-computed from doctor's schedule</p>
                             </div>
                         </div>
@@ -315,7 +317,7 @@ const AssistantWalkIn = () => {
                         {/* Clinic Picker */}
                         {clinics.length > 1 && (
                             <div>
-                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-2">Clinic Location *</label>
+                                <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-2">{t('Clinic Location *')}</label>
                                 <div className="grid sm:grid-cols-2 gap-2">
                                     {clinics.map(c => (
                                         <button
@@ -340,7 +342,7 @@ const AssistantWalkIn = () => {
 
                         {/* Day Picker */}
                         <div>
-                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-2">Select Date</label>
+                            <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-2">{t('Select Date')}</label>
                             <div className="flex gap-2 overflow-x-auto pb-2">
                                 {slotsData.slice(0, 14).map((day, idx) => {
                                     const label = formatDayLabel(day);
@@ -373,8 +375,8 @@ const AssistantWalkIn = () => {
                         {availableSlots.length === 0 ? (
                             <div className="text-center py-12 bg-gray-50 dark:bg-slate-800/50 rounded-2xl">
                                 <AlertCircle className="w-10 h-10 mx-auto text-gray-300 mb-3" />
-                                <p className="font-black text-gray-400">No available slots on this day</p>
-                                <p className="text-xs text-gray-400 mt-1">Try selecting a different date</p>
+                                <p className="font-black text-gray-400">{t('No available slots on this day')}</p>
+                                <p className="text-xs text-gray-400 mt-1">{t('Try selecting a different date')}</p>
                             </div>
                         ) : (
                             <div>
@@ -412,7 +414,7 @@ const AssistantWalkIn = () => {
                                 <CheckCircle className="w-5 h-5 text-[#7ed957] shrink-0" />
                                 <div>
                                     <p className="font-black text-slate-800 dark:text-white text-sm">
-                                        Selected: <span className="text-[#7ed957]">{selectedSlot.displayTime}</span>
+                                        {t('Selected:')} <span className="text-[#7ed957]">{selectedSlot.displayTime}</span>
                                     </p>
                                     <p className="text-xs text-gray-400">{sessionDuration} min session · {selectedSlot.clinicName || profile?.clinicName}</p>
                                 </div>
@@ -428,7 +430,7 @@ const AssistantWalkIn = () => {
                             <CheckCircle className="w-10 h-10 text-[#7ed957]" />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase">Walk-in Complete!</h2>
+                            <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase">{t('Walk-in Complete!')}</h2>
                             <p className="text-gray-400 text-sm mt-2">{result.message}</p>
                         </div>
 
@@ -439,7 +441,7 @@ const AssistantWalkIn = () => {
                                     <AlertCircle className="w-4 h-4 text-[#38b6ff]" />
                                 </div>
                                 <div>
-                                    <p className="font-black text-[#38b6ff] text-sm uppercase tracking-wide">Existing Patient Found</p>
+                                    <p className="font-black text-[#38b6ff] text-sm uppercase tracking-wide">{t('Existing Patient Found')}</p>
                                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                         <span className="font-bold text-slate-700 dark:text-slate-200">{result.data?.patient?.name}</span> already has a DocLink account.
                                         Their appointment has been booked and linked to their existing profile.
@@ -475,7 +477,7 @@ const AssistantWalkIn = () => {
                         onClick={() => setStep(s => s - 1)}
                         className="flex items-center gap-2 px-6 py-4 rounded-2xl border border-gray-200 dark:border-slate-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:border-gray-400 transition-all"
                     >
-                        <ChevronLeft className="w-4 h-4" /> Back
+                        <ChevronLeft className="w-4 h-4" /> {t('Back')}
                     </button>
                 )}
                 {step === 0 && (
@@ -483,7 +485,7 @@ const AssistantWalkIn = () => {
                         onClick={nextStep}
                         className="flex-1 flex items-center justify-center gap-2 py-4 bg-[#38b6ff] hover:bg-[#2aa3eb] text-white font-black rounded-2xl uppercase tracking-widest text-xs shadow-lg shadow-[#38b6ff]/20 transition-all"
                     >
-                        Next: Select Slot <ChevronRight className="w-4 h-4" />
+                        {t('Next: Select Slot')} <ChevronRight className="w-4 h-4" />
                     </button>
                 )}
                 {step === 1 && (
@@ -493,8 +495,8 @@ const AssistantWalkIn = () => {
                         className="flex-1 flex items-center justify-center gap-2 py-4 bg-[#7ed957] hover:bg-[#6bc84a] text-white font-black rounded-2xl uppercase tracking-widest text-xs disabled:opacity-50 shadow-lg shadow-[#7ed957]/20 transition-all"
                     >
                         {submitting
-                            ? <><Loader2 className="w-4 h-4 animate-spin" /> Booking...</>
-                            : <><CheckCircle className="w-4 h-4" /> Confirm Walk-in</>
+                            ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Booking...')}</>
+                            : <><CheckCircle className="w-4 h-4" /> {t('Confirm Walk-in')}</>
                         }
                     </button>
                 )}
@@ -504,13 +506,13 @@ const AssistantWalkIn = () => {
                             onClick={resetFlow}
                             className="flex-1 py-4 bg-[#7ed957] hover:bg-[#6bc84a] text-white font-black rounded-2xl uppercase tracking-widest text-xs shadow-lg shadow-[#7ed957]/20 transition-all"
                         >
-                            New Walk-in
+                            {t('New Walk-in')}
                         </button>
                         <button
                             onClick={() => navigate('/assistant/appointments')}
                             className="flex-1 flex items-center justify-center gap-2 py-4 border border-gray-200 dark:border-slate-700 font-black rounded-2xl uppercase tracking-widest text-xs text-gray-500 hover:border-[#38b6ff] hover:text-[#38b6ff] transition-all"
                         >
-                            View Appointments <ArrowRight className="w-4 h-4" />
+                            {t('View Appointments')} <ArrowRight className="w-4 h-4" />
                         </button>
                     </>
                 )}

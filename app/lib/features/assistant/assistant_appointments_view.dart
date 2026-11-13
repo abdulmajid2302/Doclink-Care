@@ -9,6 +9,7 @@ import '../clinic/data/clinic_repository.dart';
 import '../doctor/data/doctor_models.dart';
 import '../doctor/widgets/appointment_actions.dart' show minutesOfDay;
 import 'data/assistant_repository.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Appointment requests and bookings for the doctor. The desk confirms or
 /// cancels requests and checks today's confirmed patients into the queue.
@@ -93,9 +94,9 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
       context,
       title: a.status == 'Pending' ? 'Decline this request?' : 'Cancel this appointment?',
       message: '${a.patientName} will be told by email.',
-      hint: 'Reason (optional)',
+      hint: 'Reason (optional)'.tr,
       confirmLabel: a.status == 'Pending' ? 'Decline' : 'Cancel appointment',
-      cancelLabel: 'Keep',
+      cancelLabel: 'Keep'.tr,
       destructive: true,
       fieldKey: const Key('desk-reason'),
     );
@@ -121,10 +122,10 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
           color: Colors.white,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(children: [
-            PortalSearchField(hint: 'Search patient or phone', onChanged: (v) => setState(() => _search = v)),
+            PortalSearchField(hint: 'Search patient or phone'.tr, onChanged: (v) => setState(() => _search = v)),
             const SizedBox(height: 10),
             PortalChips(
-              options: [for (final (v, l) in _filters) (v, _loading || v == 'all' ? l : '$l ${_count(v)}')],
+              options: [for (final (v, l) in _filters) (v, _loading || v == 'all' ? l.tr : '${l.tr} ${_count(v)}')],
               selected: _filter,
               onSelected: (v) => setState(() => _filter = v),
             ),
@@ -138,13 +139,13 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: visible.isEmpty
-                          ? ListView(children: const [
+                          ? ListView(children: [
                               SizedBox(
                                 height: 340,
                                 child: PortalNotice(
                                   icon: LucideIcons.calendarX,
-                                  title: 'Nothing here',
-                                  message: 'No appointment matches this filter.',
+                                  title: 'Nothing here'.tr,
+                                  message: 'No appointment matches this filter.'.tr,
                                 ),
                               ),
                             ])
@@ -175,7 +176,7 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(a.patientName,
+                  Text(a.patientName.tr,
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                   Text(
                     [when.isEmpty ? 'Time not set' : when, if (ap.bookedAtClinic) 'Desk booking'].join(' · '),
@@ -193,7 +194,7 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
           ]),
           if (ap.problem.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(ap.problem,
+            Text(ap.problem.tr,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12.5, color: PortalColors.body)),
@@ -220,21 +221,21 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
                       TextButton(
                         onPressed: () => _cancel(a),
                         style: TextButton.styleFrom(foregroundColor: PortalColors.red),
-                        child: Text(a.status == 'Pending' ? 'Decline' : 'Cancel',
+                        child: Text(a.status == 'Pending' ? 'Decline' : 'Cancel'.tr,
                             style: const TextStyle(fontWeight: FontWeight.w900)),
                       ),
                     if (a.status == 'Pending')
                       FilledButton(
                         onPressed: () => _confirm(a),
                         style: FilledButton.styleFrom(backgroundColor: PortalColors.emerald),
-                        child: const Text('Confirm', style: TextStyle(fontWeight: FontWeight.w900)),
+                        child: Text('Confirm'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
                     if (a.status == 'Confirmed' && a.isToday)
                       FilledButton.icon(
                         onPressed: () => _checkIn(a),
                         style: FilledButton.styleFrom(backgroundColor: PortalColors.ink),
                         icon: const Icon(LucideIcons.ticket, size: 15),
-                        label: const Text('Arrived · token', style: TextStyle(fontWeight: FontWeight.w900)),
+                        label: Text('Arrived · token'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
                   ],
                 ),

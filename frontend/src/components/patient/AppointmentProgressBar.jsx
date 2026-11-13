@@ -1,8 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { Clock, Calendar, CheckCircle } from 'lucide-react';
+import { useT } from '../../i18n/useT';
 
 const AppointmentProgressBar = ({ appointment }) => {
+    const { t } = useT();
     const [progress, setProgress] = useState(0);
     const [timeLeft, setTimeLeft] = useState('');
 
@@ -60,7 +62,7 @@ const AppointmentProgressBar = ({ appointment }) => {
             <div className="flex justify-between items-center mb-2 text-sm">
                 <div className="flex items-center text-[#7ed957] font-black uppercase tracking-widest text-[10px]">
                     <CheckCircle className="w-3 h-3 mr-1" />
-                    <span>Booking Confirmed</span>
+                    <span>{t('Booking Confirmed')}</span>
                 </div>
                 <div className="flex items-center text-[#38b6ff] font-black uppercase tracking-widest text-[10px]">
                     <Clock className="w-3 h-3 mr-1" />

@@ -9,6 +9,7 @@ import 'data/clinic_schedule.dart';
 import 'data/doctor_repository.dart';
 import 'widgets/doctor_page.dart';
 import '../../shared/widgets/verification_code_dialog.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// The doctor's clinics as the backend stores them: address, fee, visit
 /// length and weekly timings. Removing a clinic goes through the backend's
@@ -85,11 +86,11 @@ class _DoctorClinicsScreenState extends ConsumerState<DoctorClinicsScreen> {
     if (id.isEmpty) return;
     final number = await portalPrompt(
       context,
-      title: 'Remove $name?',
-      message: 'Patients will no longer be able to book this clinic. Enter your PMDC number and we will email you a code.',
-      hint: 'PMDC number',
-      confirmLabel: 'Send code',
-      cancelLabel: 'Keep',
+      title: 'Remove {name}?'.trf({'name': name}),
+      message: 'Patients will no longer be able to book this clinic. Enter your PMDC number and we will email you a code.'.tr,
+      hint: 'PMDC number'.tr,
+      confirmLabel: 'Send code'.tr,
+      cancelLabel: 'Keep'.tr,
       destructive: true,
       maxLength: 40,
       fieldKey: const Key('pmdc-field'),
@@ -105,9 +106,9 @@ class _DoctorClinicsScreenState extends ConsumerState<DoctorClinicsScreen> {
       String? done;
       final ok = await VerificationCodeDialog.show(
         context,
-        title: 'Confirm removal',
+        title: 'Confirm removal'.tr,
         message: sent,
-        confirmLabel: 'Remove clinic',
+        confirmLabel: 'Remove clinic'.tr,
         onSubmit: (code) async => done = await _repo.verifyClinicDeletion(id, code),
         onResend: () => _repo.requestClinicDeletion(id, number),
       );
@@ -122,8 +123,8 @@ class _DoctorClinicsScreenState extends ConsumerState<DoctorClinicsScreen> {
   @override
   Widget build(BuildContext context) {
     return DoctorPage(
-      title: 'Clinics',
-      caption: _loading ? null : '${_clinics.length} active',
+      title: 'Clinics'.tr,
+      caption: _loading ? null : '{n} active'.trf({'n': _clinics.length}),
       floatingActionButton: _loading || _error != null
           ? null
           : FloatingActionButton.extended(
@@ -131,7 +132,7 @@ class _DoctorClinicsScreenState extends ConsumerState<DoctorClinicsScreen> {
               backgroundColor: PortalColors.ink,
               foregroundColor: Colors.white,
               icon: const Icon(LucideIcons.plus, size: 18),
-              label: const Text('Add clinic', style: TextStyle(fontWeight: FontWeight.w900)),
+              label: Text('Add clinic'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
             ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -143,10 +144,10 @@ class _DoctorClinicsScreenState extends ConsumerState<DoctorClinicsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                     children: [
                       if (_clinics.isEmpty)
-                        const PortalNotice(
+                        PortalNotice(
                           icon: LucideIcons.building2,
-                          title: 'No clinics yet',
-                          message: 'Tap "Add clinic" so patients can book you.',
+                          title: 'No clinics yet'.tr,
+                          message: 'Tap "Add clinic" so patients can book you.'.tr,
                           compact: true,
                         ),
                       for (final c in _clinics) _clinicCard(c),
@@ -183,24 +184,24 @@ class _DoctorClinicsScreenState extends ConsumerState<DoctorClinicsScreen> {
                     Text(_s(c['clinicName']).isEmpty ? 'Clinic' : _s(c['clinicName']),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                     if (address.isNotEmpty)
-                      Text(address, style: const TextStyle(fontSize: 12, color: PortalColors.body)),
+                      Text(address.tr, style: const TextStyle(fontSize: 12, color: PortalColors.body)),
                   ],
                 ),
               ),
               PopupMenuButton<String>(
-                tooltip: 'Clinic options',
+                tooltip: 'Clinic options'.tr,
                 icon: const Icon(LucideIcons.ellipsisVertical, size: 18, color: PortalColors.body),
                 onSelected: (v) => v == 'edit' ? _edit(_s(c['_id'])) : _remove(c),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit clinic')),
-                  PopupMenuItem(value: 'remove', child: Text('Remove clinic', style: TextStyle(color: PortalColors.red))),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'edit', child: Text('Edit clinic'.tr)),
+                  PopupMenuItem(value: 'remove', child: Text('Remove clinic'.tr, style: TextStyle(color: PortalColors.red))),
                 ],
               ),
             ]),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (fee > 0) _fact(LucideIcons.wallet, formatRupees(fee)),
-              if (duration != null && duration > 0) _fact(LucideIcons.timer, '$duration min per visit'),
+              if (duration != null && duration > 0) _fact(LucideIcons.timer, '{n} min per visit'.trf({'n': duration})),
             ]),
             const SizedBox(height: 12),
             for (final day in kWeekDays) _dayRow(day, WeekSchedule.fromJson(timings).days[day]!),
@@ -216,7 +217,7 @@ class _DoctorClinicsScreenState extends ConsumerState<DoctorClinicsScreen> {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 13, color: PortalColors.body),
           const SizedBox(width: 5),
-          Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: PortalColors.ink)),
+          Text(text.tr, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: PortalColors.ink)),
         ]),
       );
 

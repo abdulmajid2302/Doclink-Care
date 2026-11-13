@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_lang.dart';
 /// A patient appointment exactly as the backend reports it.
 ///
 /// Nothing is invented: a field the backend did not send is empty (or zero),
@@ -86,7 +87,7 @@ class AppointmentModel {
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+    return '${dt.day} ${months[dt.month - 1].tr} ${dt.year}';
   }
 
   /// The time in 12-hour form, like the web's `formatDisplayTime`.

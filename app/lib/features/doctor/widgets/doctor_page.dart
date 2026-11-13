@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../shared/widgets/portal_ui.dart';
 import 'doctor_bottom_nav_bar.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// The frame every doctor screen shares: a white header (title + caption)
 /// and, on the five main tabs, the bottom navigation.
@@ -56,7 +57,7 @@ class DoctorPage extends StatelessWidget {
                         children: [
                           if (tab == null)
                             IconButton(
-                              tooltip: 'Back',
+                              tooltip: 'Back'.tr,
                               icon: const Icon(LucideIcons.arrowLeft, size: 20, color: PortalColors.body),
                               onPressed: () => context.canPop() ? context.pop() : context.go(backTo),
                             )
@@ -68,7 +69,7 @@ class DoctorPage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  title.toUpperCase(),
+                                  title.tr.toUpperCase(),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(

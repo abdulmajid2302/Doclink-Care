@@ -51,7 +51,8 @@ void main() {
     expect(find.text('CONFIRM LOCATION'), findsNothing);
     expect(find.text('KARACHI'), findsOneWidget);
     expect(find.text('Assalam-o-Alaikum! How can I help you today?'), findsOneWidget);
-    expect(find.text('SPECIALISTS IN KARACHI'), findsOneWidget);
+    expect(find.byKey(const Key('ai-search-city')), findsOneWidget);
+    expect(find.text('Karachi'), findsWidgets);
   });
 
   testWidgets('shows the backend analysis and books a recommended doctor', (tester) async {
@@ -85,7 +86,7 @@ void main() {
     expect(find.text('CONFIRM LOCATION'), findsNothing);
     await tester.enterText(find.byType(TextField), 'chest tightness when walking');
     await tester.pump();
-    await tester.tap(find.text('SPECIALISTS IN HYDERABAD'));
+    await tester.tap(find.byKey(const Key('ai-search-city')));
     await tester.pumpAndSettle();
 
     final req = adapter.requests.single;
@@ -93,14 +94,13 @@ void main() {
     expect((req.data as Map)['filterType'], 'nearby');
     expect((req.data as Map)['userCity'], 'Hyderabad');
 
-    expect(find.text('EXPERT ANALYSIS'), findsOneWidget);
-    expect(find.text('HIGH RISK'), findsOneWidget);
-    expect(find.text('CARDIOLOGIST'), findsWidgets);
+    expect(find.byKey(const Key('ai-answer')), findsOneWidget);
+    expect(find.text('Recommended: Cardiologist'), findsOneWidget);
     expect(find.text('Avoid heavy exertion until you are seen.'), findsOneWidget);
     expect(find.text('Closest cardiologist available today.'), findsOneWidget);
-    expect(find.text('Note: This is guidance, not a diagnosis.'), findsOneWidget);
+    expect(find.text('This is guidance, not a diagnosis.'), findsOneWidget);
     // The three search buttons go away once there is an analysis.
-    expect(find.text('WHOLE PAKISTAN'), findsNothing);
+    expect(find.byKey(const Key('ai-search-row')), findsNothing);
 
     await tester.ensureVisible(find.text('BOOK APPOINTMENT'));
     await tester.tap(find.text('BOOK APPOINTMENT'));
@@ -120,11 +120,11 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'severe headache');
     await tester.pump();
-    await tester.tap(find.text('WHOLE PAKISTAN'));
+    await tester.tap(find.byKey(const Key('ai-search-all')));
     await tester.pumpAndSettle();
 
     expect(find.text('No internet connection. Check your network and try again.'), findsOneWidget);
-    expect(find.text('EXPERT ANALYSIS'), findsNothing);
+    expect(find.byKey(const Key('ai-answer')), findsNothing);
     expect(find.textContaining('Neurologist'), findsNothing);
   });
 
@@ -140,6 +140,7 @@ void main() {
             'isClarificationNeeded': true,
             'followUpQuestion': 'Dard kahan hai?',
             'quickReplies': ['Sar mein', 'Pait mein'],
+            'questionsAsked': 1,
           },
         });
       }
@@ -161,10 +162,11 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'dard hai');
     await tester.pump();
-    await tester.tap(find.text('WHOLE PAKISTAN'));
+    await tester.tap(find.byKey(const Key('ai-search-all')));
     await tester.pumpAndSettle();
 
     expect(find.text('Dard kahan hai?'), findsOneWidget);
+    expect(find.text('QUESTION 1'), findsOneWidget);
     expect(find.byKey(const Key('ai-quick-replies')), findsOneWidget);
     await tester.tap(find.byKey(const Key('ai-reply-Sar mein')));
     await tester.pumpAndSettle();
@@ -174,15 +176,88 @@ void main() {
     expect((second['history'] as List).any((m) => m['content'] == 'Dard kahan hai?'), isTrue);
 
     expect(find.byKey(const Key('ai-possible-cause')), findsOneWidget);
-    expect(find.text('WHAT YOU CAN DO NOW'), findsOneWidget);
+    expect(find.text('What you can do now'), findsOneWidget);
     expect(find.text('Pani piyen'), findsOneWidget);
-    expect(find.text('GO TO A DOCTOR QUICKLY IF'), findsOneWidget);
+    expect(find.text('Go to a doctor quickly if'), findsOneWidget);
     expect(find.text('Dard bohat tez ho jaye'), findsOneWidget);
     // The single tip is replaced by the numbered steps.
     expect(find.text('Aaram karein.'), findsNothing);
     // The old question's answers disappear once answered.
     expect(find.byKey(const Key('ai-quick-replies')), findsNothing);
     expect(find.byKey(const Key('ai-mic')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tap a common problem, then tap a suggested next question', (tester) async {
+    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    final adapter = FakeAdapter((o) => jsonReply(200, {
+          'success': true,
+          'data': {
+            'isClarificationNeeded': false,
+            'possibleCause': 'Aam bukhar',
+            'explanation': 'Aksar virus se hota hai.',
+            'reliefSteps': ['Aaram karein'],
+            'followUps': ['Kya khana chahiye?', 'Kab doctor ke paas jaun?'],
+            'recommendedDoctors': [],
+          },
+        }));
+    await _pump(tester, adapter);
+
+    expect(find.byKey(const Key('ai-starters')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai-starter-Mujhe bukhar hai')));
+    await tester.pumpAndSettle();
+    expect((adapter.requests.last.data as Map)['description'], 'Mujhe bukhar hai');
+    expect(find.byKey(const Key('ai-starters')), findsNothing);
+
+    expect(find.byKey(const Key('ai-followups')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('ai-followup-Kya khana chahiye?')));
+    await tester.tap(find.byKey(const Key('ai-followup-Kya khana chahiye?')));
+    await tester.pumpAndSettle();
+    expect((adapter.requests.last.data as Map)['description'], 'Kya khana chahiye?');
+    expect(adapter.requests, hasLength(2));
+    expect(find.byKey(const Key('ai-autoread')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('answer shows urgency, possible causes and a note for the doctor', (tester) async {
+    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    final adapter = FakeAdapter((o) => jsonReply(200, {
+          'success': true,
+          'data': {
+            'isClarificationNeeded': false,
+            'possibleCause': 'Dengue suspected',
+            'explanation': 'Fever with body pain and pain behind the eyes.',
+            'reliefSteps': ['Drink fluids', 'Paracetamol only'],
+            'urgency': 'today',
+            'differentials': [
+              {'name': 'Dengue suspected', 'likelihood': 'most_likely', 'why': 'Pain behind the eyes'},
+              {'name': 'Viral fever', 'likelihood': 'possible', 'why': 'Fever and body ache'},
+            ],
+            'doctorSummary': '28-year-old man, fever 3 days, body pain, pain behind eyes.',
+            'recommendedDoctors': [],
+          },
+        }));
+    await _pump(tester, adapter);
+    await tester.enterText(find.byType(TextField), 'fever and body pain');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('ai-search-all')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('ai-urgency')), findsOneWidget);
+    expect(find.text('See a doctor today'), findsOneWidget);
+    expect(find.byKey(const Key('ai-differentials')), findsOneWidget);
+    expect(find.byKey(const Key('ai-doctor-summary')), findsOneWidget);
+    // Details are closed until tapped, so the answer stays short.
+    expect(find.text('Viral fever'), findsNothing);
+    await tester.ensureVisible(find.text('Why we think this'));
+    await tester.tap(find.text('Why we think this'));
+    await tester.pumpAndSettle();
+    expect(find.text('Viral fever'), findsOneWidget);
+    expect(find.text('Most likely'), findsOneWidget);
+    await tester.ensureVisible(find.text('Summary for your doctor'));
+    await tester.tap(find.text('Summary for your doctor'));
+    await tester.pumpAndSettle();
+    expect(find.text('28-year-old man, fever 3 days, body pain, pain behind eyes.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -9,6 +9,7 @@ import '../../../shared/widgets/doctor_avatar.dart';
 import '../data/patient_repository.dart';
 import '../models/appointment_model.dart';
 import '../models/doctor_model.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// Booking an appointment.
 ///
@@ -171,7 +172,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
     final slot = _slot;
     final day = _currentDay;
     if (slot == null || day == null) {
-      _toast('Please select an appointment time');
+      _toast('Please select an appointment time'.tr);
       return;
     }
     setState(() => _submitting = true);
@@ -292,7 +293,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
 
   /// `bg-gradient-to-br from-[#38b6ff] via-[#1e88e5] to-[#0f172a] px-6 pt-5 pb-4`.
   Widget _buildHeader() {
-    final experience = _doctor.experience > 0 ? '${_doctor.experience} Yrs Experience' : '';
+    final experience = _doctor.experience > 0 ? '{n} Yrs Experience'.trf({'n': _doctor.experience}) : '';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20.4, 17, 20.4, 13.6),
@@ -334,14 +335,14 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                   children: [
                     _headerPill(
                       icon: LucideIcons.badgeCheck,
-                      label: 'VERIFIED',
+                      label: 'VERIFIED'.tr,
                       color: Colors.white.withValues(alpha: 0.9),
                       background: Colors.white.withValues(alpha: 0.15),
                     ),
                     if (_canBookUrgent)
                       _headerPill(
                         icon: LucideIcons.alertCircle,
-                        label: 'ON EMERGENCY DUTY',
+                        label: 'ON EMERGENCY DUTY'.tr,
                         color: const Color(0xFFFEE2E2),
                         background: _red500.withValues(alpha: 0.8),
                       ),
@@ -356,13 +357,13 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                 ),
                 const SizedBox(height: 1.7),
                 Text(
-                  _doctor.displayName,
+                  _doctor.displayName.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: WebType.heading(size: 13.6, height: 1.25, color: Colors.white),
                 ),
                 Text(
-                  [_doctor.specialty, experience].where((s) => s.isNotEmpty).join(' • '),
+                  [_doctor.specialty.tr, experience].where((s) => s.isNotEmpty).join(' • '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -413,7 +414,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
           Icon(icon, size: 8.5, color: color),
           const SizedBox(width: 3.4),
           Text(
-            label,
+            label.tr,
             style: TextStyle(
               fontSize: 8,
               fontWeight: FontWeight.w900,
@@ -465,7 +466,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'URGENT / EMERGENCY BOOKING',
+                      'URGENT / EMERGENCY BOOKING'.tr,
                       style: TextStyle(
                         fontSize: 11.9,
                         fontWeight: FontWeight.w900,
@@ -474,8 +475,8 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                       ),
                     ),
                     const SizedBox(height: 3.4),
-                    const Text(
-                      'This doctor is on emergency duty. Mark as urgent to jump to the front of their queue.',
+                    Text(
+                      'This doctor is on emergency duty. Mark as urgent to jump to the front of their queue.'.tr,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -512,7 +513,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
 
   Widget _buildPickTime() {
     if (_loadingSlots) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 68), // py-20
         child: Column(
           children: [
@@ -523,7 +524,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
             ),
             SizedBox(height: 13.6),
             Text(
-              'SYNCHRONIZING...',
+              'SYNCHRONIZING...'.tr,
               style: TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w900,
@@ -545,8 +546,8 @@ class _BookingModalState extends ConsumerState<BookingModal> {
           children: [
             const Icon(LucideIcons.alertTriangle, size: 27.2, color: Color(0xFFDC2626)),
             const SizedBox(height: 10.2),
-            const Text(
-              'Could not load availability. Please try again.',
+            Text(
+              'Could not load availability. Please try again.'.tr,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11.9,
@@ -564,7 +565,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
             ElevatedButton.icon(
               onPressed: _loadSlots,
               icon: const Icon(LucideIcons.refreshCw, size: 13.6),
-              label: const Text('Try Again', style: TextStyle(fontWeight: FontWeight.w900)),
+              label: Text('Try Again'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
               style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
             ),
           ],
@@ -589,7 +590,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
             icon: LucideIcons.calendar,
             iconColor: _emerald500,
             background: const Color(0xFFECFDF5),
-            label: 'Select Date',
+            label: 'Select Date'.tr,
             small: true,
           ),
           const SizedBox(height: 10.2),
@@ -609,7 +610,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
             icon: LucideIcons.clock,
             iconColor: _blue,
             background: const Color(0xFFEFF6FF),
-            label: 'Select Time',
+            label: 'Select Time'.tr,
           ),
           const SizedBox(height: 10.2),
           // Session switch — `bg-slate-50/50 p-1 rounded-xl gap-1`
@@ -661,8 +662,8 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                     child: const Icon(LucideIcons.clock, size: 20.4, color: AppColors.slate300),
                   ),
                   const SizedBox(height: 10.2),
-                  const Text(
-                    'NO SLOTS AVAILABLE FOR THIS SESSION AT ANY CLINIC',
+                  Text(
+                    'NO SLOTS AVAILABLE FOR THIS SESSION AT ANY CLINIC'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10,
@@ -712,7 +713,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
         ),
         SizedBox(width: small ? 6.8 : 8.5),
         Text(
-          label.toUpperCase(),
+          label.tr.toUpperCase(),
           style: TextStyle(
             fontSize: small ? 10 : 10.2,
             fontWeight: FontWeight.w900,
@@ -776,7 +777,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                hasSlots ? '$total SLOTS' : '—',
+                hasSlots ? '{n} SLOTS'.trf({'n': total}) : '—',
                 style: TextStyle(
                   fontSize: 7,
                   fontWeight: FontWeight.w900,
@@ -829,7 +830,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                 const SizedBox(width: 5.1),
                 Flexible(
                   child: Text(
-                    label.toUpperCase(),
+                    label.tr.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -926,7 +927,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    time,
+                    time.tr,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
@@ -939,7 +940,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                 ),
                 const SizedBox(height: 3.4),
                 Text(
-                  available ? '' : 'BOOKED',
+                  available ? '' : 'BOOKED'.tr,
                   style: TextStyle(
                     fontSize: 8,
                     fontWeight: FontWeight.w900,
@@ -963,13 +964,13 @@ class _BookingModalState extends ConsumerState<BookingModal> {
     final date = _date(_currentDay?['date']);
     final rows = <(String, String)>[
       ('Doctor', _doctor.displayName),
-      ('Date', date == null ? '—' : '${_monthsLong[date.month - 1]} ${date.day}, ${date.year}'),
-      ('Time', (_slot?['displayTime'] ?? _slot?['time'])?.toString() ?? '—'),
+      ('Date'.tr, date == null ? '—' : '${_monthsLong[date.month - 1].tr} ${date.day}, ${date.year}'),
+      ('Time'.tr, (_slot?['displayTime'] ?? _slot?['time'])?.toString() ?? '—'),
       ('Clinic', _slot?['clinicName']?.toString().isNotEmpty == true
           ? _slot!['clinicName'].toString()
           : 'Medical Center'),
       ('City', _slot?['city']?.toString().isNotEmpty == true ? _slot!['city'].toString() : '—'),
-      ('Consult Fee', 'PKR ${_doctor.fees}'),
+      ('Consult Fee'.tr, 'PKR {amount}'.trf({'amount': _doctor.fees})),
     ];
 
     return Padding(
@@ -984,7 +985,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
             background: const Color(0xFFECFDF5),
             border: const Color(0xFFD1FAE5),
             text:
-                'Almost done. Check the details, then tap "Confirm booking". Dr. ${_doctor.baseName} will confirm your request.',
+                'Almost done. Check the details, then tap "Confirm booking". Dr. {name} will confirm your request.'.trf({'name': _doctor.baseName}),
           ),
           if (_canBookUrgent && _urgent) ...[
             const SizedBox(height: 17),
@@ -994,7 +995,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
               textColor: const Color(0xFFB91C1C),
               background: const Color(0xFFFEF2F2),
               border: const Color(0xFFFEE2E2),
-              text: 'Urgent / Emergency booking',
+              text: 'Urgent / Emergency booking'.tr,
             ),
           ],
           const SizedBox(height: 17),
@@ -1019,7 +1020,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                     child: Row(
                       children: [
                         Text(
-                          rows[i].$1.toUpperCase(),
+                          rows[i].$1.tr.toUpperCase(),
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
@@ -1030,7 +1031,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                         const SizedBox(width: 10.2),
                         Expanded(
                           child: Text(
-                            rows[i].$2,
+                            rows[i].$2.tr,
                             textAlign: TextAlign.right,
                             style: const TextStyle(
                               fontSize: 11.9,
@@ -1051,11 +1052,11 @@ class _BookingModalState extends ConsumerState<BookingModal> {
               key: const Key('booking-change-time'),
               onPressed: () => setState(() => _step = 0),
               icon: const Icon(LucideIcons.calendarClock, size: 14),
-              label: const Text('Change date or time', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+              label: Text('Change date or time'.tr, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
             ),
           ),
           const SizedBox(height: 6),
-          const Text('Reason for visit (optional)',
+          Text('Reason for visit (optional)'.tr,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppColors.slate700)),
           const SizedBox(height: 6),
           TextField(
@@ -1065,7 +1066,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              hintText: 'e.g. Fever and cough for 3 days',
+              hintText: 'e.g. Fever and cough for 3 days'.tr,
               hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
               filled: true,
               fillColor: AppColors.slate50,
@@ -1073,7 +1074,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
           ),
-          const Text('Only your doctor sees this.', style: TextStyle(fontSize: 11, color: AppColors.slate400)),
+          Text('Only your doctor sees this.'.tr, style: TextStyle(fontSize: 11, color: AppColors.slate400)),
         ],
       ),
     );
@@ -1104,7 +1105,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
           const SizedBox(width: 10.2),
           Expanded(
             child: Text(
-              text,
+              text.tr,
               style: TextStyle(
                 fontSize: 10.2,
                 fontWeight: FontWeight.w600,
@@ -1125,7 +1126,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
     final nextLabel = _submitting
         ? 'BOOKING...'
         : _step == 0
-            ? (_slot == null ? 'PICK A TIME' : 'NEXT')
+            ? (_slot == null ? 'PICK A TIME'.tr : 'NEXT'.tr)
             : 'CONFIRM BOOKING';
     final nextEnabled = !_submitting && _slot != null;
 
@@ -1153,7 +1154,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                 foregroundColor: AppColors.slate400,
               ),
               child: Text(
-                _step == 0 ? 'CANCEL' : 'BACK',
+                (_step == 0 ? 'CANCEL' : 'BACK').tr,
                 style: const TextStyle(
                   fontSize: 10.2,
                   fontWeight: FontWeight.w900,
@@ -1197,7 +1198,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 11.9),
                       child: Text(
-                        nextLabel,
+                        nextLabel.tr,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 10,
@@ -1238,7 +1239,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
           ),
           const SizedBox(height: 20.4),
           Text(
-            'REQUEST SENT!',
+            'REQUEST SENT!'.tr,
             textAlign: TextAlign.center,
             style: WebType.heading(size: 20.4, letterSpacing: -0.51, color: AppColors.slate900)
                 .copyWith(fontStyle: FontStyle.italic),
@@ -1281,9 +1282,9 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                       child: const Icon(LucideIcons.building2, size: 11.9, color: _emerald500),
                     ),
                     const SizedBox(width: 10.2),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Your professional receipt will be allocated to your Dashboard for download once the doctor reviews and accepts this booking.',
+                        'Your professional receipt will be allocated to your Dashboard for download once the doctor reviews and accepts this booking.'.tr,
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
@@ -1320,13 +1321,13 @@ class _BookingModalState extends ConsumerState<BookingModal> {
           ),
           const SizedBox(height: 20.4),
           Text(
-            'BOOKING ISSUE',
+            'BOOKING ISSUE'.tr,
             textAlign: TextAlign.center,
             style: WebType.heading(size: 17, letterSpacing: -0.425, color: AppColors.slate900),
           ),
           const SizedBox(height: 6.8),
-          const Text(
-            'ACTION REQUIRED',
+          Text(
+            'ACTION REQUIRED'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 9,
@@ -1413,13 +1414,13 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                       ),
                       const SizedBox(height: 13.6),
                       Text(
-                        'Schedule Conflict!',
+                        'Schedule Conflict!'.tr,
                         textAlign: TextAlign.center,
                         style: WebType.heading(size: 20.4, height: 1.25, color: Colors.white),
                       ),
                       const SizedBox(height: 6.8),
-                      const Text(
-                        'APPOINTMENT ALREADY FIXED',
+                      Text(
+                        'APPOINTMENT ALREADY FIXED'.tr,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -1435,8 +1436,8 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'You already have an appointment scheduled for this time. Please pick a different slot or doctor.',
+                      Text(
+                        'You already have an appointment scheduled for this time. Please pick a different slot or doctor.'.tr,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10.2,
@@ -1453,12 +1454,12 @@ class _BookingModalState extends ConsumerState<BookingModal> {
                           Expanded(
                             child: _conflictTile(
                               LucideIcons.calendar,
-                              'Date',
+                              'Date'.tr,
                               d == null ? 'Selected Day' : '${d.day}/${d.month}/${d.year}',
                             ),
                           ),
                           const SizedBox(width: 10.2),
-                          Expanded(child: _conflictTile(LucideIcons.clock, 'Time', time)),
+                          Expanded(child: _conflictTile(LucideIcons.clock, 'Time'.tr, time)),
                         ],
                       ),
                       const SizedBox(height: 20.4),
@@ -1492,7 +1493,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label.toUpperCase(),
+                  label.tr.toUpperCase(),
                   style: const TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w900,
@@ -1546,7 +1547,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
     const style = TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.9);
     return Row(
       children: [
-        Text(label.toUpperCase(), style: style.copyWith(color: AppColors.slate400)),
+        Text(label.tr.toUpperCase(), style: style.copyWith(color: AppColors.slate400)),
         const SizedBox(width: 10.2),
         Expanded(
           child: Text(
@@ -1574,7 +1575,7 @@ class _BookingModalState extends ConsumerState<BookingModal> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 13.6),
             child: Text(
-              label.toUpperCase(),
+              label.tr.toUpperCase(),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 10,

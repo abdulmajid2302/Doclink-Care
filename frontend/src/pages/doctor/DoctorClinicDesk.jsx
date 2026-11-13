@@ -12,6 +12,7 @@ import LiveQueueBoard from '../../components/clinic/LiveQueueBoard';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
+import { useT } from '../../i18n/useT';
 
 const TABS = [
     { key: 'overview', label: 'Overview', icon: Activity },
@@ -30,6 +31,7 @@ const STATUS_CONFIG = {
 };
 
 const DoctorClinicDesk = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const [doctor, setDoctor] = useState(null);
     const [assistants, setAssistants] = useState([]);
@@ -95,7 +97,7 @@ const DoctorClinicDesk = () => {
         setRefreshing(true);
         await loadData();
         setRefreshing(false);
-        toast.success('Data refreshed');
+        toast.success(t('Data refreshed'));
     };
 
     const handleCreate = async (e) => {
@@ -105,23 +107,23 @@ const DoctorClinicDesk = () => {
             return;
         }
         if (form.password.length < 6) {
-            toast.error('Password must be at least 6 characters');
+            toast.error(t('Password must be at least 6 characters'));
             return;
         }
         setCreating(true);
-        const loadingToast = toast.loading('Creating assistant account...');
+        const loadingToast = toast.loading(t('Creating assistant account...'));
         try {
             await api('/api/clinic/assistants', {
                 method: 'POST',
                 body: JSON.stringify(form)
             });
-            toast.success('Assistant created successfully!', { id: loadingToast });
+            toast.success(t('Assistant created successfully!'), { id: loadingToast });
             setNewCredentials({ name: form.name, email: form.email, password: form.password });
             setForm({ name: '', email: '', password: '', phone: '' });
             loadData();
             setActiveTab('assistants');
         } catch (error) {
-            toast.error(getErrorMessage(error, 'Could not create assistant account. Please try again.'), { id: loadingToast });
+            toast.error(getErrorMessage(error, t('Could not create assistant account. Please try again.')), { id: loadingToast });
         } finally {
             setCreating(false);
         }
@@ -141,10 +143,10 @@ const DoctorClinicDesk = () => {
         if (!window.confirm(`Remove assistant "${name}"? This cannot be undone.`)) return;
         try {
             await api(`/api/clinic/assistants/${id}`, { method: 'DELETE' });
-            toast.success('Assistant removed');
+            toast.success(t('Assistant removed'));
             loadData();
         } catch (error) {
-            toast.error(getErrorMessage(error, 'Could not remove assistant. Please try again.'));
+            toast.error(getErrorMessage(error, t('Could not remove assistant. Please try again.')));
         }
     };
 
@@ -152,7 +154,7 @@ const DoctorClinicDesk = () => {
         if (!newCredentials) return;
         const msg = `DocLink Clinic Desk — Assistant Credentials\nName: ${newCredentials.name}\nEmail: ${newCredentials.email}\nPassword: ${newCredentials.password}\nLogin URL: ${window.location.origin}/assistant/login`;
         navigator.clipboard.writeText(msg);
-        toast.success('All credentials copied!');
+        toast.success(t('All credentials copied!'));
     };
 
     const atAssistantLimit = assistants.length >= MAX_ASSISTANTS_PER_DOCTOR;
@@ -163,7 +165,7 @@ const DoctorClinicDesk = () => {
                 <div className="flex items-center justify-center min-h-[60vh]">
                     <div className="flex flex-col items-center gap-3">
                         <Loader2 className="w-8 h-8 animate-spin text-[#38b6ff]" />
-                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest">Loading Clinic Desk</p>
+                        <p className="text-xs font-black text-gray-400 uppercase tracking-widest">{t('Loading Clinic Desk')}</p>
                     </div>
                 </div>
             </DoctorDashboardLayout>
@@ -180,11 +182,11 @@ const DoctorClinicDesk = () => {
                         <div className="flex items-center gap-2 mb-1">
                             <Shield className="w-5 h-5 text-[#38b6ff]" />
                             <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">
-                                Clinic Desk
+                                {t('Clinic Desk')}
                             </h1>
                         </div>
                         <p className="text-gray-400 text-sm">
-                            Manage your clinic operations, staff, and appointments
+                            {t('Manage your clinic operations, staff, and appointments')}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -193,7 +195,7 @@ const DoctorClinicDesk = () => {
                             className={`flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-xl text-xs font-black uppercase tracking-widest hover:border-[#38b6ff] transition-all ${refreshing ? 'opacity-70' : ''}`}
                         >
                             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-                            Refresh
+                            {t('Refresh')}
                         </button>
                         <button
                             onClick={openAddAssistant}
@@ -205,13 +207,13 @@ const DoctorClinicDesk = () => {
                                     : 'bg-[#7ed957] text-white hover:bg-[#6bc84a] shadow-[#7ed957]/20'
                             }`}
                         >
-                            <UserPlus className="w-4 h-4" /> Add Assistant
+                            <UserPlus className="w-4 h-4" /> {t('Add Assistant')}
                         </button>
                         <button
                             onClick={() => navigate('/doctor/clinics')}
                             className="flex items-center gap-2 px-4 py-2.5 bg-[#38b6ff] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#2aa3eb] transition-all shadow-lg shadow-[#38b6ff]/20"
                         >
-                            <Settings className="w-4 h-4" /> Manage Clinics
+                            <Settings className="w-4 h-4" /> {t('Manage Clinics')}
                         </button>
                     </div>
                 </div>
@@ -271,9 +273,9 @@ const DoctorClinicDesk = () => {
                                     <div className="w-8 h-8 rounded-xl bg-[#7ed957]/20 flex items-center justify-center">
                                         <Building2 className="w-4 h-4 text-[#7ed957]" />
                                     </div>
-                                    <p className="font-black text-white text-sm">Assistant Login Portal</p>
+                                    <p className="font-black text-white text-sm">{t('Assistant Login Portal')}</p>
                                 </div>
-                                <p className="text-white/50 text-xs">Share with clinic reception staff</p>
+                                <p className="text-white/50 text-xs">{t('Share with clinic reception staff')}</p>
                                 <code className="text-[#38b6ff] text-xs font-bold mt-2 block">
                                     {window.location.origin}/assistant/login
                                 </code>
@@ -283,13 +285,13 @@ const DoctorClinicDesk = () => {
                                     onClick={openAddAssistant}
                                     className="flex items-center gap-2 px-4 py-2.5 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
                                 >
-                                    <UserPlus className="w-4 h-4" /> Add Assistant
+                                    <UserPlus className="w-4 h-4" /> {t('Add Assistant')}
                                 </button>
                                 <button
-                                    onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/assistant/login`); toast.success('Link copied!'); }}
+                                    onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/assistant/login`); toast.success(t('Link copied!')); }}
                                     className="flex items-center gap-2 px-4 py-2.5 bg-white/10 border border-white/20 rounded-xl text-xs font-black uppercase tracking-widest text-white hover:bg-white/20 transition-all"
                                 >
-                                    <Copy className="w-4 h-4" /> Copy Link
+                                    <Copy className="w-4 h-4" /> {t('Copy Link')}
                                 </button>
                                 <a
                                     href="/assistant/login"
@@ -297,7 +299,7 @@ const DoctorClinicDesk = () => {
                                     rel="noopener noreferrer"
                                     className="flex items-center gap-2 px-4 py-2.5 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
                                 >
-                                    <ExternalLink className="w-4 h-4" /> Open Portal
+                                    <ExternalLink className="w-4 h-4" /> {t('Open Portal')}
                                 </a>
                             </div>
                         </div>
@@ -348,7 +350,7 @@ const DoctorClinicDesk = () => {
                                     <UserPlus className="w-6 h-6 text-[#7ed957]" />
                                 </div>
                                 <div>
-                                    <h2 className="text-lg font-black text-[#0f172a] dark:text-white">Add Assistant</h2>
+                                    <h2 className="text-lg font-black text-[#0f172a] dark:text-white">{t('Add Assistant')}</h2>
                                     <p className="text-xs text-gray-400">
                                         Create login for clinic staff · {assistants.length}/{MAX_ASSISTANTS_PER_DOCTOR} used
                                     </p>
@@ -361,7 +363,7 @@ const DoctorClinicDesk = () => {
                                         <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                                         <div>
                                             <p className="text-sm font-black text-amber-800 dark:text-amber-300">
-                                                Assistant limit reached
+                                                {t('Assistant limit reached')}
                                             </p>
                                             <p className="text-xs text-amber-700/80 dark:text-amber-400/80 mt-1 leading-relaxed">
                                                 Each doctor can have at most {MAX_ASSISTANTS_PER_DOCTOR} assistants. Remove an existing account to add a new one.
@@ -372,9 +374,9 @@ const DoctorClinicDesk = () => {
                             ) : (
                             <form onSubmit={handleCreate} className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Full Name *</label>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Full Name *')}</label>
                                     <input
-                                        placeholder="Assistant name"
+                                        placeholder={t('Assistant name')}
                                         value={form.name}
                                         onChange={(e) => setForm({ ...form, name: e.target.value })}
                                         className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
@@ -382,10 +384,10 @@ const DoctorClinicDesk = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Email Address *</label>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Email Address *')}</label>
                                     <input
                                         type="email"
-                                        placeholder="Email address"
+                                        placeholder={t('Email address')}
                                         value={form.email}
                                         onChange={(e) => setForm({ ...form, email: e.target.value })}
                                         className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
@@ -393,21 +395,21 @@ const DoctorClinicDesk = () => {
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Phone (Optional)</label>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Phone (Optional)')}</label>
                                     <input
-                                        placeholder="Phone number"
+                                        placeholder={t('Phone number')}
                                         value={form.phone}
                                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
                                         className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">Password *</label>
+                                    <label className="text-xs font-black text-gray-500 uppercase tracking-widest ml-1 block mb-1.5">{t('Password *')}</label>
                                     <div className="relative">
                                         <Key className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                         <input
                                             type={showPassword ? 'text' : 'password'}
-                                            placeholder="Min 6 characters"
+                                            placeholder={t('Min 6 characters')}
                                             value={form.password}
                                             onChange={(e) => setForm({ ...form, password: e.target.value })}
                                             className="w-full pl-11 pr-12 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white"
@@ -428,8 +430,8 @@ const DoctorClinicDesk = () => {
                                     className="w-full bg-[#7ed957] hover:bg-[#6bc84a] text-white font-black py-4 rounded-2xl uppercase tracking-widest text-xs disabled:opacity-70 shadow-lg shadow-[#7ed957]/20 transition-all flex items-center justify-center gap-2"
                                 >
                                     {creating
-                                        ? <><Loader2 className="w-4 h-4 animate-spin" /> Creating...</>
-                                        : <><UserPlus className="w-4 h-4" /> Create Assistant Account</>
+                                        ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Creating...')}</>
+                                        : <><UserPlus className="w-4 h-4" /> {t('Create Assistant Account')}</>
                                     }
                                 </button>
                             </form>
@@ -440,7 +442,7 @@ const DoctorClinicDesk = () => {
                                 <div className="mt-5 p-5 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/40 rounded-2xl">
                                     <div className="flex items-center gap-2 mb-3">
                                         <CheckCircle className="w-5 h-5 text-green-500" />
-                                        <p className="font-black text-green-700 dark:text-green-400 text-sm">Assistant Created — Share These Credentials</p>
+                                        <p className="font-black text-green-700 dark:text-green-400 text-sm">{t('Assistant Created — Share These Credentials')}</p>
                                     </div>
                                     <div className="space-y-2">
                                         {[
@@ -469,9 +471,9 @@ const DoctorClinicDesk = () => {
                                         onClick={copyAll}
                                         className="mt-3 w-full flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-black py-3 rounded-xl text-xs uppercase tracking-widest transition-all"
                                     >
-                                        <ClipboardCopy className="w-4 h-4" /> Copy All to Share
+                                        <ClipboardCopy className="w-4 h-4" /> {t('Copy All to Share')}
                                     </button>
-                                    <p className="text-[10px] text-gray-400 mt-2 text-center">⚠️ Save these now — password won't be shown again</p>
+                                    <p className="text-[10px] text-gray-400 mt-2 text-center">{t("⚠️ Save these now — password won't be shown again")}</p>
                                 </div>
                             )}
                         </div>
@@ -483,7 +485,7 @@ const DoctorClinicDesk = () => {
                                     <Users className="w-6 h-6 text-[#38b6ff]" />
                                 </div>
                                 <div>
-                                    <h2 className="text-lg font-black text-[#0f172a] dark:text-white">Your Assistants</h2>
+                                    <h2 className="text-lg font-black text-[#0f172a] dark:text-white">{t('Your Assistants')}</h2>
                                     <p className="text-xs text-gray-400">
                                         {assistants.length}/{MAX_ASSISTANTS_PER_DOCTOR} account(s) ·{' '}
                                         <span className="text-[#7ed957]">{assistants.filter(a => a.isActive).length} active</span>
@@ -495,7 +497,7 @@ const DoctorClinicDesk = () => {
                                 {assistants.length === 0 ? (
                                     <div className="text-center py-12 text-gray-400">
                                         <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                                        <p className="text-sm font-bold">No assistants yet</p>
+                                        <p className="text-sm font-bold">{t('No assistants yet')}</p>
                                         <p className="text-xs mt-1">Doctors can add up to {MAX_ASSISTANTS_PER_DOCTOR} clinic staff accounts</p>
                                         {!atAssistantLimit && (
                                         <button
@@ -503,7 +505,7 @@ const DoctorClinicDesk = () => {
                                             onClick={openAddAssistant}
                                             className="mt-4 inline-flex items-center gap-2 px-5 py-3 bg-[#7ed957] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#6bc84a] transition-all"
                                         >
-                                            <UserPlus className="w-4 h-4" /> Add Assistant
+                                            <UserPlus className="w-4 h-4" /> {t('Add Assistant')}
                                         </button>
                                         )}
                                     </div>
@@ -549,14 +551,14 @@ const DoctorClinicDesk = () => {
                     <div className="space-y-6">
                         <div className="flex items-center justify-between">
                             <div>
-                                <h2 className="text-xl font-black text-slate-900 dark:text-white">Clinic Schedule</h2>
-                                <p className="text-xs text-gray-400 mt-1">Auto-computed fixed slots based on your clinic settings</p>
+                                <h2 className="text-xl font-black text-slate-900 dark:text-white">{t('Clinic Schedule')}</h2>
+                                <p className="text-xs text-gray-400 mt-1">{t('Auto-computed fixed slots based on your clinic settings')}</p>
                             </div>
                             <button
                                 onClick={() => navigate('/doctor/clinics')}
                                 className="flex items-center gap-2 px-4 py-2.5 bg-[#38b6ff] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#2aa3eb] transition-all"
                             >
-                                <Settings className="w-4 h-4" /> Edit Schedule
+                                <Settings className="w-4 h-4" /> {t('Edit Schedule')}
                             </button>
                         </div>
 
@@ -564,10 +566,10 @@ const DoctorClinicDesk = () => {
                             <div className="bg-[#38b6ff]/5 border border-[#38b6ff]/15 rounded-2xl p-5 flex items-start gap-3">
                                 <TrendingUp className="w-5 h-5 text-[#38b6ff] shrink-0 mt-0.5" />
                                 <div>
-                                    <p className="font-black text-slate-800 dark:text-white text-sm">Slot Auto-Computation</p>
+                                    <p className="font-black text-slate-800 dark:text-white text-sm">{t('Slot Auto-Computation')}</p>
                                     <p className="text-xs text-gray-500 mt-1 leading-relaxed">
                                         Your clinic slots are automatically generated from the settings in{' '}
-                                        <strong>Manage Clinics</strong>. Set your working days, start time, end time,
+                                        <strong>{t('Manage Clinics')}</strong>. Set your working days, start time, end time,
                                         and visit duration — the system will compute all available slots automatically.
                                         Staff will never need to manually select times.
                                     </p>
@@ -575,7 +577,7 @@ const DoctorClinicDesk = () => {
                                         onClick={() => navigate('/doctor/clinics')}
                                         className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-[#38b6ff] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#2aa3eb] transition-all"
                                     >
-                                        Configure Schedule <ArrowRight className="w-3.5 h-3.5" />
+                                        {t('Configure Schedule')} <ArrowRight className="w-3.5 h-3.5" />
                                     </button>
                                 </div>
                             </div>

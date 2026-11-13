@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/realtime/realtime.dart';
 import '../../clinic/data/clinic_models.dart';
 import '../data/patient_repository.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// The patient's live place in the clinic queue (web `QueueStatusCard.jsx`):
 /// token, people ahead and estimated wait, updated in real time. Shows
@@ -81,7 +82,7 @@ class _QueueStatusCardState extends ConsumerState<QueueStatusCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'TOKEN ${v.token}',
+                    'TOKEN {n}'.trf({'n': v.token}),
                     style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white70),
                   ),
                   Text(
@@ -129,13 +130,13 @@ class _QueueStatusCardState extends ConsumerState<QueueStatusCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'LIVE QUEUE',
+                Text(
+                  'LIVE QUEUE'.tr,
                   style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.9, color: Color(0xFF7ED957)),
                 ),
                 Text(
-                  '${v.peopleAhead > 0 ? '${v.peopleAhead} ahead of you' : 'You are next'}'
-                  '${v.nowServingToken != null ? ' · now serving ${v.nowServingToken}' : ''}',
+                  '${v.peopleAhead > 0 ? '{n} ahead of you'.trf({'n': v.peopleAhead}) : 'You are next'.tr}'
+                  '${v.nowServingToken != null ? ' · ${'now serving {n}'.trf({'n': v.nowServingToken})}' : ''}',
                   style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: Color(0xFFCBD5E1)),
                 ),
               ],
@@ -144,12 +145,12 @@ class _QueueStatusCardState extends ConsumerState<QueueStatusCard> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Text(
-                'WAIT',
+              Text(
+                'WAIT'.tr,
                 style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF94A3B8)),
               ),
               Text(
-                wait == null ? '—' : (wait <= 0 ? 'Any moment' : '~$wait min'),
+                wait == null ? '—' : (wait <= 0 ? 'Any moment'.tr : '~{n} min'.trf({'n': wait})),
                 style: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w900, color: Colors.white),
               ),
             ],

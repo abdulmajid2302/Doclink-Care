@@ -3,6 +3,7 @@ import { CheckCircle2, Circle, Eye, EyeOff, Loader2, MailCheck } from 'lucide-re
 import toast from 'react-hot-toast';
 import api from '../../utils/api';
 import TurnstileWidget from './TurnstileWidget';
+import { useT } from '../../i18n/useT';
 
 /**
  * Password reset by emailed 6-digit code — works without SMS/Firebase.
@@ -11,6 +12,7 @@ import TurnstileWidget from './TurnstileWidget';
  * Doctors also confirm their PMDC number (the server requires it).
  */
 const EmailCodeReset = ({ role = 'patient', onDone }) => {
+    const { t } = useT();
     const base = role === 'doctor' ? '/api/doctor' : '/api/patient';
     const [step, setStep] = useState(0);
     const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
         const ok = await run(() => api(`${base}/send-otp`, { method: 'POST', skipAuth: true, body: { ...identity(), ...(turnstileToken ? { turnstileToken } : {}) } }));
         if (!ok) return;
         setCooldown(60);
-        if (resend) toast.success('A new code is on its way.');
+        if (resend) toast.success(t('A new code is on its way.'));
         else setStep(1);
     };
 
@@ -82,7 +84,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
             method: 'POST', skipAuth: true, body: { ...identity(), otp: code, newPassword: password },
         }));
         if (ok) {
-            toast.success('Password changed. Please sign in.');
+            toast.success(t('Password changed. Please sign in.'));
             onDone?.();
         }
     };
@@ -94,10 +96,10 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
         <div className="space-y-4">
             {step === 0 && (
                 <form onSubmit={send} className="space-y-4">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">We will email you a 6-digit code.</p>
-                    <input className={input} type="email" autoComplete="email" placeholder="name@example.com" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{t('We will email you a 6-digit code.')}</p>
+                    <input className={input} type="email" autoComplete="email" placeholder="name@example.com" aria-label={t('Email')} value={email} onChange={(e) => setEmail(e.target.value)} />
                     {role === 'doctor' && (
-                        <input className={input} placeholder="PMDC number (e.g. 12345-P)" aria-label="PMDC number" value={pmdc}
+                        <input className={input} placeholder={t('PMDC number (e.g. 12345-P)')} aria-label={t('PMDC number')} value={pmdc}
                             onChange={(e) => setPmdc(e.target.value.replace(/[^A-Za-z0-9-]/g, '').slice(0, 15))} />
                     )}
                     <TurnstileWidget onVerify={setTurnstileToken} />
@@ -107,8 +109,8 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
             )}
             {step === 1 && (
                 <form onSubmit={verify} className="space-y-4">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">If an account exists for <b>{email.trim()}</b>, a code is on its way (check spam too). It expires in 10 minutes.</p>
-                    <input className={`${input} text-center text-3xl tracking-[0.5em]`} inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" aria-label="6-digit code"
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{t('If an account exists for')} <b>{email.trim()}</b>{t(', a code is on its way (check spam too). It expires in 10 minutes.')}</p>
+                    <input className={`${input} text-center text-3xl tracking-[0.5em]`} inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" aria-label={t('6-digit code')}
                         value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
                     {error && <p className="text-sm font-bold text-red-500">{error}</p>}
                     <button className={button} disabled={busy}>{busy && <Loader2 className="w-5 h-5 animate-spin" />} Verify code</button>
@@ -120,7 +122,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
             {step === 2 && (
                 <form onSubmit={reset} className="space-y-4">
                     <div className="relative">
-                        <input className={input} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="New password" aria-label="New password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                        <input className={input} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder={t('New password')} aria-label={t('New password')} value={password} onChange={(e) => setPassword(e.target.value)} />
                         <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
                             {show ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                         </button>
@@ -132,7 +134,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
                             </li>
                         ))}
                     </ul>
-                    <input className={input} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder="Confirm new password" aria-label="Confirm new password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                    <input className={input} type={show ? 'text' : 'password'} autoComplete="new-password" placeholder={t('Confirm new password')} aria-label={t('Confirm new password')} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                     {error && <p className="text-sm font-bold text-red-500">{error}</p>}
                     <button className={button} disabled={busy}>{busy && <Loader2 className="w-5 h-5 animate-spin" />} Save new password</button>
                 </form>

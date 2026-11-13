@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/widgets/portal_ui.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Password reset by emailed code, on the same endpoints as the web:
 /// email (and PMDC number for doctors) → 6-digit code → new password.
@@ -91,7 +92,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _sendCode({bool resend = false}) async {
     final e = <String, String>{};
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) e['email'] = 'Enter the email you signed up with.';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) e['email'] = 'Enter the email you signed up with.'.tr;
     if (_isDoctor && _pmdc.text.trim().length < 6) e['pmdc'] = 'Enter your PMDC number.';
     setState(() {
       _errors
@@ -157,7 +158,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         surfaceTintColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: 'Back'.tr,
           icon: const Icon(LucideIcons.arrowLeft, color: PortalColors.ink),
           onPressed: () {
             if (_step == 1 || _step == 2) {
@@ -167,7 +168,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             }
           },
         ),
-        title: const Text('Reset password', style: TextStyle(fontWeight: FontWeight.w900, color: PortalColors.ink, fontSize: 17)),
+        title: Text('Reset password'.tr, style: TextStyle(fontWeight: FontWeight.w900, color: PortalColors.ink, fontSize: 17)),
       ),
       body: SafeArea(
         child: ListView(
@@ -192,9 +193,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           child: Icon(icon, color: PortalColors.blue, size: 26),
         ),
         const SizedBox(height: 16),
-        Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+        Text(title.tr, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink)),
         const SizedBox(height: 6),
-        Text(subtitle, style: const TextStyle(fontSize: 14, color: PortalColors.body, height: 1.4)),
+        Text(subtitle.tr, style: const TextStyle(fontSize: 14, color: PortalColors.body, height: 1.4)),
         const SizedBox(height: 22),
       ]);
 
@@ -203,7 +204,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: PortalColors.ink)),
+        Text(label.tr, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: PortalColors.ink)),
         const SizedBox(height: 8),
         TextField(
           key: Key('fp-$key'),
@@ -233,13 +234,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           onPressed: _busy ? null : onPressed,
           child: _busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-              : Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              : Text(label.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
         ),
       );
 
   Widget _emailStep(String who) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title(LucideIcons.keyRound, 'Forgot your password?', 'Enter the email of your $who account and we will email you a 6-digit code.'),
-        _field('email', _email, 'Email', 'name@example.com', keyboard: TextInputType.emailAddress),
+        _title(LucideIcons.keyRound, 'Forgot your password?', 'Enter the email of your {who} account and we will email you a 6-digit code.'.trf({'who': who.tr})),
+        _field('email', _email, 'Email'.tr, 'name@example.com'.tr, keyboard: TextInputType.emailAddress),
         if (_isDoctor)
           _field('pmdc', _pmdc, 'PMDC number', 'e.g. 12345-P',
               formatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]')), LengthLimitingTextInputFormatter(15)]),
@@ -248,7 +249,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       ]);
 
   Widget _codeStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title(LucideIcons.mailCheck, 'Check your email', 'If an account exists for ${_email.text.trim()}, a 6-digit code is on its way. It expires in 10 minutes.'),
+        _title(LucideIcons.mailCheck, 'Check your email', 'If an account exists for {email}, a 6-digit code is on its way. It expires in 10 minutes.'.trf({'email': _email.text.trim()})),
         _field('code', _code, 'Code', '••••••',
             keyboard: TextInputType.number,
             formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
@@ -263,8 +264,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),
-        const Center(
-          child: Text('Also check your spam folder.', style: TextStyle(fontSize: 12, color: PortalColors.muted)),
+        Center(
+          child: Text('Also check your spam folder.'.tr, style: TextStyle(fontSize: 12, color: PortalColors.muted)),
         ),
       ]);
 
@@ -273,7 +274,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         child: Row(children: [
           Icon(ok ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: ok ? PortalColors.emerald : PortalColors.muted),
           const SizedBox(width: 8),
-          Text(text, style: TextStyle(fontSize: 13, color: ok ? PortalColors.ink : PortalColors.body)),
+          Text(text.tr, style: TextStyle(fontSize: 13, color: ok ? PortalColors.ink : PortalColors.body)),
         ]),
       );
 
@@ -304,9 +305,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           child: const Icon(LucideIcons.check, size: 40, color: PortalColors.emerald),
         ),
         const SizedBox(height: 18),
-        const Text('Password changed', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+        Text('Password changed'.tr, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink)),
         const SizedBox(height: 8),
-        const Text('Sign in with your new password.', style: TextStyle(fontSize: 14, color: PortalColors.body)),
+        Text('Sign in with your new password.'.tr, style: TextStyle(fontSize: 14, color: PortalColors.body)),
         const SizedBox(height: 28),
         _button('Go to sign in', () => context.go(_loginRoute), key: const Key('fp-done')),
       ]);

@@ -9,6 +9,7 @@ import 'data/doctor_models.dart';
 import 'data/doctor_repository.dart';
 import 'widgets/appointment_actions.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Patients the doctor has seen (completed visits) or registered at the
 /// clinic, with each patient's visit history and prescriptions.
@@ -73,15 +74,15 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
   Widget build(BuildContext context) {
     final visible = _visible;
     return DoctorPage(
-      title: 'Patients',
+      title: 'Patients'.tr,
       caption: _loading ? null : '${_patients.length} in your records',
       bottom: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Column(children: [
-          PortalSearchField(hint: 'Search name, phone or email', onChanged: (v) => setState(() => _search = v)),
+          PortalSearchField(hint: 'Search name, phone or email'.tr, onChanged: (v) => setState(() => _search = v)),
           const SizedBox(height: 10),
           PortalChips(
-            options: const [('recent', 'Recent visit'), ('visits', 'Most visits'), ('name', 'Name A–Z')],
+            options: [('recent', 'Recent visit'), ('visits', 'Most visits'), ('name'.tr, 'Name A–Z')],
             selected: _sort,
             onSelected: (v) => setState(() => _sort = v),
           ),
@@ -118,8 +119,8 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
 
   Widget _tile(DoctorPatient p) {
     final facts = [
-      if (p.age != null) '${p.age} yrs',
-      if (p.gender.isNotEmpty) p.gender[0].toUpperCase() + p.gender.substring(1),
+      if (p.age != null) '{n} yrs'.trf({'n': p.age}),
+      if (p.gender.isNotEmpty) (p.gender[0].toUpperCase() + p.gender.substring(1)).tr,
       if (p.bloodGroup.isNotEmpty) p.bloodGroup,
     ].join(' · ');
     return PortalCard(
@@ -130,7 +131,7 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
           CircleAvatar(
             radius: 22,
             backgroundColor: PortalColors.violet.withValues(alpha: 0.12),
-            child: Text(p.name[0].toUpperCase(),
+            child: Text(p.name[0].tr.toUpperCase(),
                 style: const TextStyle(fontWeight: FontWeight.w900, color: PortalColors.violet)),
           ),
           const SizedBox(width: 12),
@@ -138,7 +139,7 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.name,
+                Text(p.name.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
@@ -187,13 +188,13 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+            Text(p.name.tr, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
             const SizedBox(height: 4),
             Text(
               [
                 if (p.age != null) '${p.age} years',
-                if (p.gender.isNotEmpty) p.gender,
-                if (p.bloodGroup.isNotEmpty) 'Blood ${p.bloodGroup}',
+                if (p.gender.isNotEmpty) p.gender.tr,
+                if (p.bloodGroup.isNotEmpty) 'Blood {group}'.trf({'group': p.bloodGroup}),
               ].join(' · '),
               style: const TextStyle(fontSize: 13, color: PortalColors.body),
             ),
@@ -204,7 +205,7 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
                     icon: const Icon(LucideIcons.phone, size: 15),
-                    label: Text(p.phone, overflow: TextOverflow.ellipsis),
+                    label: Text(p.phone.tr, overflow: TextOverflow.ellipsis),
                   ),
                 ),
               if (p.phone.isNotEmpty && p.email.isNotEmpty) const SizedBox(width: 8),
@@ -213,18 +214,18 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => launchUrl(Uri(scheme: 'mailto', path: p.email)),
                     icon: const Icon(LucideIcons.mail, size: 15),
-                    label: const Text('Email'),
+                    label: Text('Email'.tr),
                   ),
                 ),
             ]),
             const SizedBox(height: 18),
-            PortalLabel('Visit history (${p.visits.length})'),
+            PortalLabel('Visit history ({n})'.trf({'n': p.visits.length})),
             if (p.visits.isEmpty)
-              const PortalCard(
+              PortalCard(
                 child: PortalNotice(
                   icon: LucideIcons.clipboardList,
-                  title: 'No completed visits',
-                  message: 'This patient was registered at the clinic but has not been seen yet.',
+                  title: 'No completed visits'.tr,
+                  message: 'This patient was registered at the clinic but has not been seen yet.'.tr,
                   compact: true,
                 ),
               ),
@@ -250,7 +251,7 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
                       ]),
                       if (v.appointment.problem.isNotEmpty) ...[
                         const SizedBox(height: 6),
-                        Text(v.appointment.problem, style: const TextStyle(fontSize: 12.5, color: PortalColors.body)),
+                        Text(v.appointment.problem.tr, style: const TextStyle(fontSize: 12.5, color: PortalColors.body)),
                       ],
                       if (v.appointment.hasPrescription) ...[
                         const SizedBox(height: 10),

@@ -9,6 +9,7 @@ import '../../../core/theme/web_type.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../data/patient_repository.dart';
 import '../models/doctor_model.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// A doctor's public profile.
 ///
@@ -260,7 +261,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                   const SizedBox(height: 10.2 + 3.4), // gap-3 + pt-1
                   // `text-xl font-black text-slate-800 tracking-tight`
                   Text(
-                    _doctor.displayName,
+                    _doctor.displayName.tr,
                     textAlign: TextAlign.center,
                     style: WebType.heading(
                       size: 17,
@@ -276,7 +277,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                       const SizedBox(width: 5.1),
                       Flexible(
                         child: Text(
-                          _doctor.specialty,
+                          _doctor.specialty.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -299,7 +300,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                           icon: LucideIcons.mapPin,
                           iconColor: AppColors.slate400,
                           child: Text(
-                            _doctor.address,
+                            _doctor.address.tr,
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
@@ -313,8 +314,8 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                         background: const Color(0xFFECFDF5),
                         border: const Color(0xFFA7F3D0),
                         onTap: _openDirections,
-                        child: const Text(
-                          'Get Directions',
+                        child: Text(
+                          'Get Directions'.tr,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -372,7 +373,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    label,
+                                    label.tr,
                                     style: TextStyle(
                                       fontSize: 10.2,
                                       fontWeight: FontWeight.w700,
@@ -511,7 +512,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
         const SizedBox(width: 8.5),
         Expanded(
           child: Text(
-            text,
+            text.tr,
             style: WebType.heading(size: 15.3, color: AppColors.slate800),
           ),
         ),
@@ -536,7 +537,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
     // The web's fallback sentence when a doctor wrote no bio.
     final narrative = bio.isNotEmpty
         ? bio
-        : '${_doctor.displayName} is a board-certified ${_doctor.specialty} with over ${_doctor.experience} of experience.';
+        : '{name} is a board-certified {specialty} with over {n} years of experience.'.trf({'name': _doctor.displayName, 'specialty': _doctor.specialty.tr, 'n': _doctor.experience});
     final emergency = _doctor.emergencyAvailableNow;
     final lastName = _doctor.baseName.split(' ').last;
 
@@ -554,7 +555,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
             border: Border.all(color: AppColors.slate200.withValues(alpha: 0.6)),
           ),
           child: Text(
-            narrative,
+            narrative.tr,
             style: const TextStyle(
               fontSize: 11.9,
               fontWeight: FontWeight.w500,
@@ -572,7 +573,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
           (
             LucideIcons.checkCircle,
             const Color(0xFF3B82F6),
-            'Specialized Practice in ${_doctor.specialty}',
+            'Specialized Practice in {specialty}'.trf({'specialty': _doctor.specialty.tr}),
           ),
           (LucideIcons.shield, _emerald500, 'PMC Verified Practitioner'),
           (LucideIcons.award, const Color(0xFFF59E0B), 'DocLink Certified Provider'),
@@ -587,7 +588,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                 const SizedBox(width: 10.2),
                 Expanded(
                   child: Text(
-                    label,
+                    label.tr,
                     style: const TextStyle(
                       fontSize: 10.2,
                       fontWeight: FontWeight.w600,
@@ -607,8 +608,8 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
               ? null
               : InkWell(
                   onTap: () => setState(() => _tab = 2),
-                  child: const Text(
-                    'VIEW ALL',
+                  child: Text(
+                    'VIEW ALL'.tr,
                     style: TextStyle(
                       fontSize: 10.2,
                       fontWeight: FontWeight.w700,
@@ -729,7 +730,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                         Expanded(
                           child: Text(
                             emergency
-                                ? 'AVAILABLE FOR EMERGENCY NOW'
+                                ? 'AVAILABLE FOR EMERGENCY NOW'.tr
                                 : 'CURRENTLY ACCEPTING PATIENTS',
                             style: TextStyle(
                               fontSize: 9,
@@ -744,8 +745,8 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                     const SizedBox(height: 5.1),
                     Text(
                       emergency
-                          ? 'On emergency duty — accepting urgent bookings now'
-                          : 'Dr. $lastName is available for priority consultations and online booking.',
+                          ? 'On emergency duty — accepting urgent bookings now'.tr
+                          : 'Dr. {name} is available for priority consultations and online booking.'.trf({'name': lastName}),
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -763,13 +764,13 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                     color: Color(0x80FEE2E2), // red-100/50
                     border: Border(top: BorderSide(color: Color(0x80FECACA))),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(LucideIcons.alertCircle, size: 10.2, color: Color(0xFFEF4444)),
                       SizedBox(width: 5.1),
                       Expanded(
                         child: Text(
-                          'URGENT BOOKING AVAILABLE — TAP BOOK BELOW',
+                          'URGENT BOOKING AVAILABLE — TAP BOOK BELOW'.tr,
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
@@ -821,7 +822,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
           ),
           const SizedBox(height: 3.4),
           Text(
-            label.toUpperCase(),
+            label.tr.toUpperCase(),
             style: const TextStyle(
               fontSize: 8,
               fontWeight: FontWeight.w700,
@@ -873,8 +874,8 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
         borderRadius: BorderRadius.circular(20.4),
         border: Border.all(color: AppColors.slate200),
       ),
-      child: const Text(
-        'NO PATIENT REVIEWS YET',
+      child: Text(
+        'NO PATIENT REVIEWS YET'.tr,
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: 10.2,
@@ -905,7 +906,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
               color: AppColors.slate500,
             ),
           ),
-          TextButton(onPressed: _loadReviews, child: const Text('Try Again')),
+          TextButton(onPressed: _loadReviews, child: Text('Try Again'.tr)),
         ],
       ),
     );
@@ -925,7 +926,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
         _bigCard(
           icon: LucideIcons.landmark,
           iconColor: _emerald500,
-          title: 'Primary Clinic Venue',
+          title: 'Primary Clinic Venue'.tr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -947,7 +948,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                       children: [
                         if (_clinicName.isNotEmpty)
                           Text(
-                            _clinicName,
+                            _clinicName.tr,
                             style: WebType.heading(
                               size: 15.3,
                               letterSpacing: -0.3825,
@@ -961,7 +962,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                         const SizedBox(height: 6.8),
                         if (_doctor.address.isNotEmpty)
                           Text(
-                            _doctor.address,
+                            _doctor.address.tr,
                             style: const TextStyle(
                               fontSize: 11.9,
                               fontWeight: FontWeight.w700,
@@ -970,7 +971,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                           ),
                         const SizedBox(height: 3.4),
                         Text(
-                          _doctor.city.toUpperCase(),
+                          _doctor.city.tr.toUpperCase(),
                           style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
@@ -993,7 +994,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(13.6),
                   onTap: _openDirections,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 17, horizontal: 10.2),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1002,7 +1003,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                         SizedBox(width: 13.6),
                         Flexible(
                           child: Text(
-                            'ACCESS GPS DIRECTIONS',
+                            'ACCESS GPS DIRECTIONS'.tr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1025,7 +1026,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
         _bigCard(
           icon: LucideIcons.clock,
           iconColor: _blue,
-          title: 'Clinical Timing & Hours',
+          title: 'Clinical Timing & Hours'.tr,
           child: Column(
             children: [
               for (final day in days)
@@ -1051,7 +1052,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                         child: Row(
                           children: [
                             Text(
-                              day.toUpperCase(),
+                              day.tr.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w900,
@@ -1113,7 +1114,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
               const SizedBox(width: 13.6),
               Expanded(
                 child: Text(
-                  title.toUpperCase(),
+                  title.tr.toUpperCase(),
                   style: WebType.heading(size: 17, color: AppColors.slate900)
                       .copyWith(fontStyle: FontStyle.italic),
                 ),
@@ -1146,13 +1147,13 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'PATIENT CONSENSUS',
+                'PATIENT CONSENSUS'.tr,
                 style: WebType.heading(size: 17, letterSpacing: 0.85, color: AppColors.slate900)
                     .copyWith(fontStyle: FontStyle.italic),
               ),
               const SizedBox(height: 3.4),
-              const Text(
-                'BASED ON REAL PATIENT EXPERIENCES',
+              Text(
+                'BASED ON REAL PATIENT EXPERIENCES'.tr,
                 style: TextStyle(
                   fontSize: 10.2,
                   fontWeight: FontWeight.w700,
@@ -1223,7 +1224,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-    final dateText = date == null ? '' : '${months[date.month - 1]} ${date.day}, ${date.year}';
+    final dateText = date == null ? '' : '${months[date.month - 1].tr} ${date.day}, ${date.year}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20.4), // gap-6
@@ -1270,7 +1271,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      name,
+                      name.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: WebType.heading(
@@ -1280,7 +1281,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                       ),
                     ),
                     Text(
-                      dateText.toUpperCase(),
+                      dateText.tr.toUpperCase(),
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -1347,8 +1348,8 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                     color: AppColors.slate800,
                   ),
                 ),
-                const Text(
-                  'PKR',
+                Text(
+                  'PKR'.tr,
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -1377,8 +1378,8 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
             child: InkWell(
               borderRadius: BorderRadius.circular(10.2),
               onTap: widget.onChat,
-              child: const Tooltip(
-                message: 'Chat with Doctor',
+              child: Tooltip(
+                message: 'Chat with Doctor'.tr,
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10.2, vertical: 8.5),
                   child: Icon(LucideIcons.messageSquare, size: 11.9, color: AppColors.slate600),
@@ -1422,7 +1423,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
                       ),
                       const SizedBox(width: 5.1),
                       Text(
-                        emergency ? 'Emergency' : 'Book Appointment',
+                        (emergency ? 'Emergency' : 'Book Appointment').tr,
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,

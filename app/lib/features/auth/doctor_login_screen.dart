@@ -12,6 +12,7 @@ import '../../shared/widgets/gradient_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
 import '../../core/auth/new_device_prompt.dart';
 import '../../shared/widgets/glass_card.dart';
+import '../../core/l10n/app_lang.dart';
 
 class DoctorLoginScreen extends ConsumerStatefulWidget {
   const DoctorLoginScreen({super.key});
@@ -36,7 +37,7 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
       final notice = ref.read(sessionProvider.notifier).takeNotice();
       if (notice != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(notice), backgroundColor: AppColors.emergency),
+          SnackBar(content: Text(notice.tr), backgroundColor: AppColors.emergency),
         );
       }
     });
@@ -136,7 +137,7 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
                           text: TextSpan(
                             children: [
                               TextSpan(
-                                text: 'Doctor ',
+                                text: bidiStart + 'Doctor '.trRaw,
                                 style: TextStyle(
                                   fontSize: 25.5,
                                   fontWeight: FontWeight.w900,
@@ -145,7 +146,7 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
                                 ),
                               ),
                               TextSpan(
-                                text: 'Login',
+                                text: 'Login'.trRaw + bidiEnd,
                                 style: TextStyle(
                                   fontSize: 25.5,
                                   fontWeight: FontWeight.w900,
@@ -176,7 +177,7 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
                         // Email
                         CustomTextField(
                           label: AppStrings.email,
-                          hint: 'Enter your email',
+                          hint: 'Enter your email'.tr,
                           prefixIcon: LucideIcons.mail,
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -191,7 +192,7 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
                         // Password
                         CustomTextField(
                           label: AppStrings.password,
-                          hint: 'Enter your password',
+                          hint: 'Enter your password'.tr,
                           prefixIcon: LucideIcons.lock,
                           obscureText: _obscurePassword,
                           controller: _passwordController,

@@ -7,6 +7,7 @@ import '../../core/network/api_exception.dart';
 import '../../shared/widgets/portal_ui.dart';
 import '../patient/data/chat_models.dart' show chatTime;
 import 'data/assistant_repository.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// The clinic's patient register (patients the desk or doctor registered).
 class AssistantPatientsView extends ConsumerStatefulWidget {
@@ -60,7 +61,7 @@ class _AssistantPatientsViewState extends ConsumerState<AssistantPatientsView> {
         Container(
           color: Colors.white,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: PortalSearchField(hint: 'Search name, phone or email', onChanged: (v) => setState(() => _search = v)),
+          child: PortalSearchField(hint: 'Search name, phone or email'.tr, onChanged: (v) => setState(() => _search = v)),
         ),
         Expanded(
           child: _loading
@@ -88,14 +89,14 @@ class _AssistantPatientsViewState extends ConsumerState<AssistantPatientsView> {
                               separatorBuilder: (_, _) => const SizedBox(height: 10),
                               itemBuilder: (_, i) {
                                 if (i == 0) {
-                                  return Text('${_patients.length} registered',
+                                  return Text('{n} registered'.trf({'n': _patients.length}),
                                       style: const TextStyle(
                                           fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1, color: PortalColors.muted));
                                 }
                                 final p = visible[i - 1];
                                 final facts = [
-                                  if (p.age != null) '${p.age} yrs',
-                                  if (p.gender.isNotEmpty) p.gender[0].toUpperCase() + p.gender.substring(1),
+                                  if (p.age != null) '{n} yrs'.trf({'n': p.age}),
+                                  if (p.gender.isNotEmpty) (p.gender[0].toUpperCase() + p.gender.substring(1)).tr,
                                   if (p.createdAt != null) 'Since ${chatTime(p.createdAt)}',
                                 ].join(' · ');
                                 return PortalCard(
@@ -104,7 +105,7 @@ class _AssistantPatientsViewState extends ConsumerState<AssistantPatientsView> {
                                     CircleAvatar(
                                       radius: 21,
                                       backgroundColor: PortalColors.green.withValues(alpha: 0.15),
-                                      child: Text(p.name[0].toUpperCase(),
+                                      child: Text(p.name[0].tr.toUpperCase(),
                                           style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF16A34A))),
                                     ),
                                     const SizedBox(width: 12),
@@ -112,7 +113,7 @@ class _AssistantPatientsViewState extends ConsumerState<AssistantPatientsView> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(p.name,
+                                          Text(p.name.tr,
                                               style: const TextStyle(
                                                   fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                                           Text([p.phone, if (facts.isNotEmpty) facts].join(' · '),

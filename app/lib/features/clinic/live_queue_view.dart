@@ -10,6 +10,7 @@ import '../../core/realtime/realtime.dart';
 import '../../core/theme/web_type.dart';
 import 'data/clinic_models.dart';
 import 'data/clinic_repository.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// The live smart queue, shared by the doctor and the clinic assistant.
 ///
@@ -109,7 +110,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
     setState(() => _busyId = id);
     try {
       final result = await call();
-      _toast(success ?? (result is String ? result : 'Done'));
+      _toast(success ?? (result is String ? result : 'Done'.tr));
       await _load(quiet: true);
     } on ApiException catch (e) {
       _toast(e.message, error: true);
@@ -183,7 +184,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
           const SizedBox(height: 13.6),
           _buildFilters(),
           const SizedBox(height: 17),
-          _sectionTitle(LucideIcons.ticket, _blue, 'In the queue (${active.length})'),
+          _sectionTitle(LucideIcons.ticket, _blue, 'In the queue ({n})'.trf({'n': active.length})),
           const SizedBox(height: 8.5),
           if (active.isEmpty)
             _emptyBox(
@@ -200,7 +201,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
               child: TextButton(
                 onPressed: () => setState(() => _showFinished = !_showFinished),
                 child: Text(
-                  '${_showFinished ? 'HIDE' : 'SHOW'} FINISHED (${finished.length})',
+                  (_showFinished ? 'HIDE FINISHED ({n})' : 'SHOW FINISHED ({n})').trf({'n': finished.length}),
                   style: const TextStyle(
                     fontSize: 10.2,
                     fontWeight: FontWeight.w900,
@@ -213,7 +214,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
             if (_showFinished) for (final e in finished) _buildFinished(e),
           ],
           const SizedBox(height: 20.4),
-          _sectionTitle(LucideIcons.clock, const Color(0xFF8B5CF6), 'Booked, not arrived (${booked.length})'),
+          _sectionTitle(LucideIcons.clock, const Color(0xFF8B5CF6), 'Booked, not arrived ({n})'.trf({'n': booked.length})),
           const SizedBox(height: 8.5),
           if (booked.isEmpty)
             _emptyBox(null, 'Everyone booked for today has arrived.', null)
@@ -234,7 +235,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
             const Icon(LucideIcons.alertCircle, size: 40, color: Color(0xFFF43F5E)),
             const SizedBox(height: 10.2),
             Text(
-              'Queue unavailable',
+              'Queue unavailable'.tr,
               style: WebType.heading(size: 15.3, color: AppColors.slate900),
             ),
             const SizedBox(height: 3.4),
@@ -247,7 +248,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
             ElevatedButton(
               onPressed: _load,
               style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
-              child: const Text('TRY AGAIN', style: TextStyle(fontWeight: FontWeight.w900)),
+              child: Text('TRY AGAIN'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
             ),
           ],
         ),
@@ -259,9 +260,9 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
   Widget _buildHero(QueueSnapshot data) {
     final serving = data.serving;
     final subtitle = serving == null
-        ? '${data.waiting} waiting · average ${data.averageConsultMinutes} min per patient'
-        : '${serving.status == 'called' ? 'Called' : 'With doctor'}'
-            '${serving.startedAt != null ? ' since ${_clock(serving.startedAt)}' : ''}';
+        ? '{n} waiting · average {m} min per patient'.trf({'n': data.waiting, 'm': data.averageConsultMinutes})
+        : '${(serving.status == 'called' ? 'Called' : 'With doctor').tr}'
+            '${serving.startedAt != null ? ' ${'since {time}'.trf({'time': _clock(serving.startedAt)})}' : ''}';
 
     return Container(
       padding: const EdgeInsets.all(20.4),
@@ -286,8 +287,8 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
-                      'NOW SERVING',
+                    Text(
+                      'NOW SERVING'.tr,
                       style: TextStyle(
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
@@ -315,7 +316,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'LIVE QUEUE · ${data.date}',
+                      'LIVE QUEUE · {date}'.trf({'date': data.date}),
                       style: const TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w900,
@@ -332,7 +333,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                     ),
                     const SizedBox(height: 3.4),
                     Text(
-                      subtitle,
+                      subtitle.tr,
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -369,8 +370,8 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                                   )
                                 : const Icon(LucideIcons.megaphone, size: 13.6, color: Colors.white),
                             const SizedBox(width: 6.8),
-                            const Text(
-                              'CALL NEXT PATIENT',
+                            Text(
+                              'CALL NEXT PATIENT'.tr,
                               style: TextStyle(
                                 fontSize: 10.2,
                                 fontWeight: FontWeight.w900,
@@ -409,8 +410,8 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
     final tiles = [
       (LucideIcons.hourglass, 'Waiting', '${d.waiting}', const Color(0xFFFFFBEB), const Color(0xFFD97706)),
       (LucideIcons.stethoscope, 'With doctor', '${d.inConsultation + d.called}', const Color(0xFFECFDF5), const Color(0xFF059669)),
-      (LucideIcons.checkCircle2, 'Seen today', '${d.done}', const Color(0xFFF0F9FF), const Color(0xFF0284C7)),
-      (LucideIcons.logIn, 'Not arrived', '${d.notArrived}', const Color(0xFFF5F3FF), const Color(0xFF7C3AED)),
+      (LucideIcons.checkCircle2, 'Seen today'.tr, '${d.done}', const Color(0xFFF0F9FF), const Color(0xFF0284C7)),
+      (LucideIcons.logIn, 'Not arrived'.tr, '${d.notArrived}', const Color(0xFFF5F3FF), const Color(0xFF7C3AED)),
     ];
     return Column(
       children: [
@@ -426,7 +427,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
           ),
         ],
         const SizedBox(height: 8.5),
-        _statTile((LucideIcons.timerReset, 'Queue clears in', formatWait(d.estimatedClearMinutes),
+        _statTile((LucideIcons.timerReset, 'Queue clears in'.tr, formatWait(d.estimatedClearMinutes),
             AppColors.slate100, AppColors.slate600)),
       ],
     );
@@ -455,7 +456,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  t.$3,
+                  t.$3.tr,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
@@ -465,7 +466,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                 ),
                 const SizedBox(height: 3.4),
                 Text(
-                  t.$2.toUpperCase(),
+                  t.$2.tr.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -491,7 +492,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
           decoration: InputDecoration(
             isDense: true,
-            hintText: 'Search name, phone or token',
+            hintText: 'Search name, phone or token'.tr,
             hintStyle: const TextStyle(fontSize: 12.5, color: AppColors.slate400),
             prefixIcon: const Icon(LucideIcons.search, size: 15, color: AppColors.slate400),
             filled: true,
@@ -526,8 +527,8 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                 isExpanded: true,
                 style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.slate800),
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('All clinics')),
-                  for (final c in widget.clinics) DropdownMenuItem(value: c, child: Text(c)),
+                  DropdownMenuItem(value: '', child: Text('All clinics'.tr)),
+                  for (final c in widget.clinics) DropdownMenuItem(value: c, child: Text(c.tr)),
                 ],
                 onChanged: (v) {
                   setState(() => _clinic = v ?? '');
@@ -547,7 +548,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
         Icon(icon, size: 13.6, color: color),
         const SizedBox(width: 6.8),
         Text(
-          text.toUpperCase(),
+          text.tr.toUpperCase(),
           style: const TextStyle(
             fontSize: 10.2,
             fontWeight: FontWeight.w900,
@@ -586,7 +587,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
           if (subtitle != null) ...[
             const SizedBox(height: 3.4),
             Text(
-              subtitle,
+              subtitle.tr,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 10.2, color: AppColors.slate400),
             ),
@@ -615,7 +616,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
         border: Border.all(color: s.$4),
       ),
       child: Text(
-        s.$1.toUpperCase(),
+        s.$1.tr.toUpperCase(),
         style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.9, color: s.$3),
       ),
     );
@@ -654,8 +655,8 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
-                      'TOKEN',
+                    Text(
+                      'TOKEN'.tr,
                       style: TextStyle(fontSize: 7, fontWeight: FontWeight.w900, color: AppColors.slate400),
                     ),
                     Text(
@@ -681,7 +682,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          e.patientName,
+                          e.patientName.tr,
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w900,
@@ -691,15 +692,15 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                         if (e.isUrgent)
                           _pill('URGENT', const Color(0xFFFFF1F2), const Color(0xFFE11D48), icon: LucideIcons.zap),
                         if (e.bookedVia == 'patient')
-                          _pill('ONLINE', const Color(0xFFF0F9FF), const Color(0xFF0284C7)),
+                          _pill('ONLINE'.tr, const Color(0xFFF0F9FF), const Color(0xFF0284C7)),
                       ],
                     ),
                     const SizedBox(height: 1.7),
                     Text(
                       [
                         e.patientPhone,
-                        if (e.preferredTime.isNotEmpty) 'Booked ${e.preferredTime}',
-                        if (e.checkedInAt != null) 'In ${_clock(e.checkedInAt)}',
+                        if (e.preferredTime.isNotEmpty) 'Booked {time}'.trf({'time': e.preferredTime}),
+                        if (e.checkedInAt != null) 'In {time}'.trf({'time': _clock(e.checkedInAt)}),
                       ].where((s) => s.isNotEmpty).join(' · '),
                       style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w600, color: AppColors.slate500),
                     ),
@@ -729,13 +730,13 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                 )
               else ...[
                 if (e.status == 'waiting' || e.status == 'called')
-                  _actionButton(LucideIcons.playCircle, 'Start', 'emerald',
-                      () => _run(e.appointmentId, () => _repo.updateEntry(e.appointmentId, 'start'),
-                          success: 'Token ${e.token} is with the doctor')),
+                  _actionButton(LucideIcons.playCircle, 'Start'.tr, 'emerald',
+                      () => _run(e.appointmentId, () => _repo.updateEntry(e.appointmentId, 'start'.tr),
+                          success: 'Token {n} is with the doctor'.trf({'n': e.token}))),
                 if (e.status == 'in_consultation')
-                  _actionButton(LucideIcons.checkCircle2, 'Finish', 'sky',
-                      () => _run(e.appointmentId, () => _repo.updateEntry(e.appointmentId, 'finish'),
-                          success: 'Token ${e.token} finished')),
+                  _actionButton(LucideIcons.checkCircle2, 'Finish'.tr, 'sky',
+                      () => _run(e.appointmentId, () => _repo.updateEntry(e.appointmentId, 'finish'.tr),
+                          success: 'Token {n} finished'.trf({'n': e.token}))),
                 if (e.status == 'waiting')
                   _actionButton(LucideIcons.arrowUpCircle, e.isUrgent ? 'Normal' : 'Urgent', 'rose',
                       () => _run(e.appointmentId,
@@ -744,7 +745,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                 if (e.status == 'waiting' || e.status == 'called')
                   _actionButton(LucideIcons.userX, 'No-show', 'slate',
                       () => _run(e.appointmentId, () => _repo.updateEntry(e.appointmentId, 'no_show'),
-                          success: 'Token ${e.token} marked no-show')),
+                          success: 'Token {n} marked no-show'.trf({'n': e.token}))),
               ],
             ],
           ),
@@ -774,7 +775,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
           ),
           Expanded(
             child: Text(
-              e.patientName,
+              e.patientName.tr,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: AppColors.slate600),
@@ -783,10 +784,10 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
           _statusChip(e.status),
           if (e.status == 'no_show' || e.status == 'skipped')
             IconButton(
-              tooltip: 'Put back in the queue',
+              tooltip: 'Put back in the queue'.tr,
               visualDensity: VisualDensity.compact,
               onPressed: () => _run(e.appointmentId, () => _repo.updateEntry(e.appointmentId, 'requeue'),
-                  success: 'Token ${e.token} back in the queue'),
+                  success: 'Token {n} back in the queue'.trf({'n': e.token})),
               icon: const Icon(LucideIcons.rotateCcw, size: 15, color: AppColors.slate400),
             ),
         ],
@@ -815,7 +816,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      b.patientName,
+                      b.patientName.tr,
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppColors.slate900),
                     ),
                     Text(
@@ -860,7 +861,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
                         : const Icon(LucideIcons.bellRing, size: 12, color: Colors.white),
                     const SizedBox(width: 6.8),
                     Text(
-                      b.isPending ? 'CONFIRM & CHECK IN' : 'ARRIVED — GIVE TOKEN',
+                      b.isPending ? 'CONFIRM & CHECK IN' : 'ARRIVED — GIVE TOKEN'.tr,
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
@@ -890,7 +891,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
             const SizedBox(width: 3.4),
           ],
           Text(
-            text,
+            text.tr,
             style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.9, color: fg),
           ),
         ],
@@ -924,7 +925,7 @@ class _LiveQueueViewState extends ConsumerState<LiveQueueView> {
               Icon(icon, size: 12, color: t.$2),
               const SizedBox(width: 5.1),
               Text(
-                label.toUpperCase(),
+                label.tr.toUpperCase(),
                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.8, color: t.$2),
               ),
             ],

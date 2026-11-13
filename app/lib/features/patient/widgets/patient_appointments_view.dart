@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/web_type.dart';
 import '../models/appointment_model.dart';
 import 'queue_status_card.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// The patient's "My Appointments" tab.
 ///
@@ -145,7 +146,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 30),
               child: Text(
-                _search.isNotEmpty ? 'No appointment matches your search.' : 'Nothing in ${_labels[filter]!.toLowerCase()}.',
+                _search.isNotEmpty ? 'No appointment matches your search.'.tr : 'Nothing in {list}.'.trf({'list': _labels[filter]!.tr.toLowerCase()}),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: isDark ? AppColors.slate500 : AppColors.slate400),
               ),
@@ -169,9 +170,9 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
           // `text-3xl font-black tracking-tighter` + `text-xl font-medium`
           Text.rich(
             TextSpan(
-              children: const [
-                TextSpan(text: 'My '),
-                TextSpan(text: 'Appointments', style: TextStyle(color: AppColors.primary)),
+              children: [
+                TextSpan(text: bidiStart + 'My '.trRaw),
+                TextSpan(text: 'Appointments'.trRaw + bidiEnd, style: TextStyle(color: AppColors.primary)),
               ],
               style: WebType.heading(
                 size: 25.5,
@@ -184,7 +185,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
           ),
           const SizedBox(height: 13.6), // space-y-4
           Text(
-            'Upcoming visits, requests and your medical history.',
+            'Upcoming visits, requests and your medical history.'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 15.5,
@@ -266,9 +267,9 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
     if (w != null) {
       final now = DateTime.now();
       final days = DateTime(w.year, w.month, w.day).difference(DateTime(now.year, now.month, now.day)).inDays;
-      inWords = days == 0 ? 'Today' : days == 1 ? 'Tomorrow' : 'In $days days';
+      inWords = days == 0 ? 'Today'.tr : days == 1 ? 'Tomorrow'.tr : 'In {n} days'.trf({'n': days});
     }
-    final place = [a.clinicName, a.city].where((x) => x.isNotEmpty).join(' · ');
+    final place = [a.clinicName, a.city.tr].where((x) => x.isNotEmpty).join(' · ');
     final doctor = [a.doctorName.isEmpty ? 'Doctor' : a.doctorName, if (a.doctorSpecialty.isNotEmpty) a.doctorSpecialty].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -295,13 +296,13 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(color: const Color(0x337ED957), borderRadius: BorderRadius.circular(20)),
                   child: Text(
-                    inWords.isEmpty ? 'Next visit' : 'Next visit · $inWords',
+                    inWords.isEmpty ? 'Next visit'.tr : 'Next visit · {when}'.trf({'when': inWords}),
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFA3E635)),
                   ),
                 ),
                 const Spacer(),
                 if (a.isPending)
-                  const Text('Waiting for doctor',
+                  Text('Waiting for doctor'.tr,
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFFDE68A))),
               ]),
               const SizedBox(height: 12),
@@ -312,7 +313,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
               if (a.displayTime.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: Text(a.displayDate,
+                  child: Text(a.displayDate.tr,
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFBAE6FD))),
                 ),
               const SizedBox(height: 14),
@@ -328,7 +329,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
                     child: _heroButton(
                       key: const Key('next-visit-directions'),
                       icon: LucideIcons.navigation,
-                      label: 'Directions',
+                      label: 'Directions'.tr,
                       filled: true,
                       onTap: () => _directions(a),
                     ),
@@ -339,7 +340,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
                   child: _heroButton(
                     key: const Key('next-visit-details'),
                     icon: LucideIcons.ticket,
-                    label: 'Details',
+                    label: 'Details'.tr,
                     onTap: () => _openDetails(a),
                   ),
                 ),
@@ -379,7 +380,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, size: 16, color: filled ? AppColors.slate900 : Colors.white),
             const SizedBox(width: 6),
-            Text(label,
+            Text(label.tr,
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: filled ? AppColors.slate900 : Colors.white)),
           ]),
         ),
@@ -398,7 +399,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
                 key: Key('appt-filter-${f.name}'),
-                label: Text('${_labels[f]} ${widget.appointments.where((a) => _matches(a, f)).length}'),
+                label: Text('${_labels[f]!.tr} ${widget.appointments.where((a) => _matches(a, f)).length}'),
                 selected: f == selected,
                 showCheckmark: false,
                 selectedColor: isDark ? AppColors.primary : AppColors.slate900,
@@ -419,7 +420,7 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
     return TextField(
       onChanged: (v) => setState(() => _search = v),
       decoration: InputDecoration(
-        hintText: 'Search by doctor, specialty or clinic',
+        hintText: 'Search by doctor, specialty or clinic'.tr,
         hintStyle: TextStyle(fontSize: 13, color: isDark ? AppColors.slate500 : AppColors.slate400),
         prefixIcon: const Icon(LucideIcons.search, size: 18),
         isDense: true,
@@ -472,10 +473,10 @@ class _PatientAppointmentsViewState extends State<PatientAppointmentsView> {
             child: InkWell(
               borderRadius: BorderRadius.circular(13.6),
               onTap: widget.onFindDoctor,
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 27.2, vertical: 13.6),
                 child: Text(
-                  'FIND A DOCTOR NOW',
+                  'FIND A DOCTOR NOW'.tr,
                   style: TextStyle(
                     fontSize: 13.6,
                     fontWeight: FontWeight.w900,
@@ -541,7 +542,7 @@ class _AppointmentCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final a = appointment;
     final (statusBg, statusFg, statusRing) = _statusColors;
-    final location = [a.clinicName, a.city].where((s) => s.isNotEmpty).join(' · ');
+    final location = [a.clinicName, a.city.tr].where((s) => s.isNotEmpty).join(' · ');
 
     return Container(
       width: double.infinity,
@@ -567,7 +568,7 @@ class _AppointmentCard extends StatelessWidget {
                       GestureDetector(
                         onTap: onViewDoctor == null ? null : () => onViewDoctor!(a),
                         child: Text(
-                          _doctorTitle.toUpperCase(),
+                          _doctorTitle.tr.toUpperCase(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           // `text-base font-black tracking-tight leading-tight uppercase`
@@ -586,7 +587,7 @@ class _AppointmentCard extends StatelessWidget {
                               ? const Color(0xFF1E3A8A).withValues(alpha: 0.2)
                               : const Color(0xFFEFF6FF),
                           child: Text(
-                            a.doctorSpecialty.toUpperCase(),
+                            a.doctorSpecialty.tr.toUpperCase(),
                             style: const TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
@@ -600,13 +601,13 @@ class _AppointmentCard extends StatelessWidget {
                         _tag(
                           background: const Color(0xFF7ED957).withValues(alpha: 0.1),
                           border: const Color(0xFF7ED957).withValues(alpha: 0.3),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(LucideIcons.stethoscope, size: 8.5, color: Color(0xFF7ED957)),
                               SizedBox(width: 3.4),
                               Text(
-                                'BOOKED AT CLINIC',
+                                'BOOKED AT CLINIC'.tr,
                                 style: TextStyle(
                                   fontSize: 8,
                                   fontWeight: FontWeight.w900,
@@ -626,8 +627,8 @@ class _AppointmentCard extends StatelessWidget {
                   InkWell(
                     borderRadius: BorderRadius.circular(6.8),
                     onTap: () => onDelete(a),
-                    child: const Tooltip(
-                      message: 'Delete from history',
+                    child: Tooltip(
+                      message: 'Delete from history'.tr,
                       child: Padding(
                         padding: EdgeInsets.all(5.1),
                         child: Icon(LucideIcons.trash2, size: 11.9, color: AppColors.slate300),
@@ -646,7 +647,7 @@ class _AppointmentCard extends StatelessWidget {
                     boxShadow: AppColors.shadowSoft,
                   ),
                   child: Text(
-                    a.status.toUpperCase(),
+                    a.status.tr.toUpperCase(),
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w900,
@@ -672,7 +673,7 @@ class _AppointmentCard extends StatelessWidget {
                         isDark: isDark,
                         icon: LucideIcons.calendar,
                         iconColor: _blue500,
-                        label: 'Date',
+                        label: 'Date'.tr,
                         value: a.displayDate.isEmpty ? 'Pending' : a.displayDate,
                       ),
                     ),
@@ -682,7 +683,7 @@ class _AppointmentCard extends StatelessWidget {
                         isDark: isDark,
                         icon: LucideIcons.clock,
                         iconColor: const Color(0xFF6366F1), // indigo-500
-                        label: 'Time',
+                        label: 'Time'.tr,
                         value: a.displayTime.isEmpty ? 'Pending' : a.displayTime,
                       ),
                     ),
@@ -714,8 +715,8 @@ class _AppointmentCard extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'CLINIC',
+                              Text(
+                                'CLINIC'.tr,
                                 style: TextStyle(
                                   fontSize: 7,
                                   fontWeight: FontWeight.w900,
@@ -724,7 +725,7 @@ class _AppointmentCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                location,
+                                location.tr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -771,12 +772,12 @@ class _AppointmentCard extends StatelessWidget {
                 decoration: const BoxDecoration(color: Color(0xFFFBBF24), shape: BoxShape.circle),
               ),
               const SizedBox(width: 8.5),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'AWAITING DOCTOR ACCEPTANCE',
+                      'AWAITING DOCTOR ACCEPTANCE'.tr,
                       style: TextStyle(
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
@@ -786,7 +787,7 @@ class _AppointmentCard extends StatelessWidget {
                     ),
                     SizedBox(height: 1.7),
                     Text(
-                      'Your receipt will appear here once the doctor accepts.',
+                      'Your receipt will appear here once the doctor accepts.'.tr,
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
@@ -818,7 +819,7 @@ class _AppointmentCard extends StatelessWidget {
         const SizedBox(height: 6.8),
         _solidButton(
           isDark: isDark,
-          label: 'View Receipt',
+          label: 'View Receipt'.tr,
           icon: LucideIcons.fileText,
           fontSize: 9,
           iconSize: 11.9,
@@ -832,7 +833,7 @@ class _AppointmentCard extends StatelessWidget {
     if (a.isCompleted) {
       final receipt = _solidButton(
         isDark: isDark,
-        label: 'Receipt',
+        label: 'Receipt'.tr,
         icon: LucideIcons.fileText,
         fontSize: 8,
         iconSize: 10.2,
@@ -854,7 +855,7 @@ class _AppointmentCard extends StatelessWidget {
               Expanded(
                 child: _solidButton(
                   isDark: isDark,
-                  label: 'Report',
+                  label: 'Report'.tr,
                   icon: LucideIcons.stethoscope,
                   fontSize: 8,
                   iconSize: 10.2,
@@ -878,13 +879,13 @@ class _AppointmentCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(10.2),
           border: Border.all(color: isDark ? AppColors.slate700 : AppColors.slate200),
         ),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(LucideIcons.xCircle, size: 11.9, color: Color(0xFFF87171)),
             SizedBox(width: 6.8),
             Text(
-              'SESSION CANCELLED',
+              'SESSION CANCELLED'.tr,
               style: TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w900,
@@ -944,7 +945,7 @@ class _AppointmentCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label.toUpperCase(),
+                  label.tr.toUpperCase(),
                   style: const TextStyle(
                     fontSize: 7,
                     fontWeight: FontWeight.w900,
@@ -1037,7 +1038,7 @@ class _AppointmentCard extends StatelessWidget {
               const SizedBox(width: 6.8),
               Flexible(
                 child: Text(
-                  label.toUpperCase(),
+                  label.tr.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1078,7 +1079,7 @@ class _AppointmentCard extends StatelessWidget {
                 const SizedBox(width: 5.1),
                 Flexible(
                   child: Text(
-                    label.toUpperCase(),
+                    label.tr.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1187,7 +1188,7 @@ class _AppointmentRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                   color: isDark ? fg.withValues(alpha: 0.25) : bg, borderRadius: BorderRadius.circular(20)),
-              child: Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: isDark ? bg : fg)),
+              child: Text(label.tr, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: isDark ? bg : fg)),
             ),
             Icon(LucideIcons.chevronRight, size: 18, color: isDark ? AppColors.slate600 : AppColors.slate300),
           ]),

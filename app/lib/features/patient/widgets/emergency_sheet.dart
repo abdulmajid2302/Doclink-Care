@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/l10n/app_lang.dart';
 
 class EmergencySheet extends StatelessWidget {
   final VoidCallback onFindEmergencyDoctors;
@@ -67,9 +68,9 @@ class EmergencySheet extends StatelessWidget {
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
-                      'EMERGENCY SERVICES',
+                      'EMERGENCY SERVICES'.tr,
                       style: TextStyle(
                         fontSize: 10.2,
                         fontWeight: FontWeight.w900,
@@ -78,7 +79,7 @@ class EmergencySheet extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Immediate 24/7 Medical Care',
+                      'Immediate 24/7 Medical Care'.tr,
                       style: TextStyle(
                         fontSize: 10,
                         color: AppColors.slate400,
@@ -95,8 +96,8 @@ class EmergencySheet extends StatelessWidget {
             _buildEmergencyOption(
               icon: LucideIcons.phoneCall,
               color: AppColors.red600,
-              title: 'Call Emergency (1122)',
-              subtitle: 'Connect immediately with Edhi / Rescue 1122 ambulance',
+              title: 'Call Emergency (1122)'.tr,
+              subtitle: 'Connect immediately with Edhi / Rescue 1122 ambulance'.tr,
               onTap: () {
                 Navigator.of(context).pop();
                 _callEmergency();
@@ -109,8 +110,8 @@ class EmergencySheet extends StatelessWidget {
             _buildEmergencyOption(
               icon: LucideIcons.stethoscope,
               color: AppColors.primary,
-              title: 'Find Doctors on Emergency Duty',
-              subtitle: 'Filter specialists available right now for urgent care',
+              title: 'Find Doctors on Emergency Duty'.tr,
+              subtitle: 'Filter specialists available right now for urgent care'.tr,
               onTap: () {
                 Navigator.of(context).pop();
                 onFindEmergencyDoctors();
@@ -123,8 +124,8 @@ class EmergencySheet extends StatelessWidget {
             _buildEmergencyOption(
               icon: LucideIcons.bot,
               color: AppColors.secondary,
-              title: 'AI Emergency Triage',
-              subtitle: 'Check symptoms quickly and get triage guidance',
+              title: 'AI Emergency Triage'.tr,
+              subtitle: 'Check symptoms quickly and get triage guidance'.tr,
               onTap: () {
                 Navigator.of(context).pop();
                 onOpenAISymptomCheck();
@@ -170,7 +171,7 @@ class EmergencySheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    title.tr,
                     style: const TextStyle(
                       fontSize: 10.2,
                       fontWeight: FontWeight.w700,
@@ -178,7 +179,7 @@ class EmergencySheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    subtitle,
+                    subtitle.tr,
                     style: const TextStyle(
                       fontSize: 10,
                       color: AppColors.slate400,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/web_type.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// The dark "AI Disease Detector" hero at the top of the patient home.
 ///
@@ -52,13 +53,13 @@ class DoctorDiscoveryHero extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(LucideIcons.sparkles, size: 12, color: _green),
                       SizedBox(width: 6.8),
                       Text(
-                        'SMART DISCOVERY',
+                        'SMART DISCOVERY'.tr,
                         style: TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.w900,
@@ -75,9 +76,9 @@ class DoctorDiscoveryHero extends StatelessWidget {
                 // `text-2xl font-black tracking-tight leading-snug`
                 Text.rich(
                   TextSpan(
-                    children: const [
-                      TextSpan(text: 'AI Disease\n'),
-                      TextSpan(text: 'Detector', style: TextStyle(color: AppColors.primary)),
+                    children: [
+                      TextSpan(text: 'AI Disease\n'.tr),
+                      TextSpan(text: 'Detector'.tr, style: TextStyle(color: AppColors.primary)),
                     ],
                     style: WebType.heading(
                       size: 20.4,
@@ -93,8 +94,8 @@ class DoctorDiscoveryHero extends StatelessWidget {
                 // `text-slate-400 font-medium text-xs leading-relaxed max-w-md`
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 380.8),
-                  child: const Text(
-                    'Describe your symptoms and our system connects you with the right specialist.',
+                  child: Text(
+                    'Describe your symptoms and our system connects you with the right specialist.'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.2,
@@ -121,10 +122,10 @@ class DoctorDiscoveryHero extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 10.2, vertical: 5.1),
                           child: Text(
-                            'What brings you in today?',
+                            'What brings you in today?'.tr,
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -151,13 +152,13 @@ class DoctorDiscoveryHero extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(LucideIcons.bot, size: 14, color: Colors.white),
                               SizedBox(width: 6.8),
                               Text(
-                                'ASK AI',
+                                'ASK AI'.tr,
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w900,
@@ -183,7 +184,7 @@ class DoctorDiscoveryHero extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(999),
                     onTap: onStartChat,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 13.6, vertical: 6.8),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -191,7 +192,7 @@ class DoctorDiscoveryHero extends StatelessWidget {
                           Icon(LucideIcons.stethoscope, size: 13, color: Colors.white),
                           SizedBox(width: 5.1),
                           Text(
-                            'CHAT WITH A DOCTOR',
+                            'CHAT WITH A DOCTOR'.tr,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w900,

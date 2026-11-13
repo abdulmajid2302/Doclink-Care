@@ -9,6 +9,7 @@ import 'data/doctor_repository.dart';
 import 'widgets/appointment_actions.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Every appointment, filtered by status and searchable, with the actions
 /// the backend allows for each (accept / decline / complete / cancel).
@@ -106,12 +107,12 @@ class _DoctorAppointmentsScreenState extends ConsumerState<DoctorAppointmentsScr
   Widget build(BuildContext context) {
     final visible = _visible;
     return DoctorPage(
-      title: 'Appointments',
+      title: 'Appointments'.tr,
       caption: _loading ? null : '${_count('pending')} pending · ${_count('today')} today',
       tab: DoctorNavTab.appointments,
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: 'Refresh'.tr,
           icon: const Icon(LucideIcons.refreshCw, size: 18, color: PortalColors.body),
           onPressed: _load,
         ),
@@ -120,12 +121,12 @@ class _DoctorAppointmentsScreenState extends ConsumerState<DoctorAppointmentsScr
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Column(
           children: [
-            PortalSearchField(hint: 'Search patient, phone or reason', onChanged: (v) => setState(() => _search = v)),
+            PortalSearchField(hint: 'Search patient, phone or reason'.tr, onChanged: (v) => setState(() => _search = v)),
             const SizedBox(height: 10),
             PortalChips(
               options: [
                 for (final (value, label) in _filters)
-                  (value, _loading || value == 'all' ? label : '$label ${_count(value)}'),
+                  (value, _loading || value == 'all' ? label.tr : '${label.tr} ${_count(value)}'),
               ],
               selected: _filter,
               onSelected: (v) => setState(() => _filter = v),

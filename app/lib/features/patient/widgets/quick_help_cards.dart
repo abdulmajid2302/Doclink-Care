@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// Quick help on the patient home: one row of icon shortcuts (like a
 /// banking app) instead of four big cards — Ask all doctors, Chat with a
@@ -50,7 +51,7 @@ class QuickHelpCards extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
                 padding: const EdgeInsets.only(left: 8, bottom: 10),
-                child: Text('Get help fast',
+                child: Text('Get help fast'.tr,
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -81,7 +82,7 @@ class QuickHelpCards extends StatelessWidget {
             key: const Key('how-it-works-sheet'),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('How DocLink works',
+              Text('How DocLink works'.tr,
                   style: TextStyle(
                       fontSize: 20, fontWeight: FontWeight.w900, color: isDark ? Colors.white : AppColors.slate900)),
               const SizedBox(height: 14),
@@ -105,7 +106,7 @@ class QuickHelpCards extends StatelessWidget {
                                 fontWeight: FontWeight.w800,
                                 color: isDark ? AppColors.slate100 : AppColors.slate900)),
                         const SizedBox(height: 2),
-                        Text(steps[i].$3,
+                        Text(steps[i].$3.tr,
                             style: TextStyle(fontSize: 13, color: isDark ? AppColors.slate400 : AppColors.slate500)),
                       ]),
                     ),
@@ -158,7 +159,7 @@ class _ShortcutTile extends StatelessWidget {
             ),
             const SizedBox(height: 7),
             Text(
-              item.label,
+              item.label.tr,
               textAlign: TextAlign.center,
               maxLines: 2,
               style: TextStyle(

@@ -305,8 +305,10 @@ class PatientRepository {
     String preferredLanguage = 'en',
     String? imageBase64,
     String? imageMimeType,
+    Map<String, dynamic>? patientContext,
   }) async {
     final res = await _api.post('/patient/ai-recommend', body: {
+      'patientContext': ?patientContext,
       'description': description,
       'filterType': filterType,
       'history': history,

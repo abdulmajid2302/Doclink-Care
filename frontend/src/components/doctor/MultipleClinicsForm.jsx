@@ -6,6 +6,7 @@ import CurrencyIcon from '../common/CurrencyIcon';
 import CitySelect from '../common/CitySelect';
 import { getSuggestedConsultationFee, sanitizeFeeInput } from '../../utils/consultationFee';
 import { matchPakistaniCity } from '../../utils/pakistaniCities';
+import { useT } from '../../i18n/useT';
 
 const emptyBlock = (enabled, start = '', end = '') => ({
   enabled,
@@ -85,6 +86,7 @@ const createEmptyClinic = (id) => ({
   timings: JSON.parse(JSON.stringify(defaultDayTimings))
 });
 const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
+    const { t } = useT();
   const [timingConflicts, setTimingConflicts] = useState([]);
   const [clinics, setClinics] = useState([createEmptyClinic(1)]);
 
@@ -351,8 +353,8 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                 className="text-red-600 hover:text-red-800 flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors text-xs sm:text-sm font-bold"
               >
                 <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
-                <span className="hidden sm:inline">Remove Clinic</span>
-                <span className="sm:hidden">Remove</span>
+                <span className="hidden sm:inline">{t('Remove Clinic')}</span>
+                <span className="sm:hidden">{t('Remove')}</span>
               </button>
             )}
           </div>
@@ -361,7 +363,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
             {/* Clinic Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Clinic/Hospital Name <span className="text-red-500">*</span>
+                {t('Clinic/Hospital Name')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -376,7 +378,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                     ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10'
                     : 'border-gray-300 dark:border-slate-700 focus:ring-[#38b6ff] bg-white dark:bg-slate-800'
                     } focus:ring-2 focus:border-transparent text-[#0f172a] dark:text-slate-200`}
-                  placeholder="City Hospital"
+                  placeholder={t('City Hospital')}
                   required
                 />
               </div>
@@ -391,7 +393,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
             {/* Consultation Fee */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Consultation Fee (PKR) <span className="text-red-500">*</span>
+                {t('Consultation Fee (PKR)')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -420,7 +422,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   required
                 />
               </div>
-              <p className="mt-1 text-xs text-gray-500">Numbers only · suggested from city/map (adjustable)</p>
+              <p className="mt-1 text-xs text-gray-500">{t('Numbers only · suggested from city/map (adjustable)')}</p>
               {validationErrors?.[`clinic_${index}_fee`] && (
                 <p className="mt-1 text-sm text-red-600 flex items-center">
                   <AlertTriangle className="w-4 h-4 mr-1" />
@@ -432,7 +434,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
             {/* City */}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                City <span className="text-red-500">*</span>
+                {t('City')} <span className="text-red-500">*</span>
               </label>
               <CitySelect
                 name={`clinic_${clinic.id}_city`}
@@ -443,7 +445,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   applySuggestedFee(clinic.id, matched);
                 }}
                 error={validationErrors?.[`clinic_${index}_city`]}
-                placeholder="Select city from dropdown"
+                placeholder={t('Select city from dropdown')}
                 hint="Open the dropdown and pick your city (type to filter the list)"
                 required
               />
@@ -455,7 +457,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
             {/* Session duration */}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Session per patient (min) <span className="text-red-500">*</span>
+                {t('Session per patient (min)')} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -469,13 +471,13 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                   className="pl-10 w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-[#38b6ff] text-[#0f172a] dark:text-slate-200"
                 />
               </div>
-              <p className="mt-1 text-xs text-gray-500">Slots auto-calculated from hours ÷ session time</p>
+              <p className="mt-1 text-xs text-gray-500">{t('Slots auto-calculated from hours ÷ session time')}</p>
             </div>
 
             {/* Address Section */}
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Clinic Location <span className="text-red-500">*</span>
+                {t('Clinic Location')} <span className="text-red-500">*</span>
               </label>
               {validationErrors?.[`clinic_${index}_address`] && (
                 <p className="mb-2 text-sm text-red-600 flex items-center">
@@ -571,7 +573,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
                 <div className="flex items-start">
                   <AlertTriangle className="w-5 h-5 text-yellow-600 mr-2 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-yellow-800 mb-1">Schedule Conflicts Detected:</p>
+                    <p className="text-sm font-medium text-yellow-800 mb-1">{t('Schedule Conflicts Detected:')}</p>
                     <ul className="text-sm text-yellow-700 space-y-1">
                       {timingConflicts
                         .filter(c => c.clinic1 === index + 1 || c.clinic2 === index + 1)
@@ -611,10 +613,10 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
             <AlertTriangle className="w-6 h-6 text-red-600 mr-3 mt-0.5" />
             <div className="flex-1">
               <h4 className="text-base font-semibold text-red-800 mb-2">
-                Schedule Conflict Warning
+                {t('Schedule Conflict Warning')}
               </h4>
               <p className="text-sm text-red-700 mb-2">
-                The following clinics have overlapping schedules. Please adjust the timings to avoid conflicts:
+                {t('The following clinics have overlapping schedules. Please adjust the timings to avoid conflicts:')}
               </p>
               <ul className="text-sm text-red-700 space-y-1 list-disc list-inside">
                 {timingConflicts.map((conflict, idx) => (
@@ -633,7 +635,7 @@ const MultipleClinicsForm = ({ validationErrors, onClinicsChange }) => {
         className="w-full py-4 border-2 border-dashed border-[#38b6ff] rounded-lg text-[#38b6ff] hover:bg-blue-50 transition-colors flex items-center justify-center gap-2 font-medium"
       >
         <Plus className="w-5 h-5" />
-        Add Another Clinic
+        {t('Add Another Clinic')}
       </button>
 
       {/* Hidden input to store all clinics data - updated via useEffect */}

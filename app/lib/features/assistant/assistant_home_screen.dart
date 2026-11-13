@@ -8,6 +8,8 @@ import '../clinic/live_queue_view.dart';
 import 'assistant_appointments_view.dart';
 import 'assistant_patients_view.dart';
 import 'assistant_walk_in_view.dart';
+import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/language_switcher.dart';
 
 /// The clinic assistant's desk (web `/assistant/*`): the live queue first —
 /// that is what the front desk works from all day — then walk-in booking,
@@ -38,9 +40,9 @@ class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
   Future<void> _logout() async {
     final ok = await portalConfirm(
       context,
-      title: 'Sign out?',
-      message: 'You will need to sign in again to use the clinic desk.',
-      confirmLabel: 'Sign out',
+      title: 'Sign out?'.tr,
+      message: 'You will need to sign in again to use the clinic desk.'.tr,
+      confirmLabel: 'Sign out'.tr,
       destructive: true,
     );
     if (ok) await ref.read(sessionProvider.notifier).logout();
@@ -86,7 +88,7 @@ class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_tabs[_tab].$3.toUpperCase(),
+                          Text(_tabs[_tab].$3.tr.toUpperCase(),
                               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                           Text(
                             doctorName.isEmpty ? 'Clinic desk' : 'Clinic desk · $doctorName',
@@ -97,8 +99,10 @@ class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
                         ],
                       ),
                     ),
+                    const LanguageSwitcher(),
+                    const SizedBox(width: 4),
                     IconButton(
-                      tooltip: 'Sign out',
+                      tooltip: 'Sign out'.tr,
                       onPressed: _logout,
                       icon: const Icon(LucideIcons.logOut, size: 19, color: PortalColors.body),
                     ),
@@ -153,7 +157,7 @@ class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            _tabs[i].$2.toUpperCase(),
+                            _tabs[i].$2.tr.toUpperCase(),
                             style: TextStyle(
                               fontSize: 8.5,
                               fontWeight: FontWeight.w900,

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Search, Stethoscope, X } from 'lucide-react';
 import { COMMON_DISEASES, diseaseImage } from '../../../data/commonDiseases';
+import { useT } from '../../../i18n/useT';
 
 /**
  * "Common Diseases" — shown on the patient home right after Elite
@@ -9,17 +10,21 @@ import { COMMON_DISEASES, diseaseImage } from '../../../data/commonDiseases';
  * General information only, never a diagnosis.
  */
 const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
+    const { t, lang } = useT();
     const [showAll, setShowAll] = useState(false);
     const [query, setQuery] = useState('');
     const [system, setSystem] = useState('All');
     const [open, setOpen] = useState(null);
 
     const systems = useMemo(() => ['All', ...new Set(COMMON_DISEASES.map((d) => d.system))], []);
+    // The disease in the chosen language (English / Urdu / Sindhi).
+    const L = (d) => (lang === 'ur' || lang === 'sd') ? { ...d, ...d[lang], sub: d.name } : { ...d, sub: d.urdu };
+    const systemLabel = (sys) => { const d = COMMON_DISEASES.find((x) => x.system === sys); return sys === 'All' ? t('All') : (d ? L(d).system : sys); };
     const q = query.trim().toLowerCase();
     const filtered = COMMON_DISEASES.filter((d) =>
         (system === 'All' || d.system === system) &&
-        (!q || d.name.toLowerCase().includes(q) || d.urdu.includes(query.trim()) ||
-            d.specialty.toLowerCase().includes(q) || d.symptoms.some((s) => s.toLowerCase().includes(q))));
+        (!q || [d.name, d.urdu, d.specialty, ...d.symptoms, d.ur.name, d.sd.name, ...d.ur.symptoms, ...d.sd.symptoms]
+            .some((s) => String(s).toLowerCase().includes(q))));
     const visible = filtered;
 
     useEffect(() => {
@@ -34,10 +39,10 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
             <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-3 ${isRTL ? 'text-right' : ''}`}>
                 <div>
                     <h3 id="common-diseases-title" className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tighter leading-none uppercase">
-                        Common <span className="text-[#38b6ff]">Diseases</span>
+                        {t('Common')} <span className="text-[#38b6ff]">{t('Diseases')}</span>
                     </h3>
                     <p className="mt-2 text-sm md:text-base text-slate-500 dark:text-slate-400 font-medium">
-                        Tap a condition to see its signs and find the right specialist.
+                        {t('Tap a condition to see its signs and find the right specialist.')}
                     </p>
                 </div>
                 <button
@@ -55,8 +60,8 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                         <input
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Search a disease or symptom (e.g. fever, cough)"
-                            aria-label="Search diseases"
+                            placeholder={t('Search a disease or symptom (e.g. fever, cough)')}
+                            aria-label={t('Search diseases')}
                             className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:border-[#38b6ff]"
                         />
                     </div>
@@ -67,7 +72,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                                 onClick={() => setSystem(s)}
                                 className={`shrink-0 px-4 py-2 rounded-full text-xs font-black ${system === s ? 'bg-slate-900 text-white dark:bg-[#38b6ff]' : 'bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-700'}`}
                             >
-                                {s}
+                                {systemLabel(s)}
                             </button>
                         ))}
                     </div>
@@ -77,7 +82,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
             {!showAll ? (
                 /* Swipe sideways through every condition */
                 <div className="relative">
-                    <div className="flex gap-3 md:gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:thin]" aria-label="Common diseases" role="list">
+                    <div className="flex gap-3 md:gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:thin]" aria-label={t('Common diseases')} role="list">
                         {COMMON_DISEASES.map((d) => (
                         <button
                             role="listitem"
@@ -97,10 +102,10 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                                 />
                             </div>
                             <div className="p-3">
-                                <p className="font-black text-sm text-slate-900 dark:text-white leading-tight truncate">{d.name}</p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate" dir="rtl">{d.urdu}</p>
+                                <p className="font-black text-sm text-slate-900 dark:text-white leading-tight truncate">{L(d).name}</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate" dir="auto">{L(d).sub}</p>
                                 <span className="mt-2 inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-900/30 text-[10px] font-black text-[#38b6ff]">
-                                    {d.specialty}
+                                    {t(d.specialty)}
                                 </span>
                             </div>
                         </button>
@@ -109,7 +114,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                     <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-950 to-transparent hidden md:block" />
                 </div>
             ) : visible.length === 0 ? (
-                <p className="py-10 text-center text-sm font-bold text-slate-400">No condition matches. Try another word.</p>
+                <p className="py-10 text-center text-sm font-bold text-slate-400">{t('No condition matches. Try another word.')}</p>
             ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4">
                     {visible.map((d) => (
@@ -130,10 +135,10 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                                 />
                             </div>
                             <div className="p-3">
-                                <p className="font-black text-sm text-slate-900 dark:text-white leading-tight truncate">{d.name}</p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate" dir="rtl">{d.urdu}</p>
+                                <p className="font-black text-sm text-slate-900 dark:text-white leading-tight truncate">{L(d).name}</p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate" dir="auto">{L(d).sub}</p>
                                 <span className="mt-2 inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-900/30 text-[10px] font-black text-[#38b6ff]">
-                                    {d.specialty}
+                                    {t(d.specialty)}
                                 </span>
                             </div>
                         </button>
@@ -146,20 +151,20 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                     <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl" onClick={(e) => e.stopPropagation()}>
                         <div className="relative h-40 sm:h-52 bg-slate-100">
                             <img src={diseaseImage(open)} alt={open.name} className="w-full h-full object-cover" />
-                            <button onClick={() => setOpen(null)} aria-label="Close" className="absolute top-3 right-3 p-2 rounded-full bg-white/90 text-slate-700 shadow">
+                            <button onClick={() => setOpen(null)} aria-label={t('Close')} className="absolute top-3 right-3 p-2 rounded-full bg-white/90 text-slate-700 shadow">
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
                         <div className="p-6 space-y-5">
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{open.system}</p>
-                                <h4 id="disease-dialog-title" className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{open.name}</h4>
-                                <p className="text-base text-slate-500" dir="rtl">{open.urdu}</p>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{L(open).system}</p>
+                                <h4 id="disease-dialog-title" className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{L(open).name}</h4>
+                                <p className="text-base text-slate-500" dir="auto">{L(open).sub}</p>
                             </div>
                             <div>
-                                <p className="font-black text-slate-900 dark:text-white mb-2">Common signs</p>
+                                <p className="font-black text-slate-900 dark:text-white mb-2">{t('Common signs')}</p>
                                 <ul className="space-y-1.5">
-                                    {open.symptoms.map((s) => (
+                                    {L(open).symptoms.map((s) => (
                                         <li key={s} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                                             <CheckCircle2 className="w-4 h-4 text-[#38b6ff] shrink-0" /> {s}
                                         </li>
@@ -169,17 +174,17 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                             <div className="rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-4 flex gap-3">
                                 <Stethoscope className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                                 <div>
-                                    <p className="text-sm font-black text-amber-800 dark:text-amber-300">When to see a doctor</p>
-                                    <p className="text-sm text-amber-900 dark:text-amber-200 leading-relaxed">{open.seeDoctor}</p>
+                                    <p className="text-sm font-black text-amber-800 dark:text-amber-300">{t('When to see a doctor')}</p>
+                                    <p className="text-sm text-amber-900 dark:text-amber-200 leading-relaxed">{L(open).seeDoctor}</p>
                                 </div>
                             </div>
                             <button
                                 onClick={() => { const d = open; setOpen(null); onFindDoctors?.(d); }}
                                 className="w-full py-4 rounded-2xl bg-[#38b6ff] text-white font-black uppercase tracking-widest text-sm hover:bg-sky-500 inline-flex items-center justify-center gap-2"
                             >
-                                <Search className="w-4 h-4" /> Find a {open.specialty} doctor
+                                <Search className="w-4 h-4" /> {t('Find a {specialty} doctor', { specialty: t(open.specialty) })}
                             </button>
-                            <p className="text-center text-xs text-slate-400">General information only, not a diagnosis. In an emergency call 1122.</p>
+                            <p className="text-center text-xs text-slate-400">{t('General information only, not a diagnosis. In an emergency call 1122.')}</p>
                         </div>
                     </div>
                 </div>

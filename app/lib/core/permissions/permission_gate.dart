@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../constants/app_colors.dart';
+import '../l10n/app_lang.dart';
 
 enum AppPermission { microphone, camera, location }
 
@@ -135,7 +136,7 @@ class PermissionGate {
                   TextButton(
                     key: const Key('permission-not-now'),
                     onPressed: () => Navigator.of(ctx).pop(false),
-                    child: const Text('Not now', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text('Not now'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),

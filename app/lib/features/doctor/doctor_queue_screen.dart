@@ -5,6 +5,7 @@ import '../../core/auth/session.dart';
 import '../clinic/live_queue_view.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Doctor: today's live queue (web `/doctor/queue`) — the same desk the
 /// clinic assistant uses.
@@ -21,8 +22,8 @@ class DoctorQueueScreen extends ConsumerWidget {
     ];
 
     return DoctorPage(
-      title: 'Live Queue',
-      caption: 'Walk-ins and online bookings in one line',
+      title: 'Live Queue'.tr,
+      caption: 'Walk-ins and online bookings in one line'.tr,
       tab: DoctorNavTab.queue,
       body: LiveQueueView(clinics: clinics),
     );

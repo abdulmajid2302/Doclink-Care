@@ -9,6 +9,7 @@ import { socket } from '../../utils/socket';
 import { getErrorMessage } from '../../utils/toastMessages';
 import DoctorAvatar from '../../components/doctor/DoctorAvatar';
 import PatientChatDrawer from '../../components/patient/PatientChatDrawer';
+import { useT } from '../../i18n/useT';
 
 const doctorName = (name = '') => `Dr. ${String(name).replace(/^(Dr\.?\s*|Doctor\s+)+/i, '').trim()}`;
 
@@ -21,6 +22,7 @@ const doctorName = (name = '') => `Dr. ${String(name).replace(/^(Dr\.?\s*|Doctor
  * see the patient's age and gender.
  */
 const PatientChatPage = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const location = useLocation();
     const params = new URLSearchParams(location.search);
@@ -47,7 +49,7 @@ const PatientChatPage = () => {
             setDoctors(Array.isArray(res?.data) ? res.data : []);
             setDoctorsError(null);
         } catch (err) {
-            setDoctorsError(getErrorMessage(err, 'Could not load doctors.'));
+            setDoctorsError(getErrorMessage(err, t('Could not load doctors.')));
         } finally {
             setLoadingDoctors(false);
         }
@@ -58,7 +60,7 @@ const PatientChatPage = () => {
             const res = await api('/api/patient/chats');
             setThreads(Array.isArray(res?.data) ? res.data : []);
         } catch (err) {
-            toast.error(getErrorMessage(err, 'Could not load your chats.'));
+            toast.error(getErrorMessage(err, t('Could not load your chats.')));
         } finally {
             setLoadingThreads(false);
         }
@@ -130,14 +132,14 @@ const PatientChatPage = () => {
                     <button
                         onClick={() => navigate('/patient')}
                         className="p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600"
-                        aria-label="Back to home"
+                        aria-label={t('Back to home')}
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
                     <div className="min-w-0">
-                        <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight uppercase leading-tight">Chat with a Doctor</h1>
+                        <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight uppercase leading-tight">{t('Chat with a Doctor')}</h1>
                         <p className="text-[10px] font-black uppercase tracking-widest text-[#38b6ff] flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3" /> Identity hidden · only age &amp; gender shared
+                            <ShieldCheck className="w-3 h-3" /> {t("Identity hidden · only age & gender shared")}
                         </p>
                     </div>
                 </div>
@@ -170,7 +172,7 @@ const PatientChatPage = () => {
                                 <input
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search name, specialty or city"
+                                    placeholder={t('Search name, specialty or city')}
                                     className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-semibold outline-none focus:border-[#38b6ff]"
                                 />
                             </div>
@@ -197,12 +199,12 @@ const PatientChatPage = () => {
                                     <div className="text-center py-10 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100">
                                         <AlertTriangle className="w-7 h-7 text-rose-500 mx-auto mb-2" />
                                         <p className="text-sm text-slate-500">{doctorsError}</p>
-                                        <button onClick={loadDoctors} className="mt-3 text-xs font-black uppercase tracking-widest text-[#38b6ff]">Try again</button>
+                                        <button onClick={loadDoctors} className="mt-3 text-xs font-black uppercase tracking-widest text-[#38b6ff]">{t('Try again')}</button>
                                     </div>
                                 ) : filteredDoctors.length === 0 ? (
                                     <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-slate-200">
                                         <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                                        <p className="text-sm font-black text-slate-400 uppercase tracking-widest">No doctors found</p>
+                                        <p className="text-sm font-black text-slate-400 uppercase tracking-widest">{t('No doctors found')}</p>
                                     </div>
                                 ) : filteredDoctors.map((d) => {
                                     const id = String(d._id || d.id);
@@ -244,8 +246,8 @@ const PatientChatPage = () => {
                             ) : threads.length === 0 ? (
                                 <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border-2 border-dashed border-slate-200">
                                     <MessageSquare className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                                    <p className="text-sm font-black text-slate-400 uppercase tracking-widest">No chats yet</p>
-                                    <button onClick={() => setTab('doctors')} className="mt-3 text-xs font-black uppercase tracking-widest text-[#38b6ff]">Find a doctor</button>
+                                    <p className="text-sm font-black text-slate-400 uppercase tracking-widest">{t('No chats yet')}</p>
+                                    <button onClick={() => setTab('doctors')} className="mt-3 text-xs font-black uppercase tracking-widest text-[#38b6ff]">{t('Find a doctor')}</button>
                                 </div>
                             ) : threads.map((t) => (
                                 <button
@@ -292,9 +294,9 @@ const PatientChatPage = () => {
                             <div className="w-16 h-16 rounded-3xl bg-[#38b6ff]/10 flex items-center justify-center mb-4">
                                 <MessageSquare className="w-8 h-8 text-[#38b6ff]" />
                             </div>
-                            <p className="text-lg font-black text-slate-900 dark:text-white">Choose a doctor to start</p>
+                            <p className="text-lg font-black text-slate-900 dark:text-white">{t('Choose a doctor to start')}</p>
                             <p className="text-sm text-slate-500 mt-1 max-w-sm">
-                                Pick any verified doctor from the list. Your messages are private and the doctor sees only your age and gender.
+                                {t('Pick any verified doctor from the list. Your messages are private and the doctor sees only your age and gender.')}
                             </p>
                         </div>
                     )}

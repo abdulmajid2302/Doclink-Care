@@ -7,6 +7,8 @@ import '../../core/auth/session.dart';
 import '../../shared/widgets/portal_ui.dart';
 import 'widgets/doctor_bottom_nav_bar.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/language_switcher.dart';
 
 /// Everything that is not a main tab: practice management and account.
 class DoctorMoreScreen extends ConsumerWidget {
@@ -35,8 +37,8 @@ class DoctorMoreScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
-                      Text(subtitle,
+                      Text(title.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+                      Text(subtitle.tr,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12, color: PortalColors.body)),
@@ -50,7 +52,7 @@ class DoctorMoreScreen extends ConsumerWidget {
         );
 
     return DoctorPage(
-      title: 'More',
+      title: 'More'.tr,
       tab: DoctorNavTab.more,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -72,7 +74,7 @@ class DoctorMoreScreen extends ConsumerWidget {
                       Text(name.isEmpty ? 'Doctor' : 'Dr. $name',
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                       if (email.isNotEmpty)
-                        Text(email, style: const TextStyle(fontSize: 12, color: PortalColors.body)),
+                        Text(email.tr, style: const TextStyle(fontSize: 12, color: PortalColors.body)),
                     ],
                   ),
                 ),
@@ -82,12 +84,26 @@ class DoctorMoreScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           const PortalLabel('Practice'),
           tile(LucideIcons.users, PortalColors.violet, 'Patients', 'Visit history and prescriptions', '/doctor/patients'),
-          tile(LucideIcons.userCog, PortalColors.blue, 'Clinic assistants', 'Give your front desk its own login',
+          tile(LucideIcons.userCog, PortalColors.blue, 'Clinic assistants'.tr, 'Give your front desk its own login',
               '/doctor/assistants'),
-          tile(LucideIcons.building2, PortalColors.emerald, 'Clinics', 'Locations, fees and timings', '/doctor/clinics'),
+          tile(LucideIcons.building2, PortalColors.emerald, 'Clinics'.tr, 'Locations, fees and timings', '/doctor/clinics'),
           tile(LucideIcons.star, PortalColors.amber, 'Reviews', 'What patients say about you', '/doctor/reviews'),
           const SizedBox(height: 10),
           const PortalLabel('Account'),
+          // English / اردو / سنڌي for the whole app.
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: PortalColors.border)),
+              child: Row(children: [
+                const Icon(LucideIcons.globe, size: 20, color: PortalColors.blue),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Language'.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink))),
+                const LanguageSwitcher(),
+              ]),
+            ),
+          ),
           tile(LucideIcons.userCheck, PortalColors.blue, 'Profile', 'Your details and bio', '/doctor/profile'),
           tile(LucideIcons.settings, PortalColors.body, 'Settings', 'Verification, password, signed-in devices', '/doctor/settings'),
           const SizedBox(height: 10),
@@ -102,11 +118,11 @@ class DoctorMoreScreen extends ConsumerWidget {
               ),
               onPressed: () async {
                 final ok = await portalConfirm(context,
-                    title: 'Sign out?', message: 'You will need to sign in again.', confirmLabel: 'Sign out', destructive: true);
+                    title: 'Sign out?'.tr, message: 'You will need to sign in again.'.tr, confirmLabel: 'Sign out'.tr, destructive: true);
                 if (ok) await ref.read(sessionProvider.notifier).logout();
               },
               icon: const Icon(LucideIcons.logOut, size: 16),
-              label: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w900)),
+              label: Text('Sign out'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
             ),
           ),
         ],

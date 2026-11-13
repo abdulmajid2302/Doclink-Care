@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BellRing, Hourglass, Stethoscope, Ticket } from 'lucide-react';
 import api from '../../utils/api';
 import { socket } from '../../utils/socket';
+import { useT } from '../../i18n/useT';
 
 /**
  * The patient's live place in the clinic queue for one appointment:
@@ -9,6 +10,7 @@ import { socket } from '../../utils/socket';
  * Renders nothing until the clinic has checked the patient in.
  */
 const QueueStatusCard = ({ appointmentId }) => {
+    const { t } = useT();
     const [view, setView] = useState(null);
 
     const load = useCallback(async () => {
@@ -67,7 +69,7 @@ const QueueStatusCard = ({ appointmentId }) => {
                         <span className="text-base font-black tabular-nums leading-none">{view.token}</span>
                     </div>
                     <div>
-                        <p className="text-[9px] font-black uppercase tracking-widest text-[#7ed957]">Live queue</p>
+                        <p className="text-[9px] font-black uppercase tracking-widest text-[#7ed957]">{t('Live queue')}</p>
                         <p className="text-xs font-bold text-slate-300">
                             {view.peopleAhead > 0 ? `${view.peopleAhead} ahead of you` : 'You are next'}
                             {view.nowServingToken ? ` · now serving ${view.nowServingToken}` : ''}
@@ -76,7 +78,7 @@ const QueueStatusCard = ({ appointmentId }) => {
                 </div>
                 <div className="text-right shrink-0">
                     <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1 justify-end">
-                        <Hourglass className="w-3 h-3" /> Wait
+                        <Hourglass className="w-3 h-3" /> {t('Wait')}
                     </p>
                     <p className="text-sm font-black">{waitText}</p>
                 </div>

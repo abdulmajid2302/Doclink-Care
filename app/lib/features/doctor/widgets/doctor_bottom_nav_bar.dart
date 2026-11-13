@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
+import '../../../core/l10n/app_lang.dart';
 
 enum DoctorNavTab {
   home,
@@ -42,11 +43,11 @@ class DoctorBottomNavBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final items = [
-      (DoctorNavTab.home, LucideIcons.layoutDashboard, 'Home'),
-      (DoctorNavTab.queue, LucideIcons.listOrdered, 'Queue'),
-      (DoctorNavTab.appointments, LucideIcons.calendarCheck, 'Appts'),
-      (DoctorNavTab.inbox, LucideIcons.messageSquare, 'Inbox'),
-      (DoctorNavTab.more, LucideIcons.layoutGrid, 'More'),
+      (DoctorNavTab.home, LucideIcons.layoutDashboard, 'Home'.tr),
+      (DoctorNavTab.queue, LucideIcons.listOrdered, 'Queue'.tr),
+      (DoctorNavTab.appointments, LucideIcons.calendarCheck, 'Appts'.tr),
+      (DoctorNavTab.inbox, LucideIcons.messageSquare, 'Inbox'.tr),
+      (DoctorNavTab.more, LucideIcons.layoutGrid, 'More'.tr),
     ];
 
     return Container(

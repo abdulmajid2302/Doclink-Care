@@ -13,6 +13,7 @@ import '../../../core/realtime/realtime.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import 'chat_widgets.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// One 1:1 conversation with a doctor, live over the socket.
 ///
@@ -214,7 +215,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final box = _outbox;
     if (text.isEmpty || box == null) return;
     if (text.length > 5000) {
-      _toast('Message is too long (5000 characters at most).');
+      _toast('Message is too long (5000 characters at most).'.tr);
       return;
     }
     _input.clear();
@@ -231,7 +232,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (bytes.length > 5 * 1024 * 1024) {
-      _toast('Image is too large (5 MB at most).');
+      _toast('Image is too large (5 MB at most).'.tr);
       return;
     }
     _scrollToEnd();
@@ -275,9 +276,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     if (_error != null) {
       return ChatNotice(
         icon: LucideIcons.wifiOff,
-        title: 'Could not open this chat',
+        title: 'Could not open this chat'.tr,
         message: _error!,
-        actionLabel: 'Try again',
+        actionLabel: 'Try again'.tr,
         onAction: _load,
       );
     }
@@ -288,11 +289,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       children: [
         Expanded(
           child: total == 0
-              ? const ChatNotice(
+              ? ChatNotice(
                   icon: LucideIcons.messageCircle,
-                  title: 'Start the conversation',
-                  message: 'Describe your symptoms. The doctor will reply here. '
-                      'For an emergency, call 1122.',
+                  title: 'Start the conversation'.tr,
+                  message: ('Describe your symptoms. The doctor will reply here. '
+                      'For an emergency, call 1122.').tr,
                 )
               : ListView.builder(
                   controller: _scroll,
@@ -376,12 +377,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             Padding(padding: const EdgeInsets.all(16), child: Text(m.error!, textAlign: TextAlign.center)),
           ListTile(
             leading: const Icon(LucideIcons.refreshCw),
-            title: const Text('Try again'),
+            title: Text('Try again'.tr),
             onTap: () => Navigator.pop(ctx, 'retry'),
           ),
           ListTile(
             leading: const Icon(LucideIcons.trash2, color: ChatPalette.danger),
-            title: const Text('Delete message', style: TextStyle(color: ChatPalette.danger)),
+            title: Text('Delete message'.tr, style: TextStyle(color: ChatPalette.danger)),
             onTap: () => Navigator.pop(ctx, 'delete'),
           ),
         ]),
@@ -421,10 +422,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: const [
+                    children: [
                       Icon(LucideIcons.triangleAlert, size: 12, color: ChatPalette.danger),
                       SizedBox(width: 4),
-                      Text('URGENT',
+                      Text('URGENT'.tr,
                           style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: ChatPalette.danger, letterSpacing: 1)),
                     ],
                   ),
@@ -477,12 +478,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         color: Colors.white,
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(LucideIcons.lock, size: 14, color: ChatPalette.muted),
             SizedBox(width: 6),
-            Text('The doctor closed this conversation.',
+            Text('The doctor closed this conversation.'.tr,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: ChatPalette.body)),
           ],
         ),
@@ -504,7 +505,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             IconButton(
-              tooltip: 'Send a photo',
+              tooltip: 'Send a photo'.tr,
               onPressed: _outbox == null ? null : _sendImage,
               icon: const Icon(LucideIcons.imagePlus, size: 20, color: ChatPalette.body),
             ),
@@ -517,7 +518,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 maxLength: 5000,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: 'Type your message…',
+                  hintText: 'Type your message…'.tr,
                   counterText: '',
                   hintStyle: const TextStyle(fontSize: 13.5, color: ChatPalette.muted),
                   filled: true,

@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_lang.dart';
 /// A doctor's next free times (first day in the coming week with free
 /// slots), for the "Next available" chips on doctor cards.
 class NextSlot {
@@ -46,10 +47,10 @@ class NextSlots {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final diff = DateTime(d.year, d.month, d.day).difference(today).inDays;
-    if (diff == 0) return 'Today';
-    if (diff == 1) return 'Tomorrow';
+    if (diff == 0) return 'Today'.tr;
+    if (diff == 1) return 'Tomorrow'.tr;
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}';
+    return '${days[d.weekday - 1].tr} ${d.day} ${months[d.month - 1].tr}';
   }
 }

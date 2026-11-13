@@ -88,8 +88,9 @@ const HelpCenter = () => {
     const [selectedCategory, setSelectedCategory] = useState(null);
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
-    const isRTL = activeLang === 'ur' || activeLang === 'sd';
-    const isLocal = isRTL;
+    // Same layout in every language: only the words change.
+    const isRTL = false;
+    const isLocal = activeLang === 'ur' || activeLang === 'sd';
     const isUrdu = activeLang === 'ur';
     const isSindhi = activeLang === 'sd';
     const t = translations[activeLang];
@@ -249,7 +250,7 @@ const HelpCenter = () => {
     }, [searchTerm, faqs]);
 
     return (
-        <div className={`min-h-screen bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-500 flex flex-col relative text-slate-900 dark:text-slate-100 ${isLocal ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className={`min-h-screen bg-[#f8fafc] dark:bg-slate-950 transition-colors duration-500 flex flex-col relative text-slate-900 dark:text-slate-100 ${isLocal ? 'local-font ' : ''}text-left`} dir={isRTL ? 'rtl' : 'ltr'}>
             <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
             {/* Unified Navbar */}
             {role === 'patient' ? (
@@ -319,7 +320,7 @@ const HelpCenter = () => {
                             {t.helpKnowledgeBase}
                         </div>
                         <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight">
-                            {isRTL ? t.helpHero : <>How can we <span className="text-[#38b6ff]">help you</span> today?</>}
+                            {isLocal ? t.helpHero : <>How can we <span className="text-[#38b6ff]">help you</span> today?</>}
                         </h1>
 
                         <div className={`flex flex-col md:flex-row gap-4 justify-center ${isRTL ? 'md:flex-row-reverse' : ''}`}>

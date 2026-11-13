@@ -15,6 +15,7 @@ import '../data/patient_repository.dart';
 import '../models/doctor_model.dart';
 import 'chat_thread_screen.dart';
 import 'chat_widgets.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// "Chat with a doctor" — its own page. Tab one lists every verified doctor
 /// (search + specialty chips); tab two lists the patient's conversations.
@@ -183,8 +184,8 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
     return Scaffold(
       backgroundColor: ChatPalette.page,
       appBar: ChatPageHeader(
-        title: 'Chat with a Doctor',
-        caption: 'Private 1:1 consultation',
+        title: 'Chat with a Doctor'.tr,
+        caption: 'Private 1:1 consultation'.tr,
         onBack: () => context.canPop() ? context.pop() : context.go('/patient'),
       ),
       body: !signedIn
@@ -218,7 +219,7 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    label,
+                    label.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -259,7 +260,7 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
       ),
       child: Row(
         children: [
-          tab(0, 'Find a doctor', LucideIcons.search),
+          tab(0, 'Find a doctor'.tr, LucideIcons.search),
           tab(1, 'My chats', LucideIcons.messageCircle, badge: _unreadTotal),
         ],
       ),
@@ -271,9 +272,9 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
     if (_doctorsError != null) {
       return ChatNotice(
         icon: LucideIcons.wifiOff,
-        title: 'Could not load doctors',
+        title: 'Could not load doctors'.tr,
         message: _doctorsError!,
-        actionLabel: 'Try again',
+        actionLabel: 'Try again'.tr,
         onAction: _loadDoctors,
       );
     }
@@ -288,13 +289,13 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
             onChanged: (v) => setState(() => _search = v),
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Search by name, specialty or city',
+              hintText: 'Search by name, specialty or city'.tr,
               hintStyle: const TextStyle(fontSize: 13, color: ChatPalette.muted),
               prefixIcon: const Icon(LucideIcons.search, size: 18, color: ChatPalette.muted),
               suffixIcon: _search.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: 'Clear search',
+                      tooltip: 'Clear search'.tr,
                       icon: const Icon(LucideIcons.x, size: 16, color: ChatPalette.muted),
                       onPressed: () {
                         _searchCtrl.clear();
@@ -368,7 +369,7 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
           border: Border.all(color: active ? ChatPalette.brandBlue : const Color(0xFFE2E8F0)),
         ),
         child: Text(
-          label,
+          label.tr,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
@@ -415,7 +416,7 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      d.displayName,
+                      d.displayName.tr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: ChatPalette.ink),
@@ -423,7 +424,7 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
                     if (subtitle.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        subtitle,
+                        subtitle.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12, color: ChatPalette.body, fontWeight: FontWeight.w600),
@@ -446,7 +447,7 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
                         size: 14, color: existing != null ? ChatPalette.ink : Colors.white),
                     const SizedBox(width: 5),
                     Text(
-                      existing != null ? 'Open' : 'Chat',
+                      existing != null ? 'Open'.tr : 'Chat'.tr,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
@@ -468,18 +469,18 @@ class _PatientChatScreenState extends ConsumerState<PatientChatScreen> {
     if (_threadsError != null) {
       return ChatNotice(
         icon: LucideIcons.wifiOff,
-        title: 'Could not load your chats',
+        title: 'Could not load your chats'.tr,
         message: _threadsError!,
-        actionLabel: 'Try again',
+        actionLabel: 'Try again'.tr,
         onAction: _loadThreads,
       );
     }
     if (_threads.isEmpty) {
       return ChatNotice(
         icon: LucideIcons.messagesSquare,
-        title: 'No conversations yet',
-        message: 'Pick a doctor from the list to start your first chat.',
-        actionLabel: 'Find a doctor',
+        title: 'No conversations yet'.tr,
+        message: 'Pick a doctor from the list to start your first chat.'.tr,
+        actionLabel: 'Find a doctor'.tr,
         onAction: () => setState(() => _tab = 0),
       );
     }

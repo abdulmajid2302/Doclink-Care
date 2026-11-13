@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Clock, Users, Sparkles, Sun, Sunset, Moon } from 'lucide-react';
+import { useT } from '../../i18n/useT';
 
 export const BLOCK_KEYS = ['morning', 'evening', 'night'];
 
@@ -200,6 +201,7 @@ const normalizeIncomingDay = (incoming, fallback) => {
 };
 
 const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDuration = 10, compact = false }) => {
+    const { t } = useT();
   const sessionDuration = Math.max(parseInt(visitDuration, 10) || 10, 5);
 
   const [timings, setTimings] = useState(() => {
@@ -323,9 +325,9 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
               <Clock className="w-4 h-4 text-white" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">Weekly Schedule</h2>
+              <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">{t('Weekly Schedule')}</h2>
               <p className="text-xs text-gray-400 mt-0.5">
-                Set clinic hours, then choose <strong className="font-semibold text-gray-500">max patients</strong> per session (or leave Auto from time)
+                {t('Set clinic hours, then choose')} <strong className="font-semibold text-gray-500">{t('max patients')}</strong> {t('per session (or leave Auto from time)')}
               </p>
             </div>
           </div>
@@ -371,7 +373,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
                     </span>
                   ) : (
                     <span className="text-gray-500 dark:text-slate-400 text-xs bg-gray-100 dark:bg-slate-700 px-3 py-1 rounded-full">
-                      Closed
+                      {t('Closed')}
                     </span>
                   )}
                 </div>
@@ -428,7 +430,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
                                 <div className="flex flex-wrap items-center gap-2">
                                   <div
                                     className="flex items-center bg-[#7ed957]/10 border border-[#7ed957]/40 rounded-lg px-2 order-first sm:order-none"
-                                    title="Max patients for this session — leave empty for auto from clinic hours"
+                                    title={t('Max patients for this session — leave empty for auto from clinic hours')}
                                   >
                                     <Users className="w-3.5 h-3.5 text-[#7ed957]" />
                                     <input
@@ -443,7 +445,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
                                       className="w-14 py-1.5 px-1 bg-transparent border-none outline-none focus:ring-0 text-xs font-bold text-gray-900 dark:text-slate-100 text-center placeholder:text-[#7ed957]/70"
                                     />
                                     <span className="text-[8px] uppercase font-black text-[#7ed957] tracking-tighter pl-1 border-l border-[#7ed957]/30">
-                                      Max
+                                      {t('Max')}
                                     </span>
                                   </div>
 
@@ -478,7 +480,7 @@ const TimingsSection = ({ clinicId, initialTimings, onTimingsChange, visitDurati
                       );
                     })}
                     <p className="text-[10px] text-gray-400 dark:text-slate-500 px-1">
-                      Max patients overrides auto slot count. Leave empty to use hours ÷ visit duration.
+                      {t('Max patients overrides auto slot count. Leave empty to use hours ÷ visit duration.')}
                     </p>
                   </div>
                 )}

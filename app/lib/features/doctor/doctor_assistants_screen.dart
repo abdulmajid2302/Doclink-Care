@@ -7,6 +7,7 @@ import '../../shared/widgets/portal_ui.dart';
 import 'data/doctor_models.dart';
 import 'data/doctor_repository.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// The doctor's clinic assistants: add one (they sign in on the assistant
 /// portal), pause or resume their access, or remove them.
@@ -82,9 +83,9 @@ class _DoctorAssistantsScreenState extends ConsumerState<DoctorAssistantsScreen>
   Future<void> _delete(ClinicAssistant a) async {
     final ok = await portalConfirm(
       context,
-      title: 'Remove ${a.name}?',
-      message: 'They will be signed out and can no longer use the clinic desk.',
-      confirmLabel: 'Remove',
+      title: 'Remove {name}?'.trf({'name': a.name}),
+      message: 'They will be signed out and can no longer use the clinic desk.'.tr,
+      confirmLabel: 'Remove'.tr,
       destructive: true,
     );
     if (!ok) return;
@@ -103,8 +104,8 @@ class _DoctorAssistantsScreenState extends ConsumerState<DoctorAssistantsScreen>
   @override
   Widget build(BuildContext context) {
     return DoctorPage(
-      title: 'Clinic assistants',
-      caption: _loading ? null : '${_assistants.length}${_limit == null ? '' : ' of $_limit'} assistants',
+      title: 'Clinic assistants'.tr,
+      caption: _loading ? null : (_limit == null ? '{n} assistants' : '{n} of {max} assistants').trf({'n': _assistants.length, 'max': _limit}),
       floatingActionButton: _loading || _error != null || _atLimit
           ? null
           : FloatingActionButton.extended(
@@ -112,7 +113,7 @@ class _DoctorAssistantsScreenState extends ConsumerState<DoctorAssistantsScreen>
               backgroundColor: PortalColors.ink,
               foregroundColor: Colors.white,
               icon: const Icon(LucideIcons.userPlus, size: 18),
-              label: const Text('Add assistant', style: TextStyle(fontWeight: FontWeight.w900)),
+              label: Text('Add assistant'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
             ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -130,15 +131,15 @@ class _DoctorAssistantsScreenState extends ConsumerState<DoctorAssistantsScreen>
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: const Color(0xFFBAE6FD)),
                         ),
-                        child: const Row(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(LucideIcons.info, size: 16, color: Color(0xFF0369A1)),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Assistants run your front desk: they check patients in, call the next token, book walk-ins '
-                                'and confirm requests. They never see your chats or earnings.',
+                                ('Assistants run your front desk: they check patients in, call the next token, book walk-ins '
+                                'and confirm requests. They never see your chats or earnings.').tr,
                                 style: TextStyle(fontSize: 12, color: Color(0xFF075985), height: 1.4),
                               ),
                             ),
@@ -149,16 +150,16 @@ class _DoctorAssistantsScreenState extends ConsumerState<DoctorAssistantsScreen>
                       if (_assistants.isEmpty)
                         PortalNotice(
                           icon: LucideIcons.userCog,
-                          title: 'No assistants yet',
-                          message: 'Add your receptionist so they can manage the queue and bookings.',
-                          actionLabel: 'Add assistant',
+                          title: 'No assistants yet'.tr,
+                          message: 'Add your receptionist so they can manage the queue and bookings.'.tr,
+                          actionLabel: 'Add assistant'.tr,
                           onAction: _add,
                           compact: true,
                         ),
                       if (_atLimit)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: Text('You have reached the limit of $_limit assistants.',
+                          child: Text('You have reached the limit of {n} assistants.'.trf({'n': _limit}),
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PortalColors.amber)),
                         ),
                       for (final a in _assistants)
@@ -172,7 +173,7 @@ class _DoctorAssistantsScreenState extends ConsumerState<DoctorAssistantsScreen>
                                   radius: 22,
                                   backgroundColor:
                                       (a.isActive ? PortalColors.emerald : PortalColors.muted).withValues(alpha: 0.14),
-                                  child: Text(a.name[0].toUpperCase(),
+                                  child: Text(a.name[0].tr.toUpperCase(),
                                       style: TextStyle(
                                           fontWeight: FontWeight.w900,
                                           color: a.isActive ? PortalColors.emerald : PortalColors.muted)),
@@ -182,7 +183,7 @@ class _DoctorAssistantsScreenState extends ConsumerState<DoctorAssistantsScreen>
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(a.name,
+                                      Text(a.name.tr,
                                           style: const TextStyle(
                                               fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                                       Text([a.email, if (a.phone.isNotEmpty) a.phone].join(' · '),
@@ -269,8 +270,8 @@ class _AddAssistantScreenState extends ConsumerState<_AddAssistantScreen> {
   @override
   Widget build(BuildContext context) {
     return DoctorPage(
-      title: 'Add assistant',
-      caption: 'They sign in on the Clinic Assistant portal',
+      title: 'Add assistant'.tr,
+      caption: 'They sign in on the Clinic Assistant portal'.tr,
       backTo: '/doctor/assistants',
       body: Form(
         key: _form,
@@ -281,7 +282,7 @@ class _AddAssistantScreenState extends ConsumerState<_AddAssistantScreen> {
               key: const Key('as-name'),
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: portalInput('Full name', label: 'Name'),
+              decoration: portalInput('Full name', label: 'Name'.tr),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Name is required.' : null,
             ),
             const SizedBox(height: 12),
@@ -289,7 +290,7 @@ class _AddAssistantScreenState extends ConsumerState<_AddAssistantScreen> {
               key: const Key('as-email'),
               controller: _email,
               keyboardType: TextInputType.emailAddress,
-              decoration: portalInput('name@example.com', label: 'Email (used to sign in)'),
+              decoration: portalInput('name@example.com', label: 'Email (used to sign in)'.tr),
               validator: (v) =>
                   RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid email.',
             ),
@@ -297,7 +298,7 @@ class _AddAssistantScreenState extends ConsumerState<_AddAssistantScreen> {
             TextFormField(
               controller: _phone,
               keyboardType: TextInputType.phone,
-              decoration: portalInput('03XX XXXXXXX', label: 'Phone (optional)'),
+              decoration: portalInput('03XX XXXXXXX', label: 'Phone (optional)'.tr),
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -305,7 +306,7 @@ class _AddAssistantScreenState extends ConsumerState<_AddAssistantScreen> {
               controller: _password,
               obscureText: _hide,
               autofillHints: const [AutofillHints.newPassword],
-              decoration: portalInput('At least 6 characters', label: 'Temporary password').copyWith(
+              decoration: portalInput('At least 6 characters'.tr, label: 'Temporary password'.tr).copyWith(
                 suffixIcon: IconButton(
                   tooltip: _hide ? 'Show password' : 'Hide password',
                   icon: Icon(_hide ? LucideIcons.eye : LucideIcons.eyeOff, size: 18),
@@ -315,7 +316,7 @@ class _AddAssistantScreenState extends ConsumerState<_AddAssistantScreen> {
               validator: (v) => (v ?? '').length < 6 ? 'Password must be at least 6 characters.' : null,
             ),
             const SizedBox(height: 8),
-            const Text('Share it with your assistant privately. They can change it after signing in.',
+            Text('Share it with your assistant privately. They can change it after signing in.'.tr,
                 style: TextStyle(fontSize: 11.5, color: PortalColors.muted)),
             const SizedBox(height: 20),
             SizedBox(
@@ -329,7 +330,7 @@ class _AddAssistantScreenState extends ConsumerState<_AddAssistantScreen> {
                 onPressed: _saving ? null : _save,
                 child: _saving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Create assistant login', style: TextStyle(fontWeight: FontWeight.w900)),
+                    : Text('Create assistant login'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
           ],

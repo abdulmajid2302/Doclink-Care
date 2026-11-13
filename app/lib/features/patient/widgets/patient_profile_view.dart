@@ -11,6 +11,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/web_type.dart';
 import '../data/patient_repository.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// The patient's Profile tab.
 ///
@@ -141,7 +142,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
           );
       await ref.read(sessionProvider.notifier).refreshProfile();
       if (mounted) setState(() => _fillFrom(_user));
-      _toast('Profile saved successfully!');
+      _toast('Profile saved successfully!'.tr);
     } on ApiException catch (e) {
       _toast(e.message, error: true);
     } finally {
@@ -162,7 +163,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
         imageQuality: 85,
       );
     } on PlatformException {
-      _toast('Failed to process image', error: true);
+      _toast('Failed to process image'.tr, error: true);
       return;
     }
     if (file == null || !mounted) return;
@@ -181,14 +182,14 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'PHOTO PREVIEW',
+                'PHOTO PREVIEW'.tr,
                 style: WebType.heading(size: 25.5, letterSpacing: -1.275, color: AppColors.slate900),
               ),
               const SizedBox(height: 17),
               ClipOval(child: Image.memory(bytes, width: 136, height: 136, fit: BoxFit.cover)),
               const SizedBox(height: 13.6),
-              const Text(
-                'Looks good? Confirm to update your profile photo.',
+              Text(
+                'Looks good? Confirm to update your profile photo.'.tr,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w600, color: AppColors.slate500),
               ),
@@ -198,7 +199,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(ctx).pop(false),
-                      child: const Text('CANCEL'),
+                      child: Text('CANCEL'.tr),
                     ),
                   ),
                   const SizedBox(width: 10.2),
@@ -209,7 +210,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () => Navigator.of(ctx).pop(true),
-                      child: const Text('UPDATE PHOTO'),
+                      child: Text('UPDATE PHOTO'.tr),
                     ),
                   ),
                 ],
@@ -229,7 +230,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
             mimeType: file.mimeType,
           );
       await ref.read(sessionProvider.notifier).refreshProfile();
-      _toast('Profile photo updated!');
+      _toast('Profile photo updated!'.tr);
     } on ApiException catch (e) {
       _toast(e.message, error: true);
     } finally {
@@ -245,7 +246,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
       final list = await ref.read(patientRepositoryProvider).fetchSessions();
       if (mounted) setState(() => _sessions = list);
     } on ApiException catch (e) {
-      _toast(e.kind == ApiErrorKind.unauthorized ? e.message : 'Could not load devices', error: true);
+      _toast(e.kind == ApiErrorKind.unauthorized ? e.message : 'Could not load devices'.tr, error: true);
     } finally {
       if (mounted) setState(() => _sessionsLoading = false);
     }
@@ -261,7 +262,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
         return;
       }
       await ref.read(patientRepositoryProvider).revokeSession(id);
-      _toast('Device signed out');
+      _toast('Device signed out'.tr);
       await _loadSessions();
     } on ApiException catch (e) {
       _toast(e.message, error: true);
@@ -278,7 +279,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
         await ref.read(sessionProvider.notifier).logout();
         return;
       }
-      _toast('Other devices signed out');
+      _toast('Other devices signed out'.tr);
       await _loadSessions();
     } on ApiException catch (e) {
       _toast(e.message, error: true);
@@ -292,8 +293,8 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
     if (dt == null) return '';
     final diff = DateTime.now().difference(dt);
     if (diff.inMinutes < 1) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
-    if (diff.inHours < 24) return '${diff.inHours} h ago';
+    if (diff.inMinutes < 60) return '{n} min ago'.trf({'n': diff.inMinutes});
+    if (diff.inHours < 24) return '{n} h ago'.trf({'n': diff.inHours});
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 
@@ -332,7 +333,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                     children: [
                       // `text-2xl font-black uppercase tracking-tight`
                       Text(
-                        session.userName.toUpperCase(),
+                        session.userName.tr.toUpperCase(),
                         textAlign: TextAlign.center,
                         style: WebType.heading(
                           size: 20.4,
@@ -343,7 +344,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                       ),
                       if (_email.isNotEmpty)
                         Text(
-                          _email,
+                          _email.tr,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 10.2,
@@ -373,7 +374,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                             ),
                           ),
                           child: Text(
-                            _email,
+                            _email.tr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -384,7 +385,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                           ),
                         ),
                         const SizedBox(height: 3.4),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 6.8),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,7 +397,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                               SizedBox(width: 5.1),
                               Expanded(
                                 child: Text(
-                                  'SECURITY: EMAIL CAN ONLY BE UPDATED BY CONTACT IN FOOTER',
+                                  'SECURITY: EMAIL CAN ONLY BE UPDATED BY CONTACT IN FOOTER'.tr,
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w900,
@@ -448,7 +449,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                 child: _input(
                                   isDark: isDark,
                                   controller: _phone,
-                                  hint: '03XXXXXXXXX',
+                                  hint: '03XXXXXXXXX'.tr,
                                   keyboardType: TextInputType.phone,
                                   maxLength: 11,
                                   bare: true,
@@ -476,7 +477,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                             isDark: isDark,
                             controller: controller,
                             focusNode: focusNode,
-                            hint: 'Enter your city',
+                            hint: 'Enter your city'.tr,
                           ),
                           optionsViewBuilder: (context, onSelected, options) => Align(
                             alignment: Alignment.topLeft,
@@ -497,7 +498,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                       ListTile(
                                         dense: true,
                                         title: Text(
-                                          city,
+                                          city.tr,
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
@@ -577,7 +578,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                 const SizedBox(width: 10.2 + 10.2),
                                 Expanded(
                                   child: Text(
-                                    'APPEARANCE SETTINGS',
+                                    'APPEARANCE SETTINGS'.tr,
                                     style: WebType.heading(
                                       size: 17,
                                       letterSpacing: -0.425,
@@ -694,7 +695,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(6.8, 0, 6.8, 6.8),
       child: Text(
-        text.toUpperCase(),
+        text.tr.toUpperCase(),
         style: TextStyle(
           fontSize: 11.9,
           fontWeight: FontWeight.w900,
@@ -876,7 +877,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'THEME MODE',
+                  'THEME MODE'.tr,
                   style: WebType.heading(
                     size: 13.6,
                     letterSpacing: -0.34,
@@ -887,7 +888,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                 Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(text: 'CURRENTLY: '),
+                      TextSpan(text: 'CURRENTLY: '.tr),
                       TextSpan(
                         text: dark ? 'DARK' : 'LIGHT',
                         style: TextStyle(color: dark ? AppColors.primary : const Color(0xFFF59E0B)),
@@ -940,7 +941,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                         const Icon(LucideIcons.shield, size: 13.6, color: Color(0xFF3B82F6)),
                         const SizedBox(width: 6.8),
                         Text(
-                          'Active devices',
+                          'Active devices'.tr,
                           style: WebType.heading(
                             size: 11.9,
                             color: isDark ? const Color(0xFFF3F4F6) : const Color(0xFF111827),
@@ -949,15 +950,15 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                       ],
                     ),
                     const SizedBox(height: 3.4),
-                    const Text(
-                      'Devices where your DocLink account is signed in. Sign out any you do not recognize.',
+                    Text(
+                      'Devices where your DocLink account is signed in. Sign out any you do not recognize.'.tr,
                       style: TextStyle(fontSize: 10.2, height: 1.4, color: Color(0xFF6B7280)),
                     ),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: 'Refresh',
+                tooltip: 'Refresh'.tr,
                 onPressed: _sessionsLoading ? null : _loadSessions,
                 icon: const Icon(LucideIcons.refreshCw, size: 13.6, color: Color(0xFF9CA3AF)),
               ),
@@ -965,7 +966,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
           ),
           const SizedBox(height: 13.6),
           if (_sessionsLoading && _sessions == null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 13.6),
               child: Row(
                 children: [
@@ -975,15 +976,15 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF9CA3AF)),
                   ),
                   SizedBox(width: 6.8),
-                  Text('Loading devices…', style: TextStyle(fontSize: 11.9, color: Color(0xFF9CA3AF))),
+                  Text('Loading devices…'.tr, style: TextStyle(fontSize: 11.9, color: Color(0xFF9CA3AF))),
                 ],
               ),
             )
           else if (sessions.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 6.8),
               child: Text(
-                'No tracked sessions yet. Sign out and sign in again to start device tracking on this account.',
+                'No tracked sessions yet. Sign out and sign in again to start device tracking on this account.'.tr,
                 style: TextStyle(fontSize: 11.9, height: 1.4, color: Color(0xFF6B7280)),
               ),
             )
@@ -1043,8 +1044,8 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                     color: const Color(0xFFECFDF5),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: const Text(
-                                    'THIS DEVICE',
+                                  child: Text(
+                                    'THIS DEVICE'.tr,
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w900,
@@ -1056,7 +1057,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                             ],
                           ),
                           Text(
-                            'Last active ${_formatWhen(s['lastActiveAt'])}'
+                            '${'Last active {when}'.trf({'when': _formatWhen(s['lastActiveAt'])})}'
                             '${(s['ip']?.toString().isNotEmpty ?? false) ? ' · ${s['ip']}' : ''}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1073,8 +1074,8 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                               height: 13.6,
                               child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFEF4444)),
                             )
-                          : const Text(
-                              'Sign out',
+                          : Text(
+                              'Sign out'.tr,
                               style: TextStyle(
                                 fontSize: 10.2,
                                 fontWeight: FontWeight.w700,
@@ -1095,8 +1096,8 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
               padding: const EdgeInsets.symmetric(vertical: 8.5),
             ),
             onPressed: (_revokingAll || others == 0) ? null : () => _revokeMany(all: false),
-            child: const Text(
-              'SIGN OUT OTHER DEVICES',
+            child: Text(
+              'SIGN OUT OTHER DEVICES'.tr,
               style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900, letterSpacing: 0.51),
             ),
           ),
@@ -1117,14 +1118,14 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
                 : const Icon(LucideIcons.logOut, size: 13.6),
-            label: const Text(
-              'SIGN OUT ALL DEVICES',
+            label: Text(
+              'SIGN OUT ALL DEVICES'.tr,
               style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900, letterSpacing: 0.51),
             ),
           ),
           const SizedBox(height: 10.2),
-          const Text(
-            'Auto-logout: you will be signed out after 30 minutes of inactivity on this device.',
+          Text(
+            'Auto-logout: you will be signed out after 30 minutes of inactivity on this device.'.tr,
             style: TextStyle(fontSize: 11, height: 1.4, color: Color(0xFF9CA3AF)),
           ),
         ],
@@ -1173,7 +1174,7 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
 
   Future<void> _verify() async {
     if (_otp.text.trim().length != 6) {
-      setState(() => _error = 'Please enter valid 6-digit code');
+      setState(() => _error = 'Please enter valid 6-digit code'.tr);
       return;
     }
     setState(() {
@@ -1223,11 +1224,11 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'SECURITY CHECK',
+                          'SECURITY CHECK'.tr,
                           style: WebType.heading(size: 17, letterSpacing: -0.425, color: AppColors.slate900),
                         ),
-                        const Text(
-                          'PROTECTING YOUR PROFILE',
+                        Text(
+                          'PROTECTING YOUR PROFILE'.tr,
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w900,
@@ -1245,8 +1246,8 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
                 ],
               ),
               const SizedBox(height: 17),
-              const Text(
-                'You are updating your profile information. Please verify your identity via email OTP to proceed.',
+              Text(
+                'You are updating your profile information. Please verify your identity via email OTP to proceed.'.tr,
                 style: TextStyle(
                   fontSize: 11.9,
                   fontWeight: FontWeight.w600,
@@ -1256,8 +1257,8 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
               ),
               const SizedBox(height: 17),
               if (!_sent) ...[
-                const Text(
-                  'VERIFY VIA EMAIL',
+                Text(
+                  'VERIFY VIA EMAIL'.tr,
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w900,
@@ -1267,7 +1268,7 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
                 ),
                 const SizedBox(height: 3.4),
                 Text(
-                  widget.email,
+                  widget.email.tr,
                   style: const TextStyle(
                     fontSize: 11.9,
                     fontWeight: FontWeight.w800,
@@ -1275,8 +1276,8 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
                   ),
                 ),
               ] else ...[
-                const Text(
-                  'ENTER 6-DIGIT CODE',
+                Text(
+                  'ENTER 6-DIGIT CODE'.tr,
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w900,
@@ -1348,8 +1349,8 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
               if (_sent)
                 TextButton(
                   onPressed: _busy ? null : () => setState(() => _sent = false),
-                  child: const Text(
-                    'Change email or Resend code',
+                  child: Text(
+                    'Change email or Resend code'.tr,
                     style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700),
                   ),
                 ),

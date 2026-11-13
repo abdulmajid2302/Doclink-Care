@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/auth/session.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/language_switcher.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -14,8 +16,7 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen>
-    with TickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProviderStateMixin {
   bool _hasNavigated = false;
   bool _showContent = false;
   Timer? _fallbackTimer;
@@ -36,20 +37,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void initState() {
     super.initState();
 
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3500),
-    );
+    _animController = AnimationController(vsync: this, duration: const Duration(milliseconds: 3500));
 
-    _breatheController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
+    _breatheController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
+      ..repeat(reverse: true);
 
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    )..repeat();
+    _shimmerController = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
 
     _animController.addListener(() {
       // Reveal content (with a haptic tick + sprite disposal) at final assembly
@@ -73,8 +66,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   Future<void> _loadSpriteSheet() async {
     try {
-      final ByteData data =
-          await rootBundle.load('assets/images/logo_spritesheet.png');
+      final ByteData data = await rootBundle.load('assets/images/logo_spritesheet.png');
       final Uint8List bytes = data.buffer.asUint8List();
       final ui.Codec codec = await ui.instantiateImageCodec(bytes);
       final ui.FrameInfo fi = await codec.getNextFrame();
@@ -118,10 +110,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     });
 
     if (ref.read(sessionProvider).isSignedIn) {
-      _autoForwardTimer = Timer(
-        const Duration(milliseconds: 1800),
-        _navigateToNextScreen,
-      );
+      _autoForwardTimer = Timer(const Duration(milliseconds: 1800), _navigateToNextScreen);
     }
 
     setState(() {
@@ -212,22 +201,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 // 1. Top App Bar with Skip Button
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: TextButton(
-                      onPressed: _handleSkipOrTap,
-                      style: TextButton.styleFrom(
-                        foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      ),
-                      child: const Text(
-                        'Skip',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                  child: Row(
+                    children: [
+                      // Language first, so every patient can read the app.
+                      const LanguageSwitcher(),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: _handleSkipOrTap,
+                        style: TextButton.styleFrom(
+                          foregroundColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         ),
+                        child: Text('Skip'.tr, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                       ),
-                    ),
+                    ],
                   ),
                 ),
 
@@ -251,18 +238,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               onHorizontalDragUpdate: (details) {
                                 // Touch parallax: shift the logo toward the finger
                                 setState(() {
-                                  _parallax = Offset(
-                                    (details.localPosition.dx / logoSize - 0.5) * 18.0,
-                                    0,
-                                  );
+                                  _parallax = Offset((details.localPosition.dx / logoSize - 0.5) * 18.0, 0);
                                 });
                               },
-                              onHorizontalDragEnd: (_) => setState(
-                                () => _parallax = Offset.zero,
-                              ),
-                              onHorizontalDragCancel: () => setState(
-                                () => _parallax = Offset.zero,
-                              ),
+                              onHorizontalDragEnd: (_) => setState(() => _parallax = Offset.zero),
+                              onHorizontalDragCancel: () => setState(() => _parallax = Offset.zero),
                               child: AnimatedSlide(
                                 offset: Offset(_parallax.dx / logoSize, 0),
                                 duration: const Duration(milliseconds: 260),
@@ -296,15 +276,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                         child: AnimatedBuilder(
                                           animation: _breatheController,
                                           builder: (context, child) {
-                                            final double scale = 1.0 +
-                                                0.03 *
-                                                    Curves.easeInOut.transform(
-                                                      _breatheController.value,
-                                                    );
-                                            return Transform.scale(
-                                              scale: _showContent ? scale : 1.0,
-                                              child: child,
-                                            );
+                                            final double scale =
+                                                1.0 + 0.03 * Curves.easeInOut.transform(_breatheController.value);
+                                            return Transform.scale(scale: _showContent ? scale : 1.0, child: child);
                                           },
                                           child: Hero(
                                             tag: 'doclink-logo-hero',
@@ -316,21 +290,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                                 // sweeps diagonally across the logo
                                                 // (same "lightening" as GET STARTED),
                                                 // clipped to the logo's own shape.
-                                                final double x = -0.7 +
-                                                    2.4 * _shimmerController.value;
+                                                final double x = -0.7 + 2.4 * _shimmerController.value;
                                                 return ShaderMask(
                                                   blendMode: BlendMode.srcATop,
-                                                  shaderCallback: (bounds) =>
-                                                      LinearGradient(
+                                                  shaderCallback: (bounds) => LinearGradient(
                                                     begin: Alignment.topLeft,
                                                     end: Alignment.bottomRight,
                                                     colors: [
-                                                      Colors.white.withValues(
-                                                          alpha: 0.0),
-                                                      Colors.white.withValues(
-                                                          alpha: 0.5),
-                                                      Colors.white.withValues(
-                                                          alpha: 0.0),
+                                                      Colors.white.withValues(alpha: 0.0),
+                                                      Colors.white.withValues(alpha: 0.5),
+                                                      Colors.white.withValues(alpha: 0.0),
                                                     ],
                                                     stops: [
                                                       (x - 0.22).clamp(0.0, 1.0),
@@ -359,20 +328,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                           child: IgnorePointer(
                                             child: TweenAnimationBuilder<double>(
                                               key: ValueKey(_rippleTick),
-                                              tween: Tween<double>(
-                                                begin: 0.0,
-                                                end: 1.0,
-                                              ),
-                                              duration: const Duration(
-                                                milliseconds: 650,
-                                              ),
+                                              tween: Tween<double>(begin: 0.0, end: 1.0),
+                                              duration: const Duration(milliseconds: 650),
                                               curve: Curves.easeOut,
                                               builder: (context, value, _) =>
-                                                  CustomPaint(
-                                                painter: _TapRipplePainter(
-                                                  progress: value,
-                                                ),
-                                              ),
+                                                  CustomPaint(painter: _TapRipplePainter(progress: value)),
                                             ),
                                           ),
                                         ),
@@ -414,23 +374,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                         fontSize: isCompact ? 28 : 36,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: -0.6,
-                                        color: isDark
-                                            ? const Color(0xFFF1F5F9)
-                                            : const Color(0xFF0F172A),
+                                        color: isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A),
                                       ),
-                                      children: const [
-                                        TextSpan(text: 'Welcome to '),
+                                      children: [
+                                        TextSpan(text: bidiStart + 'Welcome to '.trRaw),
                                         TextSpan(
-                                          text: 'Doc',
-                                          style: TextStyle(
-                                            color: Color(0xFF7ED957),
-                                          ),
+                                          text: 'Doc'.tr,
+                                          style: TextStyle(color: Color(0xFF7ED957)),
                                         ),
                                         TextSpan(
-                                          text: 'Link',
-                                          style: TextStyle(
-                                            color: Color(0xFF38B6FF),
-                                          ),
+                                          text: 'Link$bidiEnd',
+                                          style: TextStyle(color: Color(0xFF38B6FF)),
                                         ),
                                       ],
                                     ),
@@ -457,34 +411,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                                   fontSize: isCompact ? 15 : 17,
                                                   fontWeight: FontWeight.w600,
                                                   height: 1.5,
-                                                  color: isDark
-                                                      ? const Color(0xFF94A3B8)
-                                                      : const Color(0xFF64748B),
+                                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                                 ),
                                               ),
                                               const SizedBox(height: 14),
                                               TweenAnimationBuilder<double>(
-                                                tween: Tween<double>(
-                                                  begin: 0.0,
-                                                  end: 1.0,
-                                                ),
-                                                duration: const Duration(
-                                                  milliseconds: 1800,
-                                                ),
+                                                tween: Tween<double>(begin: 0.0, end: 1.0),
+                                                duration: const Duration(milliseconds: 1800),
                                                 curve: Curves.easeInOut,
-                                                builder: (context, value, _) =>
-                                                    ClipRRect(
-                                                  borderRadius:
-                                                      BorderRadius.circular(999),
+                                                builder: (context, value, _) => ClipRRect(
+                                                  borderRadius: BorderRadius.circular(999),
                                                   child: LinearProgressIndicator(
                                                     value: value,
                                                     minHeight: 4,
-                                                    backgroundColor:
-                                                        const Color(0xFFE2E8F0),
-                                                    valueColor:
-                                                        const AlwaysStoppedAnimation<
-                                                                Color>(
-                                                            Color(0xFF38B6FF)),
+                                                    backgroundColor: const Color(0xFFE2E8F0),
+                                                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF38B6FF)),
                                                   ),
                                                 ),
                                               ),
@@ -498,9 +439,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                             fontSize: isCompact ? 15 : 17,
                                             fontWeight: FontWeight.w500,
                                             height: 1.5,
-                                            color: isDark
-                                                ? const Color(0xFF94A3B8)
-                                                : const Color(0xFF64748B),
+                                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                                           ),
                                         );
                                       },
@@ -548,11 +487,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                     Colors.white.withValues(alpha: 0.40),
                                     Colors.white.withValues(alpha: 0.0),
                                   ],
-                                  stops: [
-                                    (x - 0.25).clamp(0.0, 1.0),
-                                    x.clamp(0.0, 1.0),
-                                    (x + 0.25).clamp(0.0, 1.0),
-                                  ],
+                                  stops: [(x - 0.25).clamp(0.0, 1.0), x.clamp(0.0, 1.0), (x + 0.25).clamp(0.0, 1.0)],
                                 ).createShader(bounds),
                                 child: child,
                               );
@@ -564,25 +499,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                       _navigateToNextScreen();
                                     }
                                   : null,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF38B6FF),
-                              foregroundColor: Colors.white,
-                              elevation: 8,
-                              shadowColor: const Color(0xFF38B6FF).withValues(alpha: 0.35),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF38B6FF),
+                                foregroundColor: Colors.white,
+                                elevation: 8,
+                                shadowColor: const Color(0xFF38B6FF).withValues(alpha: 0.35),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                               ),
-                            ),
-                            child: Consumer(
-                              builder: (context, ref, _) => Text(
-                                ref.watch(sessionProvider).isSignedIn
-                                    ? AppStrings.goToDashboard
-                                    : AppStrings.getStarted,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 2.2,
-                                  color: Colors.white,
+                              child: Consumer(
+                                builder: (context, ref, _) => Text(
+                                  ref.watch(sessionProvider).isSignedIn
+                                      ? AppStrings.goToDashboard
+                                      : AppStrings.getStarted,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 2.2,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ),
@@ -591,7 +525,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       ),
                     ),
                   ),
-                ),
                 ),
               ],
             ),
@@ -613,10 +546,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             animation: _breatheController,
             builder: (context, _) {
               final double raw = (_breatheController.value + i * 0.25) % 1.0;
-              final double pulse = Curves.easeInOut
-                  .transform(raw < 0.5 ? raw * 2 : (1 - raw) * 2);
-              final Color color =
-                  i.isEven ? const Color(0xFF38B6FF) : const Color(0xFF7ED957);
+              final double pulse = Curves.easeInOut.transform(raw < 0.5 ? raw * 2 : (1 - raw) * 2);
+              final Color color = i.isEven ? const Color(0xFF38B6FF) : const Color(0xFF7ED957);
               return Container(
                 margin: const EdgeInsets.symmetric(horizontal: 5),
                 width: 8,
@@ -674,8 +605,7 @@ class _SpriteSheetPainter extends CustomPainter {
       final int nextIndex = frameIndex + 1;
       final int nextCol = nextIndex % _cols;
       final int nextRow = nextIndex ~/ _cols;
-      final Rect nextSrc =
-          Rect.fromLTWH(nextCol * cellW, nextRow * cellH, cellW, cellH);
+      final Rect nextSrc = Rect.fromLTWH(nextCol * cellW, nextRow * cellH, cellW, cellH);
       canvas.saveLayer(dst, Paint()..color = Color.fromRGBO(255, 255, 255, fraction));
       canvas.drawImageRect(image, nextSrc, dst, paint);
       canvas.restore();

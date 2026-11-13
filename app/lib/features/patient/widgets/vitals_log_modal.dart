@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/l10n/app_lang.dart';
 
 class VitalsLogModal extends StatefulWidget {
   final String initialType;
@@ -96,8 +97,8 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
     final val = _valueController.text.trim();
     if (val.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a reading value'),
+        SnackBar(
+          content: Text('Please enter a reading value'.tr),
           backgroundColor: AppColors.emergency,
         ),
       );
@@ -158,13 +159,13 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(LucideIcons.activity, size: 12, color: AppColors.primary),
                         SizedBox(width: 5),
                         Text(
-                          'HEALTH GUARD VITALS',
+                          'HEALTH GUARD VITALS'.tr,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
@@ -193,7 +194,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
               const SizedBox(height: 16),
 
               Text(
-                'Log Health Reading',
+                'Log Health Reading'.tr,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
@@ -203,7 +204,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Track your personal biometric vitals for clinical analysis',
+                'Track your personal biometric vitals for clinical analysis'.tr,
                 style: TextStyle(fontSize: 12, color: muted),
               ),
 
@@ -247,7 +248,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                m['title'],
+                                m['title'].tr,
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
@@ -284,7 +285,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'ENTER READING (${currentMeta['unit']})',
+                          'ENTER READING ({unit})'.trf({'unit': currentMeta['unit']}),
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
@@ -298,8 +299,8 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                             color: AppColors.secondary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Text(
-                            'Active Guard',
+                          child: Text(
+                            'Active Guard'.tr,
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
@@ -343,7 +344,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            currentMeta['normal'],
+                            currentMeta['normal'].tr,
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
@@ -361,7 +362,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
 
               // Notes Input Field
               Text(
-                'CLINICAL NOTES (OPTIONAL)',
+                'CLINICAL NOTES (OPTIONAL)'.tr,
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w900,
@@ -388,7 +389,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                     fontWeight: FontWeight.w500,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'e.g. measured before breakfast, felt slight dizziness...',
+                    hintText: 'e.g. measured before breakfast, felt slight dizziness...'.tr,
                     hintStyle: TextStyle(fontSize: 12, color: muted),
                     contentPadding: const EdgeInsets.all(12),
                     border: InputBorder.none,
@@ -415,7 +416,7 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                         ),
                       ),
                       child: Text(
-                        'Cancel',
+                        'Cancel'.tr,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -430,8 +431,8 @@ class _VitalsLogModalState extends State<VitalsLogModal> {
                     child: ElevatedButton.icon(
                       onPressed: _save,
                       icon: const Icon(LucideIcons.save, size: 16),
-                      label: const Text(
-                        'Save Reading',
+                      label: Text(
+                        'Save Reading'.tr,
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w900,

@@ -13,9 +13,11 @@ import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import PrescriptionModal from '../../components/doctor/PrescriptionModal';
 import PrescriptionView from '../../components/doctor/PrescriptionView';
 import { downloadPrescription } from '../../utils/prescriptionPDF';
+import { useT } from '../../i18n/useT';
 
 // ─── Confirm Action Modal ─────────────────────────────────────────────────────
 const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confirmLabel, confirmColor, icon: Icon }) => {
+    const { t } = useT();
     if (!isOpen) return null;
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
@@ -31,7 +33,7 @@ const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confir
                         onClick={onClose}
                         className="flex-1 py-3 rounded-2xl border border-gray-200 dark:border-slate-700 text-sm font-black text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all uppercase tracking-widest"
                     >
-                        Cancel
+                        {t('Cancel')}
                     </button>
                     <button
                         onClick={() => { onConfirm(); onClose(); }}
@@ -51,6 +53,7 @@ const ConfirmActionModal = ({ isOpen, onClose, onConfirm, title, message, confir
 
 // ─── Appointment Completed Success Modal ──────────────────────────────────────
 const CompletedSuccessModal = ({ isOpen, onClose, patientName }) => {
+    const { t } = useT();
     if (!isOpen) return null;
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
@@ -59,20 +62,20 @@ const CompletedSuccessModal = ({ isOpen, onClose, patientName }) => {
                 <div className="w-20 h-20 bg-gradient-to-br from-[#7ed957] to-[#38b6ff] rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-[#7ed957]/30">
                     <CheckCircle className="w-10 h-10 text-white" />
                 </div>
-                <h3 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Appointment Complete</h3>
+                <h3 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">{t('Appointment Complete')}</h3>
                 <p className="text-sm text-gray-500 dark:text-slate-400 mt-2 leading-relaxed">
                     <span className="font-bold text-slate-700 dark:text-slate-200">{patientName}</span>'s appointment has been
                     successfully marked as completed.
                 </p>
                 <div className="mt-5 inline-flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-950/30 rounded-full">
                     <ShieldCheck className="w-4 h-4 text-green-500" />
-                    <span className="text-xs font-black text-green-600 uppercase tracking-widest">Visit Recorded</span>
+                    <span className="text-xs font-black text-green-600 uppercase tracking-widest">{t('Visit Recorded')}</span>
                 </div>
                 <button
                     onClick={onClose}
                     className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-[#7ed957] to-[#38b6ff] text-white font-black uppercase tracking-widest text-sm shadow-lg hover:opacity-90 transition-all"
                 >
-                    Done
+                    {t('Done')}
                 </button>
             </div>
         </div>
@@ -89,6 +92,7 @@ const STATUS_CONFIG = {
 };
 
 const AssistantAppointments = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const { profile } = useAssistantProfile();
     const [appointments, setAppointments] = useState([]);
@@ -182,11 +186,11 @@ const AssistantAppointments = () => {
 
     const formatDateTime = (apt) => {
         const d = apt.appointmentDate || apt.preferredDate;
-        const t = apt.appointmentTime || apt.preferredTime;
+        const tm = apt.appointmentTime || apt.preferredTime;
         if (!d) return { date: 'Not scheduled', time: '' };
         return {
             date: new Date(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-            time: t || ''
+            time: tm || ''
         };
     };
 
@@ -215,7 +219,7 @@ const AssistantAppointments = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">
-                            Appointments
+                            {t('Appointments')}
                         </h1>
                         <p className="text-gray-400 text-sm mt-1">
                             {appointments.length} total · Dr. {profile?.doctorName}
@@ -225,7 +229,7 @@ const AssistantAppointments = () => {
                         onClick={() => navigate('/assistant/walk-in')}
                         className="flex items-center gap-2 px-5 py-3 bg-[#7ed957] text-white font-black rounded-2xl text-xs uppercase tracking-widest shadow-lg shadow-[#7ed957]/20 hover:bg-[#6bc84a] transition-all"
                     >
-                        New Walk-in <ArrowRight className="w-4 h-4" />
+                        {t('New Walk-in')} <ArrowRight className="w-4 h-4" />
                     </button>
                 </div>
 
@@ -236,7 +240,7 @@ const AssistantAppointments = () => {
                         <input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search patient name, phone, email..."
+                            placeholder={t('Search patient name, phone, email...')}
                             className="w-full pl-11 pr-4 py-3.5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl outline-none focus:border-[#7ed957] dark:text-white text-sm"
                         />
                     </div>
@@ -266,8 +270,8 @@ const AssistantAppointments = () => {
                     {filtered.length === 0 ? (
                         <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-gray-100 dark:border-slate-800 py-20 text-center">
                             <AlertCircle className="w-12 h-12 mx-auto text-gray-200 dark:text-slate-700 mb-4" />
-                            <p className="font-black text-gray-400">No appointments found</p>
-                            <p className="text-sm text-gray-400 mt-1">Try adjusting your filters or search</p>
+                            <p className="font-black text-gray-400">{t('No appointments found')}</p>
+                            <p className="text-sm text-gray-400 mt-1">{t('Try adjusting your filters or search')}</p>
                         </div>
                     ) : filtered.map(apt => {
                         const cfg = STATUS_CONFIG[apt.status] || STATUS_CONFIG.pending;
@@ -301,7 +305,7 @@ const AssistantAppointments = () => {
                                                     <p className="font-black text-slate-800 dark:text-white text-sm">{apt.patientName}</p>
                                                     {apt.isUrgent && (
                                                         <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-600 border border-red-200 dark:border-red-800 animate-pulse">
-                                                            Urgent
+                                                            {t('Urgent')}
                                                         </span>
                                                     )}
                                                     <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${cfg.badge}`}>
@@ -355,7 +359,7 @@ const AssistantAppointments = () => {
                                                             className="flex items-center gap-1.5 px-4 py-2 bg-red-50 dark:bg-red-950/30 text-red-500 border border-red-100 dark:border-red-900/40 hover:bg-red-500 hover:text-white hover:border-red-500 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60"
                                                         >
                                                             <XCircle className="w-3.5 h-3.5" />
-                                                            Decline
+                                                            {t('Decline')}
                                                         </button>
                                                     </>
                                                 )}
@@ -379,7 +383,7 @@ const AssistantAppointments = () => {
                                                             className="flex items-center gap-1.5 px-3 py-2 bg-red-50 dark:bg-red-950/30 text-red-400 border border-red-100 dark:border-red-900/40 hover:bg-red-500 hover:text-white hover:border-red-500 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-60"
                                                         >
                                                             <XCircle className="w-3.5 h-3.5" />
-                                                            Cancel
+                                                            {t('Cancel')}
                                                         </button>
                                                     </>
                                                 )}
@@ -394,7 +398,7 @@ const AssistantAppointments = () => {
                                                                     className="flex items-center gap-1.5 px-4 py-2 bg-blue-50 dark:bg-blue-950/30 hover:bg-blue-100 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
                                                                 >
                                                                     <FileText className="w-3.5 h-3.5" />
-                                                                    View Report
+                                                                    {t('View Report')}
                                                                 </button>
                                                                 <button
                                                                     onClick={() => {
@@ -404,12 +408,12 @@ const AssistantAppointments = () => {
                                                                     className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-black uppercase tracking-widest transition-all"
                                                                 >
                                                                     <Download className="w-3.5 h-3.5" />
-                                                                    PDF
+                                                                    {t('PDF')}
                                                                 </button>
                                                             </>
                                                         ) : (
                                                             <span className="inline-flex items-center gap-1.5 text-xs text-green-500 font-bold">
-                                                                <CheckCircle className="w-3.5 h-3.5" /> Visit completed
+                                                                <CheckCircle className="w-3.5 h-3.5" /> {t('Visit completed')}
                                                             </span>
                                                         )}
                                                     </>
@@ -418,14 +422,14 @@ const AssistantAppointments = () => {
                                                 {/* CANCELLED */}
                                                 {apt.status === 'cancelled' && (
                                                     <span className="inline-flex items-center gap-1.5 text-xs text-red-400 font-bold italic">
-                                                        <XCircle className="w-3.5 h-3.5" /> Appointment cancelled
+                                                        <XCircle className="w-3.5 h-3.5" /> {t('Appointment cancelled')}
                                                     </span>
                                                 )}
 
                                                 {/* Loading spinner */}
                                                 {isLoading && (
                                                     <span className="inline-flex items-center gap-1.5 text-xs text-gray-400 font-bold">
-                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Updating…
+                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Updating…')}
                                                     </span>
                                                 )}
                                             </div>

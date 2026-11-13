@@ -9,6 +9,7 @@ import '../patient/data/patient_repository.dart';
 import 'widgets/auth_shell.dart';
 import '../../core/auth/google/google_auth.dart';
 import '../../core/auth/google/google_button.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Patient registration. Mirrors `PatientSignup.jsx`: same fields, order,
 /// wording, validation rules and password strength meter. A successful signup
@@ -140,7 +141,7 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
       await ref.read(sessionProvider.notifier).loginPatientWithGoogle(idToken);
       if (!mounted) return;
       final name = ref.read(sessionProvider).userName;
-      showAuthMessage(context, 'Welcome, ${name.isEmpty ? 'Patient' : name}!', error: false);
+      showAuthMessage(context, 'Welcome, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
       context.go('/patient');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -154,11 +155,11 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 17),
-          const Row(children: [
+          Row(children: [
             Expanded(child: Divider(color: Color(0xFFE5E7EB))),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 10),
-              child: Text('OR',
+              child: Text('OR'.tr,
                   style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF9CA3AF), letterSpacing: 1.5)),
             ),
             Expanded(child: Divider(color: Color(0xFFE5E7EB))),
@@ -190,44 +191,44 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
       maxWidth: 550,
       secondBlob: const Color(0xFFDCFCE7), // green-100
       headerGap: 27.2, // mb-8
-      title: const TextSpan(
+      title: TextSpan(
         children: [
-          TextSpan(text: 'Join '),
-          TextSpan(text: 'Doc', style: TextStyle(color: AuthColors.brandGreen)),
-          TextSpan(text: 'Link', style: TextStyle(color: AuthColors.brandBlue)),
+          TextSpan(text: bidiStart + 'Join '.trRaw),
+          TextSpan(text: 'Doc'.tr, style: TextStyle(color: AuthColors.brandGreen)),
+          TextSpan(text: 'Link$bidiEnd', style: TextStyle(color: AuthColors.brandBlue)),
         ],
       ),
-      subtitle: 'Create your healthcare profile',
+      subtitle: 'Create your healthcare profile'.tr,
       children: [
         AuthField(
           compact: true,
-          label: 'Full Name',
+          label: 'Full Name'.tr,
           controller: _name,
           icon: LucideIcons.user,
-          hint: 'John Doe',
+          hint: 'John Doe'.tr,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.name],
         ),
         gap,
         AuthField(
           compact: true,
-          label: 'Phone (11 Digits)',
+          label: 'Phone (11 Digits)'.tr,
           controller: _phone,
           icon: LucideIcons.phone,
-          hint: '03XXXXXXXXX',
+          hint: '03XXXXXXXXX'.tr,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
           onChanged: _onPhoneChanged,
         ),
         gap,
         // `text-[10px] text-blue-500 font-bold uppercase tracking-wider` + note
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(left: 3.4, bottom: 6.8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'VERIFICATION REQUIRED',
+                'VERIFICATION REQUIRED'.tr,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 10,
@@ -238,7 +239,7 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
               ),
               SizedBox(height: 3.4),
               Text(
-                'Please use an email address that is currently in use by you.',
+                'Please use an email address that is currently in use by you.'.tr,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11,
@@ -251,10 +252,10 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
         ),
         AuthField(
           compact: true,
-          label: 'Email',
+          label: 'Email'.tr,
           controller: _email,
           icon: LucideIcons.mail,
-          hint: 'email@example.com',
+          hint: 'email@example.com'.tr,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
@@ -262,10 +263,10 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
         gap,
         AuthField(
           compact: true,
-          label: 'Password',
+          label: 'Password'.tr,
           controller: _password,
           icon: LucideIcons.lock,
-          hint: 'Enter your password',
+          hint: 'Enter your password'.tr,
           obscure: _obscurePassword,
           onToggleObscure: () => setState(() => _obscurePassword = !_obscurePassword),
           textInputAction: TextInputAction.next,
@@ -277,8 +278,8 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'SECURITY STRENGTH',
+              Text(
+                'SECURITY STRENGTH'.tr,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 10,
@@ -288,7 +289,7 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
                 ),
               ),
               Text(
-                strength >= 5 ? 'STRONG' : strength >= 3 ? 'MODERATE' : 'WEAK',
+                (strength >= 5 ? 'STRONG' : strength >= 3 ? 'MODERATE' : 'WEAK').tr,
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 10,
@@ -322,10 +323,10 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
         gap,
         AuthField(
           compact: true,
-          label: 'Confirm Password',
+          label: 'Confirm Password'.tr,
           controller: _confirm,
           icon: LucideIcons.shieldCheck,
-          hint: 'Repeat your password',
+          hint: 'Repeat your password'.tr,
           obscure: _obscureConfirm,
           onToggleObscure: () => setState(() => _obscureConfirm = !_obscureConfirm),
           textInputAction: TextInputAction.done,
@@ -333,7 +334,7 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
         ),
         const SizedBox(height: 13.6 + 13.6), // space-y-4 + mt-4
         AuthSubmitButton(
-          label: 'Create Account',
+          label: 'Create Account'.tr,
           loading: _loading,
           verticalPadding: 17, // py-5
           onPressed: _submit,
@@ -342,7 +343,7 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
         const SizedBox(height: 27.2), // mt-8
         AuthFooterLink(
           prompt: 'Already have an account?',
-          linkLabel: 'Sign In',
+          linkLabel: 'Sign In'.tr,
           fontSize: 11.9, // text-sm
           onTap: () => context.go('/patient/login'),
         ),

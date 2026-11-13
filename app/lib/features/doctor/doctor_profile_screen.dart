@@ -11,6 +11,7 @@ import 'data/doctor_models.dart';
 import 'data/doctor_repository.dart';
 import 'widgets/doctor_page.dart';
 import '../../shared/widgets/verification_code_dialog.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// The doctor's own details. Saving identity fields asks for a code sent to
 /// the registered email first, exactly as the backend requires.
@@ -66,8 +67,8 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
         _self = self;
         _loading = false;
       });
-      _name.text = _raw('name');
-      _phone.text = _raw('phone');
+      _name.text = _raw('name'.tr);
+      _phone.text = _raw('phone'.tr);
       _experience.text = _raw('experience');
       _bio.text = _raw('bio');
     } on ApiException catch (e) {
@@ -80,8 +81,8 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
   }
 
   Map<String, dynamic> get _changes => {
-        if (_name.text.trim() != _raw('name')) 'name': _name.text.trim(),
-        if (_phone.text.trim() != _raw('phone')) 'phone': _phone.text.trim(),
+        if (_name.text.trim() != _raw('name'.tr)) 'name': _name.text.trim(),
+        if (_phone.text.trim() != _raw('phone'.tr)) 'phone': _phone.text.trim(),
         if (_experience.text.trim() != _raw('experience')) 'experience': int.tryParse(_experience.text.trim()) ?? 0,
         if (_bio.text.trim() != _raw('bio')) 'bio': _bio.text.trim(),
       };
@@ -93,7 +94,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
       return;
     }
     if (_name.text.trim().isEmpty) {
-      portalToast(context, 'Name cannot be empty.', error: true);
+      portalToast(context, 'Name cannot be empty.'.tr, error: true);
       return;
     }
     setState(() => _saving = true);
@@ -102,7 +103,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
       if (!mounted) return;
       final verified = await VerificationCodeDialog.show(
         context,
-        title: 'Confirm it is you',
+        title: 'Confirm it is you'.tr,
         message: sent,
         onSubmit: _repo.verifyProfileCode,
         onResend: _repo.sendProfileCode,
@@ -144,7 +145,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return DoctorPage(
-      title: 'Profile',
+      title: 'Profile'.tr,
       caption: _self?.specialization,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -181,7 +182,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                           _uploading
                               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                               : IconButton(
-                                  tooltip: 'Change photo',
+                                  tooltip: 'Change photo'.tr,
                                   onPressed: _pickPhoto,
                                   icon: const Icon(LucideIcons.camera, size: 20, color: PortalColors.body),
                                 ),
@@ -189,26 +190,26 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const PortalLabel('Your details'),
+                    PortalLabel('Your details'.tr),
                     TextField(
                       key: const Key('pf-name'),
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
-                      decoration: portalInput('Full name', label: 'Name'),
+                      decoration: portalInput('Full name', label: 'Name'.tr),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       key: const Key('pf-phone'),
                       controller: _phone,
                       keyboardType: TextInputType.phone,
-                      decoration: portalInput('03XX XXXXXXX', label: 'Phone'),
+                      decoration: portalInput('03XX XXXXXXX', label: 'Phone'.tr),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _experience,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
-                      decoration: portalInput('Years', label: 'Experience (years)'),
+                      decoration: portalInput('Years', label: 'Experience (years)'.tr),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -217,7 +218,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                       minLines: 3,
                       maxLines: 6,
                       maxLength: 1000,
-                      decoration: portalInput('A short introduction for patients', label: 'About you'),
+                      decoration: portalInput('A short introduction for patients'.tr, label: 'About you'.tr),
                     ),
                     const SizedBox(height: 12),
                     PortalCard(
@@ -231,7 +232,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                             children: [
                               Text(_self!.specialization.isEmpty ? 'Specialization not set' : _self!.specialization,
                                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: PortalColors.ink)),
-                              const Text('Your verified specialty. Changing it needs re-verification, so it is done on the web.',
+                              Text('Your verified specialty. Changing it needs re-verification, so it is done on the web.'.tr,
                                   style: TextStyle(fontSize: 11.5, color: PortalColors.body)),
                             ],
                           ),
@@ -239,11 +240,11 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                       ]),
                     ),
                     const SizedBox(height: 10),
-                    const Row(children: [
+                    Row(children: [
                       Icon(LucideIcons.shieldCheck, size: 14, color: PortalColors.muted),
                       SizedBox(width: 6),
                       Expanded(
-                        child: Text('For your security we email you a code before saving changes.',
+                        child: Text('For your security we email you a code before saving changes.'.tr,
                             style: TextStyle(fontSize: 11.5, color: PortalColors.muted)),
                       ),
                     ]),
@@ -260,7 +261,7 @@ class _DoctorProfileScreenState extends ConsumerState<DoctorProfileScreen> {
                         child: _saving
                             ? const SizedBox(
                                 width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Text('Save changes', style: TextStyle(fontWeight: FontWeight.w900)),
+                            : Text('Save changes'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
                     ),
                   ],

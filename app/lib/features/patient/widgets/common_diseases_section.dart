@@ -3,7 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/web_type.dart';
+import '../data/common_disease_l10n.dart';
 import '../data/common_diseases.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// "Common Diseases" on the patient home, right after Elite Specialists:
 /// picture cards for the most common conditions; tapping one explains the
@@ -33,10 +35,10 @@ class CommonDiseasesSection extends StatelessWidget {
                     children: [
                       Text.rich(
                         TextSpan(
-                          children: const [
-                            TextSpan(text: 'Common '),
+                          children: [
+                            TextSpan(text: bidiStart + 'Common '.trRaw),
                             TextSpan(
-                              text: 'Diseases',
+                              text: 'Diseases'.trRaw + bidiEnd,
                               style: TextStyle(color: AppColors.primary),
                             ),
                           ],
@@ -51,7 +53,7 @@ class CommonDiseasesSection extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Tap a condition to see its signs and the right specialist.',
+                        'Tap a condition to see its signs and the right specialist.'.tr,
                         style: TextStyle(
                           fontSize: 13,
                           color: isDark
@@ -71,7 +73,7 @@ class CommonDiseasesSection extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'See all ${kCommonDiseases.length}',
+                    'See all {n}'.trf({'n': kCommonDiseases.length}),
                     style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -182,7 +184,7 @@ class _DiseaseCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      disease.name,
+                      disease.localName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -192,7 +194,7 @@ class _DiseaseCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      disease.urdu,
+                      disease.subName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.rtl,
@@ -213,7 +215,7 @@ class _DiseaseCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        disease.specialty,
+                        disease.specialty.tr,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -275,7 +277,7 @@ Future<void> showDiseaseDetails(
           ),
           const SizedBox(height: 16),
           Text(
-            d.name,
+            d.localName,
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
@@ -284,7 +286,7 @@ Future<void> showDiseaseDetails(
             ),
           ),
           Text(
-            d.urdu,
+            d.subName,
             textDirection: TextDirection.rtl,
             style: const TextStyle(
               fontSize: 16,
@@ -294,7 +296,7 @@ Future<void> showDiseaseDetails(
           ),
           const SizedBox(height: 6),
           Text(
-            d.system.toUpperCase(),
+            d.localSystem.toUpperCase(),
             style: const TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w900,
@@ -303,8 +305,8 @@ Future<void> showDiseaseDetails(
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
-            'Common signs',
+          Text(
+            'Common signs'.tr,
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w900,
@@ -312,7 +314,7 @@ Future<void> showDiseaseDetails(
             ),
           ),
           const SizedBox(height: 8),
-          for (final s in d.symptoms)
+          for (final s in d.localSymptoms)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
@@ -325,7 +327,7 @@ Future<void> showDiseaseDetails(
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      s,
+                      s.tr,
                       style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.slate700,
@@ -356,8 +358,8 @@ Future<void> showDiseaseDetails(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'When to see a doctor',
+                      Text(
+                        'When to see a doctor'.tr,
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
@@ -366,7 +368,7 @@ Future<void> showDiseaseDetails(
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        d.seeDoctor,
+                        d.localSeeDoctor,
                         style: const TextStyle(
                           fontSize: 13.5,
                           color: Color(0xFF78350F),
@@ -396,7 +398,7 @@ Future<void> showDiseaseDetails(
               },
               icon: const Icon(LucideIcons.search, size: 18),
               label: Text(
-                'Find a ${d.specialty} doctor',
+                'Find a {specialty} doctor'.trf({'specialty': d.specialty.tr}),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
@@ -405,8 +407,8 @@ Future<void> showDiseaseDetails(
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'General information only, not a diagnosis. In an emergency call 1122.',
+          Text(
+            'General information only, not a diagnosis. In an emergency call 1122.'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, color: AppColors.slate400),
           ),
@@ -439,11 +441,7 @@ class _AllDiseasesScreenState extends State<AllDiseasesScreen> {
     final q = _query.trim().toLowerCase();
     final list = kCommonDiseases.where((d) {
       if (_system != 'All' && d.system != _system) return false;
-      if (q.isEmpty) return true;
-      return d.name.toLowerCase().contains(q) ||
-          d.urdu.contains(_query.trim()) ||
-          d.specialty.toLowerCase().contains(q) ||
-          d.symptoms.any((s) => s.toLowerCase().contains(q));
+      return d.matches(q);
     }).toList();
     return Scaffold(
       backgroundColor: AppColors.slate50,
@@ -451,7 +449,7 @@ class _AllDiseasesScreenState extends State<AllDiseasesScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         title: Text(
-          'Common diseases (${kCommonDiseases.length})',
+          'Common diseases ({n})'.trf({'n': kCommonDiseases.length}),
           style: const TextStyle(
             fontWeight: FontWeight.w900,
             fontSize: 17,
@@ -470,7 +468,7 @@ class _AllDiseasesScreenState extends State<AllDiseasesScreen> {
                   key: const Key('diseases-search'),
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
-                    hintText: 'Search a disease or symptom (e.g. fever, cough)',
+                    hintText: 'Search a disease or symptom (e.g. fever, cough)'.tr,
                     prefixIcon: const Icon(LucideIcons.search, size: 18),
                     isDense: true,
                     filled: true,
@@ -492,7 +490,7 @@ class _AllDiseasesScreenState extends State<AllDiseasesScreen> {
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
-                            label: Text(s),
+                            label: Text(s.tr),
                             selected: _system == s,
                             showCheckmark: false,
                             selectedColor: AppColors.slate900,
@@ -514,9 +512,9 @@ class _AllDiseasesScreenState extends State<AllDiseasesScreen> {
           ),
           Expanded(
             child: list.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
-                      'No condition matches. Try another word.',
+                      'No condition matches. Try another word.'.tr,
                       style: TextStyle(color: AppColors.slate500),
                     ),
                   )

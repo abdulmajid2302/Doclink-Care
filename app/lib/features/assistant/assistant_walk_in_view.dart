@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/widgets/portal_ui.dart';
 import 'data/assistant_repository.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Walk-in desk: patient details, then a free fixed slot, then book. The
 /// backend registers the patient (or finds them by phone) and confirms the
@@ -108,7 +109,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
       if (!mounted) return;
       setState(() => _booking = false);
       portalToast(context, e.message, error: true);
-      if (e.statusCode == 409 || e.message.toLowerCase().contains('slot')) _loadSlots();
+      if (e.statusCode == 409 || e.message.toLowerCase().contains('slot'.tr)) _loadSlots();
     }
   }
 
@@ -136,7 +137,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
             key: const Key('wi-name'),
             controller: _name,
             textCapitalization: TextCapitalization.words,
-            decoration: portalInput('Full name', label: 'Name'),
+            decoration: portalInput('Full name', label: 'Name'.tr),
             validator: (v) => (v ?? '').trim().isEmpty ? 'Patient name is required.' : null,
           ),
           const SizedBox(height: 10),
@@ -145,11 +146,11 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
             controller: _phone,
             keyboardType: TextInputType.phone,
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')), LengthLimitingTextInputFormatter(13)],
-            decoration: portalInput('03001234567', label: 'Mobile number'),
+            decoration: portalInput('03001234567', label: 'Mobile number'.tr),
             validator: (v) {
               final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
               final ok = RegExp(r'^(03\d{9}|923\d{9})$').hasMatch(d);
-              return ok ? null : 'Enter a valid Pakistani mobile number (e.g. 03001234567).';
+              return ok ? null : 'Enter a valid Pakistani mobile number (e.g. 03001234567).'.tr;
             },
           ),
           const SizedBox(height: 10),
@@ -157,7 +158,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
             for (final (value, label) in const [('male', 'Male'), ('female', 'Female'), ('other', 'Other')]) ...[
               Expanded(
                 child: ChoiceChip(
-                  label: SizedBox(width: double.infinity, child: Text(label, textAlign: TextAlign.center)),
+                  label: SizedBox(width: double.infinity, child: Text(label.tr, textAlign: TextAlign.center)),
                   selected: _gender == value,
                   onSelected: (on) => setState(() => _gender = on ? value : ''),
                   showCheckmark: false,
@@ -175,7 +176,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            decoration: portalInput('Optional', label: 'Email'),
+            decoration: portalInput('Optional'.tr, label: 'Email'.tr),
             validator: (v) {
               final t = (v ?? '').trim();
               return t.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t) ? null : 'Enter a valid email.';
@@ -186,13 +187,13 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
             controller: _notes,
             maxLines: 2,
             maxLength: 500,
-            decoration: portalInput('Reason for visit (optional)', label: 'Notes'),
+            decoration: portalInput('Reason for visit (optional)', label: 'Notes'.tr),
           ),
           const SizedBox(height: 18),
           PortalLabel(
             '2 · Time slot',
             trailing: IconButton(
-              tooltip: 'Refresh slots',
+              tooltip: 'Refresh slots'.tr,
               visualDensity: VisualDensity.compact,
               onPressed: _loadSlots,
               icon: const Icon(LucideIcons.refreshCw, size: 15, color: PortalColors.body),
@@ -224,7 +225,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(LucideIcons.check, size: 18),
               label: Text(
-                _slot == null ? 'Register & book' : 'Book ${_slot!.displayTime}',
+                _slot == null ? 'Register & book'.tr : 'Book {time}'.trf({'time': _slot!.displayTime}),
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -240,11 +241,11 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
     }
     if (_slotsError != null) return PortalCard(child: PortalError(message: _slotsError!, onRetry: _loadSlots, compact: true));
     if (_days.isEmpty || _days.every((d) => d.slots.isEmpty)) {
-      return const PortalCard(
+      return PortalCard(
         child: PortalNotice(
           icon: LucideIcons.calendarX,
-          title: 'No slots in the next two weeks',
-          message: 'The doctor has no open clinic timings. Ask them to set timings on the website.',
+          title: 'No slots in the next two weeks'.tr,
+          message: 'The doctor has no open clinic timings. Ask them to set timings on the website.'.tr,
           compact: true,
         ),
       );
@@ -286,7 +287,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
                       Text(date == null ? '' : '${date.day}',
                           style: TextStyle(
                               fontSize: 17, fontWeight: FontWeight.w900, color: active ? Colors.white : PortalColors.ink)),
-                      Text('${d.free} free',
+                      Text('{n} free'.trf({'n': d.free}),
                           style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
@@ -302,7 +303,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
         ),
         const SizedBox(height: 12),
         if (day.slots.isEmpty)
-          const Text('Clinic closed on this day.', style: TextStyle(fontSize: 12.5, color: PortalColors.body))
+          Text('Clinic closed on this day.'.tr, style: TextStyle(fontSize: 12.5, color: PortalColors.body))
         else
           Wrap(
             spacing: 8,
@@ -325,7 +326,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
                     ),
                     child: Column(
                       children: [
-                        Text(s.displayTime,
+                        Text(s.displayTime.tr,
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w900,
@@ -337,7 +338,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
                               decoration: s.isBooked ? TextDecoration.lineThrough : null,
                             )),
                         if (_clinics.length > 1 && _clinicId == null && s.clinicName.isNotEmpty)
-                          Text(s.clinicName,
+                          Text(s.clinicName.tr,
                               style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w700,
@@ -355,9 +356,9 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
   Widget _success(WalkInResult r) {
     final rows = <(String, String)>[
       ('Patient', r.patientName),
-      ('Phone', r.phone),
-      ('Slot', [r.time, r.clinicName].where((s) => s.isNotEmpty).join(' · ')),
-      if (r.duration > 0) ('Visit length', '${r.duration} min'),
+      ('Phone'.tr, r.phone),
+      ('Slot'.tr, [r.time, r.clinicName].where((s) => s.isNotEmpty).join(' · ')),
+      if (r.duration > 0) ('Visit length'.tr, '${r.duration} min'),
       if (r.tempPassword.isNotEmpty) ('Temp password', r.tempPassword),
     ];
     return ListView(
@@ -384,7 +385,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(children: [
-                      Text(k.toUpperCase(),
+                      Text(k.tr.toUpperCase(),
                           style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1, color: PortalColors.muted)),
                       const Spacer(),
                       Flexible(
@@ -398,17 +399,17 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
           ),
         ),
         if (r.tempPassword.isNotEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text(
-              'Give the temporary password to the patient privately so they can sign in and see this booking.',
+              'Give the temporary password to the patient privately so they can sign in and see this booking.'.tr,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5, color: PortalColors.muted),
             ),
           ),
         const SizedBox(height: 20),
         Text(
-          'The patient is booked. When they arrive, check them in on the Live Queue to give a token.',
+          'The patient is booked. When they arrive, check them in on the Live Queue to give a token.'.tr,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12.5, color: PortalColors.body.withValues(alpha: 0.9)),
         ),
@@ -418,7 +419,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
             child: OutlinedButton(
               onPressed: widget.onOpenQueue,
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              child: const Text('Open queue', style: TextStyle(fontWeight: FontWeight.w900)),
+              child: Text('Open queue'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
             ),
           ),
           const SizedBox(width: 10),
@@ -427,7 +428,7 @@ class _AssistantWalkInViewState extends ConsumerState<AssistantWalkInView> {
               key: const Key('wi-next'),
               onPressed: _reset,
               style: FilledButton.styleFrom(backgroundColor: PortalColors.ink, minimumSize: const Size.fromHeight(48)),
-              child: const Text('Next walk-in', style: TextStyle(fontWeight: FontWeight.w900)),
+              child: Text('Next walk-in'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
             ),
           ),
         ]),

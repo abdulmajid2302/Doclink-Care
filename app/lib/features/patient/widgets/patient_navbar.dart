@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/l10n/app_lang.dart';
 
 class PatientNavbar extends ConsumerWidget implements PreferredSizeWidget {
   final VoidCallback onOpenDrawer;
@@ -71,11 +72,11 @@ class PatientNavbar extends ConsumerWidget implements PreferredSizeWidget {
                   clipBehavior: Clip.antiAlias,
                   child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
                 ),
-                const Text.rich(
+                Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: 'Doc', style: TextStyle(color: Color(0xFF7ED957))),
-                      TextSpan(text: 'Link', style: TextStyle(color: Color(0xFF38B6FF))),
+                      TextSpan(text: 'Doc'.tr, style: TextStyle(color: Color(0xFF7ED957))),
+                      TextSpan(text: 'Link'.tr, style: TextStyle(color: Color(0xFF38B6FF))),
                     ],
                   ),
                   style: TextStyle(
@@ -116,7 +117,7 @@ class PatientNavbar extends ConsumerWidget implements PreferredSizeWidget {
                     ),
                     const SizedBox(width: 3.4),
                     Text(
-                      currentLanguage.toUpperCase(),
+                      currentLanguage.tr.toUpperCase(),
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
@@ -162,7 +163,7 @@ class _JoinUsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
-      tooltip: 'Join Us',
+      tooltip: 'Join Us'.tr,
       offset: const Offset(0, 44),
       padding: EdgeInsets.zero,
       color: Colors.white,
@@ -178,9 +179,9 @@ class _JoinUsButton extends StatelessWidget {
           value: '/patient/login',
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 17),
-          child: const _MenuEntry(
+          child: _MenuEntry(
             icon: LucideIcons.logIn,
-            label: 'Sign In',
+            label: 'Sign In'.tr,
             color: Color(0xFF334155),
           ),
         ),
@@ -194,7 +195,7 @@ class _JoinUsButton extends StatelessWidget {
               color: AppColors.primary,
               borderRadius: BorderRadius.circular(10.2),
             ),
-            child: const _MenuEntry(icon: LucideIcons.user, label: 'Sign Up', color: Colors.white),
+            child: _MenuEntry(icon: LucideIcons.user, label: 'Sign Up'.tr, color: Colors.white),
           ),
         ),
         const PopupMenuDivider(height: 13.6),
@@ -202,9 +203,9 @@ class _JoinUsButton extends StatelessWidget {
           value: '/doctor/login',
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 17),
-          child: const _MenuEntry(
+          child: _MenuEntry(
             icon: LucideIcons.stethoscope,
-            label: 'Join as Doctor',
+            label: 'Join as Doctor'.tr,
             color: Color(0xFF7ED957),
           ),
         ),
@@ -219,13 +220,13 @@ class _JoinUsButton extends StatelessWidget {
             BoxShadow(color: Color(0xFFBFDBFE), blurRadius: 15, offset: Offset(0, 10), spreadRadius: -3),
           ],
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(LucideIcons.user, size: 13.6, color: Colors.white),
             SizedBox(width: 6.8),
             Text(
-              'Join Us',
+              'Join Us'.tr,
               style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: Colors.white),
             ),
             SizedBox(width: 6.8),
@@ -252,7 +253,7 @@ class _MenuEntry extends StatelessWidget {
         Icon(icon, size: 13.6, color: color),
         const SizedBox(width: 10.2),
         Text(
-          label,
+          label.tr,
           style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: color),
         ),
       ],
@@ -302,7 +303,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text.rich(
+                  Text.rich(
                     TextSpan(
                       style: TextStyle(
                         // Web drawer brand has no size class -> 1rem = 13.6, tracking-tight.
@@ -312,11 +313,11 @@ class PatientDrawerMenu extends ConsumerWidget {
                       ),
                       children: [
                         TextSpan(
-                          text: 'Doc',
+                          text: 'Doc'.tr,
                           style: TextStyle(color: AppColors.secondary),
                         ),
                         TextSpan(
-                          text: 'Link',
+                          text: 'Link'.tr,
                           style: TextStyle(color: AppColors.primary),
                         ),
                       ],
@@ -395,9 +396,9 @@ class PatientDrawerMenu extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 6),
-                        const _StatusPill(
+                        _StatusPill(
                           icon: LucideIcons.shieldCheck,
-                          label: 'VERIFIED ACCOUNT',
+                          label: 'VERIFIED ACCOUNT'.tr,
                           color: AppColors.emerald,
                         ),
                       ],
@@ -416,7 +417,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                 children: [
                   _buildDrawerItem(
                     icon: LucideIcons.home,
-                    label: 'Home',
+                    label: 'Home'.tr,
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(0);
@@ -424,7 +425,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   ),
                   _buildDrawerItem(
                     icon: LucideIcons.stethoscope,
-                    label: 'Our Doctors',
+                    label: 'Our Doctors'.tr,
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(1);
@@ -432,7 +433,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   ),
                   _buildDrawerItem(
                     icon: LucideIcons.star,
-                    label: 'Top Rated (Elite)',
+                    label: 'Top Rated (Elite)'.tr,
                     iconColor: AppColors.elite,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -441,7 +442,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   ),
                   _buildDrawerItem(
                     icon: LucideIcons.calendar,
-                    label: 'My Appointments',
+                    label: 'My Appointments'.tr,
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(3);
@@ -449,7 +450,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   ),
                   _buildDrawerItem(
                     icon: LucideIcons.user,
-                    label: 'My Profile',
+                    label: 'My Profile'.tr,
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(4);
@@ -464,7 +465,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   // AI Help
                   _buildDrawerItem(
                     icon: LucideIcons.bot,
-                    label: 'AI Health Assistant',
+                    label: 'AI Health Assistant'.tr,
                     iconColor: AppColors.primary,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -475,7 +476,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   // Emergency Quick Access
                   _buildDrawerItem(
                     icon: LucideIcons.alertTriangle,
-                    label: 'Emergency (1122)',
+                    label: 'Emergency (1122)'.tr,
                     iconColor: AppColors.emergency,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -491,7 +492,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   // Doctor / Staff login
                   _buildDrawerItem(
                     icon: LucideIcons.activity,
-                    label: 'Doctor Portal',
+                    label: 'Doctor Portal'.tr,
                     iconColor: AppColors.secondary,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -513,8 +514,8 @@ class PatientDrawerMenu extends ConsumerWidget {
                       child: OutlinedButton.icon(
                         icon: const Icon(LucideIcons.logOut,
                             size: 17, color: AppColors.red600),
-                        label: const Text(
-                          'LOGOUT',
+                        label: Text(
+                          'LOGOUT'.tr,
                           style: TextStyle(
                             fontSize: 11.9,
                             fontWeight: FontWeight.w700,
@@ -544,8 +545,8 @@ class PatientDrawerMenu extends ConsumerWidget {
                       child: ElevatedButton.icon(
                         icon: const Icon(LucideIcons.logIn,
                             size: 16, color: Colors.white),
-                        label: const Text(
-                          'SIGN IN / SIGN UP',
+                        label: Text(
+                          'SIGN IN / SIGN UP'.tr,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w900,
@@ -583,7 +584,7 @@ class PatientDrawerMenu extends ConsumerWidget {
     return ListTile(
       leading: Icon(icon, size: 17, color: iconColor ?? AppColors.primary),
       title: Text(
-        label,
+        label.tr,
         style: const TextStyle(
           fontSize: 11.9,
           fontWeight: FontWeight.w700,
@@ -629,7 +630,7 @@ class _StatusPill extends StatelessWidget {
           Icon(icon, size: 10.2, color: color),
           const SizedBox(width: 5.1),
           Text(
-            label,
+            label.tr,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w900,

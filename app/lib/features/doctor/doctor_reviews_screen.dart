@@ -8,6 +8,7 @@ import '../patient/data/chat_models.dart';
 import 'data/doctor_models.dart';
 import 'data/doctor_repository.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Patient reviews with the average and the spread of ratings.
 class DoctorReviewsScreen extends ConsumerStatefulWidget {
@@ -56,17 +57,17 @@ class _DoctorReviewsScreenState extends ConsumerState<DoctorReviewsScreen> {
     final avg = rated.isEmpty ? 0.0 : rated.fold<int>(0, (s, r) => s + r.rating) / rated.length;
     final visible = _stars == null ? _reviews : _reviews.where((r) => r.rating == _stars).toList();
     return DoctorPage(
-      title: 'Reviews',
+      title: 'Reviews'.tr,
       caption: _loading ? null : '${_reviews.length} from patients',
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? PortalError(message: _error!, onRetry: _load)
               : _reviews.isEmpty
-                  ? const PortalNotice(
+                  ? PortalNotice(
                       icon: LucideIcons.star,
-                      title: 'No reviews yet',
-                      message: 'Patients can review you after a completed visit.',
+                      title: 'No reviews yet'.tr,
+                      message: 'Patients can review you after a completed visit.'.tr,
                     )
                   : RefreshIndicator(
                       onRefresh: _load,
@@ -104,8 +105,8 @@ class _DoctorReviewsScreenState extends ConsumerState<DoctorReviewsScreen> {
                           ),
                           const SizedBox(height: 14),
                           if (visible.isEmpty)
-                            const PortalNotice(
-                                icon: LucideIcons.star, title: 'None', message: 'No review with this rating.', compact: true),
+                            PortalNotice(
+                                icon: LucideIcons.star, title: 'None'.tr, message: 'No review with this rating.'.tr, compact: true),
                           for (final r in visible)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
@@ -115,7 +116,7 @@ class _DoctorReviewsScreenState extends ConsumerState<DoctorReviewsScreen> {
                                   children: [
                                     Row(children: [
                                       Expanded(
-                                        child: Text(r.patientName,
+                                        child: Text(r.patientName.tr,
                                             style: const TextStyle(
                                                 fontSize: 13.5, fontWeight: FontWeight.w900, color: PortalColors.ink)),
                                       ),
@@ -127,7 +128,7 @@ class _DoctorReviewsScreenState extends ConsumerState<DoctorReviewsScreen> {
                                     _starsRow(r.rating, 13),
                                     if (r.comment.isNotEmpty) ...[
                                       const SizedBox(height: 8),
-                                      Text(r.comment,
+                                      Text(r.comment.tr,
                                           style: const TextStyle(fontSize: 13, color: PortalColors.body, height: 1.4)),
                                     ],
                                   ],

@@ -8,6 +8,7 @@ import '../../core/network/api_exception.dart';
 import '../../shared/widgets/active_devices_panel.dart';
 import '../../shared/widgets/portal_ui.dart';
 import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Doctor account settings: real verification status, signed-in devices and
 /// password change. (Language and push notifications are not in the app yet,
@@ -28,7 +29,7 @@ class DoctorSettingsScreen extends ConsumerWidget {
     };
 
     return DoctorPage(
-      title: 'Settings',
+      title: 'Settings'.tr,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
@@ -39,8 +40,8 @@ class DoctorSettingsScreen extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(statusLabel, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: statusColor)),
-                  Text(pmdc.isEmpty ? 'No PMDC number on file' : 'PMDC $pmdc',
+                  Text(statusLabel.tr, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: statusColor)),
+                  Text(pmdc.isEmpty ? 'No PMDC number on file'.tr : 'PMDC $pmdc',
                       style: const TextStyle(fontSize: 12.5, color: PortalColors.body)),
                 ]),
               ),
@@ -49,7 +50,7 @@ class DoctorSettingsScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           const PortalLabel('Account'),
           _tile(context, LucideIcons.userCheck, 'Profile', 'Name, phone, bio', () => context.push('/doctor/profile')),
-          _tile(context, LucideIcons.building2, 'Clinics', 'Locations, fees and hours', () => context.push('/doctor/clinics')),
+          _tile(context, LucideIcons.building2, 'Clinics'.tr, 'Locations, fees and hours', () => context.push('/doctor/clinics')),
           _tile(context, LucideIcons.keyRound, 'Change password', 'Other devices are signed out', () => _changePassword(context, ref)),
           const SizedBox(height: 20),
           const PortalLabel('Signed-in devices'),
@@ -64,11 +65,11 @@ class DoctorSettingsScreen extends ConsumerWidget {
             ),
             onPressed: () async {
               final ok = await portalConfirm(context,
-                  title: 'Sign out?', message: 'You will need to sign in again.', confirmLabel: 'Sign out', destructive: true);
+                  title: 'Sign out?'.tr, message: 'You will need to sign in again.'.tr, confirmLabel: 'Sign out'.tr, destructive: true);
               if (ok) await ref.read(sessionProvider.notifier).logout();
             },
             icon: const Icon(LucideIcons.logOut, size: 16),
-            label: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w900)),
+            label: Text('Sign out'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
           ),
         ],
       ),
@@ -85,8 +86,8 @@ class DoctorSettingsScreen extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
-                Text(subtitle, style: const TextStyle(fontSize: 12, color: PortalColors.body)),
+                Text(title.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+                Text(subtitle.tr, style: const TextStyle(fontSize: 12, color: PortalColors.body)),
               ]),
             ),
             const Icon(LucideIcons.chevronRight, size: 18, color: PortalColors.muted),
@@ -136,7 +137,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
 
   Future<void> _save() async {
     if (_current.text.isEmpty || !_ok) {
-      setState(() => _error = 'Enter your current password and a new one with 8+ characters, a capital, a small letter and a number.');
+      setState(() => _error = 'Enter your current password and a new one with 8+ characters, a capital, a small letter and a number.'.tr);
       return;
     }
     setState(() {
@@ -158,7 +159,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Change password', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+        Text('Change password'.tr, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
         const SizedBox(height: 16),
         TextField(controller: _current, obscureText: _hide, decoration: portalInput('Current password')),
         const SizedBox(height: 12),
@@ -191,7 +192,7 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
             onPressed: _busy ? null : _save,
             child: _busy
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('Save new password', style: TextStyle(fontWeight: FontWeight.w900)),
+                : Text('Save new password'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
           ),
         ),
       ]),

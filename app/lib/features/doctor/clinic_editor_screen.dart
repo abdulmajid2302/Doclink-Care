@@ -10,6 +10,7 @@ import 'data/clinic_schedule.dart';
 import 'data/doctor_repository.dart';
 import 'widgets/doctor_page.dart';
 import 'widgets/week_schedule_editor.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Add or edit one clinic: name, address, fee, visit length, location and
 /// weekly sessions (morning / evening / night per day, like the web).
@@ -159,7 +160,7 @@ class _ClinicEditorScreenState extends ConsumerState<ClinicEditorScreen> {
               controller: _name,
               maxLength: 100,
               textCapitalization: TextCapitalization.words,
-              decoration: portalInput('e.g. City Care Clinic', label: 'Clinic name'),
+              decoration: portalInput('e.g. City Care Clinic', label: 'Clinic name'.tr),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Clinic name is required.' : null,
             ),
             const SizedBox(height: 10),
@@ -167,7 +168,7 @@ class _ClinicEditorScreenState extends ConsumerState<ClinicEditorScreen> {
               key: const Key('cl-city'),
               controller: _city,
               textCapitalization: TextCapitalization.words,
-              decoration: portalInput('e.g. Karachi', label: 'City'),
+              decoration: portalInput('e.g. Karachi', label: 'City'.tr),
               validator: (v) => (v ?? '').trim().isEmpty ? 'City is required.' : null,
             ),
             const SizedBox(height: 10),
@@ -176,7 +177,7 @@ class _ClinicEditorScreenState extends ConsumerState<ClinicEditorScreen> {
               controller: _address,
               maxLines: 2,
               textCapitalization: TextCapitalization.sentences,
-              decoration: portalInput('Street, area, landmark', label: 'Address'),
+              decoration: portalInput('Street, area, landmark', label: 'Address'.tr),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Address is required.' : null,
             ),
             const SizedBox(height: 10),
@@ -211,7 +212,7 @@ class _ClinicEditorScreenState extends ConsumerState<ClinicEditorScreen> {
               controller: _fee,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-              decoration: portalInput('Minimum 500', label: 'Consultation fee (Rs.)'),
+              decoration: portalInput('Minimum 500', label: 'Consultation fee (Rs.)'.tr),
               validator: (v) {
                 final n = int.tryParse((v ?? '').trim());
                 if (n == null) return 'Fee is required.';
@@ -231,7 +232,7 @@ class _ClinicEditorScreenState extends ConsumerState<ClinicEditorScreen> {
                 ),
             ]),
             const SizedBox(height: 6),
-            Text('Time per patient. Slots are made from your sessions ÷ visit length — $weekly slots a week.',
+            Text('Time per patient. Slots are made from your sessions ÷ visit length — {n} slots a week.'.trf({'n': weekly}),
                 style: const TextStyle(fontSize: 11.5, color: PortalColors.muted)),
             const SizedBox(height: 20),
             const PortalLabel('Weekly sessions'),
@@ -248,7 +249,7 @@ class _ClinicEditorScreenState extends ConsumerState<ClinicEditorScreen> {
                 onPressed: _saving ? null : _save,
                 child: _saving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(_isNew ? 'Add clinic' : 'Save changes', style: const TextStyle(fontWeight: FontWeight.w900)),
+                    : Text(_isNew ? 'Add clinic' : 'Save changes'.tr, style: const TextStyle(fontWeight: FontWeight.w900)),
               ),
             ),
           ],

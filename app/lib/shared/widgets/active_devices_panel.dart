@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
 import 'portal_ui.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Devices signed in to this account, with "sign out" per device and for all
 /// others (`GET/DELETE {base}/sessions`, `POST {base}/sessions/revoke-others`).
@@ -70,7 +71,7 @@ class _ActiveDevicesPanelState extends ConsumerState<ActiveDevicesPanel> {
 
   Future<void> _signOutOthers() async {
     final ok = await portalConfirm(context,
-        title: 'Sign out other devices?', message: 'Every device except this one will be signed out.', confirmLabel: 'Sign out others', destructive: true);
+        title: 'Sign out other devices?'.tr, message: 'Every device except this one will be signed out.'.tr, confirmLabel: 'Sign out others'.tr, destructive: true);
     if (!ok) return;
     try {
       final res = await ref.read(apiClientProvider).post('${widget.basePath}/sessions/revoke-others');
@@ -127,7 +128,7 @@ class _ActiveDevicesPanelState extends ConsumerState<ActiveDevicesPanel> {
                     ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
                     : TextButton(
                         onPressed: () => _signOut(s['id'].toString()),
-                        child: const Text('Sign out', style: TextStyle(color: PortalColors.red, fontWeight: FontWeight.w800)),
+                        child: Text('Sign out'.tr, style: TextStyle(color: PortalColors.red, fontWeight: FontWeight.w800)),
                       ),
             ]),
           ),

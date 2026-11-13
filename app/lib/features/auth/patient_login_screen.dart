@@ -9,6 +9,7 @@ import 'widgets/auth_shell.dart';
 import '../../core/auth/google/google_auth.dart';
 import '../../core/auth/new_device_prompt.dart';
 import '../../core/auth/google/google_button.dart';
+import '../../core/l10n/app_lang.dart';
 
 /// Patient sign-in. Mirrors `PatientLogin.jsx`: same layout, wording and
 /// validation messages, plus the web's "Continue with Google".
@@ -89,7 +90,7 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
         }
       }
       final name = ref.read(sessionProvider).userName;
-      showAuthMessage(context, 'Welcome back, ${name.isEmpty ? 'Patient' : name}!', error: false);
+      showAuthMessage(context, 'Welcome back, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
       context.go('/patient');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -107,7 +108,7 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
       await ref.read(sessionProvider.notifier).loginPatientWithGoogle(idToken);
       if (!mounted) return;
       final name = ref.read(sessionProvider).userName;
-      showAuthMessage(context, 'Welcome, ${name.isEmpty ? 'Patient' : name}!', error: false);
+      showAuthMessage(context, 'Welcome, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
       context.go('/patient');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -121,11 +122,11 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 17),
-          const Row(children: [
+          Row(children: [
             Expanded(child: Divider(color: Color(0xFFE5E7EB))),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 10),
-              child: Text('OR',
+              child: Text('OR'.tr,
                   style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF9CA3AF), letterSpacing: 1.5)),
             ),
             Expanded(child: Divider(color: Color(0xFFE5E7EB))),
@@ -146,23 +147,23 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthShell(
-      title: const TextSpan(
+      title: TextSpan(
         children: [
-          TextSpan(text: 'Patient', style: TextStyle(color: AuthColors.brandBlue)),
-          TextSpan(text: ' Login'),
+          TextSpan(text: bidiStart + 'Patient'.trRaw, style: TextStyle(color: AuthColors.brandBlue)),
+          TextSpan(text: ' Login'.trRaw + bidiEnd),
         ],
       ),
-      subtitle: 'Secure Healthcare Gateway',
+      subtitle: 'Secure Healthcare Gateway'.tr,
       children: [
         AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AuthField(
-                label: 'Email Address',
+                label: 'Email Address'.tr,
                 controller: _email,
                 icon: LucideIcons.mail,
-                hint: 'name@example.com',
+                hint: 'name@example.com'.tr,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
@@ -173,7 +174,7 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
               ),
               const SizedBox(height: 17), // space-y-5
               AuthField(
-                label: 'Password',
+                label: 'Password'.tr,
                 controller: _password,
                 icon: LucideIcons.lock,
                 hint: '••••••••',
@@ -189,8 +190,8 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
                 // `text-xs font-bold text-blue-600`
                 labelTrailing: InkWell(
                   onTap: () => context.push('/forgot-password'),
-                  child: const Text(
-                    'Forgot?',
+                  child: Text(
+                    'Forgot?'.tr,
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 10.2,
@@ -204,12 +205,12 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
           ),
         ),
         const SizedBox(height: 17),
-        AuthSubmitButton(label: 'Sign In', loading: _loading, onPressed: _submit),
+        AuthSubmitButton(label: 'Sign In'.tr, loading: _loading, onPressed: _submit),
         if (GoogleAuth.isConfigured) _googleSection(),
         const SizedBox(height: 34), // mt-10
         AuthFooterLink(
           prompt: "Don't have an account?",
-          linkLabel: 'Create Account',
+          linkLabel: 'Create Account'.tr,
           onTap: () => context.go('/patient/signup'),
         ),
       ],

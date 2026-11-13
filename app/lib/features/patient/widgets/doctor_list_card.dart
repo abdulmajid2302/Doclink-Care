@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../models/doctor_model.dart';
 import '../models/next_slots.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// Compact doctor card (Zocdoc-style): photo, name, specialty, rating and fee,
 /// plus the doctor's next free times. Tapping a time books that time in one
@@ -41,9 +42,9 @@ class DoctorListCard extends StatelessWidget {
     final ink = isDark ? AppColors.slate100 : AppColors.slate900;
     final muted = isDark ? AppColors.slate400 : AppColors.slate500;
     final meta = [
-      if (doctor.specialty.isNotEmpty) doctor.specialty,
-      if (doctor.experience > 0) '${doctor.experience} yrs',
-      if (doctor.city.isNotEmpty) doctor.city,
+      if (doctor.specialty.isNotEmpty) doctor.specialty.tr,
+      if (doctor.experience > 0) '{n} yrs'.trf({'n': doctor.experience}),
+      if (doctor.city.isNotEmpty) doctor.city.tr,
     ].join(' · ');
 
     return Padding(
@@ -81,16 +82,16 @@ class DoctorListCard extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Flexible(
-                        child: Text(doctor.displayName,
+                        child: Text(doctor.displayName.tr,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.2)),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(LucideIcons.badgeCheck, size: 15, color: _blue, semanticLabel: 'Verified'),
+                      Icon(LucideIcons.badgeCheck, size: 15, color: _blue, semanticLabel: 'Verified'.tr),
                     ]),
                     if (meta.isNotEmpty)
-                      Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: muted)),
+                      Text(meta.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: muted)),
                     const SizedBox(height: 4),
                     Row(children: [
                       if (doctor.numReviews > 0) ...[
@@ -102,23 +103,23 @@ class DoctorListCard extends StatelessWidget {
                         Text('  ·  ', style: TextStyle(fontSize: 12, color: muted)),
                       ],
                       if (doctor.fees > 0)
-                        Text('Rs ${_money(doctor.fees)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ink)),
+                        Text('Rs {amount}'.trf({'amount': _money(doctor.fees)}), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ink)),
                     ]),
                   ]),
                 ),
                 if (doctor.emergencyAvailableNow)
                   Tooltip(
-                    message: 'On emergency duty',
+                    message: 'On emergency duty'.tr,
                     child: InkWell(
                       onTap: onUrgentBook,
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                         decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(8)),
-                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(LucideIcons.siren, size: 12, color: Color(0xFFDC2626)),
                           SizedBox(width: 3),
-                          Text('Urgent', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFB91C1C))),
+                          Text('Urgent'.tr, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFFB91C1C))),
                         ]),
                       ),
                     ),
@@ -150,12 +151,12 @@ class DoctorListCard extends StatelessWidget {
       return Row(children: [
         Icon(LucideIcons.calendarX, size: 14, color: muted),
         const SizedBox(width: 6),
-        Expanded(child: Text('No free times this week', style: TextStyle(fontSize: 12.5, color: muted))),
+        Expanded(child: Text('No free times this week'.tr, style: TextStyle(fontSize: 12.5, color: muted))),
         _chip('See days', outlined: true, onTap: onBook, isDark: isDark),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Next available · ${next.dayLabel}',
+      Text('Next available · {day}'.trf({'day': next.dayLabel}),
           style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: muted)),
       const SizedBox(height: 6),
       // Four even columns: up to three times, then "More".
@@ -171,7 +172,7 @@ class DoctorListCard extends StatelessWidget {
           ),
           const SizedBox(width: 6),
         ],
-        Expanded(child: _chip('More', outlined: true, onTap: onBook, isDark: isDark, key: Key('slot-more-${doctor.id}'))),
+        Expanded(child: _chip('More'.tr, outlined: true, onTap: onBook, isDark: isDark, key: Key('slot-more-${doctor.id}'))),
       ]),
     ]);
   }
@@ -193,7 +194,7 @@ class DoctorListCard extends StatelessWidget {
                   border: Border.all(color: isDark ? AppColors.slate700 : AppColors.slate200),
                 )
               : null,
-          child: Text(label,
+          child: Text(label.tr,
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.fade,

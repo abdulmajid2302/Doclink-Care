@@ -135,8 +135,9 @@ const PrivacyPolicy = () => {
     const [activeSection, setActiveSection] = useState('summary');
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
-    const isRTL = activeLang === 'ur' || activeLang === 'sd';
-    const isLocal = isRTL;
+    // Same layout in every language: only the words change.
+    const isRTL = false;
+    const isLocal = activeLang === 'ur' || activeLang === 'sd';
     const t = translations[activeLang];
     const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL || "contact@doclink.life";
 
@@ -199,7 +200,7 @@ const PrivacyPolicy = () => {
     ];
 
     return (
-        <div className={`min-h-screen bg-slate-50 dark:bg-[#0B1120] font-sans flex flex-col ${isLocal ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className={`min-h-screen bg-slate-50 dark:bg-[#0B1120] font-sans flex flex-col ${isLocal ? 'local-font ' : ''}text-left`} dir={isRTL ? 'rtl' : 'ltr'}>
             <PatientNavbar
                 isLoggedIn={isLoggedIn}
                 patientName={patientData?.name}

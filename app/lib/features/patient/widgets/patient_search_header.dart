@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/doctor_search.dart';
+import '../../../core/l10n/app_lang.dart';
 
 /// The search bar and the two filter pills under the patient navbar.
 ///
@@ -79,7 +80,7 @@ class PatientSearchHeader extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                       color: isDark ? AppColors.slate200 : AppColors.slate700,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
                       filled: false,
                       border: InputBorder.none,
@@ -87,7 +88,7 @@ class PatientSearchHeader extends StatelessWidget {
                       focusedBorder: InputBorder.none,
                       // `py-1.5 pl-3 pr-1`
                       contentPadding: EdgeInsets.fromLTRB(10.2, 6.5, 3.4, 6.5),
-                      hintText: 'Search doctors...',
+                      hintText: 'Search doctors...'.tr,
                       hintStyle: TextStyle(
                         fontSize: 11.9,
                         fontWeight: FontWeight.w500,
@@ -189,8 +190,8 @@ class PatientSearchHeader extends StatelessWidget {
                             ),
                           ),
                         ),
-                        child: const Text(
-                          'SELECT SPECIALTY',
+                        child: Text(
+                          'SELECT SPECIALTY'.tr,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
@@ -297,7 +298,7 @@ class _FilterPill extends StatelessWidget {
               const SizedBox(width: 5.1), // gap-1.5
               Flexible(
                 child: Text(
-                  label.toUpperCase(),
+                  label.tr.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -350,7 +351,7 @@ class _SpecialtyRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 11.9),
           child: Text(
-            label,
+            label.tr,
             style: TextStyle(
               fontSize: 10.2,
               fontWeight: FontWeight.w700,

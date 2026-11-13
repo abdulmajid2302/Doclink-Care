@@ -32,6 +32,8 @@ import 'widgets/doctor_profile_modal.dart';
 import 'widgets/emergency_sheet.dart';
 import 'widgets/appointment_receipt_modal.dart';
 import 'widgets/feedback_modal.dart';
+import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/language_switcher.dart';
 
 class PatientDashboard extends ConsumerStatefulWidget {
   final int initialTabIndex;
@@ -56,7 +58,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   double? _userLat;
   double? _userLng;
   bool _isLocatingNearby = false;
-  String _currentLanguage = 'EN';
+  String get _currentLanguage => AppLanguage.lang.code;
   bool _showSearchSuggestions = false;
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -278,7 +280,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     if (!_isGuest) return true;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Please sign in to $action.'),
+        content: Text('Please sign in to {action}.'.trf({'action': action.tr})),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -387,12 +389,12 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
       if (!serviceEnabled && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Row(
+            content: Row(
               children: [
                 Icon(LucideIcons.mapPinOff, color: Colors.white, size: 16),
                 SizedBox(width: 8),
                 Expanded(
-                  child: Text('Device location service is off. Applying standard 2 km (2000m) radius filter.'),
+                  child: Text('Device location service is off. Applying standard 2 km (2000m) radius filter.'.tr),
                 ),
               ],
             ),
@@ -443,7 +445,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                 Expanded(
                   child: Text(
                     nearbyCount > 0
-                        ? 'Showing $nearbyCount verified doctor(s) within 2 km (2000m)'
+                        ? 'Showing {n} verified doctor(s) within 2 km (2000m)'.trf({'n': nearbyCount})
                         : 'No doctors found within 2 km of your location',
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
@@ -524,7 +526,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
             comment: comment,
           );
       _showSuccess(
-        'Thank you! $rating-star review submitted for Dr. ${appointment.doctorName}.',
+        'Thank you! {n}-star review submitted for Dr. {name}.'.trf({'n': rating, 'name': appointment.doctorName}),
         icon: LucideIcons.star,
       );
       // The doctor's rating changed, so cached lists are stale.
@@ -539,10 +541,10 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   void _cancelAppointment(AppointmentModel appointment) {
     _confirmDestructive(
       icon: LucideIcons.alertCircle,
-      title: 'Confirm cancellation?',
-      message: 'This will notify the doctor and cancel your time slot.',
+      title: 'Confirm cancellation?'.tr,
+      message: 'This will notify the doctor and cancel your time slot.'.tr,
       keepLabel: 'Keep slot',
-      confirmLabel: 'Cancel now',
+      confirmLabel: 'Cancel now'.tr,
       onConfirm: () async {
         setState(() => _cancellingAppointmentId = appointment.id);
         try {
@@ -565,10 +567,10 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   void _confirmDeleteAppointment(String id) {
     _confirmDestructive(
       icon: LucideIcons.trash2,
-      title: 'Remove from history?',
-      message: 'This record will be permanently removed from your history.',
+      title: 'Remove from history?'.tr,
+      message: 'This record will be permanently removed from your history.'.tr,
       keepLabel: 'Keep',
-      confirmLabel: 'Delete',
+      confirmLabel: 'Delete'.tr,
       onConfirm: () => _deleteAppointment(id),
     );
   }
@@ -599,7 +601,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                   const SizedBox(width: 6.8),
                   Expanded(
                     child: Text(
-                      title.toUpperCase(),
+                      title.tr.toUpperCase(),
                       style: const TextStyle(
                         fontSize: 10.2,
                         fontWeight: FontWeight.w900,
@@ -626,7 +628,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                   TextButton(
                     onPressed: () => Navigator.of(ctx).pop(),
                     child: Text(
-                      keepLabel.toUpperCase(),
+                      keepLabel.tr.toUpperCase(),
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
@@ -648,7 +650,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                       onConfirm();
                     },
                     child: Text(
-                      confirmLabel.toUpperCase(),
+                      confirmLabel.tr.toUpperCase(),
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
@@ -699,7 +701,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
             ),
             const SizedBox(height: 16),
             Text(
-              offline ? 'Connection problem' : 'Could not load this',
+              offline ? 'Connection problem'.tr : 'Could not load this'.tr,
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
@@ -717,8 +719,8 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
             ElevatedButton.icon(
               onPressed: onRetry,
               icon: const Icon(LucideIcons.refreshCw, size: 16),
-              label: const Text(
-                'Try Again',
+              label: Text(
+                'Try Again'.tr,
                 style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4),
               ),
               style: ElevatedButton.styleFrom(
@@ -752,7 +754,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           ),
           const SizedBox(height: 16),
           Text(
-            title,
+            title.tr,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 17,
@@ -771,8 +773,8 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           ElevatedButton.icon(
             onPressed: () => context.go('/patient/login'),
             icon: const Icon(LucideIcons.logIn, size: 16),
-            label: const Text(
-              'Sign In',
+            label: Text(
+              'Sign In'.tr,
               style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4),
             ),
             style: ElevatedButton.styleFrom(
@@ -785,7 +787,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           const SizedBox(height: 10),
           TextButton(
             onPressed: () => context.go('/patient/signup'),
-            child: const Text('Create an account'),
+            child: Text('Create an account'.tr),
           ),
         ],
       ),
@@ -844,7 +846,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _buildFloatingButton(
-                  tooltip: 'AI Assistant',
+                  tooltip: 'AI Assistant'.tr,
                   icon: LucideIcons.bot,
                   color: const Color(0xFF38B6FF),
                   shadow: const Color(0x591A73E8), // rgba(26,115,232,0.35)
@@ -852,7 +854,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                 ),
                 const SizedBox(height: 6.8),
                 _buildFloatingButton(
-                  tooltip: 'Emergency',
+                  tooltip: 'Emergency'.tr,
                   icon: LucideIcons.triangleAlert,
                   color: const Color(0xFFDC2626),
                   shadow: const Color(0x59DC2626), // rgba(220,38,38,0.35)
@@ -1002,7 +1004,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                       ),
                       child: Center(
                         child: Text(
-                          doc.initials,
+                          doc.initials.tr,
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
@@ -1027,7 +1029,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            '${doc.specialty} • ${doc.city}${doc.distance != null ? ' (${doc.distance!.toStringAsFixed(1)} km)' : ''}',
+                            '${doc.specialty.tr} • ${doc.city.tr}${doc.distance != null ? ' (${doc.distance!.toStringAsFixed(1)} km)' : ''}',
                             style: const TextStyle(
                               fontSize: 10,
                               color: AppColors.slate400,
@@ -1044,11 +1046,11 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                         color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'View Profile',
+                            'View Profile'.tr,
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
@@ -1083,8 +1085,8 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         if (_isGuest) {
           return _buildSignInPrompt(
             isDark,
-            title: 'Sign in to see your appointments',
-            message: 'Your bookings, receipts and prescriptions appear here once you sign in.',
+            title: 'Sign in to see your appointments'.tr,
+            message: 'Your bookings, receipts and prescriptions appear here once you sign in.'.tr,
           );
         }
         return _buildAppointmentsView(isDark);
@@ -1092,8 +1094,8 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         if (_isGuest) {
           return _buildSignInPrompt(
             isDark,
-            title: 'Sign in to manage your profile',
-            message: 'Log in or sign up to save medical history and manage visits.',
+            title: 'Sign in to manage your profile'.tr,
+            message: 'Log in or sign up to save medical history and manage visits.'.tr,
           );
         }
         return PatientProfileView(
@@ -1202,8 +1204,8 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'NEARBY SPECIALISTS • WITHIN 2 KM (2000M)',
+                          Text(
+                            'NEARBY SPECIALISTS • WITHIN 2 KM (2000M)'.tr,
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w900,
@@ -1213,7 +1215,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                           ),
                           Text(
                             filtered.isNotEmpty
-                                ? '${filtered.length} doctors within 2 km of your location (closest first)'
+                                ? '{n} doctors within 2 km of your location (closest first)'.trf({'n': filtered.length})
                                 : 'No doctors found within 2,000 meters',
                             style: TextStyle(
                               fontSize: 11,
@@ -1298,7 +1300,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
               children: [
                 Flexible(
                   child: Text(
-                    'VIEW ENTIRE DIRECTORY',
+                    'VIEW ENTIRE DIRECTORY'.tr,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1360,7 +1362,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                   const SizedBox(width: 6.8),
                   Flexible(
                     child: Text(
-                      pill.toUpperCase(),
+                      pill.tr.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1377,7 +1379,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
             const SizedBox(height: 13.6),
           ],
           Text(
-            title.toUpperCase(),
+            title.tr.toUpperCase(),
             style: WebType.heading(
               size: titleSize,
               letterSpacing: -titleSize * 0.05, // tracking-tighter
@@ -1387,7 +1389,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           ),
           SizedBox(height: pill != null ? 13.6 : 3.4),
           Text(
-            subtitle.toUpperCase(),
+            subtitle.tr.toUpperCase(),
             style: TextStyle(
               fontSize: 11.9,
               fontWeight: FontWeight.w700,
@@ -1441,9 +1443,9 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
               child: _buildPageBanner(
                 color: const Color(0xFF38B6FF),
                 radius: 27.2,
-                title: 'Elite ${_searchController.text.trim()} Specialists',
+                title: 'Elite {search} Specialists'.trf({'search': _searchController.text.trim()}),
                 titleSize: 25.5,
-                subtitle: 'Showing top results for your search',
+                subtitle: 'Showing top results for your search'.tr,
               ),
             ),
           SliverToBoxAdapter(
@@ -1492,10 +1494,10 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
             color: const Color(0xFFF59E0B),
             radius: 34,
             pill: 'Trustworthy Experts Only',
-            title: 'Our Top Choice\nMedical Experts',
+            title: 'Our Top Choice\nMedical Experts'.tr,
             titleSize: 30.6,
             subtitle:
-                'Only doctors reaching the highest levels of patient satisfaction and medical excellence are featured here. Guaranteed quality care for your family.',
+                'Only doctors reaching the highest levels of patient satisfaction and medical excellence are featured here. Guaranteed quality care for your family.'.tr,
           ),
         ),
         SliverToBoxAdapter(
@@ -1581,7 +1583,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              label.toUpperCase(),
+              label.tr.toUpperCase(),
               style: const TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w900,
@@ -1622,7 +1624,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                   children: [
                     Expanded(
                       child: Text(
-                        'MEDICAL REPORT',
+                        'MEDICAL REPORT'.tr,
                         style: WebType.heading(
                           size: 17,
                           letterSpacing: -0.425,
@@ -1648,8 +1650,8 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                 section('Symptoms', text(rx['symptoms'])),
                 section('Diagnosis', text(rx['diagnosis'])),
                 if (medicines.isNotEmpty) ...[
-                  const Text(
-                    'MEDICINES',
+                  Text(
+                    'MEDICINES'.tr,
                     style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w900,
@@ -1752,7 +1754,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                   return Column(
                     children: [
                       Text(
-                        'No doctors within 2 km (2000m)',
+                        'No doctors within 2 km (2000m)'.tr,
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -1762,7 +1764,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'No verified doctors were found within 2,000 meters of your location. Try expanding your search to view all doctors in $_userCity.',
+                        'No verified doctors were found within 2,000 meters of your location. Try expanding your search to view all doctors in {city}.'.trf({'city': _userCity}),
                         style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
                         textAlign: TextAlign.center,
                       ),
@@ -1779,8 +1781,8 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                   children: [
                     Text(
                       isSpecSearch
-                          ? 'No doctors found for "$emptySpecialtyLabel"'
-                          : 'No matching specialists found',
+                          ? 'No doctors found for "{label}"'.trf({'label': emptySpecialtyLabel})
+                          : 'No matching specialists found'.tr,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -1792,7 +1794,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                     Text(
                       isSpecSearch
                           ? 'Try a different specialty, check spelling, or browse all doctors below.'
-                          : 'Try searching for another condition, specialty or city.',
+                          : 'Try searching for another condition, specialty or city.'.tr,
                       style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
                       textAlign: TextAlign.center,
                     ),
@@ -1816,7 +1818,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              child: const Text('Reset All Filters'),
+              child: Text('Reset All Filters'.tr),
             ),
           ],
         ),
@@ -1824,58 +1826,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     );
   }
 
-  void _showLanguagePicker() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Select Language / زبان منتخب کریں',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                title: const Text('English (Default)'),
-                trailing: _currentLanguage == 'EN'
-                    ? const Icon(LucideIcons.check, color: Color(0xFF38B6FF))
-                    : null,
-                onTap: () {
-                  setState(() => _currentLanguage = 'EN');
-                  Navigator.of(ctx).pop();
-                },
-              ),
-              ListTile(
-                title: const Text('اردو (Urdu)'),
-                trailing: _currentLanguage == 'UR'
-                    ? const Icon(LucideIcons.check, color: Color(0xFF38B6FF))
-                    : null,
-                onTap: () {
-                  setState(() => _currentLanguage = 'UR');
-                  Navigator.of(ctx).pop();
-                },
-              ),
-              ListTile(
-                title: const Text('سنڌي (Sindhi)'),
-                trailing: _currentLanguage == 'SD'
-                    ? const Icon(LucideIcons.check, color: Color(0xFF38B6FF))
-                    : null,
-                onTap: () {
-                  setState(() => _currentLanguage = 'SD');
-                  Navigator.of(ctx).pop();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  /// English / اردو / سنڌي — changes the whole app at once.
+  void _showLanguagePicker() => LanguageSwitcher.showPicker(context);
+
 }

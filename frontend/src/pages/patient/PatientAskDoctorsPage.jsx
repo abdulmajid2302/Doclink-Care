@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck, Users } from 'lucide-react';
 import PatientQuestionBoard from '../../components/patient/PatientQuestionBoard';
+import { useT } from '../../i18n/useT';
 
 /**
  * Ask All Doctors — a page of its own. One question goes to every verified
@@ -8,6 +9,7 @@ import PatientQuestionBoard from '../../components/patient/PatientQuestionBoard'
  * hidden.
  */
 const PatientAskDoctorsPage = () => {
+    const { t } = useT();
     const navigate = useNavigate();
 
     return (
@@ -17,15 +19,15 @@ const PatientAskDoctorsPage = () => {
                     <button
                         onClick={() => navigate('/patient')}
                         className="p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600"
-                        aria-label="Back to home"
+                        aria-label={t('Back to home')}
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </button>
                     <div className="min-w-0">
-                        <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight uppercase leading-tight">Ask All Doctors</h1>
+                        <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight uppercase leading-tight">{t('Ask All Doctors')}</h1>
                         <p className="text-[10px] font-black uppercase tracking-widest text-[#7ed957] flex items-center gap-1">
-                            <Users className="w-3 h-3" /> One question · every verified doctor
-                            <ShieldCheck className="w-3 h-3 ml-1" /> Identity hidden
+                            <Users className="w-3 h-3" /> {t('One question · every verified doctor')}
+                            <ShieldCheck className="w-3 h-3 ml-1" /> {t('Identity hidden')}
                         </p>
                     </div>
                 </div>
