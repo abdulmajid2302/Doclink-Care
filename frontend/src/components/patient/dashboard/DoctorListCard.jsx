@@ -4,16 +4,16 @@ import api from '../../../utils/api';
 import OptimizedImage from '../../common/OptimizedImage';
 import { getProfileImageUrl } from '../../../utils/imageUrl';
 
-const WORDS = {
+export const WORDS = {
     en: { next: 'Next available', today: 'Today', tomorrow: 'Tomorrow', more: 'More', none: 'No free times this week', seeDays: 'See days', urgent: 'Urgent', yrs: 'yrs', rs: 'Rs', reviews: 'reviews' },
     ur: { next: 'اگلا دستیاب وقت', today: 'آج', tomorrow: 'کل', more: 'مزید', none: 'اس ہفتے کوئی وقت خالی نہیں', seeDays: 'دن دیکھیں', urgent: 'فوری', yrs: 'سال', rs: 'روپے', reviews: 'جائزے' },
     sd: { next: 'ايندڙ موجود وقت', today: 'اڄ', tomorrow: 'سڀاڻي', more: 'وڌيڪ', none: 'هن هفتي ڪو وقت خالي ناهي', seeDays: 'ڏينهن ڏسو', urgent: 'فوري', yrs: 'سال', rs: 'رپيا', reviews: 'جائزا' },
 };
 
-const money = (n) => Number(n || 0).toLocaleString('en-US');
+export const money = (n) => Number(n || 0).toLocaleString('en-US');
 
 /** "Today", "Tomorrow" or "Sat 15 Nov" for a YYYY-MM-DD date. */
-const dayLabel = (date, w) => {
+export const dayLabel = (date, w) => {
     const [y, m, d] = String(date || '').split('-').map(Number);
     if (!y || !m || !d) return '';
     const day = new Date(y, m - 1, d);

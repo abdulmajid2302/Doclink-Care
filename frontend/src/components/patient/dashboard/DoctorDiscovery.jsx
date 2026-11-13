@@ -19,6 +19,7 @@ import {
 import OptimizedImage from '../../common/OptimizedImage';
 import CommonDiseases from './CommonDiseases';
 import DoctorListCard, { useNextSlots } from './DoctorListCard';
+import TopRatedDoctors from './TopRatedDoctors';
 import { getProfileImageUrl } from '../../../utils/imageUrl';
 
 const specialtyDict = {
@@ -126,8 +127,8 @@ const translations = {
         yourJourney: "Health Roadmap",
         smartPathway: "Smart Pathway",
         step: "Step",
-        ourTopChoice: "Elite Specialists",
-        highlyRecommended: "Highly recommended by patients based on clinical outcomes.",
+        ourTopChoice: "Top-rated doctors",
+        highlyRecommended: "Rated highest by patients on DocLink",
         consultFee: "Consult Fee",
         bookNow: "Book Now",
         clinicMap: "Clinic Map",
@@ -171,8 +172,8 @@ const translations = {
         yourJourney: "صحت کا سفر",
         smartPathway: "سمارٹ راستہ",
         step: "مرحلہ",
-        ourTopChoice: "بہترین ماہرین کا انتخاب",
-        highlyRecommended: "مریضوں کی رائے کی بنیاد پر منتخب بہترین ماہرین",
+        ourTopChoice: "سب سے زیادہ ریٹنگ والے ڈاکٹرز",
+        highlyRecommended: "ڈاک لنک پر مریضوں کی سب سے اچھی ریٹنگ",
         consultFee: "مشورہ فیس",
         bookNow: "اپوائنٹمنٹ بک کریں",
         clinicMap: "کلینک کا نقشہ",
@@ -216,8 +217,8 @@ const translations = {
         yourJourney: "صحت جو سفر",
         smartPathway: "سمارٽ رستو",
         step: "مرحلو",
-        ourTopChoice: "بهترين ماهرن جي چونڊ",
-        highlyRecommended: "مريضن جي راءِ جي بنياد تي چونڊيل بهترين ماهر",
+        ourTopChoice: "سڀ کان وڌيڪ ريٽنگ وارا ڊاڪٽر",
+        highlyRecommended: "ڊاڪ لنڪ تي مريضن جي سڀ کان سٺي ريٽنگ",
         consultFee: "مشورو فيس",
         bookNow: "اپائنٽمينٽ بڪ ڪيو",
         clinicMap: "ڪلينڪ جو نقشو",
@@ -345,7 +346,6 @@ const DoctorDiscovery = ({
     })
         .filter(Boolean)
         .sort((a, b) => b._score - a._score);
-    const { slots: nextSlots, loading: nextSlotsLoading } = useNextSlots(limitCount ? filtered.slice(0, limitCount) : filtered);
 
     const trimmedSearch = searchTerm.trim();
     const specialtySearch = trimmedSearch.length >= 2 && isLikelySpecialtySearch(trimmedSearch, knownSpecialties);
@@ -377,6 +377,11 @@ const DoctorDiscovery = ({
         : (doctorsWithDistance.filter(d => (d.rating || 0) >= 4.0).length > 0)
             ? doctorsWithDistance.filter(d => (d.rating || 0) >= 4.0).sort((a, b) => (b.rating || 0) - (a.rating || 0))
             : doctorsWithDistance.slice(0, 5);
+
+    const { slots: nextSlots, loading: nextSlotsLoading } = useNextSlots([
+        ...(hideHero ? [] : eliteList.slice(0, 12)),
+        ...(limitCount ? filtered.slice(0, limitCount) : filtered),
+    ]);
 
     const isUrdu = activeLang === 'ur';
 
@@ -577,109 +582,26 @@ const DoctorDiscovery = ({
             )}
 
 
-            {/* TOP CHOICE CAROUSEL */}
-            {
-                !hideHero && eliteList.length > 0 && (
-                    <div className="w-screen relative right-1/2 left-1/2 mr-[-50vw] ml-[-50vw] mb-20 overflow-hidden">
-                        <div className="flex items-center justify-between mb-12 px-4 md:px-8">
-                            <div className="flex items-center gap-6">
-                                <div className="relative">
-                                    <div className="w-16 h-16 rounded-[1.5rem] bg-amber-500 flex items-center justify-center text-white shadow-[0_20px_40px_-10px_rgba(245,158,11,0.4)] md:-rotate-3">
-                                        <Star size={28} className="fill-white" />
-                                    </div>
-                                    <div className={`absolute -top-1 w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-sm ${isRTL ? '-left-1' : '-right-1'}`}>
-                                        <Sparkles size={12} className="text-amber-500 animate-pulse" />
-                                    </div>
-                                </div>
-                                <div className={isRTL ? 'text-right' : 'text-left'}>
-                                    <h3 className="text-3xl md:text-4xl font-black text-slate-900 uppercase tracking-tighter leading-none">{t.ourTopChoice}</h3>
-                                    <p className={`text-[10px] sm:text-[11px] font-black text-amber-500 uppercase tracking-[0.3em] mt-2 flex items-center gap-2 ${isRTL ? 'justify-end' : ''}`}>
-                                        <span className="w-8 h-[2px] bg-amber-500/40"></span>
-                                        {t.highlyRecommended}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex gap-6 overflow-x-auto pb-10 no-scrollbar snap-x px-4 md:px-8">
-                            {eliteList.map((doc) => (
-                                <div
-                                    key={doc.id}
-                                    onClick={() => onViewProfile(doc)}
-                                    className="snap-start shrink-0 w-[260px] md:w-[300px] group relative overflow-hidden rounded-3xl border border-amber-100/80 p-6 shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer flex flex-col items-center text-center gap-5 bg-amber-50"
-                                >
-                                    <div className="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-amber-200/25 blur-2xl" />
-                                    <div className="pointer-events-none absolute -bottom-12 -left-8 w-32 h-32 rounded-full bg-orange-100/30 blur-2xl" />
-                                    <div className="relative z-10 w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white/90 shadow-md group-hover:scale-105 transition-transform duration-500 bg-white">
-                                        {doc.profileImage ? (
-                                            <OptimizedImage
-                                                src={getProfileImageUrl(doc.profileImage, { width: 224 })}
-                                                alt={`Dr. ${doc.name} - ${doc.specialization || doc.specialty || 'medical specialist'}`}
-                                                title={`Dr. ${doc.name}`}
-                                                width={112}
-                                                height={112}
-                                                loading="lazy"
-                                                className="w-full h-full object-cover"
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center text-slate-300">
-                                                <User size={32} />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="space-y-1 relative z-10">
-                                        <div className={`flex items-center justify-center gap-2 mb-1 flex-wrap ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                            <div className={`flex items-center gap-1.5 px-3 py-1 bg-amber-100 rounded-full w-fit ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                <Star size={12} className="text-amber-500 fill-amber-500" />
-                                                <span className="text-xs font-bold text-amber-700" dir="ltr">{Number(doc.rating || 0).toFixed(1)}</span>
-                                            </div>
-                                            {doc.emergencyAvailableNow && (
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        if (onEmergencyBook) onEmergencyBook(doc, true);
-                                                        else onBookAppointment(doc, true);
-                                                    }}
-                                                    className="flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-600 rounded-full w-fit border border-red-200 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all cursor-pointer shadow-sm hover:shadow-md hover:shadow-red-500/20 active:scale-95"
-                                                    dir="ltr"
-                                                    title="Tap to book emergency appointment"
-                                                >
-                                                    <AlertCircle size={10} className="animate-pulse" />
-                                                    <span className="text-[10px] font-bold uppercase">{t.urgentBook}</span>
-                                                    <span className="text-[8px] font-medium opacity-70 hidden sm:inline">Tap to book</span>
-                                                </button>
-                                            )}
-                                            {doc.distance !== undefined && doc.distance !== null && (
-                                                <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-600 rounded-full w-fit border border-amber-200" dir="ltr">
-                                                    <MapPin size={10} className="text-amber-500" />
-                                                    <span className="text-xs font-bold">{doc.distance.toFixed(1)} km</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <h4 className="text-lg md:text-xl font-bold text-slate-900 tracking-tight leading-tight group-hover:text-amber-600 transition-colors line-clamp-1">
-                                            {t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}
-                                        </h4>
-                                        <p className="text-[10px] sm:text-xs font-bold text-amber-500 uppercase tracking-widest">{translateSpecialty(doc.specialty, activeLang)}</p>
-                                    </div>
-
-                                    <div className={`relative z-10 w-full pt-5 border-t border-amber-100/70 flex items-center justify-between mt-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        <div className={isRTL ? 'text-right' : 'text-left'}>
-                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t.consultFee}</p>
-                                            <p className="text-base font-black text-slate-900 leading-none" dir="ltr">{doc.fees || 0} {t.pkr}</p>
-                                        </div>
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                            className="bg-amber-500 text-white px-5 py-2.5 rounded-2xl text-[10px] sm:text-xs font-bold uppercase tracking-widest hover:bg-amber-600 transition-all shadow-lg shadow-amber-500/20 active:scale-95"
-                                        >
-                                            {t.bookNow}
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )
-            }
+            {/* TOP-RATED DOCTORS */}
+            {!hideHero && (
+                <div className="w-screen relative right-1/2 left-1/2 mr-[-50vw] ml-[-50vw]">
+                    <TopRatedDoctors
+                        doctors={eliteList.slice(0, 12)}
+                        title={t.ourTopChoice}
+                        subtitle={t.highlyRecommended}
+                        getName={(doc) => `${t.dr} ${translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}`}
+                        getSpecialty={(doc) => translateSpecialty(doc.specialty, activeLang)}
+                        nextSlots={nextSlots}
+                        slotsLoading={nextSlotsLoading}
+                        lang={activeLang}
+                        isRTL={isRTL}
+                        onViewProfile={onViewProfile}
+                        onBook={(doc) => onBookAppointment(doc)}
+                        onBookAt={(doc, date, time) => onBookAppointment(doc, false, { date, time })}
+                        onUrgentBook={(doc) => (onEmergencyBook ? onEmergencyBook(doc, true) : onBookAppointment(doc, true))}
+                    />
+                </div>
+            )}
 
             {/* COMMON DISEASES (after Elite Specialists) */}
             {!hideHero && onDiseaseClick && (

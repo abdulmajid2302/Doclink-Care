@@ -305,7 +305,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   /// Loads next free times for the doctors shown (one request, max 30).
   Future<void> _loadNextSlots() async {
     final ids = <String>{
-      for (final d in _eliteDoctors.take(10)) d.id,
+      for (final d in _eliteDoctors.take(12)) d.id,
       for (final d in _doctors.take(30)) d.id,
     }.where((id) => !_nextSlots.containsKey(id)).take(30).toList();
     if (ids.isEmpty || _nextSlotsLoading) return;
@@ -1155,6 +1155,9 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
               onBookDoctor: (doctor) => _openBookingModal(doctor),
               onViewProfile: (doctor) => _openDoctorProfile(doctor),
               onUrgentBook: (doctor) => _openBookingModal(doctor, initialUrgent: true),
+              onBookAt: (doctor, date, slot) => _openBookingModal(doctor, initialDate: date, initialTime: slot.time),
+              nextSlots: _nextSlots,
+              slotsLoading: _nextSlotsLoading,
             ),
 
             // 6. Common diseases (after Elite Specialists)

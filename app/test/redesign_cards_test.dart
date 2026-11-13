@@ -2,6 +2,7 @@ import 'package:app/features/patient/models/appointment_model.dart';
 import 'package:app/features/patient/models/doctor_model.dart';
 import 'package:app/features/patient/models/next_slots.dart';
 import 'package:app/features/patient/widgets/doctor_list_card.dart';
+import 'package:app/features/patient/widgets/elite_carousel.dart';
 import 'package:app/features/patient/widgets/patient_appointments_view.dart';
 import 'package:app/features/patient/widgets/quick_help_cards.dart';
 import 'package:flutter/material.dart';
@@ -152,6 +153,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('appt-details-sheet')), findsOneWidget);
     });
+  });
+
+  testWidgets('top-rated row: rating, next time books that time, Book opens booking', (tester) async {
+    String? bookedAt;
+    var booked = false;
+    final date = _ymd(DateTime.now().add(const Duration(days: 1)));
+    await _pump(
+      tester,
+      EliteCarousel(
+        eliteDoctors: [_doctor],
+        nextSlots: {
+          'd1': NextSlots.fromJson({
+            'date': date,
+            'slots': [
+              {'time': '10:00', 'displayTime': '10:00 AM'},
+            ],
+          }),
+        },
+        onViewProfile: (_) {},
+        onBookDoctor: (_) => booked = true,
+        onBookAt: (_, d, s) => bookedAt = '$d ${s.time}',
+      ),
+    );
+    expect(find.text('Top-rated doctors'), findsOneWidget);
+    expect(find.text('4.5'), findsOneWidget);
+    expect(find.text('Rs 2,500'), findsOneWidget);
+    expect(find.text('Next: Tomorrow, 10:00 AM'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('top-slot-d1')));
+    expect(bookedAt, '$date 10:00');
+    await tester.tap(find.byKey(const Key('top-book-d1')));
+    expect(booked, isTrue);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('quick help is one row of four shortcuts', (tester) async {
