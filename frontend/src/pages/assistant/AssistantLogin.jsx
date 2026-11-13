@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import { useAuth } from '../../contexts/AuthContext';
 import { getTokenRole } from '../../utils/authStorage';
+import { confirmNewDevice, withDevice } from '../../components/common/DeviceVerification';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 
 const AssistantLogin = () => {
@@ -41,14 +42,21 @@ const AssistantLogin = () => {
         const loadingToast = toast.loading('Authenticating...');
 
         try {
-            const data = await api('/api/clinic/assistant/login', {
+            let data = await api('/api/clinic/assistant/login', {
                 method: 'POST',
                 skipAuth: true,
-                body: {
+                body: withDevice({
                     email: formData.email.toLowerCase().trim(),
                     password: formData.password
-                }
+                })
             });
+
+            // New device: confirm the emailed code before the session starts.
+            if (data?.requiresDeviceVerification) {
+                toast.dismiss(loadingToast);
+                data = await confirmNewDevice(data);
+                if (!data) return;
+            }
 
             if (!data.token) {
                 toast.error(TOAST.signInFailed, { id: loadingToast });

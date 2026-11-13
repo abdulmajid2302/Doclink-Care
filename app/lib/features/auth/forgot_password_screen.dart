@@ -1,437 +1,313 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_strings.dart';
-import '../../core/constants/app_dimensions.dart';
-import '../../shared/widgets/gradient_button.dart';
-import '../../shared/widgets/custom_text_field.dart';
-import '../../shared/widgets/glass_card.dart';
 
-class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key});
+import '../../core/auth/session.dart';
+import '../../core/network/api_exception.dart';
+import '../../shared/widgets/portal_ui.dart';
+
+/// Password reset by emailed code, on the same endpoints as the web:
+/// email (and PMDC number for doctors) → 6-digit code → new password.
+///
+/// [role] is `patient` (default), `doctor` or `assistant`.
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
+  const ForgotPasswordScreen({super.key, this.role = 'patient'});
+
+  final String role;
 
   @override
-  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  int _currentStep = 0;
-  final _phoneController = TextEditingController();
-  final _otpController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-  final bool _isLoading = false;
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  int _step = 0; // 0 email, 1 code, 2 new password, 3 done
+  bool _busy = false;
+  final Map<String, String> _errors = {};
+
+  final _email = TextEditingController();
+  final _pmdc = TextEditingController();
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _hide = true;
+
+  Timer? _cooldown;
+  int _secondsLeft = 0;
+
+  String get _base => switch (widget.role) {
+        'doctor' => '/doctor',
+        'assistant' => '/clinic/assistant',
+        _ => '/patient',
+      };
+
+  String get _loginRoute => switch (widget.role) {
+        'doctor' => '/doctor/login',
+        'assistant' => '/assistant/login',
+        _ => '/patient/login',
+      };
+
+  bool get _isDoctor => widget.role == 'doctor';
+
+  Map<String, dynamic> get _identity => {
+        'email': _email.text.trim().toLowerCase(),
+        if (_isDoctor) 'pmdcNumber': _pmdc.text.trim().toUpperCase(),
+      };
 
   @override
   void dispose() {
-    _phoneController.dispose();
-    _otpController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
+    for (final c in [_email, _pmdc, _code, _password, _confirm]) {
+      c.dispose();
+    }
+    _cooldown?.cancel();
     super.dispose();
   }
 
-  Widget _buildProgressDots() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(4, (i) {
-        final isActive = i == _currentStep;
-        final isCompleted = i < _currentStep;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          // Web: `h-1.5 rounded-full`, active `w-8 bg-[#38b6ff]`,
-          // done `w-4 bg-green-500`, idle `w-4 bg-gray-200`, `gap-2`
-          width: isActive ? 27.2 : 13.6,
-          height: 5.1,
-          margin: const EdgeInsets.symmetric(horizontal: 3.4),
-          decoration: BoxDecoration(
-            color: isCompleted
-                ? AppColors.success
-                : isActive
-                    ? AppColors.primary
-                    : AppColors.slate200,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-          ),
-        );
-      }),
-    );
+  void _startCooldown() {
+    _cooldown?.cancel();
+    setState(() => _secondsLeft = 60);
+    _cooldown = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _secondsLeft--);
+      if (_secondsLeft <= 0) t.cancel();
+    });
   }
 
-  Widget _buildStepContent() {
-    switch (_currentStep) {
-      case 0:
-        return Column(
-          children: [
-            CustomTextField(
-              label: AppStrings.phoneNumber,
-              hint: '03XXXXXXXXX',
-              prefixIcon: LucideIcons.phone,
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              validator: (v) {
-                if (v == null || v.isEmpty) return 'Phone is required';
-                if (!RegExp(r'^03\d{9}$').hasMatch(v)) return 'Invalid phone';
-                return null;
-              },
-            ),
-            const SizedBox(height: 20.4),
-            // Web CTA: `bg-[#38b6ff] font-bold py-4 rounded-2xl
-            // shadow-xl shadow-blue-500/20` (no uppercase)
-            GradientButton(
-              text: 'Send SMS Code',
-              isLoading: _isLoading,
-              height: 43.5,
-              fontSize: 13.6,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
-              uppercase: false,
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primary],
-              ),
-              onPressed: () {
-                setState(() => _currentStep = 1);
-              },
-            ),
-          ],
-        );
-      case 1:
-        return Column(
-          children: [
-            // OTP input — web uses a single `rounded-2xl` field with
-            // `text-2xl font-bold tracking-[0.5em]`
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(6, (i) {
-                return Container(
-                  width: 44,
-                  height: 48,
-                  margin: const EdgeInsets.symmetric(horizontal: 3.4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius:
-                        BorderRadius.circular(AppDimensions.radiusXxl),
-                    border: Border.all(color: AppColors.slate100),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      '',
-                      style: TextStyle(
-                        fontSize: 20.4,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 13.6),
-            // Web: `text-[#38b6ff] text-sm font-bold`
-            TextButton(
-              onPressed: () {},
-              child: Text(
-                'Did not get it? Resend',
-                style: TextStyle(
-                  fontSize: 11.9,
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 13.6),
-            GradientButton(
-              text: 'Verify Identity',
-              isLoading: _isLoading,
-              height: 43.5,
-              fontSize: 13.6,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
-              uppercase: false,
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primary],
-              ),
-              onPressed: () {
-                setState(() => _currentStep = 2);
-              },
-            ),
-          ],
-        );
-      case 2:
-        return Column(
-          children: [
-            // Account found card — web: `bg-[#38b6ff]/5 border-[#38b6ff]/20
-            // p-8 rounded-3xl`
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(27.2),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Row(
-                children: [
-                  // Web: `w-20 h-20 bg-[#38b6ff]/10 rounded-full`
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(LucideIcons.user,
-                        color: AppColors.primary, size: 34),
-                  ),
-                  const SizedBox(width: 10.2),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Web: `text-xs font-black text-[#38b6ff] uppercase
-                        // tracking-widest`
-                        Text(
-                          'Account Found',
-                          style: TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.02,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        // Web: `text-sm font-medium text-gray-500`
-                        Text(
-                          'user@example.com',
-                          style: TextStyle(
-                            fontSize: 11.9,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slate500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20.4),
-            Row(
-              children: [
-                Expanded(
-                  // Web: `bg-gray-100 text-gray-600 font-bold py-4 rounded-2xl`
-                  child: OutlinedButton(
-                    onPressed: () => setState(() => _currentStep = 0),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 43.5),
-                      backgroundColor: AppColors.slate100,
-                      foregroundColor: AppColors.slate600,
-                      side: BorderSide.none,
-                      textStyle: const TextStyle(
-                        fontSize: 13.6,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius:
-                            BorderRadius.circular(AppDimensions.radiusXxl),
-                      ),
-                    ),
-                    child: const Text('Try Again'),
-                  ),
-                ),
-                const SizedBox(width: 13.6),
-                Expanded(
-                  child: GradientButton(
-                    text: "Yes, It's Me",
-                    height: 43.5,
-                    fontSize: 13.6,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0,
-                    uppercase: false,
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.primary],
-                    ),
-                    onPressed: () {
-                      setState(() => _currentStep = 3);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      case 3:
-        return Column(
-          children: [
-            CustomTextField(
-              label: AppStrings.password,
-              hint: 'Enter new password',
-              prefixIcon: LucideIcons.lock,
-              obscureText: true,
-              controller: _passwordController,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: AppStrings.confirmPassword,
-              hint: 'Confirm new password',
-              prefixIcon: LucideIcons.lock,
-              obscureText: true,
-              controller: _confirmPasswordController,
-            ),
-            const SizedBox(height: 13.6),
-            GradientButton(
-              text: 'Reset Password',
-              isLoading: _isLoading,
-              height: 43.5,
-              fontSize: 13.6,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
-              uppercase: false,
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primary],
-              ),
-              onPressed: () {
-                context.go('/patient/login');
-              },
-            ),
-          ],
-        );
-      default:
-        return const SizedBox.shrink();
+  Future<bool> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      return true;
+    } on ApiException catch (e) {
+      if (mounted) portalToast(context, e.message, error: true);
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _sendCode({bool resend = false}) async {
+    final e = <String, String>{};
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) e['email'] = 'Enter the email you signed up with.';
+    if (_isDoctor && _pmdc.text.trim().length < 6) e['pmdc'] = 'Enter your PMDC number.';
+    setState(() {
+      _errors
+        ..clear()
+        ..addAll(e);
+    });
+    if (e.isNotEmpty) return;
+    final ok = await _run(() async {
+      await ref.read(apiClientProvider).post('$_base/send-otp', skipAuth: true, body: _identity);
+    });
+    if (!ok || !mounted) return;
+    _startCooldown();
+    if (resend) {
+      portalToast(context, 'A new code is on its way.');
+    } else {
+      setState(() => _step = 1);
+    }
+  }
+
+  Future<void> _verifyCode() async {
+    if (!RegExp(r'^\d{6}$').hasMatch(_code.text.trim())) {
+      setState(() => _errors['code'] = 'Enter the 6-digit code from your email.');
+      return;
+    }
+    final ok = await _run(() async {
+      await ref.read(apiClientProvider).post('$_base/verify-otp', skipAuth: true, body: {..._identity, 'otp': _code.text.trim()});
+    });
+    if (ok && mounted) setState(() => _step = 2);
+  }
+
+  bool get _pwLength => _password.text.length >= 8;
+  bool get _pwUpper => RegExp(r'[A-Z]').hasMatch(_password.text);
+  bool get _pwLower => RegExp(r'[a-z]').hasMatch(_password.text);
+  bool get _pwDigit => RegExp(r'\d').hasMatch(_password.text);
+
+  Future<void> _reset() async {
+    final e = <String, String>{};
+    if (!(_pwLength && _pwUpper && _pwLower && _pwDigit)) e['password'] = 'Your new password needs all four ticks.';
+    if (_confirm.text != _password.text) e['confirm'] = 'Passwords do not match.';
+    setState(() {
+      _errors
+        ..clear()
+        ..addAll(e);
+    });
+    if (e.isNotEmpty) return;
+    final ok = await _run(() async {
+      await ref.read(apiClientProvider).post('$_base/reset-password', skipAuth: true, body: {
+        ..._identity,
+        'otp': _code.text.trim(),
+        'newPassword': _password.text,
+      });
+    });
+    if (ok && mounted) setState(() => _step = 3);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final who = switch (widget.role) { 'doctor' => 'doctor', 'assistant' => 'clinic assistant', _ => 'patient' };
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          // Web: `bg-[#f8fafc]` (flat)
-          color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
+      backgroundColor: PortalColors.page,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(LucideIcons.arrowLeft, color: PortalColors.ink),
+          onPressed: () {
+            if (_step == 1 || _step == 2) {
+              setState(() => _step--);
+            } else {
+              context.canPop() ? context.pop() : context.go(_loginRoute);
+            }
+          },
         ),
-        child: Stack(
+        title: const Text('Reset password', style: TextStyle(fontWeight: FontWeight.w900, color: PortalColors.ink, fontSize: 17)),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
           children: [
-            Positioned(
-              top: -100,
-              right: -100,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.08),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -100,
-              left: -100,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Colors.purple.withValues(alpha: 0.06),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppDimensions.paddingXxl),
-                child: GlassCard(
-                  // Web card: `bg-white dark:bg-[#0f172a] p-8 rounded-[2.5rem]
-                  // shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-black/50
-                  // border border-white/20 dark:border-blue-900/30`
-                  backgroundColor:
-                      isDark ? AppColors.cardDark : Colors.white,
-                  borderRadius: AppDimensions.radiusModal,
-                  padding: const EdgeInsets.all(27.2),
-                  // blue-900 has no AppColors token -> nearest dark border token
-                  borderColor: isDark
-                      ? AppColors.cardBorderDark
-                      : Colors.white.withValues(alpha: 0.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.05),
-                      blurRadius: 50,
-                      offset: const Offset(0, 20),
-                    ),
-                  ],
-                  child: Column(
-                    children: [
-                      // Icon — web logo box: `w-20 h-20 rounded-3xl shadow-lg mb-6`
-                      Container(
-                        width: 68,
-                        height: 68,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
-                          borderRadius:
-                              BorderRadius.circular(AppDimensions.radiusCard),
-                        ),
-                        child: const Icon(
-                          LucideIcons.keyRound,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 20.4),
-
-                      // Title — web: `text-3xl font-bold text-gray-900 mb-2`
-                      Text(
-                        'Reset Password',
-                        style: TextStyle(
-                          fontSize: 25.5,
-                          fontWeight: FontWeight.w700,
-                          color: isDark
-                              ? AppColors.textDarkPrimary
-                              : AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 6.8),
-
-                      // Progress dots
-                      _buildProgressDots(),
-                      const SizedBox(height: 20.4),
-
-                      // Step content
-                      _buildStepContent(),
-                      const SizedBox(height: 27.2),
-
-                      // Back to login — web: `text-blue-600 font-bold`
-                      TextButton(
-                        onPressed: () => context.go('/patient/login'),
-                        child: Text(
-                          'Back to Login',
-                          style: TextStyle(
-                            fontSize: 13.6,
-                            color: AppColors.infoText,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            switch (_step) {
+              0 => _emailStep(who),
+              1 => _codeStep(),
+              2 => _passwordStep(),
+              _ => _doneStep(),
+            },
           ],
         ),
       ),
     );
   }
+
+  Widget _title(IconData icon, String title, String subtitle) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: PortalColors.blue.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+          child: Icon(icon, color: PortalColors.blue, size: 26),
+        ),
+        const SizedBox(height: 16),
+        Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+        const SizedBox(height: 6),
+        Text(subtitle, style: const TextStyle(fontSize: 14, color: PortalColors.body, height: 1.4)),
+        const SizedBox(height: 22),
+      ]);
+
+  Widget _field(String key, TextEditingController c, String label, String hint,
+      {TextInputType? keyboard, List<TextInputFormatter>? formatters, bool obscure = false, Widget? suffix, TextAlign align = TextAlign.start, TextStyle? style}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: PortalColors.ink)),
+        const SizedBox(height: 8),
+        TextField(
+          key: Key('fp-$key'),
+          controller: c,
+          keyboardType: keyboard,
+          inputFormatters: formatters,
+          obscureText: obscure,
+          textAlign: align,
+          style: style ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          onChanged: (_) => setState(() => _errors.remove(key)),
+          decoration: portalInput(hint).copyWith(
+            errorText: _errors[key],
+            suffixIcon: suffix,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _button(String label, VoidCallback onPressed, {Key? key}) => SizedBox(
+        width: double.infinity,
+        height: 54,
+        child: FilledButton(
+          key: key,
+          style: FilledButton.styleFrom(backgroundColor: PortalColors.blue, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          onPressed: _busy ? null : onPressed,
+          child: _busy
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+              : Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        ),
+      );
+
+  Widget _emailStep(String who) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _title(LucideIcons.keyRound, 'Forgot your password?', 'Enter the email of your $who account and we will email you a 6-digit code.'),
+        _field('email', _email, 'Email', 'name@example.com', keyboard: TextInputType.emailAddress),
+        if (_isDoctor)
+          _field('pmdc', _pmdc, 'PMDC number', 'e.g. 12345-P',
+              formatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]')), LengthLimitingTextInputFormatter(15)]),
+        const SizedBox(height: 4),
+        _button('Send code', () => _sendCode(), key: const Key('fp-send')),
+      ]);
+
+  Widget _codeStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _title(LucideIcons.mailCheck, 'Check your email', 'If an account exists for ${_email.text.trim()}, a 6-digit code is on its way. It expires in 10 minutes.'),
+        _field('code', _code, 'Code', '••••••',
+            keyboard: TextInputType.number,
+            formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+            align: TextAlign.center,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 10)),
+        _button('Verify code', _verifyCode, key: const Key('fp-verify')),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: _busy || _secondsLeft > 0 ? null : () => _sendCode(resend: true),
+            child: Text(_secondsLeft > 0 ? 'Send a new code in ${_secondsLeft}s' : 'Didn’t get it? Send a new code',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ),
+        const Center(
+          child: Text('Also check your spam folder.', style: TextStyle(fontSize: 12, color: PortalColors.muted)),
+        ),
+      ]);
+
+  Widget _tick(bool ok, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(children: [
+          Icon(ok ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: ok ? PortalColors.emerald : PortalColors.muted),
+          const SizedBox(width: 8),
+          Text(text, style: TextStyle(fontSize: 13, color: ok ? PortalColors.ink : PortalColors.body)),
+        ]),
+      );
+
+  Widget _passwordStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _title(LucideIcons.lockKeyhole, 'Choose a new password', 'You will be signed out on every other device for safety.'),
+        _field('password', _password, 'New password', 'Create a password',
+            obscure: _hide,
+            suffix: IconButton(
+              tooltip: _hide ? 'Show password' : 'Hide password',
+              icon: Icon(_hide ? LucideIcons.eye : LucideIcons.eyeOff, size: 20),
+              onPressed: () => setState(() => _hide = !_hide),
+            )),
+        _tick(_pwLength, 'At least 8 characters'),
+        _tick(_pwUpper, 'One capital letter (A–Z)'),
+        _tick(_pwLower, 'One small letter (a–z)'),
+        _tick(_pwDigit, 'One number (0–9)'),
+        const SizedBox(height: 12),
+        _field('confirm', _confirm, 'Confirm new password', 'Type it again', obscure: _hide),
+        _button('Save new password', _reset, key: const Key('fp-reset')),
+      ]);
+
+  Widget _doneStep() => Column(children: [
+        const SizedBox(height: 20),
+        Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(color: PortalColors.emerald.withValues(alpha: 0.15), shape: BoxShape.circle),
+          child: const Icon(LucideIcons.check, size: 40, color: PortalColors.emerald),
+        ),
+        const SizedBox(height: 18),
+        const Text('Password changed', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+        const SizedBox(height: 8),
+        const Text('Sign in with your new password.', style: TextStyle(fontSize: 14, color: PortalColors.body)),
+        const SizedBox(height: 28),
+        _button('Go to sign in', () => context.go(_loginRoute), key: const Key('fp-done')),
+      ]);
 }

@@ -21,6 +21,31 @@ export const getTokenRole = (token) => {
     }
 };
 
+const DEVICE_KEY = 'doclink_device_id';
+
+/**
+ * A random ID for this browser, kept across sign-outs. The server uses it to
+ * recognise devices that already passed the emailed new-device check.
+ */
+export const getDeviceId = () => {
+    try {
+        const existing = localStorage.getItem(DEVICE_KEY);
+        if (existing && /^[A-Za-z0-9_-]{16,128}$/.test(existing)) return existing;
+        const bytes = new Uint8Array(32);
+        crypto.getRandomValues(bytes);
+        const id = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        localStorage.setItem(DEVICE_KEY, id);
+        return id;
+    } catch {
+        return '';
+    }
+};
+
+/** Rolling session: store the fresh token the server sent back. */
+export const replaceAuthToken = (token) => {
+    if (token && sessionStorage.getItem('token')) sessionStorage.setItem('token', token);
+};
+
 const readToken = () =>
     sessionStorage.getItem('token') || localStorage.getItem('token') || null;
 

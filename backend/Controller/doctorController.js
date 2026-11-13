@@ -19,6 +19,7 @@ import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
+import { requireTrustedDevice } from '../utils/deviceTrust.js';
 import { verifyFirebaseIdToken } from '../config/firebaseAdmin.js';
 export const signup = async (req, res) => {
 
@@ -745,20 +746,12 @@ export const login = async (req, res) => {
     }
 
 
-    // Generate token
-    const token = generateToken(res, doctor._id, 'doctor');
-    await createAuthSession(req, token);
-    await recordAudit({ action: 'doctor.login.success', actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
+    // Unknown device: email a code instead of signing in (bank-style check).
+    if (!(await requireTrustedDevice(req, res, { user: doctor, role: 'doctor', email: doctor.email, name: doctor.name }))) {
+      return;
+    }
 
-    // Return safe doctor object
-    const safeDoctor = doctor.getSafeObject();
-
-    res.status(200).json({
-      success: true,
-      message: 'Login successful',
-      token,
-      data: safeDoctor
-    });
+    return completeDoctorLogin(req, res, doctor, cleanedEmail);
 
   } catch (error) {
     console.error('Doctor login error:', error);
@@ -2930,9 +2923,12 @@ export const changePassword = async (req, res) => {
     doctor.password = newPassword;
     await doctor.save();
 
+    // Like a bank: a new password signs out every other device.
+    await revokeAllSessionsForUser(doctor._id, 'doctor', { exceptJti: req.tokenJti });
+
     res.status(200).json({
       success: true,
-      message: 'Password updated successfully'
+      message: 'Password updated successfully. Other devices have been signed out.'
     });
 
   } catch (error) {
@@ -3172,4 +3168,22 @@ export const deleteAppointment = async (req, res) => {
     console.error('Delete appointment error:', error);
     res.status(500).json({ success: false, message: 'Failed to delete appointment' });
   }
+};
+
+/** Finishes a doctor sign-in: session, audit, payload. */
+export const completeDoctorLogin = async (req, res, doctor, cleanedEmail) => {
+    // Generate token
+    const token = generateToken(res, doctor._id, 'doctor');
+    await createAuthSession(req, token);
+    await recordAudit({ action: 'doctor.login.success', actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
+
+    // Return safe doctor object
+    const safeDoctor = doctor.getSafeObject();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      data: safeDoctor
+    });
 };

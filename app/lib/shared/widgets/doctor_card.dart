@@ -216,7 +216,6 @@ class _DoctorCardState extends State<DoctorCard>
                   Text(
                     widget.name,
                     style: TextStyle(
-                      fontFamily: 'Inter',
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,

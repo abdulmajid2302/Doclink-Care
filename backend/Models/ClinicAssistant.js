@@ -39,6 +39,15 @@ const clinicAssistantSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
+    // Wrong-password lockout (same rule as patients and doctors).
+    loginAttempts: {
+        type: Number,
+        default: 0
+    },
+    lockoutUntil: {
+        type: Date,
+        default: null
+    },
     isDeleted: {
         type: Boolean,
         default: false,

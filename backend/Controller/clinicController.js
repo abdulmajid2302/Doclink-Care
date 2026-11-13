@@ -13,6 +13,7 @@ import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
 import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
 import { isEmailAllowedForAssistant } from '../utils/emailCheck.js';
+import { requireTrustedDevice } from '../utils/deviceTrust.js';
 import { findPatientByEmailOrPhone, syncAppointmentsToPatient, mergePatientProfile } from '../utils/patientLinking.js';
 
 /** Only doctors may create assistants; each doctor may have at most this many active accounts. */
@@ -102,10 +103,26 @@ export const assistantLogin = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Your assistant account is deactivated. Please contact your doctor.' });
         }
 
+        if (assistant.lockoutUntil && assistant.lockoutUntil > new Date()) {
+            const minutes = Math.ceil((assistant.lockoutUntil.getTime() - Date.now()) / 60000);
+            return res.status(429).json({ success: false, message: `Too many failed attempts. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.` });
+        }
+
         const isMatch = await assistant.comparePassword(password);
         if (!isMatch) {
-            await recordAudit({ action: 'assistant.login.failed', success: false, actorId: assistant._id, actorRole: 'assistant', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password' } });
+            assistant.loginAttempts = (assistant.loginAttempts || 0) + 1;
+            if (assistant.loginAttempts >= 5) {
+                assistant.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000);
+            }
+            await assistant.save();
+            await recordAudit({ action: 'assistant.login.failed', success: false, actorId: assistant._id, actorRole: 'assistant', actorEmail: cleanedEmail, req, metadata: { reason: 'bad_password', attempts: assistant.loginAttempts } });
             return res.status(401).json({ success: false, message: 'Invalid email or password' });
+        }
+
+        if (assistant.loginAttempts > 0 || assistant.lockoutUntil) {
+            assistant.loginAttempts = 0;
+            assistant.lockoutUntil = null;
+            await assistant.save();
         }
 
         const doctor = await getDoctorContext(assistant.doctorId);
@@ -113,23 +130,12 @@ export const assistantLogin = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Linked doctor account is not active' });
         }
 
-        const token = generateToken(res, assistant._id, 'assistant');
-        await createAuthSession(req, token);
-        await recordAudit({ action: 'assistant.login.success', actorId: assistant._id, actorRole: 'assistant', actorEmail: cleanedEmail, req });
+        // Unknown device: email a code instead of signing in (bank-style check).
+        if (!(await requireTrustedDevice(req, res, { user: assistant, role: 'assistant', email: assistant.email, name: assistant.name }))) {
+            return;
+        }
 
-        res.status(200).json({
-            success: true,
-            token,
-            data: {
-                _id: assistant._id,
-                name: assistant.name,
-                email: assistant.email,
-                role: 'assistant',
-                doctorId: assistant.doctorId,
-                doctorName: doctor.name,
-                clinicName: doctor.clinics?.[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`
-            }
-        });
+        return completeAssistantLogin(req, res, assistant, cleanedEmail, doctor);
     } catch (error) {
         console.error('Assistant login error:', error);
         res.status(500).json({ success: false, message: 'Login failed' });
@@ -905,7 +911,10 @@ export const changeAssistantPassword = async (req, res) => {
         assistant.otpAttempts = 0;
         await assistant.save();
 
-        return res.json({ success: true, message: 'Password updated successfully' });
+        // Like a bank: a new password signs out every other device.
+        await revokeAllSessionsForUser(assistant._id, 'assistant', { exceptJti: req.tokenJti });
+
+        return res.json({ success: true, message: 'Password updated successfully. Other devices have been signed out.' });
     } catch (error) {
         console.error('Change assistant password error:', error);
         return res.status(500).json({ success: false, message: 'Failed to update password' });
@@ -1793,4 +1802,29 @@ export const registerWalkInAndBook = async (req, res) => {
         }
         res.status(500).json({ success: false, message: 'Failed to complete walk-in booking' });
     }
+};
+
+/** Finishes an assistant sign-in: session, audit, payload. */
+export const completeAssistantLogin = async (req, res, assistant, cleanedEmail, doctorContext = null) => {
+        const doctor = doctorContext || await getDoctorContext(assistant.doctorId);
+        if (!doctor) {
+            return res.status(403).json({ success: false, message: 'Linked doctor account is not active' });
+        }
+        const token = generateToken(res, assistant._id, 'assistant');
+        await createAuthSession(req, token);
+        await recordAudit({ action: 'assistant.login.success', actorId: assistant._id, actorRole: 'assistant', actorEmail: cleanedEmail, req });
+
+        return res.status(200).json({
+            success: true,
+            token,
+            data: {
+                _id: assistant._id,
+                name: assistant.name,
+                email: assistant.email,
+                role: 'assistant',
+                doctorId: assistant.doctorId,
+                doctorName: doctor.name,
+                clinicName: doctor.clinics?.[0]?.clinicName || doctor.clinicName || `${doctor.name}'s Clinic`
+            }
+        });
 };

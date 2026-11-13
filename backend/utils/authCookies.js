@@ -20,6 +20,11 @@ export const getTokenFromRequest = (req) => {
   return req.cookies?.[TOKEN_COOKIE] || null;
 };
 
+/** Replaces only the auth cookie (used when a session token is rotated). */
+export const setTokenCookie = (res, token) => {
+  res.cookie(TOKEN_COOKIE, token, { ...cookieBase(), maxAge: 7 * 24 * 60 * 60 * 1000 });
+};
+
 export const setAuthCookies = (res, token) => {
   const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
   res.cookie(TOKEN_COOKIE, token, { ...cookieBase(), maxAge: maxAgeMs });

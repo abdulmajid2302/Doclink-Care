@@ -5,10 +5,12 @@ import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
+import EmailCodeReset from '../../components/common/EmailCodeReset';
 import { sendPhoneOtp, confirmPhoneOtp, getPhoneAuthErrorMessage } from '../../utils/firebasePhone';
 
 const ForgotPassword = () => {
     const navigate = useNavigate();
+    const [method, setMethod] = useState('email'); // 'email' (default) or 'sms'
     const [step, setStep] = useState(1); // 1: Phone, 2: SMS code, 3: Confirm account, 4: New password
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -126,22 +128,33 @@ const ForgotPassword = () => {
                                     step === 3 ? 'Confirm Identity' : 'Secure Account'}
                         </h1>
                         <p className="text-gray-500 font-medium text-sm">
-                            {step === 1 ? 'Enter your registered phone number' :
+                            {method === 'email' ? 'Get a code by email and choose a new password' : step === 1 ? 'Enter your registered phone number' :
                                 step === 2 ? `Enter the 6-digit code sent by SMS to ${phone}` :
                                     step === 3 ? 'Does this look like your account?' : 'Create a new secure password'}
                         </p>
                     </div>
 
+                    {/* How to reset: email code (works everywhere) or SMS */}
+                    <div className="grid grid-cols-2 gap-2 p-1 mb-6 rounded-2xl bg-slate-100 dark:bg-slate-800" role="tablist" aria-label="Reset method">
+                        {[['email', 'Email code'], ['sms', 'SMS code']].map(([key, label]) => (
+                            <button key={key} type="button" role="tab" aria-selected={method === key} onClick={() => setMethod(key)}
+                                className={`py-2.5 rounded-xl text-sm font-black transition-colors ${method === key ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow' : 'text-slate-500'}`}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {method === 'email' && <EmailCodeReset role="patient" onDone={() => navigate('/patient/login')} />}
+
                     {/* Progress Dots */}
-                    <div className="flex justify-center mb-8 gap-2">
+                    {method === 'sms' && <div className="flex justify-center mb-8 gap-2">
                         {[1, 2, 3, 4].map((s) => (
                             <div key={s} className={`h-1.5 rounded-full transition-all duration-300 ${s === step ? 'w-8 bg-[#38b6ff]' :
                                     s < step ? 'w-4 bg-green-500' : 'w-4 bg-gray-200'
                                 } `}></div>
                         ))}
-                    </div>
+                    </div>}
 
-                    {step === 1 && (
+                    {method === 'sms' && step === 1 && (
                         <form onSubmit={handleSendCode} className="space-y-6">
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-700 ml-1">Phone Number</label>
@@ -172,7 +185,7 @@ const ForgotPassword = () => {
                         </form>
                     )}
 
-                    {step === 2 && (
+                    {method === 'sms' && step === 2 && (
                         <form onSubmit={handleVerifyCode} className="space-y-6">
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-700 ml-1">6-Digit Code</label>
@@ -214,7 +227,7 @@ const ForgotPassword = () => {
                         </form>
                     )}
 
-                    {step === 3 && accountInfo && (
+                    {method === 'sms' && step === 3 && accountInfo && (
                         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                             <div className="bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 border border-[#38b6ff]/20 p-8 rounded-3xl text-center space-y-4 shadow-inner">
                                 <div className="w-20 h-20 bg-[#38b6ff]/10 rounded-full flex items-center justify-center mx-auto ring-8 ring-[#38b6ff]/5">
@@ -246,7 +259,7 @@ const ForgotPassword = () => {
                         </div>
                     )}
 
-                    {step === 4 && (
+                    {method === 'sms' && step === 4 && (
                         <form onSubmit={handleReset} className="space-y-6">
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-700 ml-1">New Password</label>

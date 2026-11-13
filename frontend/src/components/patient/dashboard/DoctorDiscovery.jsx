@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-    Search, MapPin, Sparkles, Star, ShieldCheck,
+    Search, MapPin, Sparkles, Star,
     Calendar, Navigation, User, ChevronDown,
-    Phone, Activity, ArrowRight, Stethoscope, MessageSquare,
+    Activity, ArrowRight, Stethoscope,
     LocateFixed, Compass, Map as MapIcon, Globe, Languages, FileText, Bot, FileUp,
-    AlertCircle
+    AlertCircle, MessagesSquare, MessageCircle, Video, Route, UserCheck, HeartPulse
 } from 'lucide-react';
 import { DoctorCardSkeleton } from '../SkeletonLoaders';
 import toast from 'react-hot-toast';
 import { useTranslation } from '../../../contexts/TranslationContext';
 import aiHeroImage from "../../../assets/AI_image.png";
-import doctorConsultImage from "../../../assets/doctor_consult.png";
-import carePathwayPortrait from "../../../assets/care_pathway_portrait.png";
 import {
     doctorMatchesSearch,
     isLikelySpecialtySearch,
@@ -19,6 +17,8 @@ import {
     matchesSpecialtyQuery,
 } from '../../../utils/doctorSearch';
 import OptimizedImage from '../../common/OptimizedImage';
+import CommonDiseases from './CommonDiseases';
+import DoctorListCard, { useNextSlots } from './DoctorListCard';
 import { getProfileImageUrl } from '../../../utils/imageUrl';
 
 const specialtyDict = {
@@ -277,13 +277,15 @@ const DoctorDiscovery = ({
     onShowMoreDoctors = null,
     eliteDoctors = [],
     eliteLoading = false,
-    onEmergencyBook = null
+    onEmergencyBook = null,
+    onDiseaseClick = null
 }) => {
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = translations[activeLang];
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
     const [showEmergencyOnly, setShowEmergencyOnly] = useState(false);
+    const [showHowItWorks, setShowHowItWorks] = useState(false);
 
     // Calculate distance for all doctors if nearby only is active
     const doctorsWithDistance = doctors.map(d => {
@@ -343,6 +345,7 @@ const DoctorDiscovery = ({
     })
         .filter(Boolean)
         .sort((a, b) => b._score - a._score);
+    const { slots: nextSlots, loading: nextSlotsLoading } = useNextSlots(limitCount ? filtered.slice(0, limitCount) : filtered);
 
     const trimmedSearch = searchTerm.trim();
     const specialtySearch = trimmedSearch.length >= 2 && isLikelySpecialtySearch(trimmedSearch, knownSpecialties);
@@ -519,140 +522,57 @@ const DoctorDiscovery = ({
                 </div>
             )}
 
-            {/* QUICK HELP CARDS */}
+            {/* QUICK HELP: one row of icon shortcuts */}
             {(showInstantDoctorCard || showCareJourneyCard || onAskDoctorClick || onAskAllDoctorsClick) && (
-                <div className={`max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6 mb-10 lg:mb-16`}>
-                    {onAskAllDoctorsClick && (
-                        <div
-                            onClick={onAskAllDoctorsClick}
-                            className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#7ed957]/30 flex flex-col min-h-[200px]"
-                        >
-                            <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
-                                <div>
-                                    <div className={`flex items-center justify-between mb-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        <div className="w-12 h-12 bg-[#7ed957]/10 border border-[#7ed957]/20 rounded-2xl flex items-center justify-center text-[#7ed957]">
-                                            <MessageSquare size={22} />
-                                        </div>
-                                        <span className="px-3 py-1 rounded-full bg-[#7ed957]/10 border border-[#7ed957]/20 text-[#7ed957] font-black text-[9px] uppercase tracking-wider">
-                                            Multi-Expert
-                                        </span>
-                                    </div>
-                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight">Ask All Doctors</h3>
-                                    <p className="text-slate-500 dark:text-slate-400 font-medium text-xs mt-2 leading-relaxed">
-                                        Post one question - get answers from every verified doctor. Your identity stays hidden.
-                                    </p>
-                                </div>
-                                <div className="pt-4 mt-auto">
-                                    <button type="button" className="bg-[#38b6ff] hover:bg-[#2a9de6] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 active:scale-95">
-                                        <span>Ask Now</span>
-                                        <ArrowRight size={12} />
-                                    </button>
-                                </div>
-                            </div>
+                <div className="max-w-3xl mx-auto px-4 mb-10 lg:mb-14">
+                    <div className="rounded-[1.4rem] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-[0_6px_16px_rgba(15,23,42,0.04)] px-2 pt-4 pb-3">
+                        <p className={`px-3 mb-2 text-[13px] font-extrabold text-slate-700 dark:text-slate-300 ${isRTL ? 'text-right' : 'text-left'}`}>Get help fast</p>
+                        <div className="grid grid-cols-4">
+                            {[
+                                onAskAllDoctorsClick && { id: 'qh-ask-all', label: 'Ask all doctors', Icon: MessagesSquare, tone: 'text-sky-600 bg-sky-50 dark:bg-sky-500/15', onClick: onAskAllDoctorsClick },
+                                onAskDoctorClick && { id: 'qh-chat', label: 'Private chat', Icon: MessageCircle, tone: 'text-green-600 bg-green-50 dark:bg-green-500/15', onClick: onAskDoctorClick },
+                                showInstantDoctorCard && { id: 'qh-video', label: 'Video consult', Icon: Video, tone: 'text-violet-600 bg-violet-50 dark:bg-violet-500/15', onClick: onInstantDoctorClick },
+                                showCareJourneyCard && { id: 'qh-how', label: 'How it works', Icon: Route, tone: 'text-amber-600 bg-amber-50 dark:bg-amber-500/15', onClick: () => setShowHowItWorks(true) },
+                            ].filter(Boolean).map(({ id, label, Icon, tone, onClick }) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    data-testid={id}
+                                    onClick={onClick}
+                                    className="group flex flex-col items-center gap-2 py-2 px-1 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                                >
+                                    <span className={`w-[52px] h-[52px] md:w-14 md:h-14 rounded-2xl flex items-center justify-center transition-transform group-hover:-translate-y-0.5 ${tone}`}>
+                                        <Icon size={23} />
+                                    </span>
+                                    <span className="text-[11.5px] md:text-xs font-bold leading-tight text-center text-slate-700 dark:text-slate-300 max-w-[5.5rem]">{label}</span>
+                                </button>
+                            ))}
                         </div>
-                    )}
-                    {onAskDoctorClick && (
-                        <div
-                            onClick={onAskDoctorClick}
-                            className="group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-slate-800 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#38b6ff]/30 flex flex-col min-h-[200px]"
-                        >
-                            <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
-                                <div>
-                                    <div className={`flex items-center justify-between mb-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                        <div className="w-12 h-12 bg-[#38b6ff]/10 border border-[#38b6ff]/20 rounded-2xl flex items-center justify-center text-[#38b6ff]">
-                                            <Stethoscope size={22} />
-                                        </div>
-                                        <span className="px-3 py-1 rounded-full bg-[#38b6ff]/10 border border-[#38b6ff]/20 text-[#38b6ff] font-black text-[9px] uppercase tracking-wider">
-                                            Identity Hidden
-                                        </span>
+                    </div>
+                </div>
+            )}
+            {showHowItWorks && (
+                <div className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4" onClick={() => setShowHowItWorks(false)} role="dialog" aria-modal="true" aria-labelledby="how-it-works-title">
+                    <div className="w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-[2rem] p-6" onClick={(e) => e.stopPropagation()} dir={isRTL ? 'rtl' : 'ltr'}>
+                        <h4 id="how-it-works-title" className="text-xl font-black text-slate-900 dark:text-white mb-4">How DocLink works</h4>
+                        <ol className="space-y-4">
+                            {[
+                                [Activity, 'Tell us your problem', 'Search a symptom, a disease or ask the AI assistant.'],
+                                [UserCheck, 'Pick a verified doctor', 'Compare fee, rating and the next free time.'],
+                                [Calendar, 'Book a time', 'Tap a time; the doctor confirms and you get a receipt.'],
+                                [HeartPulse, 'Get care', 'Visit the clinic, follow your queue live, keep your reports.'],
+                            ].map(([StepIcon, title, body], i) => (
+                                <li key={title} className="flex gap-3">
+                                    <span className="shrink-0 w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center"><StepIcon size={19} /></span>
+                                    <div>
+                                        <p className="text-[15px] font-extrabold text-slate-900 dark:text-white">{i + 1}. {title}</p>
+                                        <p className="text-sm text-slate-500 dark:text-slate-400">{body}</p>
                                     </div>
-                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight">Chat with a Doctor</h3>
-                                    <p className="text-slate-500 dark:text-slate-400 font-medium text-xs mt-2 leading-relaxed">
-                                        Message a doctor privately for trusted advice. Only your age and gender are shared.
-                                    </p>
-                                </div>
-                                <div className="pt-4 mt-auto">
-                                    <button type="button" className="bg-[#7ed957] hover:bg-[#22c55e] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-green-500/20 transition-all flex items-center gap-1.5 active:scale-95">
-                                        <span>Start Chat</span>
-                                        <ArrowRight size={12} />
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {showInstantDoctorCard && (
-                        <div
-                            onClick={onInstantDoctorClick}
-                            className="group relative overflow-hidden bg-white dark:from-[#7ed957]/10 dark:via-slate-900 dark:to-[#7ed957]/5 rounded-2xl p-6 text-slate-900 dark:text-white cursor-pointer shadow-sm border border-slate-200 dark:border-[#7ed957]/20 transition-all duration-300 ease-out hover:shadow-lg hover:border-[#38b6ff]/30 flex flex-col min-h-[200px]"
-                        >
-                            <div className={`absolute bottom-0 w-1/2 h-full opacity-10 pointer-events-none ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
-                                <OptimizedImage
-                                    src={doctorConsultImage}
-                                    alt="Doctor consultation - instant telehealth support"
-                                    loading="lazy"
-                                    className="object-cover h-full w-full"
-                                />
-                            </div>
-                            <div className={`relative z-10 flex-1 flex flex-col justify-between ${isRTL ? 'text-right' : 'text-left'}`}>
-                                <div>
-                                    <div className="mb-4">
-                                        <div className="w-12 h-12 bg-[#7ed957]/10 border border-[#7ed957]/20 rounded-2xl flex items-center justify-center text-[#7ed957]">
-                                            <Phone size={22} />
-                                        </div>
-                                    </div>
-                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight text-slate-900 dark:text-white">{t.talkToDoctor}</h3>
-                                    <p className="text-slate-500 dark:text-slate-400 font-medium text-xs mt-2 leading-relaxed">{t.instantConsultHub}</p>
-                                </div>
-                                <div className="pt-4 mt-auto">
-                                    <button type="button" className="bg-[#7ed957] hover:bg-[#22c55e] text-white px-5 py-2.5 rounded-xl font-black uppercase text-[10px] tracking-wider shadow-md shadow-green-500/20 transition-all flex items-center gap-1.5 active:scale-95">
-                                        <span>Open Consult</span>
-                                        <ArrowRight size={12} />
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    {showCareJourneyCard && (
-                        <div className={`group relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-300 ease-out hover:shadow-lg hover:border-[#38b6ff]/30 flex flex-col min-h-[200px] ${isRTL ? 'text-right' : 'text-left'}`}>
-                            <div className={`absolute top-0 w-40 h-full opacity-10 ${isRTL ? 'left-0 scale-x-[-1]' : 'right-0'}`}>
-                                <OptimizedImage
-                                    src={carePathwayPortrait}
-                                    alt="Patient care journey - from symptoms to appointment"
-                                    loading="lazy"
-                                    className="object-cover h-full"
-                                />
-                            </div>
-                            <div className="relative z-10 flex-1 flex flex-col justify-between">
-                                <div>
-                                    <div className={`flex items-center gap-3 mb-4 ${isRTL ? 'justify-end' : ''}`}>
-                                        <div className="w-8 h-8 rounded-xl bg-[#7ed957]/10 flex items-center justify-center">
-                                            <ShieldCheck className="text-[#7ed957]" size={18} />
-                                        </div>
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t.yourJourney}</span>
-                                    </div>
-                                    <h3 className="text-xl font-black uppercase tracking-tight leading-tight text-slate-900 dark:text-white">{t.yourJourney}</h3>
-                                    <p className="text-slate-500 dark:text-slate-400 font-medium text-xs mt-2 leading-relaxed">From symptoms to care - we guide you every step.</p>
-                                </div>
-                                <div className={`flex gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    {[
-                                        { Icon: Activity, name: isRTL ? 'علامات' : 'Symptoms', color: 'text-[#38b6ff]' },
-                                        { Icon: User, name: isRTL ? 'ڈاکٹر' : 'Match', color: 'text-[#7ed957]' },
-                                        { Icon: Search, name: isRTL ? 'تلاش' : 'Book', color: 'text-[#38b6ff]' },
-                                        { Icon: Calendar, name: isRTL ? 'وقت' : 'Care', color: 'text-[#7ed957]' }
-                                    ].map(({ Icon, name, color }, i) => (
-                                        <div key={i} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
-                                            <div className={`w-9 h-9 rounded-full bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center ${color} shrink-0`}>
-                                                <Icon size={14} />
-                                            </div>
-                                            <span className="text-[8px] font-black text-slate-400 uppercase tracking-wide truncate max-w-full">{name}</span>
-                                            <span className="text-[7px] font-bold text-slate-300">0{i + 1}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
+                                </li>
+                            ))}
+                        </ol>
+                        <button onClick={() => setShowHowItWorks(false)} className="mt-6 w-full h-12 rounded-2xl bg-slate-900 dark:bg-[#38b6ff] text-white font-extrabold">Got it</button>
+                    </div>
                 </div>
             )}
 
@@ -761,6 +681,16 @@ const DoctorDiscovery = ({
                 )
             }
 
+            {/* COMMON DISEASES (after Elite Specialists) */}
+            {!hideHero && onDiseaseClick && (
+                <div className="w-full mx-auto px-4 md:px-8 pt-10 pb-4">
+                    <CommonDiseases
+                        isRTL={isRTL}
+                        onFindDoctors={(d) => onDiseaseClick({ name: d.name, searchTerm: d.specialty, id: d.id })}
+                    />
+                </div>
+            )}
+
             {/* RESULTS LIST */}
             <div className="w-full mx-auto px-4 md:px-8 pt-4 pb-8" id="doctors">
                 <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 sm:gap-6 px-2 sm:px-4">
@@ -822,128 +752,20 @@ const DoctorDiscovery = ({
                         </div>
                     ) : (
                         filtered.map((doc) => (
-                            <div
+                            <DoctorListCard
                                 key={doc.id}
-                                onClick={() => onViewProfile(doc)}
-                                className="group relative rounded-2xl border border-slate-200 p-4 flex flex-col hover:shadow-lg hover:border-[#38b6ff]/30 transition-all duration-300 cursor-pointer overflow-hidden bg-white dark:bg-slate-900 justify-between"
-                            >
-                                 <div className={`flex items-start gap-4 relative z-10 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    {/* Simplified Avatar */}
-                                    <div className="shrink-0 relative">
-                                        <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-slate-50 dark:bg-slate-800 border-2 border-white/90 dark:border-slate-800 shadow-sm">
-                                            {doc.profileImage ? (
-                                                <OptimizedImage
-                                                    src={getProfileImageUrl(doc.profileImage, { width: 192 })}
-                                                    alt={`Dr. ${doc.name} - ${doc.specialization || doc.specialty || 'medical specialist'}`}
-                                                    title={`Dr. ${doc.name}`}
-                                                    width={96}
-                                                    height={96}
-                                                    loading="lazy"
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-slate-300">
-                                                    <User size={28} />
-                                                </div>
-                                            )}
-                                        </div>
-                                         <div className={`absolute -bottom-1 ${isRTL ? '-left-1' : '-right-1'} bg-[#38b6ff] text-white p-1 rounded-lg border-2 border-white dark:border-slate-900 shadow-md`}>
-                                            <ShieldCheck size={12} />
-                                        </div>
-                                    </div>
-
-                                    {/* Header Info */}
-                                    <div className={`flex-1 min-w-0 ${isRTL ? 'text-right' : 'text-left'}`}>
-                                        <div className={`flex flex-wrap items-center gap-2 mb-2 ${isRTL ? 'justify-end' : ''}`}>
-                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#dcfce7] text-[#16a34a] rounded-lg text-[9px] font-black uppercase tracking-wider border border-[#86efac]">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-[#22c55e] animate-pulse" />
-                                                {t.available}
-                                            </div>
-                                            {doc.emergencyAvailableNow && (
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        if (onEmergencyBook) onEmergencyBook(doc, true);
-                                                        else onBookAppointment(doc, true);
-                                                    }}
-                                                    className="flex items-center gap-1.5 px-2 py-0.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-lg text-[9px] font-black uppercase tracking-wider border border-red-200 dark:border-red-500/30 hover:bg-red-500 hover:text-white hover:border-red-500 dark:hover:bg-red-500 dark:hover:text-white transition-all cursor-pointer shadow-sm hover:shadow-md hover:shadow-red-500/20 active:scale-95"
-                                                    title="Tap to book emergency appointment"
-                                                >
-                                                    <AlertCircle size={10} className="animate-pulse" />
-                                                    {t.emergencyOnDuty}
-                                                </button>
-                                            )}
-                                            {doc.distance !== undefined && doc.distance !== null && (
-                                                <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#e6f5ff] dark:bg-[#38b6ff]/10 text-[#38b6ff] dark:text-slate-300 rounded-lg text-[9px] font-black uppercase tracking-wider border border-[#38b6ff]/20 dark:border-[#38b6ff]/20" dir="ltr">
-                                                    <MapPin size={10} className="text-[#38b6ff]" />
-                                                    <span>{doc.distance.toFixed(1)} km</span>
-                                                </div>
-                                            )}
-                                            {Number(doc.rating) > 0 && (
-                                                <div className="flex items-center gap-1 text-amber-500 font-bold text-xs" dir="ltr">
-                                                    <Star size={12} className="fill-amber-500" />
-                                                    {Number(doc.rating).toFixed(1)}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight line-clamp-1 mb-1">
-                                            {t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}
-                                        </h3>
-                                         <p className="text-xs font-semibold text-[#16a34a] dark:text-[#7ed957] uppercase tracking-wide mb-2">
-                                            {translateSpecialty(doc.specialty, activeLang)}
-                                        </p>
-
-                                        {/* Simple Linear Stats */}
-                                        <div className={`flex items-center gap-3 text-slate-400 text-[10px] font-bold uppercase tracking-tight ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                            <div className="flex items-center gap-1">
-                                                <Activity size={12} className="text-slate-300" />
-                                                <span>{doc.experience}+ {t.years}</span>
-                                            </div>
-                                            <div className="w-1 h-1 rounded-full bg-slate-200 dark:bg-slate-700" />
-                                            <div
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    onViewProfile(doc, 'reviews');
-                                                }}
-                                                 className="flex items-center gap-1 hover:text-[#38b6ff] transition-colors cursor-pointer"
-                                            >
-                                                <MessageSquare size={12} className="text-slate-300" />
-                                                <span>{doc.numReviews} {t.reviews}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                {/* Footer Area */}
-                                <div className={`relative z-10 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/50 flex flex-wrap items-center justify-between gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    <div className={isRTL ? 'text-right' : 'text-left'}>
-                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">{t.consultFee}</p>
-                                        <div className="flex items-baseline gap-1" dir="ltr">
-                                            <span className="text-xl font-black text-slate-900 dark:text-white">{doc.fees}</span>
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase">{t.pkr}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex gap-2 min-w-0">
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                const query = encodeURIComponent(`${doc.clinicName || 'Clinic'}, ${doc.address || ''} ${doc.city || ''} (Dr. ${doc.name.replace(/^(Dr\.|Dr)\s*/i, '')})`);
-                                                window.open(`https://www.google.com/maps/search/?api=1&query=${query}`, '_blank', 'noopener,noreferrer');
-                                            }}
-                                            className="w-11 h-11 flex items-center justify-center bg-white/70 dark:bg-slate-800 text-[#38b6ff] hover:bg-[#e6f5ff] rounded-xl transition-all border border-slate-200 dark:border-slate-700 active:scale-95"
-                                            title={t.clinicMap}
-                                        >
-                                            <MapPin size={18} />
-                                        </button>
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); onBookAppointment(doc); }}
-                                            className="px-6 h-11 bg-[#38b6ff] dark:bg-[#38b6ff] text-white font-black uppercase text-[10px] tracking-widest rounded-xl hover:bg-[#2a9de6] hover:text-white transition-all shadow-xl shadow-[#38b6ff]/20 active:scale-95 flex items-center gap-2 whitespace-nowrap"
-                                        >
-                                            {t.bookNow}
-                                            <ArrowRight size={14} className={isRTL ? 'rotate-180' : ''} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                                doc={doc}
+                                name={`${t.dr} ${translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}`}
+                                specialty={translateSpecialty(doc.specialty, activeLang)}
+                                next={nextSlots[doc.id || doc._id]}
+                                slotsLoading={nextSlotsLoading}
+                                lang={activeLang}
+                                isRTL={isRTL}
+                                onViewProfile={onViewProfile}
+                                onBook={() => onBookAppointment(doc)}
+                                onBookAt={(date, time) => onBookAppointment(doc, false, { date, time })}
+                                onUrgentBook={() => (onEmergencyBook ? onEmergencyBook(doc, true) : onBookAppointment(doc, true))}
+                            />
                         ))
                     )}
                 </div>

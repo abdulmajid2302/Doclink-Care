@@ -8,6 +8,7 @@ import {
     Shield, Settings, ChevronRight, AlertCircle
 } from 'lucide-react';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
+import LiveQueueBoard from '../../components/clinic/LiveQueueBoard';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
@@ -331,76 +332,12 @@ const DoctorClinicDesk = () => {
 
                 {/* ─── TAB: LIVE QUEUE ─── */}
                 {activeTab === 'queue' && (
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h2 className="text-xl font-black text-slate-900 dark:text-white">Today's Appointment Queue</h2>
-                                <p className="text-xs text-gray-400 mt-1">{todayQueue.length} appointments today · {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-                            </div>
-                            <button
-                                onClick={() => navigate('/doctor/appointments')}
-                                className="flex items-center gap-2 px-4 py-2.5 bg-[#38b6ff] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#2aa3eb] transition-all"
-                            >
-                                All Appointments <ChevronRight className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        {todayQueue.length === 0 ? (
-                            <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-gray-100 dark:border-slate-800 py-20 text-center">
-                                <AlertCircle className="w-12 h-12 mx-auto text-gray-200 dark:text-slate-700 mb-4" />
-                                <p className="font-black text-gray-400">No appointments in today's queue</p>
-                                <p className="text-sm text-gray-400 mt-1">Appointments booked for today will appear here</p>
-                            </div>
-                        ) : (
-                            <div className="space-y-3">
-                                {todayQueue.map((apt, i) => {
-                                    const cfg = STATUS_CONFIG[apt.status] || STATUS_CONFIG.pending;
-                                    const time = apt.appointmentTime || apt.preferredTime;
-                                    return (
-                                        <div
-                                            key={apt._id}
-                                            className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-100 dark:border-slate-800 p-4 flex items-center gap-4 hover:shadow-md transition-all"
-                                        >
-                                            {/* Queue Number */}
-                                            <div className="w-10 h-10 rounded-xl bg-[#38b6ff]/10 flex items-center justify-center shrink-0">
-                                                <span className="font-black text-[#38b6ff] text-sm">#{i + 1}</span>
-                                            </div>
-
-                                            {/* Time */}
-                                            {time && (
-                                                <div className="shrink-0 text-center min-w-[56px]">
-                                                    <p className="font-black text-slate-800 dark:text-white text-sm">{time}</p>
-                                                    <p className="text-[9px] text-gray-400 uppercase tracking-wider">Slot</p>
-                                                </div>
-                                            )}
-
-                                            {/* Patient */}
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-black text-slate-800 dark:text-white truncate">{apt.patientName}</p>
-                                                <p className="text-xs text-gray-400">{apt.specialization}</p>
-                                                {apt.patientPhone && (
-                                                    <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
-                                                        <Phone className="w-3 h-3" /> {apt.patientPhone}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            {/* Status + Fee */}
-                                            <div className="flex flex-col items-end gap-1.5 shrink-0">
-                                                <span className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${cfg.badge}`}>
-                                                    {apt.status}
-                                                </span>
-                                                <p className="text-xs font-black text-gray-500">PKR {apt.consultationFee}</p>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
+                    <LiveQueueBoard
+                        role="doctor"
+                        clinics={(doctor?.clinics || []).filter((c) => !c.isDeleted && c.clinicName).map((c) => c.clinicName)}
+                    />
                 )}
 
-                {/* ─── TAB: ASSISTANTS ─── */}
                 {activeTab === 'assistants' && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 

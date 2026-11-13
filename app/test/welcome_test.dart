@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/core/router/app_router.dart';
-import 'package:app/services/auth_service.dart';
+import 'package:app/core/auth/session.dart';
+
+import 'support/fakes.dart';
 
 void main() {
   testWidgets('Splash assembles, GET STARTED opens role-selection onboarding',
       (WidgetTester tester) async {
-    final authService = AuthService();
+    // A guest: empty secure storage, restored before the first frame as in main().
+    final container = testContainer(
+      adapter: FakeAdapter((o) => jsonReply(200, {'success': true, 'data': []})),
+    );
+    addTearDown(container.dispose);
+    await container.read(sessionProvider.notifier).restore();
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<AuthService>.value(
-        value: authService,
+      UncontrolledProviderScope(
+        container: container,
         child: MaterialApp.router(
-          routerConfig: appRouter,
+          routerConfig: container.read(appRouterProvider),
         ),
       ),
     );

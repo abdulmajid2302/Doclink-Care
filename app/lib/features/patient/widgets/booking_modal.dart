@@ -1,1812 +1,1116 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import '../../../services/patient_api_service.dart';
-import '../models/doctor_model.dart';
-import '../models/appointment_model.dart';
 
-class BookingModal extends StatefulWidget {
+import '../../../core/constants/app_colors.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/theme/web_type.dart';
+import '../../../shared/widgets/doctor_avatar.dart';
+import '../data/patient_repository.dart';
+import '../models/appointment_model.dart';
+import '../models/doctor_model.dart';
+
+/// Booking an appointment.
+///
+/// Mirrors `BookingModal.jsx`: a centred window with a blue gradient doctor
+/// header and three steps — review the doctor (with the urgent option when the
+/// doctor is on emergency duty), pick a date / session / clinic slot from the
+/// doctor's real availability, then review and confirm. The result is shown
+/// in the web's "Request Sent!", "Booking Issue" or "Schedule Conflict!"
+/// dialogs. All rules (3 active bookings, past times, taken slots) are the
+/// backend's, and its messages are shown as they are.
+/// Sizes are the web's Tailwind values at 1rem = 13.6px.
+class BookingModal extends ConsumerStatefulWidget {
   final DoctorModel doctor;
   final Function(AppointmentModel) onBookingConfirmed;
   final bool initialUrgent;
+
+  /// Preselect this day (`YYYY-MM-DD`) and time (`HH:mm`) if still free.
+  final String? initialDate;
+  final String? initialTime;
 
   const BookingModal({
     super.key,
     required this.doctor,
     required this.onBookingConfirmed,
     this.initialUrgent = false,
+    this.initialDate,
+    this.initialTime,
   });
 
-  /// Static helper to display either as a bottom sheet or dialog
+  /// Opens the window as the web does: centred over `bg-[#0f172a]/60`.
   static Future<void> show({
     required BuildContext context,
     required DoctorModel doctor,
     required Function(AppointmentModel) onBookingConfirmed,
     bool initialUrgent = false,
+    String? initialDate,
+    String? initialTime,
   }) {
-    return showModalBottomSheet(
+    return showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => BookingModal(
+      barrierColor: const Color(0x990F172A),
+      builder: (_) => BookingModal(
         doctor: doctor,
         onBookingConfirmed: onBookingConfirmed,
         initialUrgent: initialUrgent,
+        initialDate: initialDate,
+        initialTime: initialTime,
       ),
     );
   }
 
   @override
-  State<BookingModal> createState() => _BookingModalState();
+  ConsumerState<BookingModal> createState() => _BookingModalState();
 }
 
-class _BookingModalState extends State<BookingModal> {
-  int _step = 0;
-  List<Map<String, dynamic>> _slotsData = [];
-  bool _loading = false;
-  int _selectedDayIndex = 0;
-  Map<String, dynamic>? _selectedSlot;
-  String _activeSession = 'morning'; // 'morning', 'afternoon', 'evening'
-  bool _isSubmitting = false;
-  bool _showSuccessModal = false;
-  Map<String, dynamic>? _successInfo;
-  bool _showErrorModal = false;
-  String? _errorMessage;
-  late bool _isUrgent;
+class _BookingModalState extends ConsumerState<BookingModal> {
+  static const Color _blue = AppColors.primary;
+  static const Color _emerald500 = Color(0xFF10B981);
+  static const Color _red500 = Color(0xFFEF4444);
 
-  bool get _canBookUrgent => widget.doctor.emergencyAvailableNow;
+  int _step = 0;
+  final _notes = TextEditingController();
+  List<Map<String, dynamic>> _days = const [];
+  bool _loadingSlots = true;
+  ApiException? _slotsError;
+  int _dayIndex = 0;
+  String _session = 'morning';
+  Map<String, dynamic>? _slot;
+  late bool _urgent;
+  bool _submitting = false;
+
+  DoctorModel get _doctor => widget.doctor;
+  bool get _canBookUrgent => _doctor.emergencyAvailableNow;
 
   @override
   void initState() {
     super.initState();
-    _isUrgent = widget.initialUrgent && _canBookUrgent;
-    _fetchSlots();
+    _urgent = widget.initialUrgent && _canBookUrgent;
+    _loadSlots();
   }
 
-  Future<void> _fetchSlots() async {
+  // ------------------------------------------------------------- slots
+
+  static int _hour(Map<String, dynamic> slot) =>
+      int.tryParse((slot['time']?.toString() ?? '').split(':').first) ?? 0;
+
+  static List<Map<String, dynamic>> _slotsOf(Map<String, dynamic>? day) {
+    final raw = day?['slots'];
+    if (raw is! List) return const [];
+    return [for (final s in raw) if (s is Map) Map<String, dynamic>.from(s)];
+  }
+
+  static bool _inSession(Map<String, dynamic> slot, String session) {
+    final h = _hour(slot);
+    return switch (session) {
+      'morning' => h < 12,
+      'afternoon' => h >= 12 && h < 17,
+      _ => h >= 17,
+    };
+  }
+
+  /// The web's rule: open on the first session of the day that has slots.
+  String _firstSession(Map<String, dynamic>? day, {String? keep}) {
+    final slots = _slotsOf(day);
+    if (slots.isEmpty) return keep ?? 'morning';
+    const order = ['morning', 'afternoon', 'evening'];
+    if (keep != null && slots.any((s) => _inSession(s, keep))) return keep;
+    for (final s in order) {
+      if (slots.any((slot) => _inSession(slot, s))) return s;
+    }
+    return keep ?? 'morning';
+  }
+
+  Future<void> _loadSlots() async {
     setState(() {
-      _loading = true;
-      _slotsData = [];
-      _selectedSlot = null;
+      _loadingSlots = true;
+      _slotsError = null;
+      _slot = null;
     });
-
     try {
-      final slots = await PatientApiService.fetchDoctorSlots(widget.doctor);
-      if (mounted) {
-        setState(() {
-          _slotsData = slots;
-          final firstAvail = slots.indexWhere(
-            (d) => d['isAvailable'] == true && (d['slots'] as List).isNotEmpty,
-          );
-          if (firstAvail != -1) {
-            _selectedDayIndex = firstAvail;
-            _autoSelectSession(slots[firstAvail]);
+      final days = await ref.read(patientRepositoryProvider).fetchDoctorSlots(_doctor.id);
+      if (!mounted) return;
+      final first = days.indexWhere((d) => d['isAvailable'] == true && _slotsOf(d).isNotEmpty);
+      setState(() {
+        _days = days;
+        _dayIndex = first == -1 ? 0 : first;
+        _session = _firstSession(days.isEmpty ? null : days[_dayIndex]);
+        // Opened from a time chip on a doctor card: select it and go straight
+        // to "check and confirm", if that time is still free.
+        final wantDate = widget.initialDate;
+        final wantTime = widget.initialTime;
+        if (wantDate != null && wantTime != null) {
+          final di = days.indexWhere((d) => d['date']?.toString() == wantDate);
+          if (di != -1) {
+            final match = _slotsOf(days[di])
+                .where((sl) => sl['time']?.toString() == wantTime && sl['isBooked'] != true)
+                .firstOrNull;
+            if (match != null) {
+              _dayIndex = di;
+              _session = match['session']?.toString() ?? _session;
+              _slot = match;
+              _step = 1;
+            }
           }
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+        }
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _slotsError = e);
+    } finally {
+      if (mounted) setState(() => _loadingSlots = false);
     }
   }
 
-  void _autoSelectSession(Map<String, dynamic> dayData) {
-    final List slots = (dayData['slots'] as List?) ?? [];
-    if (slots.isEmpty) return;
+  Map<String, dynamic>? get _currentDay =>
+      _days.isEmpty || _dayIndex >= _days.length ? null : _days[_dayIndex];
 
-    final hasMorning = slots.any((s) {
-      final timeStr = (s['time'] ?? '09:00').toString();
-      final h = int.tryParse(timeStr.split(':')[0]) ?? 9;
-      return h < 12;
-    });
+  // ----------------------------------------------------------- confirm
 
-    final hasAfternoon = slots.any((s) {
-      final timeStr = (s['time'] ?? '12:00').toString();
-      final h = int.tryParse(timeStr.split(':')[0]) ?? 12;
-      return h >= 12 && h < 17;
-    });
-
-    final hasEvening = slots.any((s) {
-      final timeStr = (s['time'] ?? '17:00').toString();
-      final h = int.tryParse(timeStr.split(':')[0]) ?? 17;
-      return h >= 17;
-    });
-
-    if (_activeSession == 'morning' && !hasMorning) {
-      if (hasAfternoon) {
-        _activeSession = 'afternoon';
-      } else if (hasEvening) {
-        _activeSession = 'evening';
-      }
-    } else if (_activeSession == 'afternoon' && !hasAfternoon) {
-      if (hasMorning) {
-        _activeSession = 'morning';
-      } else if (hasEvening) {
-        _activeSession = 'evening';
-      }
-    } else if (_activeSession == 'evening' && !hasEvening) {
-      if (hasMorning) {
-        _activeSession = 'morning';
-      } else if (hasAfternoon) {
-        _activeSession = 'afternoon';
-      }
+  Future<void> _confirm() async {
+    final slot = _slot;
+    final day = _currentDay;
+    if (slot == null || day == null) {
+      _toast('Please select an appointment time');
+      return;
     }
-  }
-
-  List<Map<String, dynamic>> _getSessionSlots(Map<String, dynamic>? dayData) {
-    if (dayData == null) return [];
-    final List allSlots = (dayData['slots'] as List?) ?? [];
-    return allSlots.map((s) => Map<String, dynamic>.from(s as Map)).where((s) {
-      final timeStr = (s['time'] ?? '09:00').toString();
-      final h = int.tryParse(timeStr.split(':')[0]) ?? 9;
-      if (_activeSession == 'morning') return h < 12;
-      if (_activeSession == 'afternoon') return h >= 12 && h < 17;
-      return h >= 17;
-    }).toList();
-  }
-
-  Future<void> _handleConfirm() async {
-    if (_selectedSlot == null) return;
-    setState(() => _isSubmitting = true);
-
-    final currentDay =
-        _slotsData.isNotEmpty && _selectedDayIndex < _slotsData.length
-        ? _slotsData[_selectedDayIndex]
-        : null;
-    final dateStr =
-        (currentDay?['date'] ??
-                DateTime.now().toIso8601String().substring(0, 10))
-            .toString();
-    final timeStr =
-        (_selectedSlot!['displayTime'] ?? _selectedSlot!['time'] ?? '10:00 AM')
-            .toString();
-    final clinicName =
-        (_selectedSlot!['clinicName'] ?? widget.doctor.clinicName).toString();
-    final city = (_selectedSlot!['city'] ?? widget.doctor.city).toString();
-    final isUrgentBooking = _canBookUrgent && _isUrgent;
-
+    setState(() => _submitting = true);
+    final date = day['date']?.toString() ?? '';
+    final time = (slot['displayTime'] ?? slot['time'])?.toString() ?? '';
     try {
-      final confirmed = await PatientApiService.bookAppointment(
-        doctor: widget.doctor,
-        date: dateStr,
-        timeSlot: timeStr,
-        consultationType: isUrgentBooking ? 'Urgent Emergency' : 'In-Person',
-        clinicName: clinicName,
-        city: city,
-        duration: _selectedSlot!['duration'] is int
-            ? _selectedSlot!['duration'] as int
-            : 15,
-        isUrgent: isUrgentBooking,
-      );
-
-      if (mounted) {
-        setState(() {
-          _isSubmitting = false;
-          _successInfo = {
-            'date': dateStr,
-            'time': timeStr,
-            'appointment': confirmed,
-          };
-          _showSuccessModal = true;
-        });
+      final appointment = await ref.read(patientRepositoryProvider).bookAppointment(
+            doctor: _doctor,
+            date: date,
+            time: time,
+            clinicName: slot['clinicName']?.toString(),
+            city: slot['city']?.toString(),
+            duration: slot['duration'] is num ? (slot['duration'] as num).toInt() : null,
+            isUrgent: _canBookUrgent && _urgent,
+            notes: _notes.text,
+          );
+      if (!mounted) return;
+      widget.onBookingConfirmed(appointment);
+      await _showSuccess(date, time);
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      final conflictDoctor = e.data['conflictDoctor']?.toString();
+      if (conflictDoctor != null && conflictDoctor.isNotEmpty) {
+        await _showConflict(conflictDoctor, date, time);
+      } else {
+        await _showError(e.message);
       }
-    } catch (err) {
-      if (mounted) {
-        setState(() {
-          _isSubmitting = false;
-          _errorMessage = err.toString().replaceAll('Exception:', '').trim();
-          _showErrorModal = true;
-        });
-      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: const TextStyle(fontWeight: FontWeight.w700)),
+          backgroundColor: _red500,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  static const _monthsShort = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  static const _monthsLong = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  /// The slot dates are calendar days (`YYYY-MM-DD`), never shifted by time zone.
+  static DateTime? _date(Object? value) {
+    final raw = value?.toString() ?? '';
+    final d = DateTime.tryParse(raw.length >= 10 ? raw.substring(0, 10) : raw);
+    return d == null ? null : DateTime(d.year, d.month, d.day);
+  }
+
+  // -------------------------------------------------------------- build
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final screenHeight = MediaQuery.of(context).size.height;
-    final doctorNameOnly = widget.doctor.name
-        .replaceAll(
-          RegExp(r'^(Dr\.\s*|Dr\s*|Doctor\s*)+', caseSensitive: false),
-          widget.doctor.rating.toStringAsFixed(1),
-        )
-        .trim();
-    final currentDay =
-        _slotsData.isNotEmpty && _selectedDayIndex < _slotsData.length
-        ? _slotsData[_selectedDayIndex]
-        : null;
-    final fee = widget.doctor.fees;
+    final size = MediaQuery.sizeOf(context);
 
-    return Center(
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.all(6.8), // p-2
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 520,
-          maxHeight: screenHeight * 0.92,
-        ),
+        // `max-w-lg max-h-[92vh]`
+        constraints: BoxConstraints(maxWidth: 435.2, maxHeight: size.height * 0.92),
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF020617) : Colors.white,
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(
-              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 40,
-                offset: const Offset(0, 15),
-              ),
-            ],
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(34), // rounded-[2.5rem]
+            border: Border.all(color: AppColors.slate100),
+            boxShadow: AppColors.shadowModal,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(32),
-            child: Stack(
-              children: [
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 1. Webapp Top Header with Gradient
-                    _buildHeader(isDark, doctorNameOnly),
-
-                    // 2. StepBar (Review Doctor, Pick a Time, Confirm)
-                    _buildStepBar(isDark),
-
-                    // 3. Dynamic Step Body
-                    Flexible(
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          child: _step == 0
-                              ? _buildStep0Review(isDark, doctorNameOnly, fee)
-                              : _step == 1
-                              ? _buildStep1PickTime(isDark, currentDay)
-                              : _buildStep2Confirm(
-                                  isDark,
-                                  doctorNameOnly,
-                                  currentDay,
-                                  fee,
-                                ),
-                        ),
-                      ),
-                    ),
-
-                    // 4. Bottom Action Bar
-                    _buildBottomBar(isDark),
-                  ],
-                ),
-
-                // Success Modal Overlay (Matches BookingModal.jsx Success Modal)
-                if (_showSuccessModal)
-                  _buildSuccessOverlay(isDark, doctorNameOnly),
-
-                // Error / Conflict Modal Overlay
-                if (_showErrorModal) _buildErrorOverlay(isDark),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // --------------------------------------------------------------------------
-  // 1. TOP HEADER WITH GRADIENT
-  // --------------------------------------------------------------------------
-  Widget _buildHeader(bool isDark, String doctorNameOnly) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF38B6FF), Color(0xFF1E88E5), Color(0xFF0F172A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
-      child: Stack(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Avatar
-              Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    width: 2,
-                  ),
-                  color: Colors.white.withValues(alpha: 0.15),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child:
-                      (widget.doctor.profileImage != null &&
-                          widget.doctor.profileImage!.isNotEmpty)
-                      ? CachedNetworkImage(
-                          imageUrl: widget.doctor.profileImage!,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => const Center(
-                            child: Icon(
-                              LucideIcons.user,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                          ),
-                          errorWidget: (context, url, error) => const Center(
-                            child: Icon(
-                              LucideIcons.user,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                          ),
-                        )
-                      : const Center(
-                          child: Icon(
-                            LucideIcons.user,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 14),
-
-              // Doctor Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Badges
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                LucideIcons.badgeCheck,
-                                color: Colors.white,
-                                size: 10,
-                              ),
-                              SizedBox(width: 3),
-                              Text(
-                                'VERIFIED',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (_canBookUrgent) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.3),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  LucideIcons.alertCircle,
-                                  color: Colors.white,
-                                  size: 10,
-                                ),
-                                SizedBox(width: 3),
-                                Text(
-                                  'ON EMERGENCY DUTY',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                LucideIcons.star,
-                                color: Color(0xFFFDE047),
-                                size: 10,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                widget.doctor.rating.toStringAsFixed(1),
-                                style: const TextStyle(
-                                  color: Color(0xFFFDE047),
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-
-                    // Doctor Name
-                    Text(
-                      'Dr. $doctorNameOnly',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-
-                    // Specialty & Experience
-                    Text(
-                      '${widget.doctor.specialty}${widget.doctor.experience > 0 ? " • ${widget.doctor.experience} Yrs Experience" : ""}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFE0F2FE),
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 28), // space for close button
-            ],
-          ),
-
-          // Close button
-          Positioned(
-            top: 0,
-            right: 0,
-            child: InkWell(
-              onTap: () => Navigator.of(context).pop(),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Icon(LucideIcons.x, color: Colors.white, size: 16),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --------------------------------------------------------------------------
-  // 2. STEPBAR (Review Doctor, Pick a Time, Confirm)
-  // --------------------------------------------------------------------------
-  Widget _buildStepBar(bool isDark) {
-    final steps = [
-      {'label': 'Review Doctor', 'icon': LucideIcons.user},
-      {'label': 'Pick a Time', 'icon': LucideIcons.clock},
-      {'label': 'Confirm', 'icon': LucideIcons.checkCircle},
-    ];
-
-    return Container(
-      color: isDark ? const Color(0xFF0F172A) : Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: Row(
-        children: List.generate(steps.length * 2 - 1, (index) {
-          if (index.isOdd) {
-            // Connector line
-            final stepIndex = index ~/ 2;
-            final isDone = stepIndex < _step;
-            return Expanded(
-              child: Container(
-                height: 2,
-                margin: const EdgeInsets.only(bottom: 14),
-                decoration: BoxDecoration(
-                  color: isDone
-                      ? const Color(0xFF38B6FF)
-                      : (isDark
-                            ? const Color(0xFF1E293B)
-                            : const Color(0xFFE2E8F0)),
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              ),
-            );
-          }
-
-          final stepIdx = index ~/ 2;
-          final isDone = stepIdx < _step;
-          final isActive = stepIdx == _step;
-          final stepItem = steps[stepIdx];
-
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: isDone
-                      ? const Color(0xFF38B6FF)
-                      : isActive
-                      ? (isDark ? const Color(0xFF020617) : Colors.white)
-                      : (isDark
-                            ? const Color(0xFF1E293B)
-                            : const Color(0xFFF1F5F9)),
-                  border: Border.all(
-                    color: (isDone || isActive)
-                        ? const Color(0xFF38B6FF)
-                        : (isDark
-                              ? const Color(0xFF334155)
-                              : const Color(0xFFCBD5E1)),
-                    width: 2,
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: (isDone || isActive)
-                      ? [
-                          BoxShadow(
-                            color: const Color(
-                              0xFF38B6FF,
-                            ).withValues(alpha: 0.3),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: Icon(
-                    isDone
-                        ? LucideIcons.checkCircle
-                        : stepItem['icon'] as IconData,
-                    size: 13,
-                    color: isDone
-                        ? Colors.white
-                        : isActive
-                        ? const Color(0xFF38B6FF)
-                        : (isDark
-                              ? const Color(0xFF64748B)
-                              : const Color(0xFF94A3B8)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                (stepItem['label'] as String).toUpperCase(),
-                style: TextStyle(
-                  fontSize: 8,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.6,
-                  color: isActive
-                      ? const Color(0xFF38B6FF)
-                      : isDone
-                      ? (isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF64748B))
-                      : (isDark
-                            ? const Color(0xFF475569)
-                            : const Color(0xFFCBD5E1)),
-                ),
-              ),
-            ],
-          );
-        }),
-      ),
-    );
-  }
-
-  // --------------------------------------------------------------------------
-  // 3. STEP 0: REVIEW DOCTOR
-  // --------------------------------------------------------------------------
-  Widget _buildStep0Review(bool isDark, String doctorNameOnly, int fee) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Info banner
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF172554).withValues(alpha: 0.4)
-                  : const Color(0xFFEFF6FF),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF1E3A8A).withValues(alpha: 0.4)
-                    : const Color(0xFFDBEAFE),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  LucideIcons.info,
-                  color: Color(0xFF38B6FF),
-                  size: 16,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    "Review the doctor's details below, then proceed to select your preferred clinic, date, and time.",
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF475569),
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Urgent Booking Toggle (if available)
-          if (_canBookUrgent) ...[
-            InkWell(
-              onTap: () => setState(() => _isUrgent = !_isUrgent),
-              borderRadius: BorderRadius.circular(18),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: _isUrgent
-                      ? (isDark
-                            ? const Color(0xFF450A0A).withValues(alpha: 0.4)
-                            : const Color(0xFFFEF2F2))
-                      : (isDark
-                            ? const Color(0xFF0F172A)
-                            : const Color(0xFFF8FAFC)),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: _isUrgent
-                        ? const Color(0xFFEF4444)
-                        : (isDark
-                              ? const Color(0xFF1E293B)
-                              : const Color(0xFFE2E8F0)),
-                    width: _isUrgent ? 2 : 1,
-                  ),
-                  boxShadow: _isUrgent
-                      ? [
-                          BoxShadow(
-                            color: const Color(
-                              0xFFEF4444,
-                            ).withValues(alpha: 0.15),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: _isUrgent
-                            ? const Color(0xFFEF4444)
-                            : (isDark
-                                  ? const Color(
-                                      0xFF7F1D1D,
-                                    ).withValues(alpha: 0.3)
-                                  : const Color(0xFFFEE2E2)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          LucideIcons.alertCircle,
-                          size: 18,
-                          color: _isUrgent
-                              ? Colors.white
-                              : const Color(0xFFDC2626),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'URGENT / EMERGENCY BOOKING',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.3,
-                              color: _isUrgent
-                                  ? const Color(0xFFEF4444)
-                                  : (isDark
-                                        ? Colors.white
-                                        : const Color(0xFF0F172A)),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'This doctor is on emergency duty. Mark as urgent to jump to the front of their queue.',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? const Color(0xFF94A3B8)
-                                  : const Color(0xFF64748B),
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 20,
-                      height: 20,
-                      margin: const EdgeInsets.only(top: 2),
-                      decoration: BoxDecoration(
-                        color: _isUrgent
-                            ? const Color(0xFFEF4444)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: _isUrgent
-                              ? const Color(0xFFEF4444)
-                              : (isDark
-                                    ? const Color(0xFF475569)
-                                    : const Color(0xFFCBD5E1)),
-                          width: 2,
-                        ),
-                      ),
-                      child: _isUrgent
-                          ? const Center(
-                              child: Icon(
-                                LucideIcons.check,
-                                size: 13,
-                                color: Colors.white,
-                              ),
-                            )
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // 2-Column Metrics Cards (Matching BookingModal.jsx)
-          // Card 1: Specialization (Full Width)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFE2E8F0),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF38B6FF).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      LucideIcons.stethoscope,
-                      color: Color(0xFF38B6FF),
-                      size: 20,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'SPECIALIZATION',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.doctor.specialty,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF0F172A),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Cards 2 & 3: Consult Fee & Experience
-          Row(
-            children: [
-              // Consult Fee
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0F172A)
-                        : const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF1E293B)
-                          : const Color(0xFFE2E8F0),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'CONSULT FEE',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'PKR $fee',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF10B981),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              // Experience
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF0F172A)
-                        : const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF1E293B)
-                          : const Color(0xFFE2E8F0),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'EXPERIENCE',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            '${widget.doctor.experience > 0 ? widget.doctor.experience : 1}',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Yrs',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: isDark
-                                  ? const Color(0xFF94A3B8)
-                                  : const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --------------------------------------------------------------------------
-  // 4. STEP 1: PICK A TIME
-  // --------------------------------------------------------------------------
-  Widget _buildStep1PickTime(bool isDark, Map<String, dynamic>? currentDay) {
-    if (_loading) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 60),
-        child: Center(
+          clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(
-                width: 32,
-                height: 32,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF38B6FF)),
+              _buildHeader(),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: _step == 0
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_canBookUrgent)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(20.4, 16, 20.4, 0),
+                                child: _buildUrgentToggle(),
+                              ),
+                            _buildPickTime(),
+                          ],
+                        )
+                      : _buildConfirm(),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'SYNCHRONIZING...',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
-                  color: Color(0xFF94A3B8),
+              _buildFooter(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// `bg-gradient-to-br from-[#38b6ff] via-[#1e88e5] to-[#0f172a] px-6 pt-5 pb-4`.
+  Widget _buildHeader() {
+    final experience = _doctor.experience > 0 ? '${_doctor.experience} Yrs Experience' : '';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20.4, 17, 20.4, 13.6),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF38B6FF), Color(0xFF1E88E5), Color(0xFF0F172A)],
+        ),
+      ),
+      child: Row(
+        children: [
+          // `w-12 h-12 rounded-2xl bg-white/20 border-2 border-white/30 shadow-xl`
+          Container(
+            width: 40.8,
+            height: 40.8,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(13.6),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 2),
+              boxShadow: AppColors.shadowElevated,
+            ),
+            child: DoctorPhoto(
+              doctor: _doctor,
+              width: 128,
+              placeholderIconSize: 20,
+              placeholderColor: Colors.white70,
+            ),
+          ),
+          const SizedBox(width: 10.2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6.8,
+                  runSpacing: 3.4,
+                  children: [
+                    _headerPill(
+                      icon: LucideIcons.badgeCheck,
+                      label: 'VERIFIED',
+                      color: Colors.white.withValues(alpha: 0.9),
+                      background: Colors.white.withValues(alpha: 0.15),
+                    ),
+                    if (_canBookUrgent)
+                      _headerPill(
+                        icon: LucideIcons.alertCircle,
+                        label: 'ON EMERGENCY DUTY',
+                        color: const Color(0xFFFEE2E2),
+                        background: _red500.withValues(alpha: 0.8),
+                      ),
+                    if (_doctor.rating > 0)
+                      _headerPill(
+                        icon: Icons.star_rounded,
+                        label: _doctor.rating.toStringAsFixed(1),
+                        color: const Color(0xFFFDE047),
+                        background: Colors.white.withValues(alpha: 0.1),
+                      ),
+                  ],
                 ),
+                const SizedBox(height: 1.7),
+                Text(
+                  _doctor.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WebType.heading(size: 13.6, height: 1.25, color: Colors.white),
+                ),
+                Text(
+                  [_doctor.specialty, experience].where((s) => s.isNotEmpty).join(' • '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFDBEAFE), // blue-100
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6.8),
+          // Close — `w-8 h-8 rounded-full bg-white/15`
+          Material(
+            color: Colors.white.withValues(alpha: 0.15),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).pop(),
+              child: const SizedBox(
+                width: 27.2,
+                height: 27.2,
+                child: Icon(LucideIcons.x, size: 13.6, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _headerPill({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required Color background,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 1.7),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 8.5, color: color),
+          const SizedBox(width: 3.4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 8,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------- step 0: review doctor
+
+  Widget _buildUrgentToggle() {
+    return Material(
+      color: _urgent ? const Color(0xFFFEF2F2) : AppColors.slate50,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(13.6),
+        side: BorderSide(
+          color: _urgent ? const Color(0xFFF87171) : AppColors.slate100,
+          width: 2,
+        ),
+      ),
+      child: InkWell(
+        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13.6)),
+        onTap: () => setState(() => _urgent = !_urgent),
+        child: Padding(
+          padding: const EdgeInsets.all(13.6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: _urgent ? _red500 : const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(10.2),
+                ),
+                child: Icon(
+                  LucideIcons.alertCircle,
+                  size: 17,
+                  color: _urgent ? Colors.white : const Color(0xFFDC2626),
+                ),
+              ),
+              const SizedBox(width: 10.2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'URGENT / EMERGENCY BOOKING',
+                      style: TextStyle(
+                        fontSize: 11.9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.2975,
+                        color: _urgent ? const Color(0xFFB91C1C) : AppColors.slate900,
+                      ),
+                    ),
+                    const SizedBox(height: 3.4),
+                    const Text(
+                      'This doctor is on emergency duty. Mark as urgent to jump to the front of their queue.',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        height: 1.625,
+                        color: AppColors.slate500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10.2),
+              Container(
+                width: 17,
+                height: 17,
+                margin: const EdgeInsets.only(top: 3.4),
+                decoration: BoxDecoration(
+                  color: _urgent ? _red500 : Colors.transparent,
+                  borderRadius: BorderRadius.circular(5.1),
+                  border: Border.all(
+                    color: _urgent ? _red500 : AppColors.slate300,
+                    width: 2,
+                  ),
+                ),
+                child: _urgent
+                    ? const Icon(LucideIcons.check, size: 11.9, color: Colors.white)
+                    : null,
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPickTime() {
+    if (_loadingSlots) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 68), // py-20
+        child: Column(
+          children: [
+            SizedBox(
+              width: 27.2,
+              height: 27.2,
+              child: CircularProgressIndicator(strokeWidth: 3, color: _blue),
+            ),
+            SizedBox(height: 13.6),
+            Text(
+              'SYNCHRONIZING...',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.9,
+                color: AppColors.slate400,
+              ),
+            ),
+          ],
         ),
       );
     }
 
-    final sessionSlots = _getSessionSlots(currentDay);
-    final allSlotsInDay =
-        (currentDay?['slots'] as List?)
-            ?.map((s) => Map<String, dynamic>.from(s as Map))
-            .toList() ??
-        [];
+    final error = _slotsError;
+    if (error != null) {
+      // No made-up timetable: say what went wrong and offer a retry.
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 47.6, horizontal: 20.4),
+        child: Column(
+          children: [
+            const Icon(LucideIcons.alertTriangle, size: 27.2, color: Color(0xFFDC2626)),
+            const SizedBox(height: 10.2),
+            const Text(
+              'Could not load availability. Please try again.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.9,
+                fontWeight: FontWeight.w700,
+                color: AppColors.slate600,
+              ),
+            ),
+            const SizedBox(height: 3.4),
+            Text(
+              error.message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10.2, color: AppColors.slate400),
+            ),
+            const SizedBox(height: 13.6),
+            ElevatedButton.icon(
+              onPressed: _loadSlots,
+              icon: const Icon(LucideIcons.refreshCw, size: 13.6),
+              label: const Text('Try Again', style: TextStyle(fontWeight: FontWeight.w900)),
+              style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white),
+            ),
+          ],
+        ),
+      );
+    }
 
-    final morningCount = allSlotsInDay.where((s) {
-      if (s['isBooked'] == true) return false;
-      final h = int.tryParse(s['time'].toString().split(':')[0]) ?? 0;
-      return h < 12;
-    }).length;
-
-    final afternoonCount = allSlotsInDay.where((s) {
-      if (s['isBooked'] == true) return false;
-      final h = int.tryParse(s['time'].toString().split(':')[0]) ?? 0;
-      return h >= 12 && h < 17;
-    }).length;
-
-    final eveningCount = allSlotsInDay.where((s) {
-      if (s['isBooked'] == true) return false;
-      final h = int.tryParse(s['time'].toString().split(':')[0]) ?? 0;
-      return h >= 17;
-    }).length;
-
-    // Group session slots by clinic
-    final Map<String, List<Map<String, dynamic>>> slotsByClinic = {};
-    for (final slot in sessionSlots) {
-      final cName = (slot['clinicName'] ?? widget.doctor.clinicName).toString();
-      slotsByClinic.putIfAbsent(cName, () => []).add(slot);
+    final day = _currentDay;
+    final allSlots = _slotsOf(day);
+    final sessionSlots = allSlots.where((s) => _inSession(s, _session)).toList();
+    final byClinic = <String, List<Map<String, dynamic>>>{};
+    for (final s in sessionSlots) {
+      byClinic.putIfAbsent(s['clinicName']?.toString() ?? '', () => []).add(s);
     }
 
     return Padding(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(13.6), // p-4
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Select Date Title
-          Row(
-            children: [
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Center(
-                  child: Icon(
-                    LucideIcons.calendar,
-                    size: 12,
-                    color: Color(0xFF10B981),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'SELECT DATE',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                ),
-              ),
-            ],
+          _stepHeading(
+            icon: LucideIcons.calendar,
+            iconColor: _emerald500,
+            background: const Color(0xFFECFDF5),
+            label: 'Select Date',
+            small: true,
           ),
-          const SizedBox(height: 10),
-
-          // Horizontal Date Scroller (Matching BookingModal.jsx)
+          const SizedBox(height: 10.2),
+          // Day strip — `w-[54px] h-[70px] rounded-2xl border-2`
           SizedBox(
-            height: 72,
+            height: 70 + 10.2,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: _slotsData.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (ctx, idx) {
-                final dayData = _slotsData[idx];
-                final isSelected = _selectedDayIndex == idx;
-                final totalSlots = dayData['totalSlotsCount'] as int? ?? 0;
-                final hasSlots =
-                    dayData['isAvailable'] == true && totalSlots > 0;
-
-                DateTime dateObj;
-                try {
-                  dateObj = DateTime.parse(dayData['date'].toString());
-                } catch (_) {
-                  dateObj = DateTime.now().add(Duration(days: idx));
-                }
-
-                final weekdayNames = [
-                  'Mon',
-                  'Tue',
-                  'Wed',
-                  'Thu',
-                  'Fri',
-                  'Sat',
-                  'Sun',
-                ];
-                final shortWeekday = weekdayNames[dateObj.weekday - 1];
-
-                return InkWell(
-                  onTap: hasSlots
-                      ? () {
-                          setState(() {
-                            _selectedDayIndex = idx;
-                            _selectedSlot = null;
-                            _autoSelectSession(_slotsData[idx]);
-                          });
-                        }
-                      : null,
-                  borderRadius: BorderRadius.circular(18),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 54,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFF38B6FF)
-                          : hasSlots
-                          ? (isDark ? const Color(0xFF0F172A) : Colors.white)
-                          : (isDark
-                                ? const Color(0xFF0F172A).withValues(alpha: 0.3)
-                                : const Color(0xFFF8FAFC)),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isSelected
-                            ? Colors.transparent
-                            : hasSlots
-                            ? (isDark
-                                  ? const Color(0xFF1E293B)
-                                  : const Color(0xFFE2E8F0))
-                            : (isDark
-                                  ? const Color(
-                                      0xFF1E293B,
-                                    ).withValues(alpha: 0.5)
-                                  : const Color(
-                                      0xFFE2E8F0,
-                                    ).withValues(alpha: 0.5)),
-                        width: isSelected ? 2 : 1,
-                      ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: const Color(
-                                  0xFF38B6FF,
-                                ).withValues(alpha: 0.35),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Opacity(
-                      opacity: hasSlots ? 1.0 : 0.35,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            shortWeekday.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 7.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.6,
-                              color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.9)
-                                  : const Color(0xFF94A3B8),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${dateObj.day}',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              height: 1.1,
-                              color: isSelected
-                                  ? Colors.white
-                                  : (isDark
-                                        ? Colors.white
-                                        : const Color(0xFF0F172A)),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? Colors.white.withValues(alpha: 0.2)
-                                  : (isDark
-                                        ? const Color(0xFF1E293B)
-                                        : const Color(0xFFF1F5F9)),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              hasSlots ? '$totalSlots' : '—',
-                              style: TextStyle(
-                                fontSize: 7,
-                                fontWeight: FontWeight.w900,
-                                color: isSelected
-                                    ? Colors.white
-                                    : (isDark
-                                          ? const Color(0xFF94A3B8)
-                                          : const Color(0xFF64748B)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+              padding: const EdgeInsets.only(bottom: 10.2, left: 3.4, right: 3.4),
+              itemCount: _days.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 6.8),
+              itemBuilder: (context, i) => _buildDayChip(i),
             ),
           ),
-          const SizedBox(height: 20),
-
-          // Select Time & Session Tabs
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF38B6FF).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        LucideIcons.clock,
-                        size: 12,
-                        color: Color(0xFF38B6FF),
-                      ),
+          const SizedBox(height: 17),
+          _stepHeading(
+            icon: LucideIcons.clock,
+            iconColor: _blue,
+            background: const Color(0xFFEFF6FF),
+            label: 'Select Time',
+          ),
+          const SizedBox(height: 10.2),
+          // Session switch — `bg-slate-50/50 p-1 rounded-xl gap-1`
+          Container(
+            padding: const EdgeInsets.all(3.4),
+            decoration: BoxDecoration(
+              color: const Color(0x80F8FAFC),
+              borderRadius: BorderRadius.circular(10.2),
+            ),
+            child: Row(
+              children: [
+                for (final (id, icon, label) in const [
+                  ('morning', LucideIcons.sun, 'Morning'),
+                  ('afternoon', LucideIcons.sunset, 'Afternoon'),
+                  ('evening', LucideIcons.moon, 'Evening'),
+                ]) ...[
+                  if (id != 'morning') const SizedBox(width: 3.4),
+                  Expanded(
+                    child: _buildSessionTab(
+                      id,
+                      icon,
+                      label,
+                      allSlots.where((s) => s['isBooked'] != true && _inSession(s, id)).length,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'SELECT TIME',
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 13.6),
+          if (byClinic.isEmpty)
+            // `py-20 bg-slate-50 rounded-[2.5rem] border-2 border-dashed`
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 47.6, horizontal: 20.4),
+              decoration: BoxDecoration(
+                color: AppColors.slate50,
+                borderRadius: BorderRadius.circular(34),
+                border: Border.all(color: AppColors.slate200, width: 2),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 40.8,
+                    height: 40.8,
+                    decoration: const BoxDecoration(
+                      color: AppColors.slate100,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(LucideIcons.clock, size: 20.4, color: AppColors.slate300),
+                  ),
+                  const SizedBox(height: 10.2),
+                  const Text(
+                    'NO SLOTS AVAILABLE FOR THIS SESSION AT ANY CLINIC',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      letterSpacing: 1.0,
+                      height: 1.625,
+                      color: AppColors.slate400,
                     ),
                   ),
                 ],
               ),
-
-              // Session tabs: Morning, Afternoon, Evening
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildSessionTab(
-                      'morning',
-                      'Morning',
-                      LucideIcons.sun,
-                      morningCount,
-                      isDark,
-                    ),
-                    _buildSessionTab(
-                      'afternoon',
-                      'Afternoon',
-                      LucideIcons.sunset,
-                      afternoonCount,
-                      isDark,
-                    ),
-                    _buildSessionTab(
-                      'evening',
-                      'Evening',
-                      LucideIcons.moon,
-                      eveningCount,
-                      isDark,
-                    ),
-                  ],
-                ),
+            )
+          else
+            for (final entry in byClinic.entries) ...[
+              _buildClinicHeader(entry.key, entry.value.first['city']?.toString()),
+              const SizedBox(height: 10.2),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 6.8,
+                crossAxisSpacing: 6.8,
+                childAspectRatio: 1.9,
+                children: [for (final s in entry.value) _buildSlot(s)],
               ),
+              const SizedBox(height: 20.4), // space-y-6
             ],
-          ),
-          const SizedBox(height: 16),
-
-          // Clinic Grouped Slots (Matching BookingModal.jsx)
-          if (slotsByClinic.isNotEmpty) ...[
-            for (final entry in slotsByClinic.entries) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Clinic Name Header
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF0F172A).withValues(alpha: 0.6)
-                            : const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF1E293B)
-                              : const Color(0xFFE2E8F0),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                LucideIcons.building2,
-                                size: 14,
-                                color: Color(0xFF38B6FF),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                entry.key,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.6,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A),
-                                ),
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF38B6FF),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              (entry.value.first['city'] ?? widget.doctor.city)
-                                  .toString()
-                                  .toUpperCase(),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 7.5,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Slots Grid
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: entry.value.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                            childAspectRatio: 2.1,
-                          ),
-                      itemBuilder: (ctx, slotIdx) {
-                        final slot = entry.value[slotIdx];
-                        final isBooked = slot['isBooked'] == true;
-                        final isSelected =
-                            _selectedSlot != null &&
-                            _selectedSlot!['time'] == slot['time'] &&
-                            _selectedSlot!['clinicName'] == slot['clinicName'];
-
-                        return InkWell(
-                          onTap: isBooked
-                              ? null
-                              : () => setState(() => _selectedSlot = slot),
-                          borderRadius: BorderRadius.circular(14),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? const Color(0xFF38B6FF)
-                                  : isBooked
-                                  ? (isDark
-                                        ? const Color(
-                                            0xFF0F172A,
-                                          ).withValues(alpha: 0.4)
-                                        : const Color(0xFFF1F5F9))
-                                  : (isDark
-                                        ? const Color(0xFF0F172A)
-                                        : Colors.white),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: isSelected
-                                    ? Colors.transparent
-                                    : isBooked
-                                    ? (isDark
-                                          ? const Color(
-                                              0xFF1E293B,
-                                            ).withValues(alpha: 0.5)
-                                          : const Color(0xFFE2E8F0))
-                                    : (isDark
-                                          ? const Color(0xFF1E293B)
-                                          : const Color(0xFFE2E8F0)),
-                                width: isSelected ? 2 : 1,
-                              ),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                        color: const Color(
-                                          0xFF38B6FF,
-                                        ).withValues(alpha: 0.35),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Opacity(
-                              opacity: isBooked ? 0.35 : 1.0,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    (slot['displayTime'] ?? slot['time'] ?? widget.doctor.rating.toStringAsFixed(1))
-                                        .toString(),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : (isDark
-                                                ? Colors.white
-                                                : const Color(0xFF0F172A)),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    isBooked ? 'FULL' : 'OPEN',
-                                    style: TextStyle(
-                                      fontSize: 7.5,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 0.8,
-                                      color: isSelected
-                                          ? const Color(0xFFE0F2FE)
-                                          : isBooked
-                                          ? const Color(0xFF94A3B8)
-                                          : const Color(0xFF38B6FF),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ] else ...[
-            // Empty State
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF0F172A).withValues(alpha: 0.5)
-                    : const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFE2E8F0),
-                  style: BorderStyle.solid,
-                ),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    LucideIcons.clock,
-                    size: 28,
-                    color: const Color(0xFF94A3B8).withValues(alpha: 0.5),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'No slots available for this session at any clinic',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: Color(0xFF94A3B8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _buildSessionTab(
-    String id,
-    String label,
-    IconData icon,
-    int count,
-    bool isDark,
-  ) {
-    final isActive = _activeSession == id;
-    final hasSlots = count > 0;
-
-    return InkWell(
-      onTap: hasSlots ? () => setState(() => _activeSession = id) : null,
-      borderRadius: BorderRadius.circular(10),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF38B6FF) : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+  static Widget _stepHeading({
+    required IconData icon,
+    required Color iconColor,
+    required Color background,
+    required String label,
+    bool small = false,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: small ? 20.4 : 23.8,
+          height: small ? 20.4 : 23.8,
+          decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(6.8)),
+          child: Icon(icon, size: small ? 10.2 : 11.9, color: iconColor),
         ),
-        child: Opacity(
-          opacity: hasSlots ? 1.0 : 0.35,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 11,
-                color: isActive
-                    ? Colors.white
-                    : (isDark
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF64748B)),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 7.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
-                  color: isActive
-                      ? Colors.white
-                      : (isDark
-                            ? const Color(0xFF94A3B8)
-                            : const Color(0xFF64748B)),
-                ),
-              ),
-            ],
+        SizedBox(width: small ? 6.8 : 8.5),
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontSize: small ? 10 : 10.2,
+            fontWeight: FontWeight.w900,
+            letterSpacing: small ? 1.0 : 0.51,
+            color: AppColors.slate800,
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildDayChip(int index) {
+    final day = _days[index];
+    final date = _date(day['date']);
+    final total = day['totalSlotsCount'] is num ? (day['totalSlotsCount'] as num).toInt() : 0;
+    final hasSlots = day['isAvailable'] == true && total > 0;
+    final selected = index == _dayIndex;
+
+    final chip = AnimatedScale(
+      scale: selected ? 1.05 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: Container(
+        width: 54,
+        height: 70,
+        decoration: BoxDecoration(
+          color: selected ? _blue : Colors.white,
+          borderRadius: BorderRadius.circular(13.6),
+          border: Border.all(
+            color: selected ? Colors.transparent : AppColors.slate100,
+            width: 2,
+          ),
+          boxShadow: selected ? AppColors.shadowMedium : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              date == null ? '' : _weekdays[date.weekday - 1].toUpperCase(),
+              style: TextStyle(
+                fontSize: 7,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.7,
+                color: selected ? const Color(0xFFDBEAFE) : AppColors.slate400,
+              ),
+            ),
+            const SizedBox(height: 1.7),
+            Text(
+              date == null ? '' : '${date.day}',
+              style: TextStyle(
+                fontSize: 13.6,
+                fontWeight: FontWeight.w900,
+                height: 1,
+                color: selected ? Colors.white : AppColors.slate600,
+              ),
+            ),
+            const SizedBox(height: 3.4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5.1, vertical: 1.7),
+              decoration: BoxDecoration(
+                color: selected ? Colors.white.withValues(alpha: 0.2) : AppColors.slate50,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                hasSlots ? '$total SLOTS' : '—',
+                style: TextStyle(
+                  fontSize: 7,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.35,
+                  color: selected ? Colors.white : AppColors.slate500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Opacity(
+      opacity: hasSlots ? 1 : 0.2,
+      child: GestureDetector(
+        onTap: hasSlots
+            ? () => setState(() {
+                  _dayIndex = index;
+                  _slot = null;
+                  _session = _firstSession(day, keep: _session);
+                })
+            : null,
+        child: chip,
       ),
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 5. STEP 2: CONFIRM
-  // --------------------------------------------------------------------------
-  Widget _buildStep2Confirm(
-    bool isDark,
-    String doctorNameOnly,
-    Map<String, dynamic>? currentDay,
-    int fee,
-  ) {
-    final dateStr = currentDay?['date'] != null
-        ? currentDay!['date'].toString()
-        : DateTime.now().toIso8601String().substring(0, 10);
-    final timeStr =
-        (_selectedSlot?['displayTime'] ?? _selectedSlot?['time'] ?? '—')
-            .toString();
-    final clinicName =
-        (_selectedSlot?['clinicName'] ?? widget.doctor.clinicName).toString();
-    final city = (_selectedSlot?['city'] ?? widget.doctor.city).toString();
-    final isUrgentBooking = _canBookUrgent && _isUrgent;
+  /// `px-3 py-1.5 rounded-lg text-[8px] font-black uppercase tracking-widest`.
+  Widget _buildSessionTab(String id, IconData icon, String label, int count) {
+    final active = _session == id;
+    final enabled = count > 0;
+    final color = active ? Colors.white : (enabled ? AppColors.slate500 : AppColors.slate300);
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Emerald Confirmation Banner
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF064E3B).withValues(alpha: 0.3)
-                  : const Color(0xFFECFDF5),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF065F46).withValues(alpha: 0.5)
-                    : const Color(0xFFA7F3D0),
-              ),
-            ),
+    return Opacity(
+      opacity: active || enabled ? 1 : 0.2,
+      child: Material(
+        color: active ? _blue : Colors.transparent,
+        borderRadius: BorderRadius.circular(6.8),
+        elevation: active ? 3 : 0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6.8),
+          onTap: enabled ? () => setState(() => _session = id) : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 6.8),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
-                  LucideIcons.checkCircle,
-                  color: Color(0xFF10B981),
-                  size: 16,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
+                Icon(icon, size: 10.2, color: color),
+                const SizedBox(width: 5.1),
+                Flexible(
                   child: Text(
-                    'Appointment details confirmed. Tap "Confirm" to send your booking to Dr. $doctorNameOnly.',
+                    label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? const Color(0xFF6EE7B7)
-                          : const Color(0xFF047857),
-                      height: 1.4,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                      color: color,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+        ),
+      ),
+    );
+  }
 
-          // Urgent Booking Alert
-          if (isUrgentBooking) ...[
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF450A0A).withValues(alpha: 0.3)
-                    : const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF7F1D1D).withValues(alpha: 0.5)
-                      : const Color(0xFFFECACA),
-                ),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    LucideIcons.alertCircle,
-                    color: Color(0xFFEF4444),
-                    size: 16,
-                  ),
-                  SizedBox(width: 10),
-                  Text(
-                    'Urgent / Emergency booking',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFEF4444),
-                    ),
-                  ),
-                ],
+  /// `bg-slate-50 p-2.5 rounded-2xl border`: clinic name + city pill.
+  static Widget _buildClinicHeader(String clinic, String? city) {
+    return Container(
+      padding: const EdgeInsets.all(8.5),
+      decoration: BoxDecoration(
+        color: AppColors.slate50,
+        borderRadius: BorderRadius.circular(13.6),
+        border: Border.all(color: AppColors.slate100),
+      ),
+      child: Row(
+        children: [
+          const Icon(LucideIcons.building2, size: 11.9, color: _blue),
+          const SizedBox(width: 6.8),
+          Expanded(
+            child: Text(
+              (clinic.isEmpty ? 'Clinic' : clinic).toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.0,
+                color: AppColors.slate800,
               ),
             ),
-            const SizedBox(height: 14),
-          ],
+          ),
+          const SizedBox(width: 6.8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 1.7),
+            decoration: BoxDecoration(color: _blue, borderRadius: BorderRadius.circular(999)),
+            child: Text(
+              (city == null || city.isEmpty ? 'Location' : city).toUpperCase(),
+              style: const TextStyle(
+                fontSize: 8,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.8,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-          // Summary Receipt Table
+  /// `py-3 px-2 rounded-2xl border-2`: time + "Open"/"Full".
+  Widget _buildSlot(Map<String, dynamic> slot) {
+    final available = slot['isBooked'] != true;
+    final selected = _slot != null &&
+        _slot!['time'] == slot['time'] &&
+        _slot!['clinicName'] == slot['clinicName'];
+    final time = (slot['displayTime'] ?? slot['time'])?.toString() ?? '';
+
+    return Opacity(
+      opacity: available ? 1 : 0.3,
+      child: AnimatedScale(
+        scale: selected ? 1.05 : 1,
+        duration: const Duration(milliseconds: 200),
+        child: Material(
+          color: !available ? AppColors.slate50 : (selected ? _blue : Colors.white),
+          elevation: selected ? 6 : (available ? 1 : 0),
+          shadowColor: selected ? _blue.withValues(alpha: 0.4) : Colors.black12,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13.6),
+            side: BorderSide(
+              color: selected ? Colors.transparent : AppColors.slate100,
+              width: 2,
+            ),
+          ),
+          child: InkWell(
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13.6)),
+            onTap: available ? () => setState(() => _slot = slot) : null,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    time,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
+                      color: selected
+                          ? Colors.white
+                          : (available ? AppColors.slate900 : AppColors.slate400),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 3.4),
+                Text(
+                  available ? '' : 'BOOKED',
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                    color: selected
+                        ? const Color(0xFFDBEAFE)
+                        : (available ? _blue : AppColors.slate400),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------ step 2: confirm
+
+  Widget _buildConfirm() {
+    final date = _date(_currentDay?['date']);
+    final rows = <(String, String)>[
+      ('Doctor', _doctor.displayName),
+      ('Date', date == null ? '—' : '${_monthsLong[date.month - 1]} ${date.day}, ${date.year}'),
+      ('Time', (_slot?['displayTime'] ?? _slot?['time'])?.toString() ?? '—'),
+      ('Clinic', _slot?['clinicName']?.toString().isNotEmpty == true
+          ? _slot!['clinicName'].toString()
+          : 'Medical Center'),
+      ('City', _slot?['city']?.toString().isNotEmpty == true ? _slot!['city'].toString() : '—'),
+      ('Consult Fee', 'PKR ${_doctor.fees}'),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.all(20.4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _notice(
+            icon: LucideIcons.checkCircle,
+            color: _emerald500,
+            textColor: const Color(0xFF047857),
+            background: const Color(0xFFECFDF5),
+            border: const Color(0xFFD1FAE5),
+            text:
+                'Almost done. Check the details, then tap "Confirm booking". Dr. ${_doctor.baseName} will confirm your request.',
+          ),
+          if (_canBookUrgent && _urgent) ...[
+            const SizedBox(height: 17),
+            _notice(
+              icon: LucideIcons.alertCircle,
+              color: _red500,
+              textColor: const Color(0xFFB91C1C),
+              background: const Color(0xFFFEF2F2),
+              border: const Color(0xFFFEE2E2),
+              text: 'Urgent / Emergency booking',
+            ),
+          ],
+          const SizedBox(height: 17),
+          // `rounded-3xl border border-slate-100 divide-y divide-slate-50 shadow-sm`
           Container(
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFE2E8F0),
-              ),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20.4),
+              border: Border.all(color: AppColors.slate100),
+              boxShadow: AppColors.shadowSoft,
             ),
             child: Column(
               children: [
-                _buildReceiptRow(
-                  'DOCTOR',
-                  'Dr. $doctorNameOnly',
-                  isDark,
-                  showBorder: true,
-                ),
-                _buildReceiptRow('DATE', dateStr, isDark, showBorder: true),
-                _buildReceiptRow('TIME', timeStr, isDark, showBorder: true),
-                _buildReceiptRow(
-                  'CLINIC',
-                  clinicName,
-                  isDark,
-                  showBorder: true,
-                ),
-                _buildReceiptRow('CITY', city, isDark, showBorder: true),
-                _buildReceiptRow(
-                  'CONSULT FEE',
-                  'PKR $fee',
-                  isDark,
-                  isFee: true,
-                ),
+                for (var i = 0; i < rows.length; i++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 11.9),
+                    decoration: BoxDecoration(
+                      border: i == 0
+                          ? null
+                          : const Border(top: BorderSide(color: AppColors.slate50)),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          rows[i].$1.toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                            color: AppColors.slate400,
+                          ),
+                        ),
+                        const SizedBox(width: 10.2),
+                        Expanded(
+                          child: Text(
+                            rows[i].$2,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 11.9,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.slate900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              key: const Key('booking-change-time'),
+              onPressed: () => setState(() => _step = 0),
+              icon: const Icon(LucideIcons.calendarClock, size: 14),
+              label: const Text('Change date or time', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text('Reason for visit (optional)',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppColors.slate700)),
+          const SizedBox(height: 6),
+          TextField(
+            key: const Key('booking-notes'),
+            controller: _notes,
+            maxLines: 3,
+            maxLength: 500,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: 'e.g. Fever and cough for 3 days',
+              hintStyle: const TextStyle(fontSize: 13, color: AppColors.slate400),
+              filled: true,
+              fillColor: AppColors.slate50,
+              contentPadding: const EdgeInsets.all(14),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            ),
+          ),
+          const Text('Only your doctor sees this.', style: TextStyle(fontSize: 11, color: AppColors.slate400)),
         ],
       ),
     );
   }
 
-  Widget _buildReceiptRow(
-    String label,
-    String value,
-    bool isDark, {
-    bool showBorder = false,
-    bool isFee = false,
+  static Widget _notice({
+    required IconData icon,
+    required Color color,
+    required Color textColor,
+    required Color background,
+    required Color border,
+    required String text,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      decoration: showBorder
-          ? BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFF1F5F9),
-                ),
-              ),
-            )
-          : null,
+      padding: const EdgeInsets.all(13.6),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20.4),
+        border: Border.all(color: border),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
-              color: Color(0xFF94A3B8),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 1.7),
+            child: Icon(icon, size: 13.6, color: color),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: isFee ? 14 : 12.5,
-              fontWeight: FontWeight.w900,
-              color: isFee
-                  ? const Color(0xFF10B981)
-                  : (isDark ? Colors.white : const Color(0xFF0F172A)),
+          const SizedBox(width: 10.2),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 10.2,
+                fontWeight: FontWeight.w600,
+                height: 1.625,
+                color: textColor,
+              ),
             ),
           ),
         ],
@@ -1814,449 +1118,472 @@ class _BookingModalState extends State<BookingModal> {
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 6. BOTTOM ACTION BAR
-  // --------------------------------------------------------------------------
-  Widget _buildBottomBar(bool isDark) {
+  // ------------------------------------------------------------- footer
+
+  /// `p-6 border-t gap-3`: Cancel/Back + the gradient next button.
+  Widget _buildFooter() {
+    final nextLabel = _submitting
+        ? 'BOOKING...'
+        : _step == 0
+            ? (_slot == null ? 'PICK A TIME' : 'NEXT')
+            : 'CONFIRM BOOKING';
+    final nextEnabled = !_submitting && _slot != null;
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        border: Border(
-          top: BorderSide(
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-          ),
-        ),
+      padding: const EdgeInsets.all(20.4),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.slate100)),
       ),
       child: Row(
         children: [
-          // Cancel / Back button
           Expanded(
-            flex: 1,
-            child: InkWell(
-              onTap: () {
-                if (_step == 0) {
-                  Navigator.of(context).pop();
-                } else {
-                  setState(() => _step -= 1);
-                }
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                alignment: Alignment.center,
-                child: Text(
-                  _step == 0 ? 'CANCEL' : 'BACK',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                    color: isDark
-                        ? const Color(0xFF94A3B8)
-                        : const Color(0xFF64748B),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Primary Gradient Action Button
-          Expanded(
-            flex: 2,
-            child: InkWell(
-              onTap: _isSubmitting || (_step == 1 && _selectedSlot == null)
+            child: TextButton(
+              onPressed: _submitting
                   ? null
                   : () {
-                      if (_step == 2) {
-                        _handleConfirm();
+                      if (_step == 0) {
+                        Navigator.of(context).pop();
                       } else {
-                        setState(() => _step += 1);
+                        setState(() => _step--);
                       }
                     },
-              borderRadius: BorderRadius.circular(16),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  gradient:
-                      (_step == 1 && _selectedSlot == null) || _isSubmitting
-                      ? null
-                      : const LinearGradient(
-                          colors: [Color(0xFF38B6FF), Color(0xFF0F172A)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
-                  color: (_step == 1 && _selectedSlot == null) || _isSubmitting
-                      ? (isDark
-                            ? const Color(0xFF1E293B)
-                            : const Color(0xFFE2E8F0))
-                      : null,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow:
-                      (_step == 1 && _selectedSlot == null) || _isSubmitting
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: const Color(
-                              0xFF38B6FF,
-                            ).withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                ),
-                child: Center(
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : Text(
-                          _step == 0
-                              ? 'CHOOSE TIME'
-                              : _step == 1
-                              ? 'REVIEW DETAILS'
-                              : 'CONFIRM',
-                          style: TextStyle(
-                            color: (_step == 1 && _selectedSlot == null)
-                                ? const Color(0xFF94A3B8)
-                                : Colors.white,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 10.2),
+                foregroundColor: AppColors.slate400,
+              ),
+              child: Text(
+                _step == 0 ? 'CANCEL' : 'BACK',
+                style: const TextStyle(
+                  fontSize: 10.2,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.02,
                 ),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // --------------------------------------------------------------------------
-  // 7. SUCCESS MODAL OVERLAY (Matches BookingModal.jsx Success Modal)
-  // --------------------------------------------------------------------------
-  Widget _buildSuccessOverlay(bool isDark, String doctorNameOnly) {
-    return Positioned.fill(
-      child: Container(
-        color: (isDark ? const Color(0xFF020617) : Colors.white).withValues(
-          alpha: 0.96,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Pulsing Green Circle with Checkmark
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
+          const SizedBox(width: 10.2),
+          // `flex-[2] py-3.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] rounded-2xl`
+          Expanded(
+            flex: 2,
+            child: Opacity(
+              opacity: nextEnabled ? 1 : 0.4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF38B6FF), Color(0xFF0F172A)]),
+                  borderRadius: BorderRadius.circular(13.6),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x333B82F6),
+                      blurRadius: 25,
+                      offset: Offset(0, 20),
+                      spreadRadius: -5,
+                    ),
+                  ],
                 ),
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF10B981),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      LucideIcons.checkCircle,
-                      color: Colors.white,
-                      size: 36,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(13.6),
+                    onTap: nextEnabled
+                        ? () {
+                            if (_step == 1) {
+                              _confirm();
+                            } else {
+                              setState(() => _step = 1);
+                            }
+                          }
+                        : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 11.9),
+                      child: Text(
+                        nextLabel,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.0,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------- dialogs
+
+  /// "Request Sent!" — `max-w-sm rounded-[3rem] p-8`.
+  Future<void> _showSuccess(String date, String time) {
+    final d = _date(date);
+    final session = d == null ? time : '${_monthsShort[d.month - 1]} ${d.day} at $time';
+
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: const Color(0x990F172A),
+      builder: (ctx) => _resultDialog(
+        children: [
+          Container(
+            width: 81.6,
+            height: 81.6,
+            decoration: const BoxDecoration(color: Color(0xFFECFDF5), shape: BoxShape.circle),
+            child: const Icon(LucideIcons.checkCircle, size: 40.8, color: _emerald500),
+          ),
+          const SizedBox(height: 20.4),
+          Text(
+            'REQUEST SENT!',
+            textAlign: TextAlign.center,
+            style: WebType.heading(size: 20.4, letterSpacing: -0.51, color: AppColors.slate900)
+                .copyWith(fontStyle: FontStyle.italic),
+          ),
+          const SizedBox(height: 6.8),
+          const Text(
+            "AWAITING DOCTOR'S REVIEW",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.0,
+              color: _blue,
+            ),
+          ),
+          const SizedBox(height: 20.4),
+          Container(
+            padding: const EdgeInsets.all(20.4),
+            decoration: BoxDecoration(
+              color: AppColors.slate50,
+              borderRadius: BorderRadius.circular(27.2),
+              border: Border.all(color: AppColors.slate100),
+            ),
+            child: Column(
+              children: [
+                _resultRow('Session', session.toUpperCase(), AppColors.slate800),
+                const SizedBox(height: 10.2),
+                _resultRow('Consultant', _doctor.displayName.toUpperCase(), _blue),
+                const Divider(height: 27.2, color: AppColors.slate100),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 23.8,
+                      height: 23.8,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(6.8),
+                      ),
+                      child: const Icon(LucideIcons.building2, size: 11.9, color: _emerald500),
+                    ),
+                    const SizedBox(width: 10.2),
+                    const Expanded(
+                      child: Text(
+                        'Your professional receipt will be allocated to your Dashboard for download once the doctor reviews and accepts this booking.',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          fontStyle: FontStyle.italic,
+                          height: 1.625,
+                          color: AppColors.slate500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
-            const SizedBox(height: 18),
+          ),
+          const SizedBox(height: 20.4),
+          _dialogButton('Done', AppColors.slate900, () => Navigator.of(ctx).pop()),
+        ],
+      ),
+    );
+  }
 
-            // Title
-            Text(
-              'REQUEST SENT!',
-              style: TextStyle(
-                fontSize: 22,
-                fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.5,
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
+  /// "Booking Issue — Action Required" with the backend's message.
+  Future<void> _showError(String message) {
+    return showDialog<void>(
+      context: context,
+      barrierColor: const Color(0xB30F172A),
+      builder: (ctx) => _resultDialog(
+        children: [
+          Container(
+            width: 68,
+            height: 68,
+            decoration: const BoxDecoration(color: Color(0xFFFEF2F2), shape: BoxShape.circle),
+            child: const Icon(LucideIcons.x, size: 34, color: _red500),
+          ),
+          const SizedBox(height: 20.4),
+          Text(
+            'BOOKING ISSUE',
+            textAlign: TextAlign.center,
+            style: WebType.heading(size: 17, letterSpacing: -0.425, color: AppColors.slate900),
+          ),
+          const SizedBox(height: 6.8),
+          const Text(
+            'ACTION REQUIRED',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.8,
+              color: Color(0xFFF87171),
+            ),
+          ),
+          const SizedBox(height: 20.4),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(
+              color: const Color(0x80FEF2F2),
+              borderRadius: BorderRadius.circular(13.6),
+              border: Border.all(color: const Color(0xFFFEF2F2)),
+            ),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 10.2,
+                fontWeight: FontWeight.w600,
+                height: 1.625,
+                color: AppColors.slate700,
               ),
             ),
-            const SizedBox(height: 4),
+          ),
+          const SizedBox(height: 20.4),
+          _dialogButton('Try Another Slot', _red500, () {
+            Navigator.of(ctx).pop();
+            // Back to the times, with a fresh availability list.
+            setState(() => _step = 0);
+            _loadSlots();
+          }),
+        ],
+      ),
+    );
+  }
 
-            const Text(
-              "AWAITING DOCTOR'S REVIEW",
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
-                color: Color(0xFF38B6FF),
-              ),
+  /// "Schedule Conflict!" — the patient already has a booking at that time.
+  Future<void> _showConflict(String doctorName, String date, String time) {
+    final d = _date(date);
+    return showDialog<void>(
+      context: context,
+      barrierColor: Colors.white.withValues(alpha: 0.05),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(13.6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380.8),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(34),
+              border: Border.all(color: const Color(0xFFFEE2E2)),
+              boxShadow: AppColors.shadowModal,
             ),
-            const SizedBox(height: 20),
-
-            // Session Card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFE2E8F0),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'SESSION',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                      Text(
-                        '${_successInfo?['date'] ?? widget.doctor.rating.toStringAsFixed(1)} at ${_successInfo?['time'] ?? widget.doctor.rating.toStringAsFixed(1)}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF0F172A),
-                        ),
-                      ),
-                    ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(27.2),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [_red500, Color(0xFFDC2626)],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'CONSULTANT',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                      Text(
-                        'Dr. $doctorNameOnly',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF38B6FF),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    height: 1,
-                    color: isDark
-                        ? const Color(0xFF1E293B)
-                        : const Color(0xFFE2E8F0),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
                     children: [
                       Container(
-                        width: 26,
-                        height: 26,
+                        width: 68,
+                        height: 68,
                         decoration: BoxDecoration(
-                          color: const Color(
-                            0xFF10B981,
-                          ).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(20.4),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 2),
                         ),
-                        child: const Center(
-                          child: Icon(
-                            LucideIcons.building2,
-                            size: 14,
-                            color: Color(0xFF10B981),
-                          ),
-                        ),
+                        child: const Icon(LucideIcons.alertCircle, size: 34, color: Colors.white),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Your professional receipt will be allocated to your Dashboard for download once the doctor reviews and accepts this booking.',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontStyle: FontStyle.italic,
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? const Color(0xFF94A3B8)
-                                : const Color(0xFF64748B),
-                            height: 1.35,
-                          ),
+                      const SizedBox(height: 13.6),
+                      Text(
+                        'Schedule Conflict!',
+                        textAlign: TextAlign.center,
+                        style: WebType.heading(size: 20.4, height: 1.25, color: Colors.white),
+                      ),
+                      const SizedBox(height: 6.8),
+                      const Text(
+                        'APPOINTMENT ALREADY FIXED',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2.2,
+                          color: Color(0xFFFEE2E2),
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-
-            // DONE button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  final app = _successInfo?['appointment'];
-                  Navigator.of(context).pop();
-                  if (app is AppointmentModel) {
-                    widget.onBookingConfirmed(app);
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark
-                      ? Colors.white
-                      : const Color(0xFF0F172A),
-                  foregroundColor: isDark
-                      ? const Color(0xFF0F172A)
-                      : Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  elevation: 4,
                 ),
-                child: const Text(
-                  'DONE',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+                Padding(
+                  padding: const EdgeInsets.all(27.2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'You already have an appointment scheduled for this time. Please pick a different slot or doctor.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10.2,
+                          fontWeight: FontWeight.w700,
+                          height: 1.625,
+                          color: AppColors.slate500,
+                        ),
+                      ),
+                      const SizedBox(height: 17),
+                      _conflictTile(LucideIcons.user, 'Fixed With', doctorName),
+                      const SizedBox(height: 10.2),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _conflictTile(
+                              LucideIcons.calendar,
+                              'Date',
+                              d == null ? 'Selected Day' : '${d.day}/${d.month}/${d.year}',
+                            ),
+                          ),
+                          const SizedBox(width: 10.2),
+                          Expanded(child: _conflictTile(LucideIcons.clock, 'Time', time)),
+                        ],
+                      ),
+                      const SizedBox(height: 20.4),
+                      _dialogButton('I Understand', AppColors.slate900, () => Navigator.of(ctx).pop()),
+                    ],
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  // --------------------------------------------------------------------------
-  // 8. ERROR OVERLAY (Matching BookingModal.jsx Error Modal)
-  // --------------------------------------------------------------------------
-  Widget _buildErrorOverlay(bool isDark) {
-    return Positioned.fill(
-      child: Container(
-        color: (isDark ? const Color(0xFF020617) : Colors.white).withValues(
-          alpha: 0.96,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Center(
-                child: Icon(LucideIcons.x, color: Color(0xFFEF4444), size: 30),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'BOOKING ISSUE',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.5,
-                color: isDark ? Colors.white : const Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'ACTION REQUIRED',
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
-                color: Color(0xFFEF4444),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEF4444).withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFFEF4444).withValues(alpha: 0.2),
-                ),
-              ),
-              child: Text(
-                _errorMessage ??
-                    'This time slot is unavailable. Please choose another time.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? const Color(0xFFFCA5A5)
-                      : const Color(0xFFB91C1C),
-                  height: 1.4,
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => setState(() => _showErrorModal = false),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEF4444),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: const Text(
-                  'TRY ANOTHER SLOT',
-                  style: TextStyle(
-                    fontSize: 10.5,
+  static Widget _conflictTile(IconData icon, String label, String value) {
+    return Container(
+      padding: const EdgeInsets.all(11.9),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13.6),
+        border: Border.all(color: AppColors.slate100),
+        boxShadow: AppColors.shadowSoft,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 13.6, color: _emerald500),
+          const SizedBox(width: 10.2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 9,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
+                    letterSpacing: 0.9,
+                    color: AppColors.slate400,
                   ),
                 ),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.slate900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _resultDialog({required List<Widget> children}) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(13.6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 326.4), // max-w-sm
+        child: Container(
+          padding: const EdgeInsets.all(27.2),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(40.8), // rounded-[3rem]
+            border: Border.all(color: AppColors.slate100),
+            boxShadow: AppColors.shadowModal,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _resultRow(String label, String value, Color valueColor) {
+    const style = TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.9);
+    return Row(
+      children: [
+        Text(label.toUpperCase(), style: style.copyWith(color: AppColors.slate400)),
+        const SizedBox(width: 10.2),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: style.copyWith(color: valueColor),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// `w-full py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest`.
+  static Widget _dialogButton(String label, Color color, VoidCallback onTap) {
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        color: color,
+        borderRadius: BorderRadius.circular(13.6),
+        elevation: 6,
+        shadowColor: color.withValues(alpha: 0.3),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(13.6),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13.6),
+            child: Text(
+              label.toUpperCase(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.0,
+                color: Colors.white,
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

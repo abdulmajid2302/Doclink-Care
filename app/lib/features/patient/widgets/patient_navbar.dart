@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
-import '../../../services/auth_service.dart';
+import '../../../core/auth/session.dart';
 
-class PatientNavbar extends StatelessWidget implements PreferredSizeWidget {
+class PatientNavbar extends ConsumerWidget implements PreferredSizeWidget {
   final VoidCallback onOpenDrawer;
   final VoidCallback onSelectLanguage;
   final String currentLanguage;
@@ -21,19 +21,19 @@ class PatientNavbar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(56.0);
+  Size get preferredSize => const Size.fromHeight(47.6); // web: h-14
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final authService = Provider.of<AuthService>(context);
+    final authService = ref.watch(sessionProvider);
 
     return Container(
       height: preferredSize.height + MediaQuery.of(context).padding.top,
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top,
-        left: 14.0,
-        right: 14.0,
+        left: 10.2, // web: px-3
+        right: 10.2,
       ),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF0F172A) : Colors.white,
@@ -53,205 +53,183 @@ class PatientNavbar extends StatelessWidget implements PreferredSizeWidget {
       ),
       child: Row(
         children: [
-          // Brand Logo with refined squircle icon and high-contrast typography
+          // Brand — `h-7 w-7 mr-1 rounded-lg` logo + `text-lg font-black tracking-tight`
           InkWell(
             onTap: () => onNavigateTab(0),
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                        width: 1,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.12),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: Image.asset(
-                      'assets/images/favicon.png',
-                      fit: BoxFit.contain,
-                    ),
+            borderRadius: BorderRadius.circular(6.8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 23.8,
+                  height: 23.8,
+                  margin: const EdgeInsets.only(right: 3.4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6.8),
+                    boxShadow: AppColors.shadowSoft,
                   ),
-                  const SizedBox(width: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                ),
+                const Text.rich(
+                  TextSpan(
                     children: [
-                      Text(
-                        'Doc',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.4,
-                          color: AppColors.secondary,
-                        ),
-                      ),
-                      Text(
-                        'Link',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.4,
-                          color: AppColors.primary,
-                        ),
-                      ),
+                      TextSpan(text: 'Doc', style: TextStyle(color: Color(0xFF7ED957))),
+                      TextSpan(text: 'Link', style: TextStyle(color: Color(0xFF38B6FF))),
                     ],
                   ),
-                ],
-              ),
+                  style: TextStyle(
+                    fontSize: 15.3,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3825,
+                    height: 1,
+                  ),
+                ),
+              ],
             ),
           ),
 
           const Spacer(),
 
-          // Language Selector Pill — static baby blue theme
-          _NavPill(
-            onTap: onSelectLanguage,
-            color: AppColors.primary,
-            backgroundColor: isDark
-                ? AppColors.primary.withValues(alpha: 0.12)
-                : AppColors.primary.withValues(alpha: 0.08),
-            borderColor: AppColors.primary.withValues(alpha: 0.3),
-            leading: const Icon(
-              LucideIcons.globe,
-              size: 13,
-              color: AppColors.primary,
+          // Language — `px-2 py-1.5 bg-[#38b6ff]/5 border-[#38b6ff]/20 rounded-xl`
+          Material(
+            color: AppColors.primary.withValues(alpha: isDark ? 0.10 : 0.05),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10.2),
+              side: BorderSide(color: AppColors.primary.withValues(alpha: isDark ? 0.30 : 0.20)),
             ),
-            trailing: const Icon(
-              LucideIcons.chevronDown,
-              size: 11,
-              color: AppColors.primary,
-            ),
-            label: currentLanguage == 'ur'
-                ? 'اردو'
-                : currentLanguage == 'sd'
-                    ? 'سنڌي'
-                    : 'EN',
-          ),
-
-          const SizedBox(width: 8),
-
-          // Join as Doctor / Doctor Portal Pill — static secondary green theme
-          _NavPill(
-            onTap: () {
-              if (authService.hasRole('doctor')) {
-                context.go('/doctor');
-              } else {
-                context.go('/doctor/login');
-              }
-            },
-            color: AppColors.secondary,
-            backgroundColor: isDark
-                ? AppColors.secondary.withValues(alpha: 0.12)
-                : AppColors.secondary.withValues(alpha: 0.08),
-            borderColor: AppColors.secondary.withValues(alpha: 0.35),
-            leading: const Icon(
-              LucideIcons.stethoscope,
-              size: 13,
-              color: AppColors.secondary,
-            ),
-            label: authService.hasRole('doctor') ? 'Doctor' : 'Join as Dr',
-          ),
-
-          const SizedBox(width: 8),
-
-          // Hamburger Drawer Button — modern rounded squircle
-          InkWell(
-            onTap: onOpenDrawer,
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                  width: 1,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10.2),
+              onTap: onSelectLanguage,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 5.1),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(1.7),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(5.1),
+                      ),
+                      child: const Icon(LucideIcons.globe, size: 10.2, color: Colors.white),
+                    ),
+                    const SizedBox(width: 3.4),
+                    Text(
+                      currentLanguage.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Icon(
-                LucideIcons.menu,
-                size: 18,
-                color: isDark ? AppColors.slate300 : AppColors.slate700,
-              ),
             ),
           ),
+
+          const SizedBox(width: 3.4), // space-x-1
+
+          if (authService.isSignedIn)
+            // Signed in: the menu button that opens the drawer (`p-2`, `w-6 h-6`)
+            InkWell(
+              onTap: onOpenDrawer,
+              borderRadius: BorderRadius.circular(6.8),
+              child: Padding(
+                padding: const EdgeInsets.all(6.8),
+                child: Icon(
+                  LucideIcons.menu,
+                  size: 20.4,
+                  color: isDark ? AppColors.slate300 : const Color(0xFF6B7280),
+                ),
+              ),
+            )
+          else
+            const _JoinUsButton(),
         ],
       ),
     );
   }
 }
 
-/// Refined bordered "pill" used for the navbar actions
-class _NavPill extends StatelessWidget {
-  final VoidCallback onTap;
-  final Color color;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Widget leading;
-  final Widget? trailing;
-  final String label;
-
-  const _NavPill({
-    required this.onTap,
-    required this.color,
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.leading,
-    this.trailing,
-    required this.label,
-  });
+/// Guest action — web: `Join Us` (`px-3 py-2 bg-[#38b6ff] rounded-xl font-bold`)
+/// opening a menu with Sign In, Sign Up and Join as Doctor.
+class _JoinUsButton extends StatelessWidget {
+  const _JoinUsButton();
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: borderColor,
-            width: 1.1,
+    return PopupMenuButton<String>(
+      tooltip: 'Join Us',
+      offset: const Offset(0, 44),
+      padding: EdgeInsets.zero,
+      color: Colors.white,
+      elevation: 12,
+      constraints: const BoxConstraints.tightFor(width: 163.2), // w-48
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(13.6),
+        side: const BorderSide(color: Color(0xFFF3F4F6)),
+      ),
+      onSelected: (route) => context.go(route),
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: '/patient/login',
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 17),
+          child: const _MenuEntry(
+            icon: LucideIcons.logIn,
+            label: 'Sign In',
+            color: Color(0xFF334155),
           ),
         ),
-        child: Row(
+        PopupMenuItem<String>(
+          value: '/patient/signup',
+          height: 40,
+          padding: EdgeInsets.zero,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10.2),
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(10.2),
+            ),
+            child: const _MenuEntry(icon: LucideIcons.user, label: 'Sign Up', color: Colors.white),
+          ),
+        ),
+        const PopupMenuDivider(height: 13.6),
+        PopupMenuItem<String>(
+          value: '/doctor/login',
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 17),
+          child: const _MenuEntry(
+            icon: LucideIcons.stethoscope,
+            label: 'Join as Doctor',
+            color: Color(0xFF7ED957),
+          ),
+        ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 6.8),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(10.2),
+          boxShadow: const [
+            // shadow-lg shadow-blue-200
+            BoxShadow(color: Color(0xFFBFDBFE), blurRadius: 15, offset: Offset(0, 10), spreadRadius: -3),
+          ],
+        ),
+        child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            leading,
-            const SizedBox(width: 5),
+            Icon(LucideIcons.user, size: 13.6, color: Colors.white),
+            SizedBox(width: 6.8),
             Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: color,
-                letterSpacing: 0.2,
-              ),
+              'Join Us',
+              style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: Colors.white),
             ),
-            if (trailing != null) ...[
-              const SizedBox(width: 4),
-              trailing!,
-            ],
+            SizedBox(width: 6.8),
+            Icon(LucideIcons.chevronDown, size: 10.2, color: Colors.white),
           ],
         ),
       ),
@@ -259,7 +237,30 @@ class _NavPill extends StatelessWidget {
   }
 }
 
-class PatientDrawerMenu extends StatelessWidget {
+/// `flex items-center gap-3 font-bold text-sm`.
+class _MenuEntry extends StatelessWidget {
+  const _MenuEntry({required this.icon, required this.label, required this.color});
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 13.6, color: color),
+        const SizedBox(width: 10.2),
+        Text(
+          label,
+          style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: color),
+        ),
+      ],
+    );
+  }
+}
+
+class PatientDrawerMenu extends ConsumerWidget {
   final Function(int) onNavigateTab;
   final VoidCallback onOpenAIModal;
   final VoidCallback onOpenEmergency;
@@ -272,9 +273,9 @@ class PatientDrawerMenu extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final authService = Provider.of<AuthService>(context);
+    final authService = ref.watch(sessionProvider);
 
     // Web `.patient-mobile-drawer`: full-height sheet, no corner radius,
     // width min(18rem, 88vw). Keep Flutter's drawer mechanics; square it off.
@@ -304,7 +305,6 @@ class PatientDrawerMenu extends StatelessWidget {
                   const Text.rich(
                     TextSpan(
                       style: TextStyle(
-                        fontFamily: 'Inter',
                         // Web drawer brand has no size class -> 1rem = 13.6, tracking-tight.
                         fontSize: 13.6,
                         fontWeight: FontWeight.w900,
@@ -363,7 +363,7 @@ class PatientDrawerMenu extends StatelessWidget {
                     ),
                     child: Center(
                       child: Text(
-                        authService.isLoggedIn && authService.userName.isNotEmpty
+                        authService.isSignedIn && authService.userName.isNotEmpty
                             ? authService.userName[0].toUpperCase()
                             : 'P',
                         style: const TextStyle(
@@ -382,7 +382,7 @@ class PatientDrawerMenu extends StatelessWidget {
                       children: [
                         // Web name `text-lg font-black tracking-tight` -> 15.3 / -0.3825.
                         Text(
-                          authService.isLoggedIn && authService.userName.isNotEmpty
+                          authService.isSignedIn && authService.userName.isNotEmpty
                               ? authService.userName
                               : 'Patient / Guest',
                           style: TextStyle(
@@ -507,7 +507,7 @@ class PatientDrawerMenu extends StatelessWidget {
             // icon `w-5`.
             Padding(
               padding: const EdgeInsets.all(13.6),
-              child: authService.isLoggedIn
+              child: authService.isSignedIn
                   ? SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
@@ -532,7 +532,7 @@ class PatientDrawerMenu extends StatelessWidget {
                           ),
                         ),
                         onPressed: () async {
-                          await authService.logout();
+                          await ref.read(sessionProvider.notifier).logout();
                           if (context.mounted) {
                             Navigator.of(context).pop();
                           }

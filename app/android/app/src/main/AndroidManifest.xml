@@ -6,7 +6,11 @@
         android:label="DocLink"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- Security: release builds talk HTTPS only (cleartext HTTP is enabled
+             solely in src/debug for a local backend), and app data, including
+             the encrypted session token, is excluded from device backups. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

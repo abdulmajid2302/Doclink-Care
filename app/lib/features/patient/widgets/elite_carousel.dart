@@ -1,651 +1,433 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/web_type.dart';
+import '../../../shared/widgets/doctor_avatar.dart';
 import '../models/doctor_model.dart';
 
-/// Premium elite doctor carousel with gold-themed luxury cards.
+/// "Elite Specialists" — the horizontally scrolling top-rated doctors.
 ///
-/// Each card features a radiant gold gradient border, layered avatar with
-/// crown badge, animated shimmer-like accents, and a distinguished
-/// "ELITE" branding system that screams top-tier quality.
+/// Mirrors "TOP CHOICE CAROUSEL" in `DoctorDiscovery.jsx`: an amber star tile
+/// and uppercase title, then 260px amber cards with the doctor's photo, rating,
+/// name, specialty, fee and a "Book Now" button. Tapping a card opens the
+/// profile. Sizes are the web's Tailwind values at 1rem = 13.6px.
 class EliteCarousel extends StatelessWidget {
   final List<DoctorModel> eliteDoctors;
   final Function(DoctorModel) onBookDoctor;
   final Function(DoctorModel) onViewProfile;
+
+  /// Tapping the red "Urgent" chip; defaults to a normal booking.
+  final Function(DoctorModel)? onUrgentBook;
 
   const EliteCarousel({
     super.key,
     required this.eliteDoctors,
     required this.onBookDoctor,
     required this.onViewProfile,
+    this.onUrgentBook,
   });
+
+  static const Color _amber500 = Color(0xFFF59E0B);
+  static const Color _amber50 = Color(0xFFFFFBEB);
+  static const Color _amber100 = Color(0xFFFEF3C7);
+  static const Color _amber700 = Color(0xFFB45309);
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // The web renders nothing when there are no elite doctors.
+    if (eliteDoctors.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ══════════════════════════════════════
-        //  SECTION HEADER
-        // ══════════════════════════════════════
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Row(
-            children: [
-              // Icon container with gold glow
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFF59E0B),
-                          Color(0xFFD97706),
-                          Color(0xFFF59E0B),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.elite.withValues(alpha: 0.45),
-                          blurRadius: 24,
-                          spreadRadius: -4,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      LucideIcons.crown,
-                      size: 26,
-                      color: Colors.white,
-                    ),
-                  ),
-                  Positioned(
-                    top: -5,
-                    right: -5,
-                    child: Container(
-                      width: 20,
-                      height: 20,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 68), // mb-20
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header — `mb-12 px-4`, `gap-6`
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13.6, 0, 13.6, 40.8),
+            child: Row(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 54.4,
+                      height: 54.4,
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
+                        color: _amber500,
+                        borderRadius: BorderRadius.circular(20.4),
+                        boxShadow: const [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 6,
+                            color: Color(0x66F59E0B), // rgba(245,158,11,0.4)
+                            blurRadius: 40,
+                            offset: Offset(0, 20),
+                            spreadRadius: -10,
                           ),
                         ],
                       ),
                       child: const Icon(
-                        LucideIcons.sparkles,
-                        size: 11,
-                        color: AppColors.elite,
+                        Icons.star_rounded,
+                        size: 32,
+                        color: Colors.white,
                       ),
                     ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(width: 16),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ELITE SPECIALISTS',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -1.0,
-                        color: isDark ? Colors.white : AppColors.slate900,
+                    Positioned(
+                      top: -3.4,
+                      right: -3.4,
+                      child: Container(
+                        width: 20.4,
+                        height: 20.4,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: AppColors.shadowSoft,
+                        ),
+                        child: const Icon(
+                          LucideIcons.sparkles,
+                          size: 12,
+                          color: _amber500,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 2,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColors.elite,
-                                AppColors.elite.withValues(alpha: 0.2),
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(1),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            'HIGHLY RECOMMENDED BY PATIENTS',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 2.5,
-                              color: AppColors.elite,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(width: 20.4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // `text-3xl font-black uppercase tracking-tighter leading-none`
+                      Text(
+                        'ELITE SPECIALISTS',
+                        style: WebType.heading(
+                          size: 25.5,
+                          letterSpacing: -1.275,
+                          height: 1,
+                          color: AppColors.slate900,
+                        ),
+                      ),
+                      const SizedBox(height: 6.8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 27.2,
+                            height: 2,
+                            color: _amber500.withValues(alpha: 0.4),
+                          ),
+                          const SizedBox(width: 6.8),
+                          const Expanded(
+                            child: Text(
+                              'HIGHLY RECOMMENDED BY PATIENTS BASED ON CLINICAL OUTCOMES.',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 3.0, // tracking-[0.3em]
+                                height: 1.5,
+                                color: _amber500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
 
-        // ══════════════════════════════════════
-        //  HORIZONTAL CARDS
-        // ══════════════════════════════════════
-        SizedBox(
-          height: 280,
-          child: ListView.builder(
+          // Cards — `flex gap-6 overflow-x-auto pb-10 px-4`
+          SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: eliteDoctors.length,
-            itemBuilder: (context, index) {
-              final doc = eliteDoctors[index];
-              return _EliteCard(
-                doc: doc,
-                index: index,
-                onBook: () => onBookDoctor(doc),
-                onViewProfile: () => onViewProfile(doc),
-              );
-            },
+            padding: const EdgeInsets.fromLTRB(13.6, 0, 13.6, 34),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < eliteDoctors.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 20.4),
+                    _EliteCard(
+                      doctor: eliteDoctors[i],
+                      onTap: () => onViewProfile(eliteDoctors[i]),
+                      onBook: () => onBookDoctor(eliteDoctors[i]),
+                      onUrgent: () =>
+                          (onUrgentBook ?? onBookDoctor)(eliteDoctors[i]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// Individual elite doctor card with luxury design.
-class _EliteCard extends StatefulWidget {
-  final DoctorModel doc;
-  final int index;
-  final VoidCallback onBook;
-  final VoidCallback onViewProfile;
-
+class _EliteCard extends StatelessWidget {
   const _EliteCard({
-    required this.doc,
-    required this.index,
+    required this.doctor,
+    required this.onTap,
     required this.onBook,
-    required this.onViewProfile,
+    required this.onUrgent,
   });
 
-  @override
-  State<_EliteCard> createState() => _EliteCardState();
-}
-
-class _EliteCardState extends State<_EliteCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _shimmerCtrl;
-  bool _pressed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _shimmerCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _shimmerCtrl.dispose();
-    super.dispose();
-  }
+  final DoctorModel doctor;
+  final VoidCallback onTap;
+  final VoidCallback onBook;
+  final VoidCallback onUrgent;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final doc = widget.doc;
+    final radius = BorderRadius.circular(20.4); // rounded-3xl
 
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onViewProfile();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
-        child: Container(
-          width: 260,
-          margin: const EdgeInsets.only(right: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            // Gold gradient border
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFF59E0B),
-                Color(0xFFD4A574),
-                Color(0xFFF59E0B),
-                Color(0xFFD97706),
-              ],
-              stops: [0.0, 0.3, 0.7, 1.0],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.elite.withValues(alpha: 0.25),
-                blurRadius: 28,
-                spreadRadius: -6,
-                offset: const Offset(0, 12),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
+    return Container(
+      width: 260, // w-[260px]
+      decoration: BoxDecoration(
+        color: EliteCarousel._amber50,
+        borderRadius: radius,
+        border: Border.all(
+          color: EliteCarousel._amber100.withValues(alpha: 0.8),
+        ),
+        boxShadow: AppColors.shadowSoft,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(1.8), // gold border thickness
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22.2),
-                color: isDark
-                    ? const Color(0xFF1A1508)
-                    : const Color(0xFFFFFDF7),
-              ),
-              child: Stack(
-                children: [
-                  // Animated shimmer line
-                  Positioned.fill(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22.2),
-                      child: AnimatedBuilder(
-                        animation: _shimmerCtrl,
-                        builder: (context, _) {
-                          return CustomPaint(
-                            painter: _ShimmerPainter(
-                              progress: _shimmerCtrl.value,
-                              color: AppColors.elite.withValues(alpha: 0.06),
+            padding: const EdgeInsets.all(20.4), // p-6
+            child: Column(
+              children: [
+                // `w-24 h-24 rounded-full border-4 border-white/90 shadow-md bg-white`
+                Container(
+                  width: 81.6,
+                  height: 81.6,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      width: 4,
+                    ),
+                    boxShadow: AppColors.shadowMedium,
+                  ),
+                  child: ClipOval(
+                    child: DoctorPhoto(doctor: doctor, width: 224),
+                  ),
+                ),
+                const SizedBox(height: 17), // gap-5
+
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 6.8,
+                  runSpacing: 6.8,
+                  children: [
+                    _chip(
+                      background: EliteCarousel._amber100,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 13,
+                            color: EliteCarousel._amber500,
+                          ),
+                          const SizedBox(width: 5.1),
+                          Text(
+                            doctor.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 10.2,
+                              fontWeight: FontWeight.w700,
+                              color: EliteCarousel._amber700,
                             ),
-                          );
-                        },
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (doctor.emergencyAvailableNow)
+                      GestureDetector(
+                        onTap: onUrgent,
+                        child: _chip(
+                          background: const Color(0xFFFEF2F2), // red-50
+                          border: const Color(0xFFFECACA), // red-200
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                LucideIcons.alertCircle,
+                                size: 10,
+                                color: Color(0xFFDC2626),
+                              ),
+                              SizedBox(width: 5.1),
+                              Text(
+                                'URGENT',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFFDC2626),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (doctor.distance != null)
+                      _chip(
+                        background: EliteCarousel._amber50,
+                        border: const Color(0xFFFDE68A), // amber-200
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.mapPin,
+                              size: 10,
+                              color: EliteCarousel._amber500,
+                            ),
+                            const SizedBox(width: 5.1),
+                            Text(
+                              '${doctor.distance!.toStringAsFixed(1)} km',
+                              style: const TextStyle(
+                                fontSize: 10.2,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFD97706), // amber-600
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6.8), // mb-1 + space-y-1
+                // `text-lg font-bold tracking-tight leading-tight line-clamp-1`
+                Text(
+                  doctor.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: WebType.heading(
+                    size: 15.3,
+                    letterSpacing: -0.3825,
+                    height: 1.25,
+                    color: AppColors.slate900,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 3.4),
+                Text(
+                  doctor.specialty.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                    color: EliteCarousel._amber500,
+                  ),
+                ),
+                const SizedBox(height: 17),
+                const Spacer(),
+
+                // Footer — `pt-5 border-t border-amber-100/70`
+                Container(
+                  padding: const EdgeInsets.only(top: 17),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: EliteCarousel._amber100.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
-
-                  // Card content
-                  Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      children: [
-                        // ── Avatar + Crown ──
-                        Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.center,
-                          children: [
-                            // Avatar ring
-                            Container(
-                              width: 80,
-                              height: 80,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: const SweepGradient(
-                                  colors: [
-                                    Color(0xFFF59E0B),
-                                    Color(0xFFD4A574),
-                                    Color(0xFFF59E0B),
-                                    Color(0xFFD97706),
-                                    Color(0xFFF59E0B),
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.elite.withValues(alpha: 0.35),
-                                    blurRadius: 20,
-                                    spreadRadius: -4,
-                                  ),
-                                ],
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(3),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: isDark
-                                        ? const Color(0xFF1A1508)
-                                        : Colors.white,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2.5),
-                                    child: Container(
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            Color(0xFFF59E0B),
-                                            Color(0xFFD97706),
-                                          ],
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          doc.initials,
-                                          style: const TextStyle(
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                            letterSpacing: -0.5,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            // Crown badge
-                            Positioned(
-                              top: -10,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFFF59E0B),
-                                      Color(0xFFD97706),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(10),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.elite
-                                          .withValues(alpha: 0.4),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(LucideIcons.crown,
-                                        size: 10, color: Colors.white),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      'ELITE',
-                                      style: TextStyle(
-                                        fontSize: 8,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 1.5,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 14),
-
-                        // ── Rating + Emergency ──
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.elite.withValues(alpha: 0.15)
-                                    : AppColors.warningSurface,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppColors.elite.withValues(alpha: 0.25),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(LucideIcons.star,
-                                      size: 11, color: AppColors.elite),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    doc.rating.toStringAsFixed(1),
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.warningText,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (doc.emergencyAvailableNow) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.emergency.withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: AppColors.emergency.withValues(alpha: 0.2),
-                                  ),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(LucideIcons.zap,
-                                        size: 9, color: AppColors.red600),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      'URGENT',
-                                      style: TextStyle(
-                                        fontSize: 8.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.5,
-                                        color: AppColors.red600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        // ── Name ──
-                        Text(
-                          'Dr. ${doc.name}',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.4,
-                            color: isDark ? Colors.white : AppColors.slate900,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-
-                        const SizedBox(height: 3),
-
-                        // ── Specialty ──
-                        Text(
-                          doc.specialty.toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.5,
-                            color: AppColors.elite,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-
-                        const Spacer(),
-
-                        // ── Footer: Fee + Book ──
-                        Container(
-                          padding: const EdgeInsets.only(top: 12),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: BorderSide(
-                                color: AppColors.elite.withValues(alpha: 0.15),
-                              ),
-                            ),
-                          ),
-                          child: Row(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Fee
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'CONSULT FEE',
-                                      style: TextStyle(
-                                        fontSize: 8,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.2,
-                                        color: isDark
-                                            ? AppColors.slate500
-                                            : AppColors.slate400,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      'Rs. ${doc.fees}',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.3,
-                                        color: isDark
-                                            ? Colors.white
-                                            : AppColors.slate900,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
+                              const Text(
+                                'CONSULT FEE',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.9,
+                                  color: AppColors.slate400,
                                 ),
                               ),
-
-                              // Book button
-                              GestureDetector(
-                                onTap: widget.onBook,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 9),
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFFF59E0B),
-                                        Color(0xFFD97706),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(14),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: AppColors.elite
-                                            .withValues(alpha: 0.4),
-                                        blurRadius: 14,
-                                        spreadRadius: -2,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'BOOK',
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 1.2,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      SizedBox(width: 4),
-                                      Icon(LucideIcons.arrowRight,
-                                          size: 13, color: Colors.white),
-                                    ],
-                                  ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${doctor.fees} PKR',
+                                style: const TextStyle(
+                                  fontSize: 13.6,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1,
+                                  color: AppColors.slate900,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 6.8),
+                      // `bg-amber-500 px-5 py-2.5 rounded-2xl tracking-widest`
+                      Material(
+                        color: EliteCarousel._amber500,
+                        borderRadius: BorderRadius.circular(13.6),
+                        elevation: 4,
+                        shadowColor: EliteCarousel._amber500.withValues(
+                          alpha: 0.35,
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13.6),
+                          onTap: onBook,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 17,
+                              vertical: 8.5,
+                            ),
+                            child: Text(
+                              'BOOK NOW',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.0,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
   }
-}
 
-/// Custom painter that draws a subtle shimmer/glint across the card.
-class _ShimmerPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-
-  _ShimmerPainter({required this.progress, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.transparent,
-          color,
-          Colors.transparent,
-        ],
-        stops: [
-          (progress - 0.3).clamp(0.0, 1.0),
-          progress,
-          (progress + 0.3).clamp(0.0, 1.0),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      paint,
+  /// `px-3 py-1 rounded-full`.
+  static Widget _chip({
+    required Color background,
+    Color? border,
+    required Widget child,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10.2, vertical: 3.4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        border: border == null ? null : Border.all(color: border),
+      ),
+      child: child,
     );
   }
-
-  @override
-  bool shouldRepaint(_ShimmerPainter old) => old.progress != progress;
 }

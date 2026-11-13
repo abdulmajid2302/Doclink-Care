@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
-import '../../services/auth_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/auth/session.dart';
+import '../../core/network/api_exception.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
@@ -9,21 +10,37 @@ import '../../core/constants/app_dimensions.dart';
 import '../../shared/widgets/doclink_logo.dart';
 import '../../shared/widgets/gradient_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
+import '../../core/auth/new_device_prompt.dart';
 import '../../shared/widgets/glass_card.dart';
 
-class DoctorLoginScreen extends StatefulWidget {
+class DoctorLoginScreen extends ConsumerStatefulWidget {
   const DoctorLoginScreen({super.key});
 
   @override
-  State<DoctorLoginScreen> createState() => _DoctorLoginScreenState();
+  ConsumerState<DoctorLoginScreen> createState() => _DoctorLoginScreenState();
 }
 
-class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
+class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Explain an involuntary sign-out (expired session, suspended account…).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notice = ref.read(sessionProvider.notifier).takeNotice();
+      if (notice != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(notice), backgroundColor: AppColors.emergency),
+        );
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -203,7 +220,7 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () {},
+                            onPressed: () => context.push('/forgot-password?role=doctor'),
                             child: Text(
                               AppStrings.forgotPassword,
                               style: TextStyle(
@@ -231,72 +248,44 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                           onPressed: () async {
                             if (_formKey.currentState!.validate()) {
                               setState(() => _isLoading = true);
-                              final authService = Provider.of<AuthService>(context, listen: false);
-                              final res = await authService.loginDoctorRemote(
-                                _emailController.text,
-                                _passwordController.text,
-                              );
-                              if (!context.mounted) return;
-                              setState(() => _isLoading = false);
-                              if (res['success'] == true) {
-                                context.go('/doctor');
-                              } else {
+                              try {
+                                final challenge = await ref.read(sessionProvider.notifier).loginDoctor(
+                                      email: _emailController.text,
+                                      password: _passwordController.text,
+                                    );
+                                if (!context.mounted) return;
+                                if (challenge != null) {
+                                  final ok = await confirmNewDevice(context, ref, challenge);
+                                  if (!context.mounted) return;
+                                  if (!ok) {
+                                    setState(() => _isLoading = false);
+                                    return;
+                                  }
+                                }
+                                context.go('/doctor/home');
+                              } on ApiException catch (e) {
+                                if (!context.mounted) return;
+                                setState(() => _isLoading = false);
+                                // Same routing as the web: an unapproved
+                                // doctor goes to the pending/rejected screen.
+                                final verification = e.data['verificationStatus'];
+                                if (verification == 'rejected') {
+                                  context.go('/doctor/rejected');
+                                  return;
+                                }
+                                if (verification == 'pending') {
+                                  context.go('/doctor/pending');
+                                  return;
+                                }
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(res['message'] ?? 'Doctor login failed. Please check credentials.'),
+                                    content: Text(e.message),
                                     backgroundColor: AppColors.emergency,
                                   ),
                                 );
                               }
                             }
                           },
-                        ),
-                        const SizedBox(height: 27.2),
-
-                        // Divider — web (patient pattern): `my-8`,
-                        // `text-[10px] uppercase tracking-widest font-black`
-                        Row(
-                          children: [
-                            const Expanded(child: Divider()),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 13.6),
-                              child: Text(
-                                AppStrings.orContinueWith.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.0,
-                                  color: isDark
-                                      ? AppColors.textDarkSecondary
-                                      : AppColors.textMuted,
-                                ),
-                              ),
-                            ),
-                            const Expanded(child: Divider()),
-                          ],
-                        ),
-                        const SizedBox(height: 27.2),
-
-                        // Google Sign In — Google "outline/pill/large" ≈ h-40.8, pill
-                        OutlinedButton.icon(
-                          onPressed: () {},
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 40.8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(AppDimensions.radiusFull),
-                            ),
-                            side: const BorderSide(color: AppColors.slate200),
-                          ),
-                          icon: const Icon(LucideIcons.globe, size: 17),
-                          label: Text(
-                            'Google'.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 11.9,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0,
-                            ),
-                          ),
                         ),
                         const SizedBox(height: 34),
 

@@ -741,5 +741,72 @@ export const sendChatNotificationEmail = async ({
   }
 };
 
+const escapeHtml = (v = '') => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** 6-digit code for signing in on a new device. */
+export const sendDeviceCodeEmail = async (email, name, code, deviceLabel) => {
+  if (!transporter) {
+    console.warn('Email service not configured. Cannot send device sign-in code.');
+    return { success: false, error: 'Email service not configured' };
+  }
+  try {
+    await transporter.sendMail({
+      from: getFromAddress(),
+      to: email,
+      replyTo: 'contact@doclink.life',
+      subject: `${code} is your DocLink sign-in code`,
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #0f172a; padding: 28px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 22px;">Sign-in from a new device</h1>
+          </div>
+          <div style="padding: 36px 30px; background-color: #ffffff; text-align: center;">
+            <p style="font-size: 16px; color: #475569;">Hello <strong>${escapeHtml(name)}</strong>,</p>
+            <p style="font-size: 15px; color: #475569; line-height: 1.6;">Someone entered your correct password on <strong>${escapeHtml(deviceLabel)}</strong>. To finish signing in, enter this code:</p>
+            <div style="background-color: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 18px 26px; display: inline-block; margin: 16px 0 22px;">
+              <span style="font-size: 32px; font-weight: 800; letter-spacing: 10px; color: #1e293b; font-family: monospace;">${code}</span>
+            </div>
+            <p style="font-size: 14px; color: #64748b;">The code expires in 10 minutes. DocLink staff will never ask you for it.</p>
+            <p style="font-size: 14px; color: #ef4444; font-weight: 600; margin-top: 22px;">Not you? Do not share this code, and change your password now.</p>
+          </div>
+        </div>`
+    });
+    return { success: true };
+  } catch (error) {
+    console.error('Device code email error:', error.message);
+    return { success: false, error: error.message };
+  }
+};
+
+/** Alert after a new device finished signing in. */
+export const sendNewDeviceAlertEmail = async (email, deviceLabel, ip, when) => {
+  if (!transporter) return { success: false, error: 'Email service not configured' };
+  try {
+    const time = new Date(when).toLocaleString('en-PK', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' });
+    await transporter.sendMail({
+      from: getFromAddress(),
+      to: email,
+      replyTo: 'contact@doclink.life',
+      subject: 'New sign-in to your DocLink account',
+      html: `
+        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #0f172a; padding: 24px; text-align: center;">
+            <h1 style="color: white; margin: 0; font-size: 20px;">New device signed in</h1>
+          </div>
+          <div style="padding: 30px; background-color: #ffffff; color: #475569; font-size: 15px; line-height: 1.6;">
+            <p>Your DocLink account was just signed in on a new device:</p>
+            <p><strong>Device:</strong> ${escapeHtml(deviceLabel)}<br/><strong>Time:</strong> ${escapeHtml(time)} (Pakistan time)<br/><strong>Network address:</strong> ${escapeHtml(ip || 'unknown')}</p>
+            <p>If this was you, you don't need to do anything.</p>
+            <p style="color: #ef4444; font-weight: 600;">If it wasn't you, change your password now and use "Sign out all other devices" in your profile.</p>
+          </div>
+        </div>`
+    });
+    return { success: true };
+  } catch (error) {
+    console.error('New device alert email error:', error.message);
+    return { success: false, error: error.message };
+  }
+};
+
 export default transporter;
 

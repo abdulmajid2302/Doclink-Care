@@ -242,13 +242,12 @@ const PatientDashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Open the chat drawer directly from an email CTA (?chat=1&thread=<id>)
+  // Email links (?chat=1&thread=<id>) open the Chat with a Doctor page.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.get('chat') === '1') {
-      setShowChatDrawer(true);
       const threadId = params.get('thread');
-      if (threadId) setChatInitialThread(threadId);
+      navigate(threadId ? `/patient/chat?thread=${encodeURIComponent(threadId)}` : '/patient/chat', { replace: true });
     }
   }, []);
 
@@ -328,6 +327,7 @@ const PatientDashboard = () => {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [bookingInitialUrgent, setBookingInitialUrgent] = useState(false);
+  const [bookingPreset, setBookingPreset] = useState(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
@@ -694,7 +694,7 @@ const PatientDashboard = () => {
     }
   };
 
-  const handleBookAppointment = async (doctorOrId, urgent = false) => {
+  const handleBookAppointment = async (doctorOrId, urgent = false, preset = null) => {
     if (!isLoggedIn) {
       toast.error('Please sign in to book an appointment.');
       navigate('/patient/login');
@@ -710,6 +710,7 @@ const PatientDashboard = () => {
 
     setSelectedDoctor(cachedDoctor || null);
     setBookingInitialUrgent(urgent);
+    setBookingPreset(preset);
     setShowBookingModal(true); // Modal opens IMMEDIATELY
     try {
       const res = await api(`/api/doctor/${doctorId}`);
@@ -736,7 +737,8 @@ const PatientDashboard = () => {
         clinicName: bookingDetails.clinicName,
         city: bookingDetails.city,
         duration: bookingDetails.duration,
-        isUrgent: !!bookingDetails.isUrgent
+        isUrgent: !!bookingDetails.isUrgent,
+        notes: bookingDetails.notes || undefined
       }),
     });
 
@@ -1302,8 +1304,8 @@ const PatientDashboard = () => {
                     navigate('/patient/login');
                     return;
                   }
-                  setChatDoctorId(null);
-                  setShowChatDrawer(true);
+                  // Its own page: pick any doctor from the list, then chat.
+                  navigate('/patient/chat');
                 }}
                 onAskAllDoctorsClick={() => {
                   if (!isLoggedIn) {
@@ -1311,7 +1313,7 @@ const PatientDashboard = () => {
                     navigate('/patient/login');
                     return;
                   }
-                  setShowQuestionBoard(true);
+                  navigate('/patient/ask');
                 }}
                 onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 onDiseaseClick={(disease) => {
@@ -1650,6 +1652,8 @@ const PatientDashboard = () => {
           onConfirm={handleConfirmBooking}
           doctor={selectedDoctor}
           initialUrgent={bookingInitialUrgent}
+          initialDate={bookingPreset?.date}
+          initialTime={bookingPreset?.time}
         />
 
         <DoctorPublicProfile
@@ -1673,8 +1677,12 @@ const PatientDashboard = () => {
           onChat={() => {
             if (profileDoctor) {
               setShowProfileModal(false);
-              setChatDoctorId(profileDoctor.id || profileDoctor._id);
-              setShowChatDrawer(true);
+              if (!isLoggedIn) {
+                toast.error('Please login or register to chat with a doctor.');
+                navigate('/patient/login');
+                return;
+              }
+              navigate(`/patient/chat?doctor=${profileDoctor.id || profileDoctor._id}`);
             }
           }}
         />

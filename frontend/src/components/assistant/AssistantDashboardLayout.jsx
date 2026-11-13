@@ -1,7 +1,8 @@
 import {
     Calendar, LogOut, Menu, Building2,
     LayoutGrid, Sparkles, X, Clock, Home, ChevronRight, Loader2,
-    ChevronDown, User, Users, Settings
+    ChevronDown, User, Users, Settings,
+    ListOrdered,
 } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -15,6 +16,7 @@ import { beginLogoutOnce, showLogoutSuccessToast } from '../../utils/toastMessag
 
 export const NAV_ITEMS = [
     { key: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: Home, route: '/assistant/home', breadcrumb: 'Dashboard' },
+    { key: 'queue', label: 'Live Queue', shortLabel: 'Queue', icon: ListOrdered, route: '/assistant/queue', breadcrumb: 'Live Queue' },
     { key: 'walkin', label: 'Walk-in Desk', shortLabel: 'Walk-in', icon: Sparkles, route: '/assistant/walk-in', breadcrumb: 'Walk-in Desk', accent: true },
     { key: 'slots', label: 'Fixed Slots', shortLabel: 'Slots', icon: LayoutGrid, route: '/assistant/slots', breadcrumb: 'Fixed Slots' },
     { key: 'appointments', label: 'Appointments', shortLabel: 'Appts', icon: Calendar, route: '/assistant/appointments', breadcrumb: 'Appointments' },

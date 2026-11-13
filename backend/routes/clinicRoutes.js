@@ -1,5 +1,6 @@
 import express from 'express';
-import { requireAuth, requireDoctor, requireAssistant } from '../middleware/authMiddleware.js';
+import { requireAuth, requireDoctor, requireAssistant, requireClinicStaff } from '../middleware/authMiddleware.js';
+import { getQueue, checkIn, callNext, updateQueueEntry } from '../Controller/queueController.js';
 import {
     assistantLogin,
     assistantGoogleLogin,
@@ -61,6 +62,12 @@ router.get('/assistant/patients', requireAuth, requireAssistant, getClinicPatien
 router.post('/assistant/patients/register', requireAuth, requireAssistant, registerClinicPatient);
 router.put('/assistant/change-password', requireAuth, requireAssistant, changeAssistantPassword);
 router.post('/assistant/change-password/send-otp', requireAuth, requireAssistant, sendAssistantChangePasswordOTP);
+
+// Live clinic queue — shared by the doctor and the doctor's assistants
+router.get('/queue', requireAuth, requireClinicStaff, getQueue);
+router.post('/queue/call-next', requireAuth, requireClinicStaff, callNext);
+router.post('/queue/:id/check-in', requireAuth, requireClinicStaff, checkIn);
+router.put('/queue/:id', requireAuth, requireClinicStaff, updateQueueEntry);
 
 // Doctor clinic management routes
 router.get('/assistants', requireAuth, requireDoctor, getAssistants);

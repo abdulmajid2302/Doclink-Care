@@ -28,6 +28,8 @@ const PatientDashboard = lazy(() => import('./pages/patient/PatientDashboard'));
 const PatientSignup = lazy(() => import('./pages/patient/PatientSignup'));
 const PatientLogin = lazy(() => import('./pages/patient/PatientLogin'));
 const ForgotPassword = lazy(() => import('./pages/patient/ForgotPassword'));
+const PatientChatPage = lazy(() => import('./pages/patient/PatientChatPage'));
+const PatientAskDoctorsPage = lazy(() => import('./pages/patient/PatientAskDoctorsPage'));
 
 const DoctorSignup = lazy(() => import('./pages/doctor/DoctorSignup'));
 const DoctorHome = lazy(() => import('./pages/doctor/DoctorHome'));
@@ -45,10 +47,12 @@ const DoctorReviews = lazy(() => import('./pages/doctor/DoctorReviews'));
 const DoctorChats = lazy(() => import('./pages/doctor/DoctorChats'));
 const DoctorEmergency = lazy(() => import('./pages/doctor/DoctorEmergency'));
 const DoctorQuestions = lazy(() => import('./pages/doctor/DoctorQuestions'));
+const DoctorQueue = lazy(() => import('./pages/doctor/DoctorQueue'));
 import AssistantLogin from './pages/assistant/AssistantLogin';
 import AssistantForgotPassword from './pages/assistant/AssistantForgotPassword';
 const AssistantDashboardLayout = lazy(() => import('./components/assistant/AssistantDashboardLayout'));
 const AssistantHome = lazy(() => import('./pages/assistant/AssistantHome'));
+const AssistantQueue = lazy(() => import('./pages/assistant/AssistantQueue'));
 const AssistantAppointments = lazy(() => import('./pages/assistant/AssistantAppointments'));
 const AssistantSlotDesk = lazy(() => import('./pages/assistant/AssistantSlotDesk'));
 const AssistantWalkIn = lazy(() => import('./pages/assistant/AssistantWalkIn'));
@@ -73,6 +77,7 @@ import DeferredGlobalAssistants from './components/common/DeferredGlobalAssistan
 
 import ScrollToTop from './components/common/ScrollToTop';
 import IdleSessionGuard from './components/common/IdleSessionGuard';
+import { DeviceVerificationHost } from './components/common/DeviceVerification';
 import PWAInstallPrompt from './components/common/PWAInstallPrompt';
 import UrlNormalizer from './components/common/UrlNormalizer';
 import SmartRedirect from './components/common/SmartRedirect';
@@ -95,6 +100,7 @@ function AppContent() {
       <ScrollToTop />
       <UrlNormalizer />
       <IdleSessionGuard />
+      <DeviceVerificationHost />
       <PWAInstallPrompt />
       <Toaster
         position={isMobile ? 'top-center' : 'top-right'}
@@ -142,6 +148,10 @@ function AppContent() {
           {/* Patient Routes */}
           <Route path="/patient" element={<PatientDashboard />} />
           <Route path="/patient/signup" element={<PatientSignup />} />
+          <Route path="/patient/chat" element={<ProtectedRoute allowedRoles={['patient']}><PatientChatPage /></ProtectedRoute>} />
+          <Route path="/patient/ask" element={<ProtectedRoute allowedRoles={['patient']}><PatientAskDoctorsPage /></ProtectedRoute>} />
+          {/* Direct link to "My Appointments" (same as the app's /patient/appointments). */}
+          <Route path="/patient/appointments" element={<Navigate to="/patient#appointments" replace />} />
           <Route path="/patient/login" element={<PatientLogin />} />
           <Route path="/patient/forgot-password" element={<ForgotPassword />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -163,6 +173,7 @@ function AppContent() {
           <Route path="/doctor/chats" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorChats /></ProtectedRoute>} />
           <Route path="/doctor/emergency" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorEmergency /></ProtectedRoute>} />
           <Route path="/doctor/questions" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorQuestions /></ProtectedRoute>} />
+          <Route path="/doctor/queue" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorQueue /></ProtectedRoute>} />
           <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
 
           {/* Assistant / Clinic Desk Routes */}
@@ -180,6 +191,7 @@ function AppContent() {
           >
             <Route index element={<Navigate to="home" replace />} />
             <Route path="home" element={<AssistantHome />} />
+            <Route path="queue" element={<AssistantQueue />} />
             <Route path="walk-in" element={<AssistantWalkIn />} />
             <Route path="slots" element={<AssistantSlotDesk />} />
             <Route path="appointments" element={<AssistantAppointments />} />

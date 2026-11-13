@@ -6,6 +6,7 @@ import { Smartphone, CheckCircle, Lock, ArrowLeft, Loader2, ShieldCheck, User, E
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
+import EmailCodeReset from '../../components/common/EmailCodeReset';
 import { sendPhoneOtp, confirmPhoneOtp, getPhoneAuthErrorMessage } from '../../utils/firebasePhone';
 
 const translations = {
@@ -131,6 +132,7 @@ const DoctorForgotPassword = () => {
     const activeLang = language === 'ur' || language === 'sd' ? language : 'en';
     const t = translations[activeLang];
 
+    const [method, setMethod] = useState('email'); // 'email' (default) or 'sms'
     const [step, setStep] = useState(1); // 1: Phone+PMDC, 2: SMS code, 3: Confirm, 4: Reset
     const [loading, setLoading] = useState(false);
 
@@ -260,13 +262,24 @@ const DoctorForgotPassword = () => {
 
                     <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 mb-2">{t.title}</h1>
                     <p className="text-slate-500 dark:text-slate-400 font-medium mb-10">
-                        {step === 1 ? t.step1Desc :
+                        {method === 'email' ? 'Enter your email and PMDC number. We will email you a code.' : step === 1 ? t.step1Desc :
                             step === 2 ? t.step2Desc :
                                 step === 3 ? t.step3Desc : t.step4Desc}
                     </p>
 
+                    {/* How to reset: email code (works everywhere) or SMS */}
+                    <div className="grid grid-cols-2 gap-2 p-1 mb-6 rounded-2xl bg-slate-100 dark:bg-slate-800" role="tablist" aria-label="Reset method">
+                        {[['email', 'Email code'], ['sms', 'SMS code']].map(([key, label]) => (
+                            <button key={key} type="button" role="tab" aria-selected={method === key} onClick={() => setMethod(key)}
+                                className={`py-2.5 rounded-xl text-sm font-black transition-colors ${method === key ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow' : 'text-slate-500'}`}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {method === 'email' && <EmailCodeReset role="doctor" onDone={() => navigate('/doctor/login')} />}
+
                     {/* Step 1: Phone + PMDC */}
-                    {step === 1 && (
+                    {method === 'sms' && step === 1 && (
                         <form onSubmit={handleSendCode} className="space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-2">
@@ -309,7 +322,7 @@ const DoctorForgotPassword = () => {
                         </form>
                     )}
 
-                    {step === 2 && (
+                    {method === 'sms' && step === 2 && (
                         <form onSubmit={handleVerifyOTP} className="space-y-6">
                             <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 mb-6 text-center">
                                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
@@ -349,7 +362,7 @@ const DoctorForgotPassword = () => {
                         </form>
                     )}
 
-                    {step === 3 && doctorInfo && (
+                    {method === 'sms' && step === 3 && doctorInfo && (
                         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                             <div className="p-8 bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 rounded-3xl border border-[#38b6ff]/20 dark:border-[#38b6ff]/10 text-center space-y-4">
                                 <div className="w-20 h-20 bg-white dark:bg-slate-800 rounded-[2rem] flex items-center justify-center mx-auto shadow-xl shadow-blue-500/5 ring-8 ring-[#38b6ff]/5">
@@ -380,7 +393,7 @@ const DoctorForgotPassword = () => {
                     )}
 
                     {/* Step 4: New Password */}
-                    {step === 4 && (
+                    {method === 'sms' && step === 4 && (
                         <form onSubmit={handleResetPassword} className="space-y-6">
                             <div className="space-y-4">
                                 <div className="space-y-2">

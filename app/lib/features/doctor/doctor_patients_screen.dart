@@ -1,409 +1,268 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_dimensions.dart';
-import 'widgets/doctor_bottom_nav_bar.dart';
-import '../../services/doctor_api_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-class DoctorPatientsScreen extends StatefulWidget {
+import '../../core/network/api_exception.dart';
+import '../../shared/widgets/portal_ui.dart';
+import 'data/doctor_models.dart';
+import 'data/doctor_repository.dart';
+import 'widgets/appointment_actions.dart';
+import 'widgets/doctor_page.dart';
+
+/// Patients the doctor has seen (completed visits) or registered at the
+/// clinic, with each patient's visit history and prescriptions.
+class DoctorPatientsScreen extends ConsumerStatefulWidget {
   const DoctorPatientsScreen({super.key});
 
   @override
-  State<DoctorPatientsScreen> createState() => _DoctorPatientsScreenState();
+  ConsumerState<DoctorPatientsScreen> createState() => _DoctorPatientsScreenState();
 }
 
-class _DoctorPatientsScreenState extends State<DoctorPatientsScreen> {
-  final TextEditingController _searchController = TextEditingController();
-
-  List<Map<String, dynamic>> _patients = [
-    {
-      'id': 'p-1',
-      'name': 'Muhammad Ali',
-      'phone': '+92 301 2345678',
-      'age': 42,
-      'gender': 'Male',
-      'bloodGroup': 'B+',
-      'lastVisit': 'Yesterday',
-      'visitsCount': 4,
-      'condition': 'Essential Hypertension',
-      'lastRx': 'Tab Amlodipine 5mg OD',
-    },
-    {
-      'id': 'p-2',
-      'name': 'Ayesha Noor',
-      'phone': '+92 321 9876543',
-      'age': 28,
-      'gender': 'Female',
-      'bloodGroup': 'O+',
-      'lastVisit': '3 days ago',
-      'visitsCount': 2,
-      'condition': 'Cardiac Anxiety & Palpitations',
-      'lastRx': 'Tab Propranolol 10mg PRN',
-    },
-    {
-      'id': 'p-3',
-      'name': 'Zainab Bibi',
-      'phone': '+92 333 4567890',
-      'age': 55,
-      'gender': 'Female',
-      'bloodGroup': 'A+',
-      'lastVisit': '1 week ago',
-      'visitsCount': 7,
-      'condition': 'Post-PCI Stent Maintenance',
-      'lastRx': 'Tab Clopidogrel 75mg OD',
-    },
-    {
-      'id': 'p-4',
-      'name': 'Hamza Sheikh',
-      'phone': '+92 345 6789012',
-      'age': 35,
-      'gender': 'Male',
-      'bloodGroup': 'AB+',
-      'lastVisit': '2 weeks ago',
-      'visitsCount': 3,
-      'condition': 'Hyperlipidemia & Mild Angina',
-      'lastRx': 'Tab Atorvastatin 20mg HS',
-    },
-    {
-      'id': 'p-5',
-      'name': 'Fatima Tariq',
-      'phone': '+92 300 5551234',
-      'age': 49,
-      'gender': 'Female',
-      'bloodGroup': 'B-',
-      'lastVisit': '1 month ago',
-      'visitsCount': 5,
-      'condition': 'Arrhythmia Monitoring',
-      'lastRx': 'Tab Metoprolol 25mg OD',
-    },
-  ];
+class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
+  List<DoctorPatient> _patients = const [];
+  bool _loading = true;
+  String? _error;
+  String _search = '';
+  String _sort = 'recent';
 
   @override
   void initState() {
     super.initState();
-    _loadPatients();
+    _load();
   }
 
-  Future<void> _loadPatients() async {
+  Future<void> _load() async {
+    setState(() {
+      _loading = _patients.isEmpty;
+      _error = null;
+    });
     try {
-      final list = await DoctorApiService.fetchPatients();
-      if (mounted && list.isNotEmpty) {
-        setState(() {
-          _patients = list;
-        });
-      }
-    } catch (_) {
+      final list = await ref.read(doctorRepositoryProvider).fetchPatients();
+      if (!mounted) return;
+      setState(() {
+        _patients = list;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
     }
   }
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  List<Map<String, dynamic>> get _filteredPatients {
-    final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return _patients;
-    return _patients.where((p) {
-      final name = p['name'].toString().toLowerCase();
-      final phone = p['phone'].toString().toLowerCase();
-      final condition = p['condition'].toString().toLowerCase();
-      return name.contains(query) || phone.contains(query) || condition.contains(query);
-    }).toList();
-  }
-
-  void _showPatientDetails(Map<String, dynamic> patient) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return Container(
-          padding: const EdgeInsets.all(20.4),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.cardDark : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    // Web modal icon chip: `rounded-2xl`
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
-                    ),
-                    child: Center(
-                      child: Text(
-                        patient['name'][0],
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.primary),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 13.6),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          patient['name'],
-                          // Web modal title: `text-xl font-black tracking-tight`
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -0.43, color: isDark ? Colors.white : AppColors.slate900),
-                        ),
-                        Text(
-                          '${patient['gender']}, ${patient['age']} Years • Blood Group: ${patient['bloodGroup']}',
-                          // Web: `text-sm text-slate-400`
-                          style: const TextStyle(fontSize: 11.9, color: AppColors.slate400),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              const Divider(height: 1),
-              const SizedBox(height: 14),
-              _buildDetailRow('Contact Phone', patient['phone'], isDark),
-              _buildDetailRow('Total Clinical Visits', '${patient['visitsCount']} Visits', isDark),
-              _buildDetailRow('Last Consultation', patient['lastVisit'], isDark),
-              _buildDetailRow('Primary Diagnosis', patient['condition'], isDark),
-              _buildDetailRow('Active Prescription', patient['lastRx'], isDark),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Opening medical vault for ${patient['name']}')),
-                    );
-                  },
-                  icon: const Icon(LucideIcons.folderHeart, size: 16),
-                  // Web button: `rounded-2xl font-black uppercase tracking-wider px-6 py-3.5`
-                  label: const Text('OPEN PATIENT HEALTH VAULT', style: TextStyle(fontSize: 13.6, fontWeight: FontWeight.w900, letterSpacing: 0.68)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 11.9),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXxl)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildDetailRow(String label, String value, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5.1),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Web: `text-xs text-slate-400`
-          Text(label, style: const TextStyle(fontSize: 10.2, color: AppColors.slate400)),
-          // Web: `text-sm font-bold text-slate-900`
-          Text(value, style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: isDark ? Colors.white : AppColors.slate900)),
-        ],
-      ),
-    );
+  List<DoctorPatient> get _visible {
+    final q = _search.trim().toLowerCase();
+    final list = _patients
+        .where((p) => q.isEmpty || p.name.toLowerCase().contains(q) || p.phone.contains(q) || p.email.toLowerCase().contains(q))
+        .toList();
+    switch (_sort) {
+      case 'visits':
+        list.sort((a, b) => b.totalVisits.compareTo(a.totalVisits));
+      case 'name':
+        list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      default:
+        list.sort((a, b) => (b.lastVisit ?? DateTime(0)).compareTo(a.lastVisit ?? DateTime(0)));
+    }
+    return list;
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final list = _filteredPatients;
-
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-      appBar: AppBar(
-        title: Text(
-          'Clinical Patients'.toUpperCase(),
-          // Web page heading: `text-3xl font-black text-[#0f172a] tracking-tight`
-          style: const TextStyle(fontSize: 25.5, fontWeight: FontWeight.w900, letterSpacing: -0.64),
-        ),
+    final visible = _visible;
+    return DoctorPage(
+      title: 'Patients',
+      caption: _loading ? null : '${_patients.length} in your records',
+      bottom: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(children: [
+          PortalSearchField(hint: 'Search name, phone or email', onChanged: (v) => setState(() => _search = v)),
+          const SizedBox(height: 10),
+          PortalChips(
+            options: const [('recent', 'Recent visit'), ('visits', 'Most visits'), ('name', 'Name A–Z')],
+            selected: _sort,
+            onSelected: (v) => setState(() => _sort = v),
+          ),
+        ]),
       ),
-      body: Column(
-        children: [
-          // Search Bar — web: `pl-12 pr-4 py-4 bg-white border-2 border-slate-100 rounded-[1.5rem] text-sm font-bold text-slate-700 shadow-sm`
-          Container(
-            padding: const EdgeInsets.all(13.6),
-            color: isDark ? AppColors.cardDark : Colors.white,
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 13.6),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.slate800 : Colors.white,
-                borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-                border: Border.all(
-                  color: isDark ? AppColors.cardBorderDark : AppColors.slate100,
-                  width: 2,
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? PortalError(message: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: visible.isEmpty
+                      ? ListView(children: [
+                          SizedBox(
+                            height: 360,
+                            child: PortalNotice(
+                              icon: LucideIcons.users,
+                              title: _patients.isEmpty ? 'No patients yet' : 'No match',
+                              message: _patients.isEmpty
+                                  ? 'Patients appear here after a completed visit or clinic registration.'
+                                  : 'Try another name or number.',
+                            ),
+                          ),
+                        ])
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                          itemCount: visible.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (_, i) => _tile(visible[i]),
+                        ),
                 ),
-                boxShadow: AppColors.shadowSoft,
-              ),
-              child: Row(
-                children: [
-                  const Icon(LucideIcons.search, size: 20, color: AppColors.slate400),
-                  const SizedBox(width: 10.2),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: isDark ? AppColors.slate200 : AppColors.slate700),
-                      decoration: const InputDecoration(
-                        hintText: 'Search patients by name, phone or condition...',
-                        hintStyle: TextStyle(fontSize: 11.9, color: AppColors.slate400),
-                        border: InputBorder.none,
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  if (_searchController.text.isNotEmpty)
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 14, color: AppColors.slate400),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                    ),
-                ],
-              ),
+    );
+  }
+
+  Widget _tile(DoctorPatient p) {
+    final facts = [
+      if (p.age != null) '${p.age} yrs',
+      if (p.gender.isNotEmpty) p.gender[0].toUpperCase() + p.gender.substring(1),
+      if (p.bloodGroup.isNotEmpty) p.bloodGroup,
+    ].join(' · ');
+    return PortalCard(
+      onTap: () => _showPatient(p),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: PortalColors.violet.withValues(alpha: 0.12),
+            child: Text(p.name[0].toUpperCase(),
+                style: const TextStyle(fontWeight: FontWeight.w900, color: PortalColors.violet)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+                Text(
+                  [if (facts.isNotEmpty) facts, if (p.phone.isNotEmpty) p.phone].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: PortalColors.body),
+                ),
+              ],
             ),
           ),
-
-          // Patients List
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _loadPatients,
-              child: list.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Web empty state: slate-300 icon in slate-50 circle
-                        const Icon(LucideIcons.userX, size: 48, color: AppColors.slate300),
-                        const SizedBox(height: 13.6),
-                        // Web: `text-xl font-black uppercase text-slate-900`
-                        Text('No patients found', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: isDark ? AppColors.slate300 : AppColors.slate900)),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(13.6),
-                    itemCount: list.length,
-                    itemBuilder: (context, index) {
-                      final p = list[index];
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 13.6),
-                        // Web patient card: `rounded-[2.5rem] p-8 border-2 border-slate-50`
-                        padding: const EdgeInsets.all(20.4),
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.cardDark : Colors.white,
-                          borderRadius: BorderRadius.circular(AppDimensions.radiusModal),
-                          border: Border.all(
-                            color: isDark ? AppColors.cardBorderDark : AppColors.slate50,
-                            width: 2,
-                          ),
-                          boxShadow: AppColors.shadowCard,
-                        ),
-                        child: InkWell(
-                          onTap: () => _showPatientDetails(p),
-                          child: Row(
-                            children: [
-                              Container(
-                                // Web avatar: `w-16 h-16 rounded-2xl ... text-xl font-black` (64 → 54.4)
-                                width: 54.4,
-                                height: 54.4,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(AppDimensions.radiusXxl),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    p['name'][0],
-                                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.primary),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 13.6),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Text(
-                                          p['name'],
-                                          // Web: `text-lg font-black`
-                                          style: TextStyle(fontSize: 15.3, fontWeight: FontWeight.w900, color: isDark ? AppColors.textDarkPrimary : AppColors.slate900),
-                                        ),
-                                        const SizedBox(width: 6.8),
-                                        Container(
-                                          // Web chip: `rounded-full font-black text-[10px] tracking-wide`
-                                          padding: const EdgeInsets.symmetric(horizontal: 6.8, vertical: 3.4),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.successSurface,
-                                            borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-                                          ),
-                                          child: Text(
-                                            p['bloodGroup'],
-                                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: AppColors.successText, letterSpacing: 0.25),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 3.4),
-                                    Text(
-                                      '${p['gender']}, ${p['age']} Yrs • ${p['phone']}',
-                                      // Web: `text-xs font-bold text-slate-400`
-                                      style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: AppColors.slate400),
-                                    ),
-                                    const SizedBox(height: 3.4),
-                                    Text(
-                                      'Condition: ${p['condition']}',
-                                      // Web: `text-xs font-bold text-slate-500`
-                                      style: TextStyle(
-                                        fontSize: 10.2,
-                                        fontWeight: FontWeight.w700,
-                                        color: isDark ? AppColors.slate300 : AppColors.slate500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(LucideIcons.chevronRight, size: 16, color: AppColors.slate400),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${p.totalVisits}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+              Text(p.totalVisits == 1 ? 'visit' : 'visits',
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: PortalColors.muted)),
+            ],
           ),
         ],
       ),
-      bottomNavigationBar: const DoctorBottomNavBar(activeTab: DoctorNavTab.patients),
+    );
+  }
+
+  void _showPatient(DoctorPatient p) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: PortalColors.page,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        maxChildSize: 0.95,
+        builder: (_, scroll) => ListView(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: PortalColors.border, borderRadius: BorderRadius.circular(9)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+            const SizedBox(height: 4),
+            Text(
+              [
+                if (p.age != null) '${p.age} years',
+                if (p.gender.isNotEmpty) p.gender,
+                if (p.bloodGroup.isNotEmpty) 'Blood ${p.bloodGroup}',
+              ].join(' · '),
+              style: const TextStyle(fontSize: 13, color: PortalColors.body),
+            ),
+            const SizedBox(height: 12),
+            Row(children: [
+              if (p.phone.isNotEmpty)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => launchUrl(Uri(scheme: 'tel', path: p.phone)),
+                    icon: const Icon(LucideIcons.phone, size: 15),
+                    label: Text(p.phone, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              if (p.phone.isNotEmpty && p.email.isNotEmpty) const SizedBox(width: 8),
+              if (p.email.isNotEmpty)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => launchUrl(Uri(scheme: 'mailto', path: p.email)),
+                    icon: const Icon(LucideIcons.mail, size: 15),
+                    label: const Text('Email'),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 18),
+            PortalLabel('Visit history (${p.visits.length})'),
+            if (p.visits.isEmpty)
+              const PortalCard(
+                child: PortalNotice(
+                  icon: LucideIcons.clipboardList,
+                  title: 'No completed visits',
+                  message: 'This patient was registered at the clinic but has not been seen yet.',
+                  compact: true,
+                ),
+              ),
+            for (final v in p.visits)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: PortalCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        const Icon(LucideIcons.calendarCheck, size: 15, color: PortalColors.emerald),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            [v.appointment.displayDate, v.appointment.displayTime].where((s) => s.isNotEmpty).join(' · '),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: PortalColors.ink),
+                          ),
+                        ),
+                        if (v.appointment.fee > 0)
+                          Text(formatRupees(v.appointment.fee),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PortalColors.body)),
+                      ]),
+                      if (v.appointment.problem.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(v.appointment.problem, style: const TextStyle(fontSize: 12.5, color: PortalColors.body)),
+                      ],
+                      if (v.appointment.hasPrescription) ...[
+                        const SizedBox(height: 10),
+                        PrescriptionView(prescription: v.appointment.prescription!),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

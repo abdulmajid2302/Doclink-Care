@@ -1,511 +1,352 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_strings.dart';
-import '../../core/constants/app_dimensions.dart';
-import '../../shared/widgets/doclink_logo.dart';
-import '../../shared/widgets/gradient_button.dart';
-import '../../shared/widgets/custom_text_field.dart';
-import '../../shared/widgets/glass_card.dart';
 
-class PatientSignupScreen extends StatefulWidget {
+import '../../core/auth/session.dart';
+import '../../core/network/api_exception.dart';
+import '../patient/data/patient_repository.dart';
+import 'widgets/auth_shell.dart';
+import '../../core/auth/google/google_auth.dart';
+import '../../core/auth/google/google_button.dart';
+
+/// Patient registration. Mirrors `PatientSignup.jsx`: same fields, order,
+/// wording, validation rules and password strength meter. A successful signup
+/// signs the patient in and opens the dashboard, as on the web.
+class PatientSignupScreen extends ConsumerStatefulWidget {
   const PatientSignupScreen({super.key});
 
   @override
-  State<PatientSignupScreen> createState() => _PatientSignupScreenState();
+  ConsumerState<PatientSignupScreen> createState() => _PatientSignupScreenState();
 }
 
-class _PatientSignupScreenState extends State<PatientSignupScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
+class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
-  bool _isLoading = false;
-
-  int _passwordStrength = 0;
-
-  void _checkPasswordStrength(String value) {
-    int strength = 0;
-    if (value.length >= 8) strength++;
-    if (value.contains(RegExp(r'[A-Z]'))) strength++;
-    if (value.contains(RegExp(r'[0-9]'))) strength++;
-    if (value.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) strength++;
-    if (value.length >= 12) strength++;
-    setState(() => _passwordStrength = strength);
-  }
-
-  Color _getStrengthColor() {
-    if (_passwordStrength <= 1) return AppColors.error;
-    if (_passwordStrength <= 2) return Colors.orange;
-    if (_passwordStrength <= 3) return Colors.amber;
-    return AppColors.success;
-  }
-
-  String _getStrengthText() {
-    if (_passwordStrength <= 1) return AppStrings.veryWeak;
-    if (_passwordStrength <= 2) return AppStrings.weak;
-    if (_passwordStrength <= 3) return AppStrings.medium;
-    return AppStrings.strong;
-  }
+  bool _loading = false;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
+    _name.dispose();
+    _phone.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
+  /// The web's `calculateStrength`: one point each for length ≥ 8, an
+  /// uppercase letter, a lowercase letter, a digit and one of `@$!%*?&`.
+  int get _strength {
+    final pass = _password.text;
+    var score = 0;
+    if (pass.length >= 8) score++;
+    if (RegExp('[A-Z]').hasMatch(pass)) score++;
+    if (RegExp('[a-z]').hasMatch(pass)) score++;
+    if (RegExp('[0-9]').hasMatch(pass)) score++;
+    if (RegExp(r'[@$!%*?&]').hasMatch(pass)) score++;
+    return score;
+  }
+
+  /// Digits only, at most 11, and it must start with 0 (local format).
+  void _onPhoneChanged(String value) {
+    var digits = value.replaceAll(RegExp(r'\D'), '');
+    String? warning;
+    if (value.trim().startsWith('+')) {
+      warning = 'Please enter your number in local format (03XXXXXXXXX), without the country code';
+      if (digits.startsWith('92')) digits = '0${digits.substring(2)}';
+    } else if (digits.isNotEmpty && digits[0] != '0') {
+      warning = 'Phone number must start with 0';
+      digits = '';
+    }
+    if (digits.length > 11) digits = digits.substring(0, 11);
+    if (digits != value) {
+      _phone.value = TextEditingValue(
+        text: digits,
+        selection: TextSelection.collapsed(offset: digits.length),
+      );
+    }
+    if (warning != null) showAuthMessage(context, warning);
+  }
+
+  /// The web's checks, in the same order and with the same messages.
+  String? _validate() {
+    if (_name.text.trim().length < 2) return 'Name must be at least 2 characters';
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(_email.text.trim())) {
+      return 'Please enter a valid email address';
+    }
+    final phone = _phone.text.replaceAll(RegExp(r'\D'), '');
+    if (phone.length != 11 || !phone.startsWith('0')) {
+      return 'Please enter a complete 11-digit Pakistani phone number starting with 0';
+    }
+    if (_password.text.length < 6) return 'Password must be at least 6 characters long';
+    if (_password.text != _confirm.text) return 'Passwords do not match';
+    return null;
+  }
+
+  Future<void> _submit() async {
+    if (_loading) return;
+    final problem = _validate();
+    if (problem != null) {
+      showAuthMessage(context, problem);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
+    try {
+      final res = await ref.read(patientRepositoryProvider).signup(
+            name: _name.text,
+            email: _email.text,
+            phone: _phone.text,
+            password: _password.text,
+          );
+      await ref.read(sessionProvider.notifier).startSession(
+            role: UserRole.patient,
+            response: res,
+          );
+      if (!mounted) return;
+      showAuthMessage(context, 'Account created successfully!', error: false);
+      context.go('/patient');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      // The web maps "already exists" replies to these messages.
+      var message = e.message;
+      if (e.statusCode == 409) {
+        final lower = message.toLowerCase();
+        if (lower.contains('email')) {
+          message = 'Email address is already in use';
+        } else if (lower.contains('phone')) {
+          message = 'Phone number is already in use';
+        } else {
+          message = 'User already exists with these details';
+        }
+      }
+      showAuthMessage(context, message);
+    }
+  }
+
+  bool _googleBusy = false;
+
+  Future<void> _google(String idToken) async {
+    if (_googleBusy) return;
+    setState(() => _googleBusy = true);
+    try {
+      await ref.read(sessionProvider.notifier).loginPatientWithGoogle(idToken);
+      if (!mounted) return;
+      final name = ref.read(sessionProvider).userName;
+      showAuthMessage(context, 'Welcome, ${name.isEmpty ? 'Patient' : name}!', error: false);
+      context.go('/patient');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showAuthMessage(context, e.message);
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
+
+  Widget _googleSection() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 17),
+          const Row(children: [
+            Expanded(child: Divider(color: Color(0xFFE5E7EB))),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Text('OR',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF9CA3AF), letterSpacing: 1.5)),
+            ),
+            Expanded(child: Divider(color: Color(0xFFE5E7EB))),
+          ]),
+          const SizedBox(height: 14),
+          if (_googleBusy)
+            const Center(
+              child: SizedBox(
+                height: 44,
+                child: Padding(padding: EdgeInsets.all(10), child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+            )
+          else
+            GoogleSignInButton(onIdToken: _google, onError: (m) => showAuthMessage(context, m)),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final strength = _strength;
+    final strengthColor = strength >= 5
+        ? const Color(0xFF22C55E)
+        : strength >= 3
+            ? const Color(0xFFF97316)
+            : const Color(0xFFEF4444);
+    const gap = SizedBox(height: 13.6); // space-y-4
 
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          // Web: `bg-[#f8fafc] dark:bg-slate-950` (flat)
-          color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-        ),
-        child: Stack(
-          children: [
-            // Decorative blurs
-            Positioned(
-              top: -100,
-              left: -100,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.secondary.withValues(alpha: 0.08),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -100,
-              right: -100,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.06),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Content
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppDimensions.paddingXxl),
-                child: GlassCard(
-                  width: AppDimensions.maxSignupCardWidth,
-                  // Web card: `bg-white/80 dark:bg-slate-900/80 p-8
-                  // rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)]
-                  // dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)]
-                  // border border-white/20 dark:border-slate-800/50`
-                  backgroundColor: isDark
-                      ? AppColors.cardDark.withValues(alpha: 0.8)
-                      : Colors.white.withValues(alpha: 0.8),
-                  borderRadius: AppDimensions.radiusModal,
-                  padding: const EdgeInsets.all(27.2),
-                  borderColor: isDark
-                      ? AppColors.slate800.withValues(alpha: 0.5)
-                      : Colors.white.withValues(alpha: 0.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                      blurRadius: 50,
-                      offset: const Offset(0, 20),
-                    ),
-                  ],
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      children: [
-                        // Logo — web: `w-20 h-20 rounded-3xl shadow-lg mb-6` (68px)
-                        const DocLinkLogo(size: 68),
-                        const SizedBox(height: 20.4),
-
-                        // Title — web: `text-3xl font-black tracking-tight mb-2`
-                        RichText(
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Join ',
-                                style: TextStyle(
-                                  fontSize: 25.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.64,
-                                  color: isDark
-                                      ? AppColors.textDarkPrimary
-                                      : AppColors.textPrimary,
-                                ),
-                              ),
-                              TextSpan(
-                                text: AppStrings.joinDoc,
-                                style: const TextStyle(
-                                  fontSize: 25.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.64,
-                                  color: AppColors.secondary,
-                                ),
-                              ),
-                              TextSpan(
-                                text: AppStrings.joinLink,
-                                style: const TextStyle(
-                                  fontSize: 25.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.64,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 27.2),
-
-                        // Shared field styling (web signup):
-                        // label `text-xs font-bold uppercase tracking-wider
-                        // text-gray-700`, input `pl-10 pr-4 py-3 rounded-xl
-                        // border-gray-100 font-medium`
-
-                        // Name
-                        CustomTextField(
-                          label: AppStrings.fullName,
-                          hint: 'Enter your full name',
-                          prefixIcon: LucideIcons.user,
-                          uppercase: true,
-                          labelTextStyle: const TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.51,
-                            color: AppColors.slate700,
-                          ),
-                          radius: AppDimensions.radiusXl,
-                          iconSize: 13.6,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 13.6, vertical: 10.2),
-                          inputStyle: const TextStyle(
-                            fontSize: 13.6,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slate900,
-                          ),
-                          controller: _nameController,
-                          validator: (v) =>
-                              v == null || v.isEmpty ? 'Name is required' : null,
-                        ),
-                        const SizedBox(height: 13.6),
-
-                        // Phone
-                        CustomTextField(
-                          label: AppStrings.phoneNumber,
-                          hint: '03XXXXXXXXX',
-                          prefixIcon: LucideIcons.phone,
-                          uppercase: true,
-                          labelTextStyle: const TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.51,
-                            color: AppColors.slate700,
-                          ),
-                          radius: AppDimensions.radiusXl,
-                          iconSize: 13.6,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 13.6, vertical: 10.2),
-                          inputStyle: const TextStyle(
-                            fontSize: 13.6,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slate900,
-                          ),
-                          controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Phone is required';
-                            if (!RegExp(r'^03\d{9}$').hasMatch(v)) {
-                              return 'Enter valid 11-digit phone';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 13.6),
-
-                        // Email
-                        CustomTextField(
-                          label: AppStrings.email,
-                          hint: 'Enter your email',
-                          prefixIcon: LucideIcons.mail,
-                          uppercase: true,
-                          labelTextStyle: const TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.51,
-                            color: AppColors.slate700,
-                          ),
-                          radius: AppDimensions.radiusXl,
-                          iconSize: 13.6,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 13.6, vertical: 10.2),
-                          inputStyle: const TextStyle(
-                            fontSize: 13.6,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slate900,
-                          ),
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Email is required';
-                            if (!v.contains('@')) return 'Invalid email';
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 4),
-
-                        // Verification note — web: `text-[10px] text-blue-500
-                        // font-bold uppercase tracking-wider`
-                        Row(
-                          children: [
-                            Icon(LucideIcons.info,
-                                size: 12, color: AppColors.info),
-                            const SizedBox(width: 5.1),
-                            Expanded(
-                              child: Text(
-                                AppStrings.verificationNote,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                  color: AppColors.info,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 13.6),
-
-                        // Password
-                        CustomTextField(
-                          label: AppStrings.password,
-                          hint: 'Create a strong password',
-                          prefixIcon: LucideIcons.lock,
-                          uppercase: true,
-                          labelTextStyle: const TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.51,
-                            color: AppColors.slate700,
-                          ),
-                          radius: AppDimensions.radiusXl,
-                          iconSize: 13.6,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 13.6, vertical: 10.2),
-                          inputStyle: const TextStyle(
-                            fontSize: 13.6,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slate900,
-                          ),
-                          obscureText: _obscurePassword,
-                          controller: _passwordController,
-                          onChanged: _checkPasswordStrength,
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword
-                                  ? LucideIcons.eyeOff
-                                  : LucideIcons.eye,
-                              size: 16,
-                              color: AppColors.textMuted,
-                            ),
-                            onPressed: () {
-                              setState(() => _obscurePassword = !_obscurePassword);
-                            },
-                          ),
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Password is required';
-                            if (v.length < 8) return 'Min 8 characters';
-                            return null;
-                          },
-                        ),
-
-                        // Password strength — web: bar `h-1.5 rounded-full
-                        // gap-1.5`, labels `text-[10px] uppercase
-                        // tracking-wider font-bold text-gray-400`
-                        if (_passwordController.text.isNotEmpty) ...[
-                          const SizedBox(height: 6.8),
-                          Row(
-                            children: [
-                              // Strength bar
-                              ...List.generate(5, (i) {
-                                return Expanded(
-                                  child: Container(
-                                    height: 5.1,
-                                    margin: const EdgeInsets.symmetric(
-                                        horizontal: 2.55),
-                                    decoration: BoxDecoration(
-                                      color: i < _passwordStrength
-                                          ? _getStrengthColor()
-                                          : AppColors.slate100,
-                                      borderRadius:
-                                          BorderRadius.circular(AppDimensions.radiusFull),
-                                    ),
-                                  ),
-                                );
-                              }),
-                              const SizedBox(width: 6.8),
-                              Text(
-                                _getStrengthText(),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                  color: _getStrengthColor(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        const SizedBox(height: 13.6),
-
-                        // Confirm Password
-                        CustomTextField(
-                          label: AppStrings.confirmPassword,
-                          hint: 'Confirm your password',
-                          prefixIcon: LucideIcons.lock,
-                          uppercase: true,
-                          labelTextStyle: const TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.51,
-                            color: AppColors.slate700,
-                          ),
-                          radius: AppDimensions.radiusXl,
-                          iconSize: 13.6,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 13.6, vertical: 10.2),
-                          inputStyle: const TextStyle(
-                            fontSize: 13.6,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.slate900,
-                          ),
-                          obscureText: _obscureConfirm,
-                          controller: _confirmPasswordController,
-                          suffixIcon: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (_confirmPasswordController.text.isNotEmpty &&
-                                  _confirmPasswordController.text ==
-                                      _passwordController.text)
-                                const Icon(LucideIcons.checkCircle,
-                                    size: 16, color: AppColors.success),
-                              IconButton(
-                                icon: Icon(
-                                  _obscureConfirm
-                                      ? LucideIcons.eyeOff
-                                      : LucideIcons.eye,
-                                  size: 16,
-                                  color: AppColors.textMuted,
-                                ),
-                                onPressed: () {
-                                  setState(() => _obscureConfirm = !_obscureConfirm);
-                                },
-                              ),
-                            ],
-                          ),
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Confirm password';
-                            if (v != _passwordController.text) {
-                              return 'Passwords do not match';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 13.6),
-
-                        // Sign up button — web: `mt-4 bg-[#38b6ff] py-5
-                        // rounded-2xl shadow-2xl shadow-blue-500/20 font-black
-                        // uppercase tracking-widest text-xs`
-                        GradientButton(
-                          text: AppStrings.createAccount,
-                          isLoading: _isLoading,
-                          height: 47.6,
-                          gradient: const LinearGradient(
-                            colors: [AppColors.primary, AppColors.primary],
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.2),
-                              blurRadius: 50,
-                              spreadRadius: -12,
-                              offset: const Offset(0, 25),
-                            ),
-                          ],
-                          onPressed: () async {
-                            if (_formKey.currentState!.validate()) {
-                              setState(() => _isLoading = true);
-                              await Future.delayed(const Duration(seconds: 1));
-                              if (!context.mounted) return;
-                              setState(() => _isLoading = false);
-                              context.go('/patient/login');
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 27.2),
-
-                        // Sign in link — web: `mt-8 text-center text-sm`,
-                        // `text-gray-500 font-medium` + `text-blue-600 font-bold`
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              AppStrings.alreadyHaveAccount,
-                              style: TextStyle(
-                                fontSize: 11.9,
-                                fontWeight: FontWeight.w500,
-                                color: isDark
-                                    ? AppColors.textDarkSecondary
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => context.go('/patient/login'),
-                              child: Text(
-                                AppStrings.signIn,
-                                style: const TextStyle(
-                                  fontSize: 11.9,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.infoText,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+    return AuthShell(
+      maxWidth: 550,
+      secondBlob: const Color(0xFFDCFCE7), // green-100
+      headerGap: 27.2, // mb-8
+      title: const TextSpan(
+        children: [
+          TextSpan(text: 'Join '),
+          TextSpan(text: 'Doc', style: TextStyle(color: AuthColors.brandGreen)),
+          TextSpan(text: 'Link', style: TextStyle(color: AuthColors.brandBlue)),
+        ],
       ),
+      subtitle: 'Create your healthcare profile',
+      children: [
+        AuthField(
+          compact: true,
+          label: 'Full Name',
+          controller: _name,
+          icon: LucideIcons.user,
+          hint: 'John Doe',
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+        ),
+        gap,
+        AuthField(
+          compact: true,
+          label: 'Phone (11 Digits)',
+          controller: _phone,
+          icon: LucideIcons.phone,
+          hint: '03XXXXXXXXX',
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          onChanged: _onPhoneChanged,
+        ),
+        gap,
+        // `text-[10px] text-blue-500 font-bold uppercase tracking-wider` + note
+        const Padding(
+          padding: EdgeInsets.only(left: 3.4, bottom: 6.8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'VERIFICATION REQUIRED',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                  color: AuthColors.blue500,
+                ),
+              ),
+              SizedBox(height: 3.4),
+              Text(
+                'Please use an email address that is currently in use by you.',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AuthColors.gray400,
+                ),
+              ),
+            ],
+          ),
+        ),
+        AuthField(
+          compact: true,
+          label: 'Email',
+          controller: _email,
+          icon: LucideIcons.mail,
+          hint: 'email@example.com',
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+        ),
+        gap,
+        AuthField(
+          compact: true,
+          label: 'Password',
+          controller: _password,
+          icon: LucideIcons.lock,
+          hint: 'Enter your password',
+          obscure: _obscurePassword,
+          onToggleObscure: () => setState(() => _obscurePassword = !_obscurePassword),
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.newPassword],
+          onChanged: (_) => setState(() {}),
+        ),
+        if (_password.text.isNotEmpty) ...[
+          const SizedBox(height: 6.8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'SECURITY STRENGTH',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                  color: AuthColors.gray400,
+                ),
+              ),
+              Text(
+                strength >= 5 ? 'STRONG' : strength >= 3 ? 'MODERATE' : 'WEAK',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                  color: strengthColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6.8),
+          // five `h-1.5 rounded-full` segments with `gap-1.5`
+          Row(
+            children: [
+              for (var level = 1; level <= 5; level++) ...[
+                if (level > 1) const SizedBox(width: 5.1),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 500),
+                    height: 5.1,
+                    decoration: BoxDecoration(
+                      color: level <= strength ? strengthColor : AuthColors.gray100,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+        gap,
+        AuthField(
+          compact: true,
+          label: 'Confirm Password',
+          controller: _confirm,
+          icon: LucideIcons.shieldCheck,
+          hint: 'Repeat your password',
+          obscure: _obscureConfirm,
+          onToggleObscure: () => setState(() => _obscureConfirm = !_obscureConfirm),
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+        ),
+        const SizedBox(height: 13.6 + 13.6), // space-y-4 + mt-4
+        AuthSubmitButton(
+          label: 'Create Account',
+          loading: _loading,
+          verticalPadding: 17, // py-5
+          onPressed: _submit,
+        ),
+        if (GoogleAuth.isConfigured) _googleSection(),
+        const SizedBox(height: 27.2), // mt-8
+        AuthFooterLink(
+          prompt: 'Already have an account?',
+          linkLabel: 'Sign In',
+          fontSize: 11.9, // text-sm
+          onTap: () => context.go('/patient/login'),
+        ),
+      ],
     );
   }
 }

@@ -176,9 +176,11 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      // Same font family the web loads (body { font-family: 'Inter', system-ui })
-      // plus the same Arabic-script families the web loads for Urdu/Sindhi.
-      fontFamily: 'Inter',
+      // Measured on the running web app: the page root carries Tailwind's
+      // `font-sans`, whose default stack is the platform system font, so the
+      // web renders in Roboto on Android (not Inter). Leaving fontFamily unset
+      // gives the app the same system font. The fallbacks are the Arabic-script
+      // families the web loads for Urdu/Sindhi.
       fontFamilyFallback: const <String>[
         'Scheherazade New',
         'Noto Naskh Arabic',

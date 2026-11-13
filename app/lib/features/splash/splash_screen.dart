@@ -3,18 +3,18 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
-import '../../services/auth_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/auth/session.dart';
 import '../../core/constants/app_strings.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with TickerProviderStateMixin {
   bool _hasNavigated = false;
   bool _showContent = false;
@@ -117,8 +117,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (mounted) setState(() {});
     });
 
-    final authService = Provider.of<AuthService>(context, listen: false);
-    if (authService.isLoggedIn) {
+    if (ref.read(sessionProvider).isSignedIn) {
       _autoForwardTimer = Timer(
         const Duration(milliseconds: 1800),
         _navigateToNextScreen,
@@ -135,24 +134,11 @@ class _SplashScreenState extends State<SplashScreen>
     _hasNavigated = true;
     _fallbackTimer?.cancel();
 
-    final authService = Provider.of<AuthService>(context, listen: false);
-    if (authService.isLoggedIn) {
-      switch (authService.userRole.toLowerCase()) {
-        case 'doctor':
-          context.go('/doctor');
-          break;
-        case 'patient':
-          context.go('/patient');
-          break;
-        case 'admin':
-          context.go('/master-panel/dashboard');
-          break;
-        case 'assistant':
-          context.go('/assistant');
-          break;
-        default:
-          context.go('/patient');
-      }
+    final session = ref.read(sessionProvider);
+    final role = session.role;
+    if (session.isSignedIn && role != null) {
+      // Each role lands on its own dashboard.
+      context.go(role.homeRoute);
     } else {
       // New user: continue directly into patient dashboard
       context.go('/patient');
@@ -425,7 +411,6 @@ class _SplashScreenState extends State<SplashScreen>
                                   Text.rich(
                                     TextSpan(
                                       style: TextStyle(
-                                        fontFamily: 'Inter',
                                         fontSize: isCompact ? 28 : 36,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: -0.6,
@@ -459,14 +444,14 @@ class _SplashScreenState extends State<SplashScreen>
                                   // new users get the product tagline.
                                   ConstrainedBox(
                                     constraints: const BoxConstraints(maxWidth: 420),
-                                    child: Consumer<AuthService>(
-                                      builder: (context, auth, _) {
-                                        if (auth.isLoggedIn) {
+                                    child: Consumer(
+                                      builder: (context, ref, _) {
+                                        if (ref.watch(sessionProvider).isSignedIn) {
                                           return Column(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Text(
-                                                '${AppStrings.welcomeBack}, ${auth.userName.isNotEmpty ? auth.userName : AppStrings.user} 👋',
+                                                '${AppStrings.welcomeBack}, ${ref.watch(sessionProvider).userName.isNotEmpty ? ref.watch(sessionProvider).userName : AppStrings.user} 👋',
                                                 textAlign: TextAlign.center,
                                                 style: TextStyle(
                                                   fontSize: isCompact ? 15 : 17,
@@ -588,9 +573,9 @@ class _SplashScreenState extends State<SplashScreen>
                                 borderRadius: BorderRadius.circular(16),
                               ),
                             ),
-                            child: Consumer<AuthService>(
-                              builder: (context, auth, _) => Text(
-                                auth.isLoggedIn
+                            child: Consumer(
+                              builder: (context, ref, _) => Text(
+                                ref.watch(sessionProvider).isSignedIn
                                     ? AppStrings.goToDashboard
                                     : AppStrings.getStarted,
                                 style: const TextStyle(

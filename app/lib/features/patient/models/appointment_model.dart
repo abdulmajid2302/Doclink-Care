@@ -1,3 +1,7 @@
+/// A patient appointment exactly as the backend reports it.
+///
+/// Nothing is invented: a field the backend did not send is empty (or zero),
+/// and the screens decide how to present a missing value.
 class AppointmentModel {
   final String id;
   final String doctorId;
@@ -6,15 +10,32 @@ class AppointmentModel {
   final String clinicName;
   final String clinicAddress;
   final String city;
+
+  /// `YYYY-MM-DD`, or empty when the doctor has not set a date yet.
   final String date;
+
+  /// The time as the backend stores it (`10:30 AM` or `14:00`), or empty.
   final String timeSlot;
-  final String consultationType; // 'In-Person', 'Video Teleconsult', 'Emergency'
+  final String consultationType;
   final String patientName;
   final String patientPhone;
   final String problem;
   final int fee;
-  final String status; // 'Confirmed', 'Pending', 'Completed', 'Cancelled'
+
+  /// Capitalised backend status: `Pending`, `Confirmed`, `Completed`, `Cancelled`.
+  final String status;
   final DateTime createdAt;
+
+  /// `patient`, `clinic_assistant` or `doctor`.
+  final String bookedVia;
+  final bool isUrgent;
+
+  /// Whether the patient already reviewed this completed appointment.
+  final bool isReviewed;
+
+  /// The doctor's prescription (`symptoms`, `diagnosis`, `medicines`,
+  /// `additionalNotes`), present once the doctor has written one.
+  final Map<String, dynamic>? prescription;
 
   const AppointmentModel({
     required this.id,
@@ -33,109 +54,124 @@ class AppointmentModel {
     required this.fee,
     required this.status,
     required this.createdAt,
+    this.bookedVia = 'patient',
+    this.isUrgent = false,
+    this.isReviewed = false,
+    this.prescription,
   });
 
+  bool get isPending => status == 'Pending';
+  bool get isConfirmed => status == 'Confirmed';
+  bool get isCompleted => status == 'Completed';
+  bool get isCancelled => status == 'Cancelled';
+  bool get bookedAtClinic => bookedVia == 'clinic_assistant';
+
+  /// True when the doctor wrote something in the prescription.
+  bool get hasPrescription {
+    final p = prescription;
+    if (p == null) return false;
+    bool filled(Object? v) => v != null && v.toString().trim().isNotEmpty;
+    final meds = p['medicines'];
+    return filled(p['symptoms']) ||
+        filled(p['diagnosis']) ||
+        filled(p['additionalNotes']) ||
+        (meds is List && meds.isNotEmpty);
+  }
+
+  /// The date as the web shows it (`en-GB`: "15 Jan 2030"), or empty.
+  String get displayDate {
+    final dt = DateTime.tryParse(date);
+    if (dt == null) return date;
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+  }
+
+  /// The time in 12-hour form, like the web's `formatDisplayTime`.
+  String get displayTime {
+    final time = timeSlot.trim();
+    if (time.isEmpty) return '';
+    if (RegExp('am|pm', caseSensitive: false).hasMatch(time)) return time;
+    final parts = time.split(':');
+    if (parts.length < 2) return time;
+    final hour = int.tryParse(parts[0]);
+    if (hour == null) return time;
+    final suffix = hour >= 12 ? 'PM' : 'AM';
+    final h12 = hour % 12 == 0 ? 12 : hour % 12;
+    return '$h12:${parts[1]} $suffix';
+  }
+
+  static String _text(Object? value) => value?.toString().trim() ?? '';
+
+  static String _dateOnly(Object? value) {
+    final raw = _text(value);
+    if (raw.isEmpty) return '';
+    final dt = DateTime.tryParse(raw);
+    if (dt == null) return raw;
+    // The backend stores the chosen day as UTC midnight, so the UTC calendar
+    // day is the day the patient picked. (In Pakistan this is also what the
+    // web shows; converting to local time would shift it west of UTC.)
+    final day = dt.isUtc ? dt : dt.toUtc();
+    return '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+  }
+
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
-    String docId = '';
-    String docName = 'Doctor';
-    String docSpecialty = 'Specialist';
-    String docClinic = 'DocLink Clinic';
-    String docAddress = '';
-    String docCity = 'Karachi';
+    // `doctorId` is either an id or a populated doctor object.
+    final doctor = json['doctorId'];
+    final doctorMap =
+        doctor is Map ? Map<String, dynamic>.from(doctor) : const <String, dynamic>{};
+    final doctorId = doctor is Map
+        ? _text(doctorMap['_id'] ?? doctorMap['id'])
+        : _text(doctor);
 
-    if (json['doctorId'] is Map) {
-      final docMap = json['doctorId'] as Map;
-      docId = docMap['_id']?.toString() ?? docMap['id']?.toString() ?? '';
-      if (docMap['name'] != null) docName = docMap['name'].toString();
-      if (docMap['specialization'] != null) docSpecialty = docMap['specialization'].toString();
-      if (docMap['clinicName'] != null) docClinic = docMap['clinicName'].toString();
-      if (docMap['city'] != null) docCity = docMap['city'].toString();
-      if (docMap['hospital'] != null && docClinic == 'DocLink Clinic') docClinic = docMap['hospital'].toString();
-    } else {
-      docId = json['doctorId']?.toString() ?? '';
-    }
-
-    if (json['doctorName'] != null && json['doctorName'].toString().isNotEmpty) {
-      docName = json['doctorName'].toString();
-    }
-    if (json['specialization'] != null && json['specialization'].toString().isNotEmpty) {
-      docSpecialty = json['specialization'].toString();
-    } else if (json['doctorSpecialty'] != null && json['doctorSpecialty'].toString().isNotEmpty) {
-      docSpecialty = json['doctorSpecialty'].toString();
-    }
-    if (json['clinicName'] != null && json['clinicName'].toString().isNotEmpty) {
-      docClinic = json['clinicName'].toString();
-    }
-    if (json['clinicAddress'] != null && json['clinicAddress'].toString().isNotEmpty) {
-      docAddress = json['clinicAddress'].toString();
-    }
-    if (json['city'] != null && json['city'].toString().isNotEmpty) {
-      docCity = json['city'].toString();
-    }
-
-    String dateStr = '';
-    if (json['date'] != null && json['date'].toString().isNotEmpty) {
-      dateStr = json['date'].toString();
-    } else if (json['preferredDate'] != null) {
-      final raw = json['preferredDate'].toString();
-      final dt = DateTime.tryParse(raw);
-      if (dt != null) {
-        dateStr = '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
-      } else {
-        dateStr = raw;
+    String first(List<Object?> candidates) {
+      for (final c in candidates) {
+        final s = _text(c);
+        if (s.isNotEmpty) return s;
       }
-    } else if (json['appointmentDate'] != null) {
-      final raw = json['appointmentDate'].toString();
-      final dt = DateTime.tryParse(raw);
-      if (dt != null) {
-        dateStr = '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
-      } else {
-        dateStr = raw;
-      }
-    }
-    if (dateStr.isEmpty) {
-      final now = DateTime.now();
-      dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      return '';
     }
 
-    final slotStr = json['timeSlot']?.toString() ??
-        json['preferredTime']?.toString() ??
-        json['appointmentTime']?.toString() ??
-        '10:00 AM';
+    final rawStatus = _text(json['status']).toLowerCase();
+    final status = rawStatus.isEmpty
+        ? 'Pending' // the backend's default status
+        : rawStatus[0].toUpperCase() + rawStatus.substring(1);
 
-    int parsedFee = 2000;
-    if (json['consultationFee'] != null) {
-      parsedFee = int.tryParse(json['consultationFee'].toString()) ?? 2000;
-    } else if (json['fee'] != null) {
-      parsedFee = int.tryParse(json['fee'].toString()) ?? 2000;
-    }
-
-    final probStr = json['problem']?.toString() ?? json['notes']?.toString() ?? 'General Consultation';
-
-    final rawStatus = json['status']?.toString() ?? 'Confirmed';
-    final normStatus = rawStatus.isNotEmpty
-        ? rawStatus[0].toUpperCase() + rawStatus.substring(1).toLowerCase()
-        : 'Confirmed';
+    final prescription = json['prescription'];
 
     return AppointmentModel(
-      id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
-      doctorId: docId,
-      doctorName: docName,
-      doctorSpecialty: docSpecialty,
-      clinicName: docClinic,
-      clinicAddress: docAddress,
-      city: docCity,
-      date: dateStr,
-      timeSlot: slotStr,
-      consultationType: json['consultationType']?.toString() ?? 'In-Person',
-      patientName: json['patientName']?.toString() ?? 'Patient',
-      patientPhone: json['patientPhone']?.toString() ?? '',
-      problem: probStr,
-      fee: parsedFee,
-      status: normStatus,
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+      id: first([json['_id'], json['id']]),
+      doctorId: doctorId,
+      doctorName: first([json['doctorName'], doctorMap['name']]),
+      doctorSpecialty: first([
+        json['specialization'],
+        json['doctorSpecialty'],
+        doctorMap['specialization'],
+        doctorMap['specialty'],
+      ]),
+      clinicName: first([json['clinicName'], doctorMap['clinicName']]),
+      clinicAddress: first([json['clinicAddress'], doctorMap['address']]),
+      city: first([json['city'], doctorMap['city']]),
+      // The doctor's confirmed date wins over the patient's preferred one.
+      date: first([
+        _dateOnly(json['appointmentDate']),
+        _dateOnly(json['preferredDate']),
+        _dateOnly(json['date']),
+      ]),
+      timeSlot: first([json['appointmentTime'], json['preferredTime'], json['timeSlot']]),
+      consultationType: first([json['consultationType']]),
+      patientName: first([json['patientName']]),
+      patientPhone: first([json['patientPhone']]),
+      problem: first([json['notes'], json['problem']]),
+      fee: num.tryParse(_text(json['consultationFee'] ?? json['fee']))?.toInt() ?? 0,
+      status: status,
+      createdAt: DateTime.tryParse(_text(json['createdAt'])) ?? DateTime.now(),
+      bookedVia: first([json['bookedVia']]).isEmpty ? 'patient' : _text(json['bookedVia']),
+      isUrgent: json['isUrgent'] == true,
+      isReviewed: json['isReviewed'] == true,
+      prescription: prescription is Map ? Map<String, dynamic>.from(prescription) : null,
     );
   }
 
@@ -157,12 +193,14 @@ class AppointmentModel {
       'fee': fee,
       'status': status,
       'createdAt': createdAt.toIso8601String(),
+      'bookedVia': bookedVia,
+      'isUrgent': isUrgent,
+      'isReviewed': isReviewed,
+      'prescription': prescription,
     };
   }
 
-  AppointmentModel copyWith({
-    String? status,
-  }) {
+  AppointmentModel copyWith({String? status}) {
     return AppointmentModel(
       id: id,
       doctorId: doctorId,
@@ -180,45 +218,10 @@ class AppointmentModel {
       fee: fee,
       status: status ?? this.status,
       createdAt: createdAt,
+      bookedVia: bookedVia,
+      isUrgent: isUrgent,
+      isReviewed: isReviewed,
+      prescription: prescription,
     );
   }
-
-  static List<AppointmentModel> get sampleAppointments => [
-        AppointmentModel(
-          id: 'apt-101',
-          doctorId: 'doc-1',
-          doctorName: 'Sarah Khan',
-          doctorSpecialty: 'Cardiologist',
-          clinicName: 'Aga Khan University Hospital',
-          clinicAddress: 'Stadium Road, Karachi',
-          city: 'Karachi',
-          date: 'Tomorrow, Oct 17',
-          timeSlot: '10:30 AM',
-          consultationType: 'In-Person',
-          patientName: 'Guest User',
-          patientPhone: '+92 300 1234567',
-          problem: 'Routine blood pressure and ECG follow-up',
-          fee: 2500,
-          status: 'Confirmed',
-          createdAt: DateTime.now().subtract(const Duration(hours: 12)),
-        ),
-        AppointmentModel(
-          id: 'apt-102',
-          doctorId: 'doc-2',
-          doctorName: 'Ahmad Raza',
-          doctorSpecialty: 'Dermatologist',
-          clinicName: 'Skin & Laser Aesthetic Center',
-          clinicAddress: 'Gulberg III, Lahore',
-          city: 'Lahore',
-          date: 'Oct 21, 2026',
-          timeSlot: '04:00 PM',
-          consultationType: 'Video Teleconsult',
-          patientName: 'Guest User',
-          patientPhone: '+92 300 1234567',
-          problem: 'Seasonal skin allergy consultation',
-          fee: 2000,
-          status: 'Pending',
-          createdAt: DateTime.now().subtract(const Duration(days: 1)),
-        ),
-      ];
 }

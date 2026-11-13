@@ -215,7 +215,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
       </div>
 
       <p className="mt-3 text-[11px] text-gray-400">
-        Auto-logout: you will be signed out after 30 minutes of inactivity on this device.
+        Auto-logout: you will be signed out after 1 hour of inactivity on this device.
       </p>
     </div>
   );

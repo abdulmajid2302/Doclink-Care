@@ -4,9 +4,10 @@ import Doctor from "../Models/Doctor.js";
 import Patient from "../Models/Patient.js";
 import Admin from "../Models/Admin.js";
 import ClinicAssistant from "../Models/ClinicAssistant.js";
-import { findActiveSessionByJti } from "../utils/sessionService.js";
+import { findActiveSessionByJti, isSessionIdle } from "../utils/sessionService.js";
 import { TOKEN_COOKIE } from "../utils/authCookies.js";
 import ChatThread from "../Models/ChatThread.js";
+import ChatMessage from "../Models/ChatMessage.js";
 import mongoose from "mongoose";
 
 let io;
@@ -66,6 +67,10 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
             origin: (origin, callback) => {
                 if (!origin) return callback(null, true);
                 if (allowedOrigins.includes(origin)) return callback(null, true);
+                // Same rule as the REST API: any localhost origin in development.
+                if (process.env.NODE_ENV !== "production" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+                    return callback(null, true);
+                }
                 return callback(new Error("Socket.IO: origin not allowed by CORS"));
             },
             methods: ["GET", "POST"],
@@ -91,7 +96,7 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
 
             if (decoded.jti) {
                 const session = await findActiveSessionByJti(decoded.jti);
-                if (!session) {
+                if (!session || isSessionIdle(session)) {
                     return next(new Error("Socket.IO: session revoked"));
                 }
                 socket.data.jti = decoded.jti;
@@ -155,6 +160,8 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
 
         socket.on("disconnect", () => {});
 
+        handleDeliveryAck(io, socket);
+
         // Relay "chat:typing" status between thread participants. The sender
         // is verified against the thread before forwarding, so an attacker can
         // only spoof their own typing state for a thread they belong to.
@@ -197,6 +204,44 @@ export const initSocket = (httpServer, allowedOrigins = []) => {
     });
 
     return io;
+};
+
+/**
+ * Delivery receipts: the recipient's device acknowledges messages it has
+ * received; the sender then sees two ticks. Only the recipient participant
+ * can mark a message delivered.
+ */
+const handleDeliveryAck = (io, socket) => {
+    socket.on("chat:delivered", async (payload = {}) => {
+        if (!socket.data.authenticated) return;
+        const { threadId } = payload;
+        const ids = Array.isArray(payload.messageIds) ? payload.messageIds.slice(0, 200) : [];
+        if (!threadId || typeof threadId !== "string" || !mongoose.Types.ObjectId.isValid(threadId)) return;
+        const validIds = ids.filter((id) => typeof id === "string" && mongoose.Types.ObjectId.isValid(id));
+        if (validIds.length === 0) return;
+        try {
+            const thread = await ChatThread.findById(threadId).select("patientId doctorId").lean();
+            if (!thread) return;
+            const me = socket.data.userId;
+            let peerId = null;
+            if (String(thread.patientId) === me) peerId = thread.doctorId;
+            else if (String(thread.doctorId) === me) peerId = thread.patientId;
+            if (!peerId) return;
+
+            const filter = { _id: { $in: validIds }, threadId, senderId: peerId, deliveredAt: null };
+            const pending = await ChatMessage.find(filter).select("_id").lean();
+            if (pending.length === 0) return;
+            const deliveredAt = new Date();
+            await ChatMessage.updateMany(filter, { $set: { deliveredAt } });
+            io.to(userRoom(String(peerId))).emit("chat:delivered", {
+                threadId,
+                messageIds: pending.map((m) => String(m._id)),
+                deliveredAt
+            });
+        } catch (err) {
+            console.error("[Socket.IO] chat:delivered failed:", err.message);
+        }
+    });
 };
 
 export const userRoom = (userId) => `user:${userId}`;

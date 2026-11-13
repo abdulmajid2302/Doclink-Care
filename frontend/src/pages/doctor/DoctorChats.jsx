@@ -9,6 +9,7 @@ import api from '../../utils/api';
 import { socket } from '../../utils/socket';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
+import { sendReliably } from '../../utils/reliableSend';
 import { useTranslation } from '../../contexts/TranslationContext';
 
 const EMPTY_MED = { name: '', dosage: '', timing: '', duration: '', notes: '' };
@@ -37,6 +38,7 @@ const DoctorChats = () => {
     const fileInputRef = useRef(null);
     const typingActiveRef = useRef(false);
     const lastTypingEmitRef = useRef(0);
+    const openThreadRef = useRef(null);
     const typingClearRef = useRef(null);
 
     const loadThreads = useCallback(async () => {
@@ -69,6 +71,20 @@ const DoctorChats = () => {
             if (payload?.threadId === activeThread) {
                 setMessages((prev) => [...prev, payload.message].filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i));
             }
+            // Delivery receipt: tell the patient this device received it.
+            if (payload?.threadId && payload?.message?.id && payload.message.senderRole === 'patient') {
+                socket.emit('chat:delivered', { threadId: payload.threadId, messageIds: [payload.message.id] });
+            }
+            loadThreads();
+        };
+        const onDelivered = (payload) => {
+            if (payload?.threadId !== activeThread) return;
+            const idSet = new Set(payload?.messageIds || []);
+            setMessages((prev) => prev.map((m) => (idSet.has(m?.id) ? { ...m, deliveredAt: payload.deliveredAt } : m)));
+        };
+        // Back online after a drop: pick up anything missed.
+        const onReconnect = () => {
+            if (activeThread) openThreadRef.current?.(activeThread);
             loadThreads();
         };
         const onThreadUpdated = () => loadThreads();
@@ -90,12 +106,16 @@ const DoctorChats = () => {
         socket.on('chat:closed', onThreadUpdated);
         socket.on('chat:read', onRead);
         socket.on('chat:typing', onTyping);
+        socket.on('chat:delivered', onDelivered);
+        socket.on('connect', onReconnect);
         return () => {
             socket.off('chat:message', onNewMessage);
             socket.off('chat:threadUpdated', onThreadUpdated);
             socket.off('chat:closed', onThreadUpdated);
             socket.off('chat:read', onRead);
             socket.off('chat:typing', onTyping);
+            socket.off('chat:delivered', onDelivered);
+            socket.off('connect', onReconnect);
             if (typingClearRef.current) clearTimeout(typingClearRef.current);
         };
     }, [activeThread, loadThreads]);
@@ -119,6 +139,10 @@ const DoctorChats = () => {
             setLoadingThread(false);
         }
     }, [loadThreads]);
+    // Lets the socket effect (declared above) reopen the thread after a reconnect.
+    useEffect(() => {
+        openThreadRef.current = openThread;
+    }, [openThread]);
 
     const goBackToList = () => {
         emitTyping(false);
@@ -192,9 +216,13 @@ const DoctorChats = () => {
         }
         setUploading(true);
         try {
-            const fd = new FormData();
-            fd.append('image', file);
-            const res = await api(`/api/doctor/chats/${activeThread}/upload`, { method: 'POST', body: fd });
+            const res = await sendReliably(`/api/doctor/chats/${activeThread}/upload`, (clientMessageId) => {
+                const fd = new FormData();
+                fd.append('clientMessageId', clientMessageId);
+                fd.append('image', file);
+                return fd;
+            }, { onRetrying: () => toast.loading('Waiting for connection…', { id: 'chat-retry' }) });
+            toast.dismiss('chat-retry');
             setMessages((prev) => [...prev, res?.data?.message]);
             loadThreads();
         } catch (err) {
@@ -232,7 +260,12 @@ const DoctorChats = () => {
         emitTyping(false);
         setSending(true);
         try {
-            const res = await api(`/api/doctor/chats/${activeThread}/messages`, { method: 'POST', body });
+            const res = await sendReliably(
+                `/api/doctor/chats/${activeThread}/messages`,
+                (clientMessageId) => ({ ...body, clientMessageId }),
+                { onRetrying: () => toast.loading('Waiting for connection…', { id: 'chat-retry' }) }
+            );
+            toast.dismiss('chat-retry');
             setMessages((prev) => [...prev, res?.data?.message]);
             resetComposer();
             loadThreads();

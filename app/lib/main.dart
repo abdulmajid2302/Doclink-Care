@@ -1,23 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
-import 'services/auth_service.dart';
-import 'services/patient_api_service.dart';
+import 'core/auth/session.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final authService = AuthService();
-  await authService.bootstrap();
-  await PatientApiService.initialize();
+  // Read the saved session before the first frame so the router knows whether
+  // the user is signed in. The profile is re-validated in the background.
+  final container = ProviderContainer();
+  await container.read(sessionProvider.notifier).restore();
 
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.dumpErrorToConsole(details, forceReport: true);
   };
 
   runApp(
-    ChangeNotifierProvider<AuthService>.value(
-      value: authService,
+    UncontrolledProviderScope(
+      container: container,
       child: const DocLinkApp(),
     ),
   );

@@ -9,7 +9,7 @@
     "dev": "nodemon index.js",
     "reset-admin-mfa": "node scripts/resetAdminMfa.js",
     "reenable-admin-mfa": "node scripts/reenableAdminMfa.js",
-    "test": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --detectOpenHandles"
+    "test": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --runInBand --detectOpenHandles"
   },
   "keywords": [],
   "author": "",

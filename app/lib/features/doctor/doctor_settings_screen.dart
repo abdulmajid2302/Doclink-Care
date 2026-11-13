@@ -1,189 +1,200 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_dimensions.dart';
 
-class DoctorSettingsScreen extends StatefulWidget {
+import '../../core/auth/session.dart';
+import '../../core/network/api_exception.dart';
+import '../../shared/widgets/active_devices_panel.dart';
+import '../../shared/widgets/portal_ui.dart';
+import 'widgets/doctor_page.dart';
+
+/// Doctor account settings: real verification status, signed-in devices and
+/// password change. (Language and push notifications are not in the app yet,
+/// so they are not shown.)
+class DoctorSettingsScreen extends ConsumerWidget {
   const DoctorSettingsScreen({super.key});
 
   @override
-  State<DoctorSettingsScreen> createState() => _DoctorSettingsScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(sessionProvider).user;
+    final status = (user['verificationStatus'] ?? (user['isApproved'] == true ? 'approved' : '')).toString();
+    final pmdc = (user['pmdcNumber'] ?? '').toString();
+    final (statusLabel, statusColor, statusIcon) = switch (status) {
+      'approved' => ('Verified', PortalColors.emerald, LucideIcons.badgeCheck),
+      'pending' => ('Waiting for admin review', PortalColors.amber, LucideIcons.hourglass),
+      'rejected' => ('Not approved', PortalColors.red, LucideIcons.circleX),
+      _ => ('Unknown', PortalColors.muted, LucideIcons.circleHelp),
+    };
+
+    return DoctorPage(
+      title: 'Settings',
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        children: [
+          const PortalLabel('Verification'),
+          PortalCard(
+            child: Row(children: [
+              Icon(statusIcon, color: statusColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(statusLabel, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: statusColor)),
+                  Text(pmdc.isEmpty ? 'No PMDC number on file' : 'PMDC $pmdc',
+                      style: const TextStyle(fontSize: 12.5, color: PortalColors.body)),
+                ]),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 20),
+          const PortalLabel('Account'),
+          _tile(context, LucideIcons.userCheck, 'Profile', 'Name, phone, bio', () => context.push('/doctor/profile')),
+          _tile(context, LucideIcons.building2, 'Clinics', 'Locations, fees and hours', () => context.push('/doctor/clinics')),
+          _tile(context, LucideIcons.keyRound, 'Change password', 'Other devices are signed out', () => _changePassword(context, ref)),
+          const SizedBox(height: 20),
+          const PortalLabel('Signed-in devices'),
+          const ActiveDevicesPanel(basePath: '/doctor'),
+          const SizedBox(height: 24),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: PortalColors.red,
+              side: const BorderSide(color: Color(0xFFFECACA)),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: () async {
+              final ok = await portalConfirm(context,
+                  title: 'Sign out?', message: 'You will need to sign in again.', confirmLabel: 'Sign out', destructive: true);
+              if (ok) await ref.read(sessionProvider.notifier).logout();
+            },
+            icon: const Icon(LucideIcons.logOut, size: 16),
+            label: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, IconData icon, String title, String subtitle, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: PortalCard(
+          onTap: onTap,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(children: [
+            Icon(icon, size: 20, color: PortalColors.blue),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+                Text(subtitle, style: const TextStyle(fontSize: 12, color: PortalColors.body)),
+              ]),
+            ),
+            const Icon(LucideIcons.chevronRight, size: 18, color: PortalColors.muted),
+          ]),
+        ),
+      );
+
+  Future<void> _changePassword(BuildContext context, WidgetRef ref) async {
+    final changed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => const _ChangePasswordSheet(path: '/doctor/change-password'),
+    );
+    if (changed == true && context.mounted) portalToast(context, 'Password changed. Other devices were signed out.');
+  }
 }
 
-class _DoctorSettingsScreenState extends State<DoctorSettingsScreen> {
-  String _selectedLanguage = 'English';
-  bool _notificationsEnabled = true;
+class _ChangePasswordSheet extends ConsumerStatefulWidget {
+  const _ChangePasswordSheet({required this.path});
+  final String path;
 
-  void _showLanguagePicker() {
-    showModalBottomSheet(
-      context: context,
-      // Web modal: `rounded-[2.5rem]` (34) top corners
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppDimensions.radiusModal))),
-      builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(20.4),
-                // Web dialog title: `text-lg font-black tracking-tight`
-                child: Text('Select Language', style: TextStyle(fontSize: 15.3, fontWeight: FontWeight.w900, letterSpacing: -0.38)),
-              ),
-              ListTile(
-                title: const Text('English (EN)'),
-                trailing: _selectedLanguage == 'English' ? const Icon(LucideIcons.check, color: AppColors.primary) : null,
-                onTap: () {
-                  setState(() => _selectedLanguage = 'English');
-                  Navigator.pop(ctx);
-                },
-              ),
-              ListTile(
-                title: const Text('Urdu (اردو)'),
-                trailing: _selectedLanguage == 'Urdu' ? const Icon(LucideIcons.check, color: AppColors.primary) : null,
-                onTap: () {
-                  setState(() => _selectedLanguage = 'Urdu');
-                  Navigator.pop(ctx);
-                },
-              ),
-              ListTile(
-                title: const Text('Sindhi (سنڌي)'),
-                trailing: _selectedLanguage == 'Sindhi' ? const Icon(LucideIcons.check, color: AppColors.primary) : null,
-                onTap: () {
-                  setState(() => _selectedLanguage = 'Sindhi');
-                  Navigator.pop(ctx);
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  @override
+  ConsumerState<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
+}
+
+class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  bool _hide = true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    super.dispose();
+  }
+
+  bool get _ok =>
+      _next.text.length >= 8 &&
+      RegExp(r'[A-Z]').hasMatch(_next.text) &&
+      RegExp(r'[a-z]').hasMatch(_next.text) &&
+      RegExp(r'\d').hasMatch(_next.text);
+
+  Future<void> _save() async {
+    if (_current.text.isEmpty || !_ok) {
+      setState(() => _error = 'Enter your current password and a new one with 8+ characters, a capital, a small letter and a number.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(apiClientProvider).put(widget.path, body: {'currentPassword': _current.text, 'newPassword': _next.text});
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-      appBar: AppBar(
-        // Web settings heading: `text-2xl font-bold text-gray-900`
-        title: Text('Settings'.toUpperCase(), style: const TextStyle(fontSize: 20.4, fontWeight: FontWeight.w700)),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(13.6),
-        child: Column(
-          children: [
-            _buildSettingsItem(
-              icon: LucideIcons.user,
-              label: 'Edit Profile & Credentials',
-              isDark: isDark,
-              onTap: () => context.push('/doctor/profile'),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Change password', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+        const SizedBox(height: 16),
+        TextField(controller: _current, obscureText: _hide, decoration: portalInput('Current password')),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _next,
+          obscureText: _hide,
+          onChanged: (_) => setState(() {}),
+          decoration: portalInput('New password').copyWith(
+            suffixIcon: IconButton(
+              tooltip: _hide ? 'Show passwords' : 'Hide passwords',
+              icon: Icon(_hide ? LucideIcons.eye : LucideIcons.eyeOff, size: 20),
+              onPressed: () => setState(() => _hide = !_hide),
             ),
-            _buildSettingsItem(
-              icon: LucideIcons.building2,
-              label: 'Manage Clinic Locations',
-              isDark: isDark,
-              onTap: () => context.push('/doctor/clinics'),
-            ),
-            _buildSettingsItem(
-              icon: LucideIcons.bell,
-              label: 'Push Notifications',
-              trailing: _notificationsEnabled ? 'Enabled' : 'Muted',
-              isDark: isDark,
-              onTap: () {
-                setState(() => _notificationsEnabled = !_notificationsEnabled);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(_notificationsEnabled ? 'Notifications enabled' : 'Notifications muted'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
-              },
-            ),
-            _buildSettingsItem(
-              icon: LucideIcons.globe,
-              label: 'Language',
-              trailing: _selectedLanguage,
-              isDark: isDark,
-              onTap: _showLanguagePicker,
-            ),
-            _buildSettingsItem(
-              icon: LucideIcons.shieldCheck,
-              label: 'PMDC Verification Status',
-              trailing: 'Verified #12948-P',
-              isDark: isDark,
-              onTap: () {},
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => context.go('/doctor/login'),
-                icon: const Icon(LucideIcons.logOut, size: 16),
-                // Web sidebar logout: `px-4 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-red-50 text-red-600`
-                label: const Text('Logout of Doctor Account', style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w900, letterSpacing: 1.19)),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: AppColors.dangerSurface,
-                  foregroundColor: AppColors.red600,
-                  side: BorderSide.none,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 10.2),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppDimensions.radiusXxl)),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildSettingsItem({
-    required IconData icon,
-    required String label,
-    String? trailing,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      // Web settings row: `p-4 bg-gray-50 rounded-xl`
-      borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 6.8),
-        padding: const EdgeInsets.all(13.6),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.slate800 : AppColors.slate50,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+        const SizedBox(height: 6),
+        Text(
+          _ok ? 'Strong enough ✓' : '8+ characters with a capital, a small letter and a number',
+          style: TextStyle(fontSize: 12, color: _ok ? PortalColors.emerald : PortalColors.muted, fontWeight: FontWeight.w600),
         ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: AppColors.info),
-            const SizedBox(width: 10.2),
-            Expanded(
-              child: Text(
-                label,
-                // Web row title: `font-bold text-gray-900` (13.6)
-                style: TextStyle(
-                  fontSize: 13.6,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary,
-                ),
-              ),
-            ),
-            if (trailing != null)
-              Text(
-                trailing,
-                // Web row desc: `text-sm text-gray-500`
-                style: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w500, color: AppColors.slate500),
-              ),
-            const SizedBox(width: 6.8),
-            const Icon(LucideIcons.chevronRight, size: 16, color: AppColors.slate400),
-          ],
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: const TextStyle(fontSize: 12.5, color: PortalColors.red, fontWeight: FontWeight.w600)),
+        ],
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 52,
+          child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: PortalColors.ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            onPressed: _busy ? null : _save,
+            child: _busy
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Text('Save new password', style: TextStyle(fontWeight: FontWeight.w900)),
+          ),
         ),
-      ),
+      ]),
     );
   }
 }

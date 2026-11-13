@@ -18,7 +18,8 @@ import {
     Loader2,
     MessageSquare,
     LifeBuoy,
-    HelpCircle
+    HelpCircle,
+    ListOrdered,
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -40,6 +41,7 @@ const translations = {
         patients: "Patients",
         clinics: "Clinics",
         clinicDesk: "Clinic Desk",
+        queue: "Live Queue",
         reviews: "Reviews",
         profile: "Profile",
         settings: "Settings",
@@ -74,6 +76,7 @@ const translations = {
         patients: "مریض",
         clinics: "کلینکس",
         clinicDesk: "کلینک ڈیسک",
+        queue: "لائیو قطار",
         reviews: "جائزے",
         questions: "مریضوں کے سوالات",
         chats: "چیٹس",
@@ -144,6 +147,7 @@ const DOCTOR_ROUTES = {
     patients: '/doctor/patients',
     clinics: '/doctor/clinics',
     clinicDesk: '/doctor/clinic-desk',
+    queue: '/doctor/queue',
     reviews: '/doctor/reviews',
     chats: '/doctor/chats',
     emergency: '/doctor/emergency',
@@ -389,6 +393,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                     <nav className={`flex-1 min-h-0 overflow-y-auto space-y-2 px-6 ${isLocal ? 'text-right' : 'text-left'}`}>
                         <p className={`text-[10px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest px-4 mb-3 ${isLocal ? 'text-right' : 'text-left'}`}>{t.mainMenu}</p>
                         <SidebarItem icon={Activity} label={t.dashboard} active={activePage === 'dashboard'} onClick={() => handleNavigate('dashboard')} language={language} isLocal={isLocal} />
+                        <SidebarItem icon={ListOrdered} label={t.queue || 'Live Queue'} active={activePage === 'queue'} onClick={() => handleNavigate('queue')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Calendar} label={t.appointments} active={activePage === 'appointments'} onClick={() => handleNavigate('appointments')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Users} label={t.patients} active={activePage === 'patients'} onClick={() => handleNavigate('patients')} language={language} isLocal={isLocal} />
                         <SidebarItem icon={Building2} label={t.clinics} active={activePage === 'clinics'} onClick={() => handleNavigate('clinics')} language={language} isLocal={isLocal} />

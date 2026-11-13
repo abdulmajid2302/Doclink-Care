@@ -5,6 +5,7 @@ import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout
 import DashboardStats from '../../components/doctor/DashboardStats';
 import RecentAppointments from '../../components/doctor/RecentAppointments';
 import DoctorAnalytics from '../../components/doctor/DoctorAnalytics';
+import TodayCommandCenter from '../../components/doctor/TodayCommandCenter';
 
 import PrescriptionView from '../../components/doctor/PrescriptionView';
 import toast from 'react-hot-toast';
@@ -272,6 +273,9 @@ const DoctorHome = () => {
             </div>
           </div>
         </div>
+
+        {/* 2. TODAY: queue, requests, schedule, inbox */}
+        <TodayCommandCenter language={activeLang} isLocal={isLocal} onChanged={fetchDashboardData} />
 
         {/* 2. STATS OVERVIEW */}
         <div className={`space-y-6 ${isLocal ? 'text-right' : 'text-left'}`}>

@@ -6,10 +6,10 @@ import '../../../core/constants/app_dimensions.dart';
 
 enum DoctorNavTab {
   home,
+  queue,
   appointments,
-  patients,
-  clinics,
-  profile,
+  inbox,
+  more,
 }
 
 class DoctorBottomNavBar extends StatelessWidget {
@@ -26,19 +26,14 @@ class DoctorBottomNavBar extends StatelessWidget {
     switch (tab) {
       case DoctorNavTab.home:
         context.go('/doctor/home');
-        break;
+      case DoctorNavTab.queue:
+        context.go('/doctor/queue');
       case DoctorNavTab.appointments:
         context.go('/doctor/appointments');
-        break;
-      case DoctorNavTab.patients:
-        context.go('/doctor/patients');
-        break;
-      case DoctorNavTab.clinics:
-        context.go('/doctor/clinics');
-        break;
-      case DoctorNavTab.profile:
-        context.go('/doctor/profile');
-        break;
+      case DoctorNavTab.inbox:
+        context.go('/doctor/inbox');
+      case DoctorNavTab.more:
+        context.go('/doctor/more');
     }
   }
 
@@ -48,10 +43,10 @@ class DoctorBottomNavBar extends StatelessWidget {
 
     final items = [
       (DoctorNavTab.home, LucideIcons.layoutDashboard, 'Home'),
+      (DoctorNavTab.queue, LucideIcons.listOrdered, 'Queue'),
       (DoctorNavTab.appointments, LucideIcons.calendarCheck, 'Appts'),
-      (DoctorNavTab.patients, LucideIcons.users, 'Patients'),
-      (DoctorNavTab.clinics, LucideIcons.building2, 'Clinics'),
-      (DoctorNavTab.profile, LucideIcons.userCheck, 'Profile'),
+      (DoctorNavTab.inbox, LucideIcons.messageSquare, 'Inbox'),
+      (DoctorNavTab.more, LucideIcons.layoutGrid, 'More'),
     ];
 
     return Container(

@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/auth/idle_session_guard.dart';
 import 'core/theme/app_responsive.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
@@ -17,11 +19,11 @@ class AppScrollBehavior extends MaterialScrollBehavior {
       };
 }
 
-class DocLinkApp extends StatelessWidget {
+class DocLinkApp extends ConsumerWidget {
   const DocLinkApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'DocLink',
       debugShowCheckedModeBanner: false,
@@ -32,8 +34,10 @@ class DocLinkApp extends StatelessWidget {
       // Adapts the app to every screen size exactly like the web frontend:
       // the same root-font-size breakpoints (85 % / 88 % / 90 %) and the same
       // `max-w-7xl` content column on wide windows.
-      builder: (context, child) => AppResponsiveShell(child: child),
-      routerConfig: appRouter,
+      builder: (context, child) => IdleSessionGuard(
+        child: AppResponsiveShell(child: child),
+      ),
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }

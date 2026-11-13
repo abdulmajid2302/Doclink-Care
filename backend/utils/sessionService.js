@@ -84,9 +84,10 @@ export const findActiveSessionByJti = async (jti) => {
 
 export const touchSession = async (jti) => {
   if (!jti) return;
-  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
+  // Minute precision is enough for the idle timeout and keeps writes cheap.
+  const oneMinAgo = new Date(Date.now() - 60 * 1000);
   await AuthSession.updateOne(
-    { jti, revokedAt: null, lastActiveAt: { $lt: fiveMinAgo } },
+    { jti, revokedAt: null, lastActiveAt: { $lt: oneMinAgo } },
     { $set: { lastActiveAt: new Date() } }
   ).catch(() => {});
 };
@@ -139,3 +140,53 @@ export const revokeSessionByIdForUser = async (sessionId, userId, role) => {
 };
 
 export const newJti = () => crypto.randomUUID();
+
+/** Sign-out after this long without any request (default 60 minutes). */
+export const SESSION_IDLE_MS = Math.max(5, Number(process.env.SESSION_IDLE_MINUTES) || 60) * 60 * 1000;
+
+/** A token older than this is swapped for a fresh one on the next request. */
+export const TOKEN_ROTATE_AFTER_MS = Math.max(1, Number(process.env.TOKEN_ROTATE_MINUTES) || 15) * 60 * 1000;
+
+/** Grace period during which the replaced token still works (in-flight requests). */
+export const ROTATION_GRACE_MS = 2 * 60 * 1000;
+
+export const isSessionIdle = (session) => {
+  const last = session?.lastActiveAt ? new Date(session.lastActiveAt).getTime() : 0;
+  return Date.now() - last > SESSION_IDLE_MS;
+};
+
+/**
+ * Rolling session: replaces an older token with a new one that keeps the
+ * same absolute expiry (so the 7-day maximum still holds). Only one request
+ * wins the swap; the old token keeps working for a short grace period and
+ * then stops, so a copied old token soon becomes useless.
+ * Returns the new token, or null when no swap happened.
+ */
+export const rotateSessionToken = async (req, decoded, session) => {
+  if (!decoded?.jti || !decoded.iat || !decoded.exp) return null;
+  if (Date.now() - decoded.iat * 1000 < TOKEN_ROTATE_AFTER_MS) return null;
+  if (decoded.exp * 1000 - Date.now() < 5 * 60 * 1000) return null; // about to expire anyway
+
+  const claimed = await AuthSession.findOneAndUpdate(
+    { _id: session._id, revokedAt: null, rotatedAt: null },
+    { $set: { rotatedAt: new Date(), expiresAt: new Date(Date.now() + ROTATION_GRACE_MS) } },
+    { returnDocument: 'after' }
+  );
+  if (!claimed) return null;
+
+  const { iat, exp, jti, nbf, ...claims } = decoded;
+  const nextJti = newJti();
+  const token = jwt.sign({ ...claims, jti: nextJti, exp }, process.env.JWT_SECRET, { algorithm: 'HS256' });
+  await AuthSession.create({
+    userId: session.userId,
+    role: session.role,
+    jti: nextJti,
+    deviceLabel: session.deviceLabel,
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 400),
+    ip: getClientIp(req),
+    lastActiveAt: new Date(),
+    expiresAt: new Date(exp * 1000),
+    revokedAt: null
+  });
+  return token;
+};

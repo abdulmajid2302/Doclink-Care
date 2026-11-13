@@ -1,9 +1,10 @@
 ﻿import React, { useState } from 'react';
-import { Calendar, Clock, CheckCircle, FileText, XCircle, AlertCircle, Trash2, Stethoscope, Clock4 } from 'lucide-react';
+import { ChevronRight, MapPin, Navigation, Ticket, Calendar, Clock, CheckCircle, FileText, XCircle, AlertCircle, Trash2, Stethoscope, Clock4 } from 'lucide-react';
 import { AppointmentCardSkeleton } from '../SkeletonLoaders';
 import PrescriptionView from '../../doctor/PrescriptionView';
 import { useTranslation } from '../../../contexts/TranslationContext';
 import api from '../../../utils/api';
+import QueueStatusCard from '../QueueStatusCard';
 
 const formatDisplayTime = (time) => {
     if (!time) return '';
@@ -229,105 +230,122 @@ const translations = {
     }
 };
 
-const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, onViewProfile }) => {
+/** When a visit happens (local time), or null when no date is set. */
+const visitTime = (app) => {
+    const raw = app.appointmentDate || app.preferredDate;
+    if (!raw) return null;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return null;
+    // Stored as UTC midnight of the chosen day.
+    const day = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const m = String(app.appointmentTime || app.preferredTime || '').match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
+    if (m) {
+        let h = Number(m[1]);
+        const ap = (m[3] || '').toLowerCase();
+        if (ap === 'pm' && h < 12) h += 12;
+        if (ap === 'am' && h === 12) h = 0;
+        day.setHours(h, Number(m[2]));
+    }
+    return day;
+};
+
+const startOfToday = () => {
+    const n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+};
+
+const isUpcoming = (app) => {
+    if (app.status !== 'confirmed') return false;
+    const t = visitTime(app);
+    return !t || t >= startOfToday();
+};
+
+const FILTERS = {
+    upcoming: { label: 'Upcoming', test: isUpcoming },
+    requests: { label: 'Requests', test: (a) => a.status === 'pending' },
+    past: { label: 'Past', test: (a) => a.status === 'completed' || (a.status === 'confirmed' && !isUpcoming(a)) },
+    cancelled: { label: 'Cancelled', test: (a) => a.status === 'cancelled' },
+    all: { label: 'All', test: () => true },
+};
+
+const ROW_STATUS = {
+    confirmed: ['Confirmed', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'],
+    completed: ['Completed', 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'],
+    cancelled: ['Cancelled', 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300'],
+    pending: ['Requested', 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'],
+};
+
+/** One slim line per appointment: date block, doctor, time · clinic, status. */
+const AppointmentRow = ({ app, doctor, onOpen }) => {
+    const when = visitTime(app);
+    const [label, tone] = ROW_STATUS[app.status] || ROW_STATUS.pending;
+    const faded = app.status === 'cancelled';
+    const sub = [formatDisplayTime(app.appointmentTime || app.preferredTime || ''), app.clinicName].filter(Boolean).join(' · ');
+    return (
+        <button
+            type="button"
+            data-testid={`appt-row-${app._id}`}
+            onClick={onOpen}
+            className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-[#38b6ff]/40 hover:shadow-md transition-all text-start"
+        >
+            <div className={`shrink-0 w-[52px] h-14 rounded-xl flex flex-col items-center justify-center ${faded ? 'bg-slate-100 dark:bg-slate-800' : 'bg-sky-50 dark:bg-sky-500/15'}`} dir="ltr">
+                <span className={`text-[10px] font-extrabold tracking-wider uppercase ${faded ? 'text-slate-400' : 'text-sky-700 dark:text-sky-300'}`}>
+                    {when ? when.toLocaleDateString('en-GB', { month: 'short' }) : '--'}
+                </span>
+                <span className={`text-xl font-black leading-none ${faded ? 'text-slate-400' : 'text-slate-900 dark:text-white'}`}>{when ? when.getDate() : ''}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+                <p className={`text-[15px] font-extrabold text-slate-900 dark:text-slate-100 truncate ${faded ? 'line-through decoration-slate-400' : ''}`}>{doctor}</p>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400 truncate">{sub || (when ? when.toLocaleDateString() : '')}</p>
+            </div>
+            <span className={`shrink-0 px-2 py-1 rounded-full text-[11px] font-extrabold ${tone}`}>{label}</span>
+            <ChevronRight className="w-4 h-4 text-slate-300 shrink-0 rtl:rotate-180" />
+        </button>
+    );
+};
+
+const MyAppointments = ({ appointments: allAppointments, loading, onSwitchToDoctors, onRefresh, onViewProfile }) => {
+    const [filter, setFilter] = useState(null);
+    const [search, setSearch] = useState('');
     const [viewingPrescription, setViewingPrescription] = useState(null);
     const [viewingReceipt, setViewingReceipt] = useState(null);
     const [cancellingId, setCancellingId] = useState(null);
+    const [detailId, setDetailId] = useState(null);
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = translations[activeLang];
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
+
+    const source = Array.isArray(allAppointments) ? allAppointments.filter(Boolean) : [];
+    const activeFilter = filter
+        || (source.some(isUpcoming) ? 'upcoming' : source.some((a) => a.status === 'pending') ? 'requests' : 'all');
+    const query = search.trim().toLowerCase();
+    const appointments = source
+        .filter(FILTERS[activeFilter].test)
+        .filter((a) => !query
+            || String(a.doctorName || a.doctorId?.name || '').toLowerCase().includes(query)
+            || String(a.specialization || '').toLowerCase().includes(query)
+            || String(a.clinicName || '').toLowerCase().includes(query))
+        .sort((x, y) => {
+            const tx = visitTime(x)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+            const ty = visitTime(y)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+            return activeFilter === 'upcoming' || activeFilter === 'requests' ? tx - ty : ty - tx;
+        });
+    const nextVisit = source.filter(isUpcoming).sort((x, y) => (visitTime(x)?.getTime() ?? Infinity) - (visitTime(y)?.getTime() ?? Infinity))[0];
+    const nextVisitWhen = (() => {
+        const t = nextVisit && visitTime(nextVisit);
+        if (!t) return '';
+        const days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - startOfToday()) / 86400000);
+        return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+    })();
     const isUrdu = activeLang === 'ur';
     const isSindhi = activeLang === 'sd';
     const isLocal = isUrdu || isSindhi;
 
-    const handleCancel = async (appointmentId) => {
-        setCancellingId(appointmentId);
-        try {
-            const result = await api(`/api/patient/appointments/${appointmentId}/cancel`, {
-                method: 'PUT',
-                body: JSON.stringify({ cancellationReason: 'Cancelled by patient' })
-            });
+    const detailApp = detailId ? source.find((a) => a._id === detailId) : null;
 
-            if (result.success) {
-                toast.success(t.cancelSuccess, { duration: 2000 });
-                if (onRefresh) onRefresh();
-            } else {
-                toast.error(getErrorMessage(result, t.cancelFail));
-            }
-        } catch (error) {
-            toast.error(t.networkError);
-        } finally {
-            setCancellingId(null);
-        }
-    };
-
-    const handleDelete = async (appointmentId) => {
-        try {
-            const result = await api(`/api/patient/appointments/${appointmentId}`, {
-                method: 'DELETE'
-            });
-
-            if (result.success) {
-                toast.success(t.deleteSuccess, { duration: 2000 });
-                if (onRefresh) onRefresh();
-            } else {
-                toast.error(getErrorMessage(result, t.deleteFail));
-            }
-        } catch (error) {
-            toast.error(t.networkError);
-        }
-    };
-
-    const confirmDelete = (appId) => {
-        const toastId = toast((_toast) => (
-            <div className="flex flex-col gap-3 p-1">
-                <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
-                    <Trash2 className="w-5 h-5 shrink-0" />
-                    <p className="font-black uppercase tracking-widest text-xs">{t.removeFromHistory}</p>
-                </div>
-                <p className={`text-xs text-slate-500 font-medium font-semibold tracking-tight ${isRTL ? 'text-right' : ''}`}>{t.deleteWarning}</p>
-                <div className={`flex gap-2 ${isRTL ? 'justify-start flex-row-reverse' : 'justify-end'}`}>
-                    <button onClick={() => toast.dismiss(toastId)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">{t.keepRecord}</button>
-                    <button onClick={() => { toast.dismiss(toastId); handleDelete(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 rounded-lg shadow-lg shadow-red-500/30 transition-all">{t.delete}</button>
-                </div>
-            </div>
-        ), { duration: 4000 });
-    };
-
-    const confirmCancel = (appId) => {
-        const toastId = toast((_toast) => (
-            <div className="flex flex-col gap-3 p-1">
-                <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
-                    <AlertCircle className="w-5 h-5 font-black uppercase shrink-0" />
-                    <p className="font-black uppercase tracking-widest text-xs">{t.confirmCancellation}</p>
-                </div>
-                <p className={`text-xs text-slate-500 font-medium ${isRTL ? 'text-right' : ''}`}>{t.cancelWarning}</p>
-                <div className={`flex gap-2 ${isRTL ? 'justify-start flex-row-reverse' : 'justify-end'}`}>
-                    <button onClick={() => toast.dismiss(toastId)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">{t.keepSlot}</button>
-                    <button onClick={() => { toast.dismiss(toastId); handleCancel(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 rounded-lg shadow-lg shadow-red-500/30 transition-all">{t.cancelNow}</button>
-                </div>
-            </div>
-        ), { duration: 2500, position: 'top-center' });
-    };
-
-    return (
-        <>
-            <div className={`space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700 ${isLocal ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
-                <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
-                <div className="text-center space-y-4 mb-8">
-                    <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">{t.title}<span className="text-[#38b6ff] dark:text-[#5cc4ff]">{t.highlight}</span></h2>
-                    <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">{t.subtitle}</p>
-                </div>
-
-                {loading ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 max-w-5xl mx-auto">
-                        {Array(6).fill(0).map((_, i) => <AppointmentCardSkeleton key={i} />)}
-                    </div>
-                ) : appointments.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 max-w-5xl mx-auto">
-                        {appointments.map(app => (
-                            <div key={app._id} className="group relative w-full max-w-sm sm:max-w-none mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-500 overflow-hidden flex flex-col">
+    const renderCard = (app) => (
+                            <div className="group relative w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all duration-500 overflow-hidden flex flex-col">
                                 {/* Card Header with Status */}
                                 <div className="p-4 pb-0 flex justify-between items-start gap-2">
                                     <div className="space-y-1 min-w-0">
@@ -436,6 +454,7 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                     {/* â”€â”€â”€ CONFIRMED: Doctor accepted, receipt ready â”€â”€â”€ */}
                                     {app.status === 'confirmed' && (
                                         <div className="space-y-2">
+                                            <QueueStatusCard appointmentId={app._id} />
                                             <div className="flex items-center gap-2 text-[#38b6ff] bg-blue-50 dark:bg-blue-950/20 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/30">
                                                 <CheckCircle className="w-3.5 h-3.5 shrink-0" />
                                                 <span className="text-[9px] font-black uppercase tracking-widest leading-snug">
@@ -498,7 +517,192 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                                 {/* Card Decoration */}
                                 <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-blue-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/10 transition-colors" />
                             </div>
-                        ))}
+    );
+
+    const handleCancel = async (appointmentId) => {
+        setCancellingId(appointmentId);
+        try {
+            const result = await api(`/api/patient/appointments/${appointmentId}/cancel`, {
+                method: 'PUT',
+                body: JSON.stringify({ cancellationReason: 'Cancelled by patient' })
+            });
+
+            if (result.success) {
+                toast.success(t.cancelSuccess, { duration: 2000 });
+                if (onRefresh) onRefresh();
+            } else {
+                toast.error(getErrorMessage(result, t.cancelFail));
+            }
+        } catch (error) {
+            toast.error(t.networkError);
+        } finally {
+            setCancellingId(null);
+        }
+    };
+
+    const handleDelete = async (appointmentId) => {
+        try {
+            const result = await api(`/api/patient/appointments/${appointmentId}`, {
+                method: 'DELETE'
+            });
+
+            if (result.success) {
+                toast.success(t.deleteSuccess, { duration: 2000 });
+                if (onRefresh) onRefresh();
+            } else {
+                toast.error(getErrorMessage(result, t.deleteFail));
+            }
+        } catch (error) {
+            toast.error(t.networkError);
+        }
+    };
+
+    const confirmDelete = (appId) => {
+        const toastId = toast((_toast) => (
+            <div className="flex flex-col gap-3 p-1">
+                <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
+                    <Trash2 className="w-5 h-5 shrink-0" />
+                    <p className="font-black uppercase tracking-widest text-xs">{t.removeFromHistory}</p>
+                </div>
+                <p className={`text-xs text-slate-500 font-medium font-semibold tracking-tight ${isRTL ? 'text-right' : ''}`}>{t.deleteWarning}</p>
+                <div className={`flex gap-2 ${isRTL ? 'justify-start flex-row-reverse' : 'justify-end'}`}>
+                    <button onClick={() => toast.dismiss(toastId)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">{t.keepRecord}</button>
+                    <button onClick={() => { toast.dismiss(toastId); handleDelete(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 rounded-lg shadow-lg shadow-red-500/30 transition-all">{t.delete}</button>
+                </div>
+            </div>
+        ), { duration: 4000 });
+    };
+
+    const confirmCancel = (appId) => {
+        const toastId = toast((_toast) => (
+            <div className="flex flex-col gap-3 p-1">
+                <div className={`flex items-center gap-2 text-red-500 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
+                    <AlertCircle className="w-5 h-5 font-black uppercase shrink-0" />
+                    <p className="font-black uppercase tracking-widest text-xs">{t.confirmCancellation}</p>
+                </div>
+                <p className={`text-xs text-slate-500 font-medium ${isRTL ? 'text-right' : ''}`}>{t.cancelWarning}</p>
+                <div className={`flex gap-2 ${isRTL ? 'justify-start flex-row-reverse' : 'justify-end'}`}>
+                    <button onClick={() => toast.dismiss(toastId)} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400 hover:bg-slate-100 rounded-lg transition-all">{t.keepSlot}</button>
+                    <button onClick={() => { toast.dismiss(toastId); handleCancel(appId); }} className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 rounded-lg shadow-lg shadow-red-500/30 transition-all">{t.cancelNow}</button>
+                </div>
+            </div>
+        ), { duration: 2500, position: 'top-center' });
+    };
+
+    return (
+        <>
+            <div className={`space-y-8 md:space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700 ${isLocal ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
+                <div className="text-center space-y-4 mb-8">
+                    <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tighter">{t.title}<span className="text-[#38b6ff] dark:text-[#5cc4ff]">{t.highlight}</span></h2>
+                    <p className="text-xl text-slate-500 dark:text-slate-400 font-medium">{t.subtitle}</p>
+                </div>
+
+                {!loading && source.length > 0 && (
+                    <div className="max-w-5xl mx-auto space-y-4">
+                        {nextVisit && (() => {
+                            const when = visitTime(nextVisit);
+                            const time = formatDisplayTime(nextVisit.appointmentTime || nextVisit.preferredTime || '');
+                            const place = [nextVisit.clinicName, nextVisit.city].filter(Boolean).join(' · ');
+                            const mapsQuery = encodeURIComponent([nextVisit.clinicName, nextVisit.clinicAddress, nextVisit.city].filter(Boolean).join(', '));
+                            const specialty = translateSpecialty(nextVisit.doctorSpecialty || nextVisit.doctorId?.specialty || '', activeLang);
+                            return (
+                                <div
+                                    data-testid="next-visit-card"
+                                    onClick={() => setDetailId(nextVisit._id)}
+                                    className="max-w-3xl mx-auto cursor-pointer rounded-[1.75rem] bg-gradient-to-br from-slate-900 to-sky-900 p-5 md:p-6 text-white shadow-xl shadow-sky-900/20"
+                                >
+                                    <span className="inline-block px-2.5 py-1 rounded-full bg-lime-400/20 text-lime-300 text-[11px] font-extrabold">
+                                        Next visit{nextVisitWhen ? ` · ${nextVisitWhen}` : ''}
+                                    </span>
+                                    <div className="mt-3 flex flex-col md:flex-row md:items-end gap-4 md:gap-6">
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-3xl md:text-4xl font-black tracking-tight leading-none" dir="ltr">{time || when?.toLocaleDateString()}</p>
+                                            {time && when && (
+                                                <p className="mt-1 text-sm font-semibold text-sky-200">
+                                                    {when.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+                                                </p>
+                                            )}
+                                            <p className="mt-3 flex items-center gap-2 text-sm font-extrabold truncate">
+                                                <Stethoscope className="w-4 h-4 text-white/70 shrink-0" />
+                                                <span className="truncate">{t.dr} {translateName(nextVisit.doctorName || nextVisit.doctorId?.name || '', activeLang)}{specialty ? ` · ${specialty}` : ''}</span>
+                                            </p>
+                                            {place && (
+                                                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-slate-300 truncate">
+                                                    <MapPin className="w-4 h-4 text-white/70 shrink-0" />
+                                                    <span className="truncate">{place}</span>
+                                                </p>
+                                            )}
+                                        </div>
+                                        <div className="flex gap-2 md:w-72">
+                                            {mapsQuery && (
+                                                <a
+                                                    href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="flex-1 h-11 rounded-xl bg-white text-slate-900 text-sm font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-sky-50"
+                                                >
+                                                    <Navigation className="w-4 h-4" /> Directions
+                                                </a>
+                                            )}
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); setDetailId(nextVisit._id); }}
+                                                className="flex-1 h-11 rounded-xl bg-white/15 text-white text-sm font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-white/25"
+                                            >
+                                                <Ticket className="w-4 h-4" /> Details
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+                        <div className="flex flex-col md:flex-row gap-3 md:items-center">
+                            <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter appointments">
+                                {Object.entries(FILTERS).map(([key, f]) => (
+                                    <button
+                                        key={key}
+                                        role="tab"
+                                        aria-selected={activeFilter === key}
+                                        onClick={() => setFilter(key)}
+                                        className={`shrink-0 px-4 py-2 rounded-full text-xs font-black transition-colors ${activeFilter === key ? 'bg-slate-900 text-white dark:bg-[#38b6ff]' : 'bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-700 hover:border-slate-300'}`}
+                                    >
+                                        {f.label} <span className="opacity-70">{source.filter(f.test).length}</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <input
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Search doctor, specialty or clinic"
+                                aria-label="Search appointments"
+                                className="md:ml-auto w-full md:w-72 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:border-[#38b6ff]"
+                            />
+                        </div>
+                        {appointments.length === 0 && (
+                            <p className="text-center py-10 text-sm font-bold text-slate-400">
+                                {query ? 'No appointment matches your search.' : `Nothing in ${FILTERS[activeFilter].label.toLowerCase()}.`}
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                {loading ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 md:gap-5 max-w-5xl mx-auto">
+                        {Array(6).fill(0).map((_, i) => <AppointmentCardSkeleton key={i} />)}
+                    </div>
+                ) : source.length > 0 ? (
+                    <div className="max-w-3xl mx-auto space-y-2">
+                        {appointments
+                            .filter((app) => !(activeFilter === 'upcoming' && nextVisit && app._id === nextVisit._id))
+                            .map((app) => (
+                                <AppointmentRow
+                                    key={app._id}
+                                    app={app}
+                                    doctor={`${t.dr} ${translateName(app.doctorName || app.doctorId?.name || '', activeLang)}`}
+                                    onOpen={() => setDetailId(app._id)}
+                                />
+                            ))}
                     </div>
                 ) : (
                     <div className="text-center py-20 bg-white dark:bg-slate-900/50 rounded-[3rem] border-2 border-dashed border-slate-200 dark:border-slate-800">
@@ -513,6 +717,25 @@ const MyAppointments = ({ appointments, loading, onSwitchToDoctors, onRefresh, o
                 )}
             </div>
 
+            {detailApp && !viewingReceipt && !viewingPrescription && (
+                <div
+                    className="fixed inset-0 z-[7000] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4"
+                    onClick={() => setDetailId(null)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Appointment details"
+                >
+                    <div className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-[2rem] sm:rounded-[2rem] bg-slate-50 dark:bg-slate-950 p-4 pt-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-between mb-3">
+                            <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto sm:hidden" />
+                            <button onClick={() => setDetailId(null)} aria-label="Close" className="hidden sm:flex ml-auto p-2 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500">
+                                <XCircle className="w-5 h-5" />
+                            </button>
+                        </div>
+                        {renderCard(detailApp)}
+                    </div>
+                </div>
+            )}
             {
                 viewingPrescription && (
                     <PrescriptionView

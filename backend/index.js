@@ -5,8 +5,10 @@ import connectDB from "./config/db.js";
 import createAdmin from "./config/createAdmin.js";
 import cors from "cors";
 import adminRoutes from "./routes/adminRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
+import clinicRoutes from "./routes/clinicRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
@@ -114,8 +116,12 @@ app.use(cors({
     "X-CSRF-Token",
     "x-csrf-token",
     "X-Doclink-Admin-Key",
-    "x-doclink-admin-key"
-  ]
+    "x-doclink-admin-key",
+    "X-Device-Id",
+    "X-Doclink-Client"
+  ],
+  // Rolling session: a refreshed token comes back in this header.
+  exposedHeaders: ["X-Auth-Token"]
 }));
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -160,6 +166,8 @@ app.use("/api/patient/signup", signupLimiter);
 app.use("/api/patient/login", loginLimiter);
 app.use("/api/doctor/signup", signupLimiter);
 app.use("/api/doctor/login", loginLimiter);
+app.use("/api/clinic/assistant/login", loginLimiter);
+app.use("/api/auth/device", loginLimiter);
 
 // Protect high-cost AI endpoints from automated abuse
 app.use("/api/patient/ai", aiLimiter);
@@ -173,6 +181,8 @@ app.use(`/api${adminPath}/login`, loginLimiter);
 app.use("/api/doctor/approved", directoryLimiter);
 app.use("/api/doctor", publicLimiter);
 app.use("/api/patient/login", ipLoginLimiter);
+app.use("/api/clinic/assistant/login", ipLoginLimiter);
+app.use("/api/auth/device", ipLoginLimiter);
 app.use("/api/patient/signup", ipSignupLimiter);
 
 // CSP violation report endpoint
@@ -197,6 +207,11 @@ app.set("trust proxy", 1);
 app.use(`/api${adminPath}`, adminRoutes);
 app.use("/api/doctor", doctorRoutes);
 app.use("/api/patient", patientRoutes);
+// Clinic desk: assistant accounts, walk-ins, slot desk and the live queue.
+// (Defined earlier but never mounted, so /api/clinic/* answered 404.)
+app.use("/api/clinic", clinicRoutes);
+// New-device verification for sign-in.
+app.use("/api/auth", authRoutes);
 
 app.get("/api/health", (req, res) => res.json({ success: true, status: "healthy" }));
 

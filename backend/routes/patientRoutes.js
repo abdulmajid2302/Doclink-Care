@@ -29,6 +29,7 @@ import {
 import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getAIRecommendation, transcribeAudio, getAIHelp, getSpeech, analyzeLabReport } from '../Controller/aiController.js';
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
+import { getMyQueueStatus } from '../Controller/queueController.js';
 import {
   patientListThreads,
   patientOpenThread,
@@ -85,6 +86,7 @@ router.delete('/profile/delete-image', requireAuth, requirePatient, deleteProfil
 router.get('/appointments/check', requireAuth, requirePatient, checkAppointments);
 router.post('/appointments/book', requireAuth, requirePatient, bookAppointment);
 router.get('/appointments', requireAuth, requirePatient, getPatientAppointments);
+router.get('/queue/:appointmentId', requireAuth, requirePatient, getMyQueueStatus);
 router.put('/appointments/:id/cancel', requireAuth, requirePatient, cancelAppointment);
 router.delete('/appointments/:id', requireAuth, requirePatient, deleteAppointment);
 router.post('/appointments/review', requireAuth, requirePatient, submitReview);

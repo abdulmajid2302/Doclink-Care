@@ -1,25 +1,80 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../core/auth/session.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/constants/app_dimensions.dart';
 import '../../shared/widgets/doclink_logo.dart';
 import '../../shared/widgets/gradient_button.dart';
 import '../../shared/widgets/custom_text_field.dart';
+import '../../core/auth/new_device_prompt.dart';
 import '../../shared/widgets/glass_card.dart';
 
-class AssistantLoginScreen extends StatefulWidget {
+class AssistantLoginScreen extends ConsumerStatefulWidget {
   const AssistantLoginScreen({super.key});
 
   @override
-  State<AssistantLoginScreen> createState() => _AssistantLoginScreenState();
+  ConsumerState<AssistantLoginScreen> createState() => _AssistantLoginScreenState();
 }
 
-class _AssistantLoginScreenState extends State<AssistantLoginScreen> {
+class _AssistantLoginScreenState extends ConsumerState<AssistantLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Explain an involuntary sign-out (expired session, inactivity…).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notice = ref.read(sessionProvider.notifier).takeNotice();
+      if (notice != null) _show(notice);
+    });
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _show(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.emergency),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_loading || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
+    try {
+      final challenge = await ref.read(sessionProvider.notifier).loginAssistant(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
+      if (!mounted) return;
+      if (challenge != null) {
+        final ok = await confirmNewDevice(context, ref, challenge);
+        if (!mounted) return;
+        if (!ok) {
+          setState(() => _loading = false);
+          return;
+        }
+      }
+      context.go('/assistant/home');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _show(e.message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +222,15 @@ class _AssistantLoginScreenState extends State<AssistantLoginScreen> {
                                 setState(() => _obscurePassword = !_obscurePassword),
                           ),
                         ),
-                        const SizedBox(height: 20.4),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () => context.push('/forgot-password?role=assistant'),
+                            child: const Text('Forgot password?',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         // Web: `bg-[#38b6ff] py-3.5 rounded-xl text-xs
                         // uppercase tracking-widest font-black shadow-lg
                         // shadow-[#38b6ff]/10 mt-6`
@@ -192,11 +255,8 @@ class _AssistantLoginScreenState extends State<AssistantLoginScreen> {
                               offset: const Offset(0, 4),
                             ),
                           ],
-                          onPressed: () {
-                            if (_formKey.currentState!.validate()) {
-                              context.go('/assistant');
-                            }
-                          },
+                          isLoading: _loading,
+                          onPressed: _submit,
                         ),
                         const SizedBox(height: 20.4),
                         // Web patient portal card: `mt-6 p-5 rounded-2xl

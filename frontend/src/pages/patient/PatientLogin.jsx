@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
+import { confirmNewDevice, withDevice } from '../../components/common/DeviceVerification';
 import TurnstileWidget from '../../components/common/TurnstileWidget';
 
 
@@ -85,14 +86,21 @@ const PatientLogin = () => {
     const loadingToast = toast.loading('Authenticating...');
 
     try {
-      const data = await api('/api/patient/login', {
+      let data = await api('/api/patient/login', {
         method: 'POST',
-        body: JSON.stringify({
+        body: JSON.stringify(withDevice({
           email: formData.email.toLowerCase().trim(),
           password: formData.password,
           turnstileToken
-        }),
+        })),
       });
+
+      // New device: confirm the emailed code before the session starts.
+      if (data?.requiresDeviceVerification) {
+        toast.dismiss(loadingToast);
+        data = await confirmNewDevice(data);
+        if (!data) return;
+      }
 
       login(data, 'patient');
 
