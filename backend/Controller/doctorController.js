@@ -21,6 +21,7 @@ import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
 import { requireTrustedDevice } from '../utils/deviceTrust.js';
 import { verifyFirebaseIdToken } from '../config/firebaseAdmin.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -1325,15 +1326,15 @@ export const getAllApprovedDoctors = async (req, res) => {
     }
 
     if (specialization && specialization !== 'all') {
-      query.specialization = { $regex: new RegExp(`^${specialization}$`, 'i') };
+      query.specialization = { $regex: new RegExp(`^${escapeRegex(specialization)}$`, 'i') };
     }
 
     if (city && city !== 'all') {
-      query.city = { $regex: new RegExp(city, 'i') };
+      query.city = { $regex: new RegExp(escapeRegex(city), 'i') };
     }
 
     // If search or disease is provided, add an OR filter for deep matching
-    const searchTerm = search || disease;
+    const searchTerm = (search || disease) ? escapeRegex(search || disease) : '';
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: 'i' } },

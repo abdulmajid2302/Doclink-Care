@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -316,4 +318,21 @@ class PatientRepository {
     final data = res['data'];
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
+
+  /// POST /patient/ai/transcribe (public): the patient's voice note as text,
+  /// in the language they spoke.
+  Future<String> transcribeVoice(List<int> bytes, {String fileName = 'voice.m4a', String preferredLanguage = 'en'}) async {
+    final res = await _api.upload(
+      '/patient/ai/transcribe',
+      FormData.fromMap({
+        'audio': MultipartFile.fromBytes(bytes, filename: fileName),
+        'preferredLanguage': preferredLanguage,
+      }),
+    );
+    return (res['text'] ?? '').toString().trim();
+  }
+
+  /// POST /patient/ai/speech (public): MP3 audio reading [text] aloud.
+  Future<Uint8List> speak(String text) =>
+      _api.postForBytes('/patient/ai/speech', body: {'text': text});
 }

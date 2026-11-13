@@ -1,5 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Directory;
 import 'dart:math' as math;
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,10 +12,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/permissions/permission_gate.dart';
 import '../../../core/theme/web_type.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../data/patient_repository.dart';
@@ -51,11 +58,8 @@ class AIAssistantModal extends ConsumerStatefulWidget {
     return showDialog<void>(
       context: context,
       barrierColor: const Color(0x990F172A), // bg-slate-900/60
-      builder: (_) => AIAssistantModal(
-        initialQuery: initialQuery,
-        availableDoctors: availableDoctors,
-        onBookDoctor: onBookDoctor,
-      ),
+      builder: (_) =>
+          AIAssistantModal(initialQuery: initialQuery, availableDoctors: availableDoctors, onBookDoctor: onBookDoctor),
     );
   }
 
@@ -65,24 +69,30 @@ class AIAssistantModal extends ConsumerStatefulWidget {
 
 class _Message {
   _Message.user(this.content, {this.image})
-      : isUser = true,
-        analysis = null,
-        doctors = const [];
-  _Message.assistant(this.content)
-      : isUser = false,
-        image = null,
-        analysis = null,
-        doctors = const [];
+    : isUser = true,
+      analysis = null,
+      quickReplies = const [],
+      doctors = const [];
+  _Message.assistant(this.content, {this.quickReplies = const []})
+    : isUser = false,
+      image = null,
+      analysis = null,
+      doctors = const [];
   _Message.analysis(this.analysis, this.doctors)
-      : isUser = false,
-        image = null,
-        content = (analysis?['message'] ?? analysis?['explanation'] ?? '').toString();
+    : isUser = false,
+      image = null,
+      quickReplies = const [],
+      content = (analysis?['message'] ?? analysis?['explanation'] ?? '').toString();
 
   final bool isUser;
   final String content;
   final Uint8List? image;
   final Map<String, dynamic>? analysis;
   final List<DoctorModel> doctors;
+
+  /// Short tap answers offered with a question (for patients who find
+  /// typing hard).
+  final List<String> quickReplies;
 }
 
 class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
@@ -124,6 +134,18 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
   Uint8List? _imageBytes;
   String? _imageMime;
 
+  // Voice in (record → transcribe) and voice out (read answers aloud).
+  AudioRecorder? _recorder;
+  AudioPlayer? _player;
+  bool _recording = false;
+  bool _transcribing = false;
+  int _recordSeconds = 0;
+  Timer? _recordTimer;
+  int? _speakingIndex;
+  int? _loadingSpeechIndex;
+
+  static const int _maxRecordSeconds = 60;
+
   bool get _canSubmit => _input.text.trim().isNotEmpty || _imageBytes != null;
 
   @override
@@ -163,14 +185,15 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
   }
 
   Future<void> _useMyLocation() async {
+    if (!await PermissionGate.ensure(context, AppPermission.location)) return;
+    if (!mounted) return;
     setState(() => _locating = true);
     try {
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         _toast('Location permission is needed to find your city.');
         return;
       }
@@ -198,19 +221,183 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
     const r = 6371.0;
     final dLat = (lat2 - lat1) * math.pi / 180;
     final dLon = (lon2 - lon1) * math.pi / 180;
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
-        math.cos(lat1 * math.pi / 180) *
-            math.cos(lat2 * math.pi / 180) *
-            math.sin(dLon / 2) *
-            math.sin(dLon / 2);
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * math.pi / 180) * math.cos(lat2 * math.pi / 180) * math.sin(dLon / 2) * math.sin(dLon / 2);
     return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
   }
 
   @override
   void dispose() {
+    _recordTimer?.cancel();
+    _recorder?.dispose();
+    _player?.dispose();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  // ------------------------------------------------------------- voice in
+
+  Future<void> _toggleRecording() async {
+    if (_transcribing) return;
+    if (_recording) return _stopRecording();
+
+    if (!await PermissionGate.ensure(context, AppPermission.microphone)) return;
+    final recorder = _recorder ??= AudioRecorder();
+    try {
+      if (!await recorder.hasPermission()) {
+        _toast('Please allow the microphone to speak to the assistant.');
+        return;
+      }
+      final config = RecordConfig(encoder: kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc);
+      final path = kIsWeb
+          ? ''
+          : '${Directory.systemTemp.path}/doclink_voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await recorder.start(config, path: path);
+    } catch (_) {
+      _toast('Could not start the microphone. Please type instead.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _recording = true;
+      _recordSeconds = 0;
+    });
+    _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _recordSeconds++);
+      if (_recordSeconds >= _maxRecordSeconds) _stopRecording();
+    });
+  }
+
+  Future<void> _stopRecording() async {
+    _recordTimer?.cancel();
+    final seconds = _recordSeconds;
+    setState(() {
+      _recording = false;
+      _transcribing = true;
+    });
+    try {
+      final path = await _recorder?.stop();
+      if (path == null || seconds < 1) {
+        _toast('Recording too short. Please speak again.');
+        return;
+      }
+      final bytes = await XFile(path).readAsBytes();
+      final text = await ref
+          .read(patientRepositoryProvider)
+          .transcribeVoice(bytes, fileName: kIsWeb ? 'voice.webm' : 'voice.m4a');
+      if (!mounted) return;
+      if (text.isEmpty) {
+        _toast('Could not understand. Please speak again.');
+        return;
+      }
+      final before = _input.text.trim();
+      _input.text = before.isEmpty ? text : '$before $text';
+      _input.selection = TextSelection.collapsed(offset: _input.text.length);
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast('Could not understand. Please speak again.');
+    } finally {
+      if (mounted) setState(() => _transcribing = false);
+    }
+  }
+
+  // ------------------------------------------------------------ voice out
+
+  Future<void> _speak(int index, String text) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    final player = _player ??= AudioPlayer();
+    if (_speakingIndex == index) {
+      await player.stop();
+      if (mounted) setState(() => _speakingIndex = null);
+      return;
+    }
+    setState(() => _loadingSpeechIndex = index);
+    try {
+      final bytes = await ref.read(patientRepositoryProvider).speak(clean);
+      await player.stop();
+      player.onPlayerComplete.first.then((_) {
+        if (mounted && _speakingIndex == index) setState(() => _speakingIndex = null);
+      });
+      await player.play(
+        kIsWeb
+            ? UrlSource('data:audio/mpeg;base64,${base64Encode(bytes)}')
+            : BytesSource(bytes, mimeType: 'audio/mpeg'),
+      );
+      if (mounted) setState(() => _speakingIndex = index);
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast('Could not play the voice. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loadingSpeechIndex = null);
+    }
+  }
+
+  static String _speechFor(_Message m) {
+    final a = m.analysis;
+    if (a == null) return m.content;
+    String f(String k) => a[k]?.toString().trim() ?? '';
+    List<String> list(String k) => [
+      if (a[k] is List)
+        for (final x in a[k] as List)
+          if (x.toString().trim().isNotEmpty) x.toString().trim(),
+    ];
+    final relief = list('reliefSteps');
+    return [
+      f('possibleCause'),
+      f('explanation'),
+      if (relief.isEmpty) f('recommendedAction'),
+      ...relief,
+      ...list('warningSigns'),
+    ].where((t) => t.isNotEmpty).join('. ');
+  }
+
+  Widget _speakerButton(int index, String text, {bool compact = false}) {
+    final speaking = _speakingIndex == index;
+    final loading = _loadingSpeechIndex == index;
+    return InkWell(
+      key: Key('ai-speak-$index'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: loading ? null : () => _speak(index, text),
+      child: Tooltip(
+        message: speaking ? 'Stop' : 'Listen',
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: speaking ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (loading)
+                const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _blue))
+              else
+                Icon(
+                  speaking ? LucideIcons.volumeX : LucideIcons.volume2,
+                  size: 15,
+                  color: speaking ? const Color(0xFFDC2626) : _blue,
+                ),
+              if (!compact) const SizedBox(width: 5),
+              if (!compact)
+                Text(
+                  speaking ? 'Stop' : 'Listen',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: speaking ? const Color(0xFFDC2626) : _blue,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _toast(String message) {
@@ -238,6 +425,9 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    if (source == ImageSource.camera && !await PermissionGate.ensure(context, AppPermission.camera)) {
+      return;
+    }
     try {
       final file = await ImagePicker().pickImage(
         source: source,
@@ -258,16 +448,16 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
   }
 
   /// [filter]: `nearest`, `city` or `all` (the three buttons on the web).
-  Future<void> _send([String filter = 'all']) async {
-    if (_loading || !_canSubmit) return;
-    final text = _input.text.trim();
+  Future<void> _send([String filter = 'all', String? quickReply]) async {
+    if (_loading || (quickReply == null && !_canSubmit)) return;
+    final text = quickReply ?? _input.text.trim();
     final image = _imageBytes;
     final mime = _imageMime;
     final nearby = filter == 'nearest' || filter == 'city';
 
     setState(() {
       _messages.add(_Message.user(text, image: image));
-      _input.clear();
+      if (quickReply == null) _input.clear();
       _loading = true;
     });
     _scrollToEnd();
@@ -275,12 +465,13 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
     // Same history the web sends: every earlier turn with text.
     final history = <Map<String, String>>[
       for (final m in _messages)
-        if (m.content.isNotEmpty)
-          {'role': m.isUser ? 'user' : 'assistant', 'content': m.content},
+        if (m.content.isNotEmpty) {'role': m.isUser ? 'user' : 'assistant', 'content': m.content},
     ];
 
     try {
-      final data = await ref.read(patientRepositoryProvider).getAIRecommendation(
+      final data = await ref
+          .read(patientRepositoryProvider)
+          .getAIRecommendation(
             description: text,
             filterType: nearby ? 'nearby' : 'all',
             userCity: nearby ? _city : null,
@@ -294,10 +485,17 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
 
       setState(() {
         if (data['isClarificationNeeded'] == true) {
-          final question = [field('followUpQuestion'), field('message'), field('explanation')]
-              .firstWhere((s) => s.isNotEmpty,
-                  orElse: () => 'Please provide more details so I can help you better.');
-          _messages.add(_Message.assistant(question));
+          final question = [
+            field('followUpQuestion'),
+            field('message'),
+            field('explanation'),
+          ].firstWhere((s) => s.isNotEmpty, orElse: () => 'Please provide more details so I can help you better.');
+          final replies = <String>[
+            if (data['quickReplies'] is List)
+              for (final r in data['quickReplies'] as List)
+                if (r.toString().trim().isNotEmpty) r.toString().trim(),
+          ];
+          _messages.add(_Message.assistant(question, quickReplies: replies.take(4).toList()));
           _hasRecommendations = false;
         } else {
           final doctors = <DoctorModel>[
@@ -318,8 +516,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
           } else {
             final fallback = [field('recommendedAction'), field('disclaimer')].firstWhere(
               (s) => s.isNotEmpty,
-              orElse: () =>
-                  'I need a bit more detail to help you — could you describe your symptoms further?',
+              orElse: () => 'I need a bit more detail to help you — could you describe your symptoms further?',
             );
             _messages.add(_Message.assistant(fallback));
           }
@@ -385,12 +582,9 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                         children: [
                           for (var i = 0; i < _messages.length; i++) ...[
                             if (i > 0) const SizedBox(height: 27.2), // space-y-8
-                            _buildMessage(_messages[i]),
+                            _buildMessage(_messages[i], i),
                           ],
-                          if (_loading) ...[
-                            const SizedBox(height: 27.2),
-                            _buildLoading(),
-                          ],
+                          if (_loading) ...[const SizedBox(height: 27.2), _buildLoading()],
                         ],
                       ),
                     ),
@@ -436,12 +630,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                   'AI HEALTH ASSISTANT',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: WebType.heading(
-                    size: 13.6,
-                    letterSpacing: -0.34,
-                    height: 1.25,
-                    color: AppColors.slate800,
-                  ),
+                  style: WebType.heading(size: 13.6, letterSpacing: -0.34, height: 1.25, color: AppColors.slate800),
                 ),
                 InkWell(
                   onTap: () => setState(() => _showCityPrompt = true),
@@ -451,10 +640,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                       Container(
                         width: 5.1,
                         height: 5.1,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF10B981),
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: const BoxDecoration(color: Color(0xFF10B981), shape: BoxShape.circle),
                       ),
                       const SizedBox(width: 6.8),
                       Text(
@@ -498,8 +684,9 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
     );
   }
 
-  Widget _buildMessage(_Message m) {
-    if (m.analysis != null) return _buildAnalysis(m);
+  Widget _buildMessage(_Message m, int index) {
+    if (m.analysis != null) return _buildAnalysis(m, index);
+    final isLast = index == _messages.length - 1;
 
     // `max-w-[95%] rounded-3xl p-4`; user: slate-100, right; assistant: white card, left
     final radius = BorderRadius.only(
@@ -529,18 +716,22 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (!m.isUser) ...[
-                  const Row(
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.sparkles, size: 13.6, color: _blue),
-                      SizedBox(width: 6.8),
-                      Text(
+                      const Icon(LucideIcons.sparkles, size: 13.6, color: _blue),
+                      const SizedBox(width: 6.8),
+                      const Text(
                         'AI HEALTH ASSISTANT',
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: _blue),
                       ),
+                      if (m.content.isNotEmpty) ...[
+                        const SizedBox(width: 10),
+                        _speakerButton(index, m.content, compact: true),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 6.8),
+                  const SizedBox(height: 8),
                 ],
                 if (m.image != null) ...[
                   ClipRRect(
@@ -553,12 +744,46 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                   Text(
                     m.content,
                     style: const TextStyle(
-                      fontSize: 11.9,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      height: 1.625,
+                      height: 1.55,
                       color: AppColors.slate900,
                     ),
                   ),
+                if (!m.isUser && isLast && !_loading && m.quickReplies.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    key: const Key('ai-quick-replies'),
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final reply in m.quickReplies)
+                        Material(
+                          color: const Color(0xFFF0F9FF),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(color: _blue.withValues(alpha: 0.45), width: 1.5),
+                          ),
+                          child: InkWell(
+                            key: Key('ai-reply-$reply'),
+                            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            onTap: () => _send('all', reply),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              child: Text(
+                                reply,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0369A1),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -568,9 +793,17 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
   }
 
   /// The "Expert Analysis" card.
-  Widget _buildAnalysis(_Message m) {
+  Widget _buildAnalysis(_Message m, int index) {
     final a = m.analysis!;
     String field(String key) => a[key]?.toString().trim() ?? '';
+    List<String> list(String key) => [
+      if (a[key] is List)
+        for (final x in a[key] as List)
+          if (x.toString().trim().isNotEmpty) x.toString().trim(),
+    ];
+    final possibleCause = field('possibleCause');
+    final reliefSteps = list('reliefSteps');
+    final warningSigns = list('warningSigns');
 
     final opening = field('message');
     final body = field('explanation');
@@ -581,10 +814,9 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
     final hasDoctors = m.doctors.isNotEmpty;
 
     // The web's rule: show the blue opening line only when it adds something.
-    final openingIsUnique =
-        opening.isNotEmpty && body.isNotEmpty && opening != body && !body.startsWith(opening);
-    final showOpening = openingIsUnique &&
-        (hasDoctors || tip.isNotEmpty || doctorType.isNotEmpty || body.length > opening.length + 40);
+    final openingIsUnique = opening.isNotEmpty && body.isNotEmpty && opening != body && !body.startsWith(opening);
+    final showOpening =
+        openingIsUnique && (hasDoctors || tip.isNotEmpty || doctorType.isNotEmpty || body.length > opening.length + 40);
     final mainText = body.isNotEmpty ? body : (showOpening ? '' : opening);
 
     return Container(
@@ -608,13 +840,12 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                   style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: _blue),
                 ),
               ),
+              _speakerButton(index, _speechFor(m)),
+              const SizedBox(width: 8),
               // `px-2.5 py-1 bg-slate-50 rounded-lg`
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8.5, vertical: 3.4),
-                decoration: BoxDecoration(
-                  color: AppColors.slate50,
-                  borderRadius: BorderRadius.circular(6.8),
-                ),
+                decoration: BoxDecoration(color: AppColors.slate50, borderRadius: BorderRadius.circular(6.8)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -622,20 +853,14 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                       width: 5.1,
                       height: 5.1,
                       decoration: BoxDecoration(
-                        color: risk.toLowerCase() == 'high'
-                            ? const Color(0xFFEF4444)
-                            : const Color(0xFF10B981),
+                        color: risk.toLowerCase() == 'high' ? const Color(0xFFEF4444) : const Color(0xFF10B981),
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 5.1),
                     Text(
                       '${risk.isEmpty ? 'Normal' : risk} Risk'.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.slate500,
-                      ),
+                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.slate500),
                     ),
                   ],
                 ),
@@ -650,16 +875,135 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
             ),
             const SizedBox(height: 6.8),
           ],
+          if (possibleCause.isNotEmpty) ...[
+            Text(
+              possibleCause,
+              key: const Key('ai-possible-cause'),
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.3,
+                color: AppColors.slate900,
+              ),
+            ),
+            const SizedBox(height: 6),
+          ],
           if (mainText.isNotEmpty)
             Text(
               mainText,
               style: const TextStyle(
-                fontSize: 13.6,
-                fontWeight: FontWeight.w700,
-                height: 1.625,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                height: 1.55,
                 color: AppColors.slate800,
               ),
             ),
+          if (reliefSteps.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Container(
+              key: const Key('ai-relief-steps'),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFD1FAE5)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'WHAT YOU CAN DO NOW',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF047857)),
+                  ),
+                  for (var i = 0; i < reliefSteps.length; i++) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 24,
+                          height: 24,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(color: Color(0xFF059669), shape: BoxShape.circle),
+                          child: Text(
+                            '${i + 1}',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            reliefSteps[i],
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.45,
+                              color: Color(0xFF064E3B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (warningSigns.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              key: const Key('ai-warning-signs'),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(LucideIcons.alertTriangle, size: 14, color: Color(0xFFB91C1C)),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'GO TO A DOCTOR QUICKLY IF',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFB91C1C)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  for (final sign in warningSigns) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 7),
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            sign,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              height: 1.45,
+                              color: Color(0xFF7F1D1D),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           if (doctorType.isNotEmpty) ...[
             const SizedBox(height: 20.4), // space-y-6
             Container(
@@ -713,7 +1057,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
               ),
             ),
           ],
-          if (tip.isNotEmpty) ...[
+          if (tip.isNotEmpty && reliefSteps.isEmpty) ...[
             const SizedBox(height: 20.4),
             Container(
               padding: const EdgeInsets.all(17),
@@ -727,11 +1071,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                 children: [
                   const Text(
                     'HEALTH TIP',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF059669),
-                    ),
+                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF059669)),
                   ),
                   const SizedBox(height: 6.8),
                   Text(
@@ -793,20 +1133,12 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                       children: [
                         const Text(
                           'NO MATCHING DOCTORS FOUND NEARBY',
-                          style: TextStyle(
-                            fontSize: 10.2,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFFB45309),
-                          ),
+                          style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900, color: Color(0xFFB45309)),
                         ),
                         const SizedBox(height: 1.7),
                         Text(
                           'Try searching Whole Pakistan or use the Doctors tab to find a $doctorType.',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFFD97706),
-                          ),
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFFD97706)),
                         ),
                       ],
                     ),
@@ -890,11 +1222,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                       doctor.name.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: WebType.heading(
-                        size: 10.2,
-                        letterSpacing: -0.255,
-                        color: AppColors.slate900,
-                      ),
+                      style: WebType.heading(size: 10.2, letterSpacing: -0.255, color: AppColors.slate900),
                     ),
                     const SizedBox(height: 1.7),
                     Text(
@@ -924,20 +1252,12 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                         if (doctor.experience > 0)
                           Text(
                             '${doctor.experience} yrs',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.slate400,
-                            ),
+                            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.slate400),
                           ),
                         if (doctor.fees > 0)
                           Text(
                             'PKR ${doctor.fees}',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF059669),
-                            ),
+                            style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Color(0xFF059669)),
                           ),
                       ],
                     ),
@@ -1019,11 +1339,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
         child: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 13.6,
-              height: 13.6,
-              child: CircularProgressIndicator(strokeWidth: 2, color: _blue),
-            ),
+            SizedBox(width: 13.6, height: 13.6, child: CircularProgressIndicator(strokeWidth: 2, color: _blue)),
             SizedBox(width: 10.2),
             Text(
               'ANALYZING...',
@@ -1085,10 +1401,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                               onTap: () => setState(() => _imageBytes = null),
                               child: Container(
                                 padding: const EdgeInsets.all(2),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEF4444),
-                                  shape: BoxShape.circle,
-                                ),
+                                decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
                                 child: const Icon(LucideIcons.x, size: 10, color: Colors.white),
                               ),
                             ),
@@ -1106,11 +1419,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                           maxLines: 5,
                           textInputAction: TextInputAction.newline,
                           cursorColor: _blue,
-                          style: const TextStyle(
-                            fontSize: 11.9,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.slate800,
-                          ),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.slate800),
                           decoration: const InputDecoration(
                             isDense: true,
                             filled: false,
@@ -1118,12 +1427,8 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(horizontal: 6.8, vertical: 8.5),
-                            hintText: 'How are you feeling?',
-                            hintStyle: TextStyle(
-                              fontSize: 11.9,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.slate400,
-                            ),
+                            hintText: 'Type or tap the mic and speak…',
+                            hintStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate400),
                           ),
                         ),
                       ),
@@ -1134,9 +1439,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                   margin: const EdgeInsets.only(top: 6.8), // gap-2
                   padding: const EdgeInsets.only(top: 6.8), // pt-2
                   decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: AppColors.slate200.withValues(alpha: 0.7)),
-                    ),
+                    border: Border(top: BorderSide(color: AppColors.slate200.withValues(alpha: 0.7))),
                   ),
                   child: Row(
                     children: [
@@ -1151,7 +1454,10 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                         'Take photo for AI analysis',
                         () => _pickImage(ImageSource.camera),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 3.4),
+                      _micButton(),
+                      const SizedBox(width: 6),
+                      Expanded(child: _voiceStatus()),
                       // Send — `p-2.5 rounded-2xl`, blue when there is something to send
                       Material(
                         color: _canSubmit || _loading ? _blue : AppColors.slate200,
@@ -1166,10 +1472,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                                 ? const SizedBox(
                                     width: 17,
                                     height: 17,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                   )
                                 : Icon(
                                     LucideIcons.arrowRight,
@@ -1225,6 +1528,44 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
     );
   }
 
+  Widget _micButton() {
+    final active = _recording;
+    return Material(
+      color: active ? const Color(0xFFEF4444) : const Color(0xFFEFF6FF),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        key: const Key('ai-mic'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: _transcribing || _loading ? null : _toggleRecording,
+        child: Tooltip(
+          message: active ? 'Stop recording' : 'Speak instead of typing',
+          child: Padding(
+            padding: const EdgeInsets.all(8.5),
+            child: _transcribing
+                ? const SizedBox(width: 17, height: 17, child: CircularProgressIndicator(strokeWidth: 2, color: _blue))
+                : Icon(active ? LucideIcons.square : LucideIcons.mic, size: 17, color: active ? Colors.white : _blue),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _voiceStatus() {
+    final text = _recording
+        ? 'Listening… ${_recordSeconds}s · tap ■ to stop'
+        : _transcribing
+        ? 'Writing what you said…'
+        : '';
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Text(
+      text,
+      key: const Key('ai-voice-status'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _recording ? const Color(0xFFDC2626) : _blue),
+    );
+  }
+
   static Widget _toolButton(IconData icon, String tooltip, VoidCallback onTap) {
     return InkWell(
       borderRadius: BorderRadius.circular(10.2),
@@ -1275,12 +1616,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                   label.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.0,
-                    color: fg,
-                  ),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0, color: fg),
                 ),
               ),
             ],
@@ -1319,10 +1655,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                         Container(
                           width: 37.4,
                           height: 37.4,
-                          decoration: BoxDecoration(
-                            color: _blue,
-                            borderRadius: BorderRadius.circular(13.6),
-                          ),
+                          decoration: BoxDecoration(color: _blue, borderRadius: BorderRadius.circular(13.6)),
                           child: const Icon(LucideIcons.mapPin, size: 17, color: Colors.white),
                         ),
                         const SizedBox(width: 10.2),
@@ -1332,11 +1665,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                             children: [
                               Text(
                                 'CHOOSE YOUR CITY',
-                                style: WebType.heading(
-                                  size: 11.9,
-                                  letterSpacing: -0.2975,
-                                  color: AppColors.slate900,
-                                ),
+                                style: WebType.heading(size: 11.9, letterSpacing: -0.2975, color: AppColors.slate900),
                               ),
                               const SizedBox(height: 3.4),
                               const Text(
@@ -1371,19 +1700,14 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                               child: DropdownButton<String>(
                                 value: _promptCity,
                                 isExpanded: true,
-                                icon: const Icon(
-                                  LucideIcons.chevronDown,
-                                  size: 13.6,
-                                  color: Color(0xFF9CA3AF),
-                                ),
+                                icon: const Icon(LucideIcons.chevronDown, size: 13.6, color: Color(0xFF9CA3AF)),
                                 style: const TextStyle(
                                   fontSize: 13.6,
                                   fontWeight: FontWeight.w500,
                                   color: AppColors.slate900,
                                 ),
                                 items: [
-                                  for (final city in _cities.keys)
-                                    DropdownMenuItem(value: city, child: Text(city)),
+                                  for (final city in _cities.keys) DropdownMenuItem(value: city, child: Text(city)),
                                 ],
                                 onChanged: (v) {
                                   if (v != null) setState(() => _promptCity = v);
@@ -1443,21 +1767,13 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 13.6, color: foreground),
-                const SizedBox(width: 6.8),
-              ],
+              if (icon != null) ...[Icon(icon, size: 13.6, color: foreground), const SizedBox(width: 6.8)],
               Flexible(
                 child: Text(
                   label.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.0,
-                    color: foreground,
-                  ),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0, color: foreground),
                 ),
               ),
             ],
@@ -1502,11 +1818,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                               color: const Color(0xFFFEF2F2),
                               borderRadius: BorderRadius.circular(27.2),
                             ),
-                            child: const Icon(
-                              LucideIcons.trash2,
-                              size: 34,
-                              color: Color(0xFFEF4444),
-                            ),
+                            child: const Icon(LucideIcons.trash2, size: 34, color: Color(0xFFEF4444)),
                           ),
                         ),
                         const SizedBox(height: 20.4), // space-y-6
@@ -1519,19 +1831,10 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                         const Text(
                           'This will clear all messages.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11.9,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.slate500,
-                          ),
+                          style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w700, color: AppColors.slate500),
                         ),
                         const SizedBox(height: 20.4 + 6.8),
-                        _resetButton(
-                          'Clear Chat',
-                          const Color(0xFFEF4444),
-                          Colors.white,
-                          _resetChat,
-                        ),
+                        _resetButton('Clear Chat', const Color(0xFFEF4444), Colors.white, _resetChat),
                         const SizedBox(height: 10.2),
                         _resetButton(
                           'Cancel',

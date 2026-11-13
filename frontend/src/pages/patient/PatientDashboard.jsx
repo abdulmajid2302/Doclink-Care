@@ -44,6 +44,9 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPopups';
 
+// Names put inside translated HTML must not be able to add markup.
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"));
 const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
 const PatientChatDrawer = lazy(() => import("../../components/patient/PatientChatDrawer"));
@@ -1432,7 +1435,7 @@ const PatientDashboard = () => {
                     <div className="w-2 h-2 rounded-full bg-[#38b6ff] animate-pulse" />
                     <span className="text-[10px] font-black uppercase tracking-widest">{t.specializedCareHub}</span>
                   </div>
-                  <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6" dangerouslySetInnerHTML={{ __html: t.bestDoctorsFor.replace('{disease}', activeDisease?.name || 'Your Condition') }} />
+                  <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6" dangerouslySetInnerHTML={{ __html: t.bestDoctorsFor.replace('{disease}', escapeHtml(activeDisease?.name || 'Your Condition')) }} />
                   <p className="text-slate-500 text-lg font-medium leading-relaxed">
                     {t.diseaseDescription.replace('{disease}', activeDisease?.name?.toLowerCase() || 'this condition')}
                   </p>

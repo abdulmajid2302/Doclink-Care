@@ -127,4 +127,62 @@ void main() {
     expect(find.text('EXPERT ANALYSIS'), findsNothing);
     expect(find.textContaining('Neurologist'), findsNothing);
   });
+
+  testWidgets('a question comes with tap answers; tapping one sends it', (tester) async {
+    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    var call = 0;
+    final adapter = FakeAdapter((o) {
+      call++;
+      if (call == 1) {
+        return jsonReply(200, {
+          'success': true,
+          'data': {
+            'isClarificationNeeded': true,
+            'followUpQuestion': 'Dard kahan hai?',
+            'quickReplies': ['Sar mein', 'Pait mein'],
+          },
+        });
+      }
+      return jsonReply(200, {
+        'success': true,
+        'data': {
+          'isClarificationNeeded': false,
+          'possibleCause': 'Tension wala sar dard',
+          'explanation': 'Yeh aam hai aur aksar thakan se hota hai.',
+          'reliefSteps': ['Pani piyen', 'Andhere kamre mein aaram karein'],
+          'warningSigns': ['Dard bohat tez ho jaye'],
+          'recommendedAction': 'Aaram karein.',
+          'riskLevel': 'low',
+          'recommendedDoctors': [],
+        },
+      });
+    });
+    await _pump(tester, adapter);
+
+    await tester.enterText(find.byType(TextField), 'dard hai');
+    await tester.pump();
+    await tester.tap(find.text('WHOLE PAKISTAN'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dard kahan hai?'), findsOneWidget);
+    expect(find.byKey(const Key('ai-quick-replies')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai-reply-Sar mein')));
+    await tester.pumpAndSettle();
+
+    final second = adapter.requests.last.data as Map;
+    expect(second['description'], 'Sar mein');
+    expect((second['history'] as List).any((m) => m['content'] == 'Dard kahan hai?'), isTrue);
+
+    expect(find.byKey(const Key('ai-possible-cause')), findsOneWidget);
+    expect(find.text('WHAT YOU CAN DO NOW'), findsOneWidget);
+    expect(find.text('Pani piyen'), findsOneWidget);
+    expect(find.text('GO TO A DOCTOR QUICKLY IF'), findsOneWidget);
+    expect(find.text('Dard bohat tez ho jaye'), findsOneWidget);
+    // The single tip is replaced by the numbered steps.
+    expect(find.text('Aaram karein.'), findsNothing);
+    // The old question's answers disappear once answered.
+    expect(find.byKey(const Key('ai-quick-replies')), findsNothing);
+    expect(find.byKey(const Key('ai-mic')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

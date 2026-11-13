@@ -129,6 +129,20 @@ class ApiClient {
   }) =>
       _send(method, path, body: form, cancelToken: cancelToken);
 
+  /// POST that returns raw bytes (e.g. spoken audio from /patient/ai/speech).
+  Future<Uint8List> postForBytes(String path, {Object? body}) async {
+    try {
+      final response = await _dio.request<List<int>>(
+        path,
+        data: body,
+        options: Options(method: 'POST', responseType: ResponseType.bytes, extra: {'skipAuth': true}),
+      );
+      return Uint8List.fromList(response.data ?? const []);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {

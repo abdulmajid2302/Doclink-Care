@@ -26,6 +26,8 @@ const translations = {
         detectIn: "Detected in",
         risk: "Risk",
         healthGuidance: "Health Tip",
+        doNow: "What you can do now",
+        warnTitle: "Go to a doctor quickly if",
         note: "Note",
         recommendedDoctors: "Recommended Doctors",
         askMore: "Ask more...",
@@ -59,6 +61,8 @@ const translations = {
         detectIn: "آپ کا مقام",
         risk: "خطرہ",
         healthGuidance: "صحت کے لیے مشورہ",
+        doNow: "ابھی آپ یہ کریں",
+        warnTitle: "فوراً ڈاکٹر کے پاس جائیں اگر",
         note: "نوٹ",
         recommendedDoctors: "تجویز کردہ ڈاکٹرز",
         askMore: "مزید سوالات پوچھیں...",
@@ -92,6 +96,8 @@ const translations = {
         detectIn: "توهان جو مقام",
         risk: "خطرو",
         healthGuidance: "صحت لاءِ صلاح",
+        doNow: "هاڻي توهان هي ڪريو",
+        warnTitle: "جلدي ڊاڪٽر وٽ وڃو جيڪڏهن",
         note: "نوٽ",
         recommendedDoctors: "تجويز ڪيل ڊاڪٽر",
         askMore: "وڌيڪ سوال پڇو...",
@@ -470,7 +476,7 @@ const AIRecordModal = ({
                         res.data.message ||
                         res.data.explanation ||
                         'Please provide more details so I can help you better.';
-                    setChatHistory(prev => [...prev, { role: 'assistant', content: clarificationText }]);
+                    setChatHistory(prev => [...prev, { role: 'assistant', content: clarificationText, quickReplies: Array.isArray(res.data.quickReplies) ? res.data.quickReplies : [] }]);
                     setRecommendations(null);
                 } else {
                     const aiContent = res.data.message || res.data.explanation || '';
@@ -579,7 +585,7 @@ const AIRecordModal = ({
     };
 
     // Keep stable ref so MediaRecorder onstop always calls latest function
-    uploadAndTranscribeRef.current = uploadAndTranscribe;
+    useEffect(() => { uploadAndTranscribeRef.current = uploadAndTranscribe; });
 
     const startRecording = async () => {
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -960,7 +966,7 @@ const AIRecordModal = ({
                                                         <div className="ml-auto flex items-center gap-2">
                                                             {msg.analysis.explanation && (
                                                                 <button
-                                                                    onClick={() => speakText(`${msg.analysis.message ? msg.analysis.message + '. ' : ''}${msg.analysis.explanation}. ${msg.analysis.recommendedAction || ''}`, index)}
+                                                                    onClick={() => speakText([msg.analysis.message, msg.analysis.possibleCause, msg.analysis.explanation, ...(msg.analysis.reliefSteps?.length ? msg.analysis.reliefSteps : [msg.analysis.recommendedAction]), ...(msg.analysis.warningSigns || [])].filter(Boolean).join('. '), index)}
                                                                     className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
                                                                     title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Analysis'}
                                                                 >
@@ -989,6 +995,9 @@ const AIRecordModal = ({
                                                                 {showOpening && (
                                                                     <p className="text-sm font-bold text-[#38b6ff] mb-2">{opening}</p>
                                                                 )}
+                                                                {msg.analysis.possibleCause && (
+                                                                    <p data-testid="ai-possible-cause" className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mb-1">{msg.analysis.possibleCause}</p>
+                                                                )}
                                                                 {(body || (!showOpening && opening)) && (
                                                                     <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
                                                                         {body || opening}
@@ -1010,7 +1019,35 @@ const AIRecordModal = ({
                                                         </div>
                                                     )}
 
-                                                    {msg.analysis.recommendedAction && (
+                                                    {msg.analysis.reliefSteps?.length > 0 && (
+                                                        <div data-testid="ai-relief-steps" className="bg-emerald-50/60 dark:bg-emerald-950/20 p-5 rounded-2xl border border-emerald-100 dark:border-emerald-900/40">
+                                                            <span className="text-[11px] font-black uppercase text-emerald-700 dark:text-emerald-400 mb-3 block">{t?.doNow || 'What you can do now'}</span>
+                                                            <ol className="space-y-2.5">
+                                                                {msg.analysis.reliefSteps.map((step, i) => (
+                                                                    <li key={i} className={`flex items-start gap-3 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                                                                        <span className="shrink-0 w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black flex items-center justify-center">{i + 1}</span>
+                                                                        <span className="text-sm sm:text-base font-semibold text-emerald-900 dark:text-emerald-100 leading-relaxed">{step}</span>
+                                                                    </li>
+                                                                ))}
+                                                            </ol>
+                                                        </div>
+                                                    )}
+
+                                                    {msg.analysis.warningSigns?.length > 0 && (
+                                                        <div data-testid="ai-warning-signs" className="bg-red-50/70 dark:bg-red-950/20 p-5 rounded-2xl border border-red-100 dark:border-red-900/40">
+                                                            <span className={`text-[11px] font-black uppercase text-red-700 dark:text-red-400 mb-3 flex items-center gap-1.5 ${isRTL ? 'flex-row-reverse' : ''}`}><Info className="w-3.5 h-3.5" /> {t?.warnTitle || 'Go to a doctor quickly if'}</span>
+                                                            <ul className="space-y-2">
+                                                                {msg.analysis.warningSigns.map((sign, i) => (
+                                                                    <li key={i} className={`flex items-start gap-2.5 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+                                                                        <span className="shrink-0 mt-2 w-1.5 h-1.5 rounded-full bg-red-500" />
+                                                                        <span className="text-sm font-semibold text-red-900 dark:text-red-100 leading-relaxed">{sign}</span>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    )}
+
+                                                    {!msg.analysis.reliefSteps?.length && msg.analysis.recommendedAction && (
                                                         <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100">
                                                             <span className="text-[9px] font-black uppercase text-emerald-600 mb-2 block">{t?.healthGuidance || 'Health Tip'}</span>
                                                             <p className="text-sm sm:text-base font-bold italic text-emerald-800 leading-relaxed">{msg.analysis.recommendedAction}</p>
@@ -1056,6 +1093,19 @@ const AIRecordModal = ({
                                             <p className="text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">
                                                 {msg.role === 'assistant' && index === chatHistory.length - 1 ? <TypingMessage message={msg.content} /> : msg.content}
                                             </p>
+                                        )}
+                                        {msg.role === 'assistant' && isLast && !isLoading && msg.quickReplies?.length > 0 && (
+                                            <div data-testid="ai-quick-replies" className={`flex flex-wrap gap-2 mt-4 ${isRTL ? 'justify-end' : ''}`}>
+                                                {msg.quickReplies.map((reply) => (
+                                                    <button
+                                                        key={reply}
+                                                        onClick={() => handleFindDoctor(undefined, reply)}
+                                                        className="px-4 py-2.5 rounded-2xl border-2 border-[#38b6ff]/40 bg-sky-50 dark:bg-sky-500/10 text-[#0369a1] dark:text-sky-300 text-sm font-bold hover:bg-[#38b6ff] hover:text-white hover:border-[#38b6ff] active:scale-95 transition-all"
+                                                    >
+                                                        {reply}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         )}
                                     </div>
                                 </div>
