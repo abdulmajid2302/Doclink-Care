@@ -1,7 +1,7 @@
 import { getOpenAIClient, getAIErrorMessage, OPENAI_MODEL, OPENAI_VISION_MODEL, OPENAI_FAST_MODEL } from "../utils/openaiClient.js";
 import Doctor from "../Models/Doctor.js";
 import fs from "fs";
-import { Readable } from "stream";
+import crypto from "crypto";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { platformKnowledge } from "../utils/aiKnowledge.js";
 import { searchKnowledge } from "../utils/ragSearch.js";
@@ -1034,6 +1034,23 @@ Language and Script Rules (CRITICAL FOR USER SATISFACTION):
     }
 };
 
+// Spoken audio already made, by text + language + voice. The Voice Guide reads
+// the same button labels and headings for many people; each is paid for once.
+const speechCache = new Map();
+const SPEECH_CACHE_MAX_BYTES = 30 * 1024 * 1024;
+let speechCacheBytes = 0;
+const rememberSpeech = (key, buf) => {
+    speechCache.set(key, buf);
+    speechCacheBytes += buf.length;
+    while (speechCacheBytes > SPEECH_CACHE_MAX_BYTES && speechCache.size) {
+        const [oldKey, oldBuf] = speechCache.entries().next().value;
+        speechCache.delete(oldKey);
+        speechCacheBytes -= oldBuf.length;
+    }
+};
+// Letters only Sindhi uses (Urdu writes these sounds differently).
+const SINDHI_LETTERS = /[\u06AA\u06B3\u067B\u0684\u0683\u068F\u068C\u068A\u067D\u067A\u067F\u0680\u06A6\u06BB\u06B1]/;
+
 export const getSpeech = async (req, res) => {
     try {
         let text = req.body.text || req.query.text;
@@ -1129,6 +1146,10 @@ export const getSpeech = async (req, res) => {
         //   • echo    — Clear male, good fallback
         // ─────────────────────────────────────────────────────────────────
         const isUrduScript = /[\u0600-\u06FF]/.test(cleaned); // After possible conversion
+        const requested = String(req.body?.lang || '').toLowerCase();
+        const language = requested === 'sd' || (isUrduScript && SINDHI_LETTERS.test(cleaned))
+            ? 'sd'
+            : (isUrduScript || isRomanUrdu || requested === 'ur') ? 'ur' : 'en';
         let voice = "nova";   // Default: best for English
         let speed = 1.0;
 
@@ -1142,19 +1163,50 @@ export const getSpeech = async (req, res) => {
         // English stays: nova @ 1.0 speed
 
         // ─────────────────────────────────────────────────────────────────
-        // STEP 5: Generate speech with tts-1-hd (highest quality model)
+        // STEP 5: Generate speech.
+        // Urdu and Sindhi use gpt-4o-mini-tts, which can be told the language
+        // (tts-1-hd reads Sindhi letters with Urdu sounds). If that model is
+        // not available on this account, tts-1-hd is used as before.
         // ─────────────────────────────────────────────────────────────────
-        const mp3 = await openai.audio.speech.create({
-            model: "tts-1-hd",   // HD model for maximum clarity
-            voice: voice,
-            input: cleaned,
-            speed: speed
-        });
+        const key = crypto.createHash('sha256').update(`${language}|${voice}|${speed}|${cleaned}`).digest('hex');
+        let audio = speechCache.get(key);
 
-        // Stream audio directly to client for fastest playback start
+        if (!audio) {
+            const instructions = {
+                sd: 'This text is in Sindhi (Pakistan). Read it with natural Sindhi pronunciation, slowly, warmly and clearly, for an older listener.',
+                ur: 'This text is in Urdu (Pakistan). Read it with natural Urdu pronunciation, slowly, warmly and clearly, for an older listener.',
+            }[language];
+
+            let response = null;
+            if (instructions) {
+                try {
+                    response = await openai.audio.speech.create({
+                        model: 'gpt-4o-mini-tts',
+                        voice: 'alloy',
+                        input: cleaned,
+                        instructions,
+                        response_format: 'mp3',
+                    });
+                } catch (err) {
+                    console.error('gpt-4o-mini-tts failed, using tts-1-hd:', err?.message || err);
+                }
+            }
+            if (!response) {
+                response = await openai.audio.speech.create({
+                    model: 'tts-1-hd',
+                    voice,
+                    input: cleaned,
+                    speed,
+                });
+            }
+            audio = Buffer.from(await response.arrayBuffer());
+            rememberSpeech(key, audio);
+        }
+
         res.setHeader("Content-Type", "audio/mpeg");
-        res.setHeader("Cache-Control", "no-cache");
-        Readable.fromWeb(mp3.body).pipe(res);
+        res.setHeader("Cache-Control", "private, max-age=86400");
+        res.setHeader("X-Speech-Language", language);
+        res.send(audio);
 
     } catch (error) {
         console.error("Speech Generation failed:", error.message || error);

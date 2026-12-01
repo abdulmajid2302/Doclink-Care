@@ -34,6 +34,7 @@ import 'widgets/appointment_receipt_modal.dart';
 import 'widgets/feedback_modal.dart';
 import '../../core/l10n/app_lang.dart';
 import '../../shared/widgets/language_switcher.dart';
+import '../../shared/widgets/legal_links.dart';
 
 class PatientDashboard extends ConsumerStatefulWidget {
   final int initialTabIndex;
@@ -1270,9 +1271,49 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                 padding: const EdgeInsets.symmetric(vertical: 54.4), // py-16
                 child: Center(child: _buildViewDirectoryButton(isDark)),
               ),
+
+            // The page ends with who we are, the medical disclaimer and the legal pages.
+            const AppFooter(),
           ],
         ),
       ),
+    );
+  }
+
+  /// Header of the Elite tab: same calm style as "Top-rated doctors" on Home.
+  Widget _buildEliteHeader() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      key: const Key('elite-header'),
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.slate900 : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isDark ? AppColors.slate800 : AppColors.slate200),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(14)),
+          child: const Icon(Icons.star_rounded, size: 26, color: Color(0xFFFBBF24)),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Top-rated doctors'.tr,
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: isDark ? AppColors.slate100 : AppColors.slate900)),
+            const SizedBox(height: 4),
+            Text('Doctors with the best ratings from patients who visited them through DocLink.'.tr,
+                style: TextStyle(fontSize: 13.5, height: 1.45, color: isDark ? AppColors.slate400 : AppColors.slate500)),
+          ]),
+        ),
+      ]),
     );
   }
 
@@ -1490,24 +1531,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
-          child: _buildPageBanner(
-            color: const Color(0xFFF59E0B),
-            radius: 34,
-            pill: 'Trustworthy Experts Only',
-            title: 'Our Top Choice\nMedical Experts'.tr,
-            titleSize: 30.6,
-            subtitle:
-                'Only doctors reaching the highest levels of patient satisfaction and medical excellence are featured here. Guaranteed quality care for your family.'.tr,
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: MedicalDirectoryHeader(
-            count: eliteDocs.length,
-            showEmergencyOnly: _showEmergencyOnly,
-            onToggleEmergency: () {
-              setState(() => _showEmergencyOnly = !_showEmergencyOnly);
-            },
-          ),
+          child: _buildEliteHeader(),
         ),
         if (eliteDocs.isEmpty)
           SliverToBoxAdapter(

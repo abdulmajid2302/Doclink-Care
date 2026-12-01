@@ -201,6 +201,29 @@ class SessionController extends Notifier<SessionState> {
     await startSession(role: UserRole.patient, response: res);
   }
 
+  /// Signs a patient in (or up) with Sign in with Apple. The backend checks
+  /// Apple's token and the nonce at `POST /patient/apple-login`.
+  Future<void> loginPatientWithApple({
+    required String identityToken,
+    required String nonce,
+    String? givenName,
+    String? familyName,
+  }) async {
+    final res = await _api.post(
+      '/patient/apple-login',
+      skipAuth: true,
+      body: {
+        'identityToken': identityToken,
+        'nonce': nonce,
+        'givenName': ?givenName,
+        'familyName': ?familyName,
+        'deviceLabel': deviceLabel,
+        'deviceId': await _storage.deviceId(),
+      },
+    );
+    await startSession(role: UserRole.patient, response: res);
+  }
+
   /// Throws an [ApiException] whose `data['verificationStatus']` is
   /// `pending` or `rejected` when the doctor is not approved yet.
   Future<DeviceChallenge?> loginDoctor({

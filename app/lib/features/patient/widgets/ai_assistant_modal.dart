@@ -22,6 +22,7 @@ import '../../../core/permissions/permission_gate.dart';
 import '../../../core/theme/web_type.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../data/patient_repository.dart';
+import '../../../shared/widgets/legal_links.dart';
 import '../models/doctor_model.dart';
 import '../../../core/l10n/app_lang.dart';
 
@@ -132,6 +133,10 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
 
   String? _city;
   bool _showCityPrompt = false;
+
+  /// First use: the patient must agree before anything is sent to the AI.
+  static const String _consentKey = 'doclink_ai_consent_v1';
+  bool _showConsent = false;
   String _promptCity = 'Karachi';
   bool _locating = false;
 
@@ -204,6 +209,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
       final prefs = await SharedPreferences.getInstance();
       saved = prefs.getString(_cityPrefKey);
       autoRead = prefs.getBool(_autoReadKey) ?? false;
+      if (mounted) _showConsent = !(prefs.getBool(_consentKey) ?? false);
     } catch (_) {}
     if (mounted) _autoRead = autoRead;
     if (!mounted) return;
@@ -216,6 +222,91 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
         _showCityPrompt = true;
       }
     });
+  }
+
+  Future<void> _acceptConsent() async {
+    setState(() => _showConsent = false);
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_consentKey, true);
+    } catch (_) {}
+  }
+
+  /// "Before you start": what the AI is, what is sent, and the emergency rule.
+  Widget _buildConsent() {
+    Widget point(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(color: const Color(0xFFE0F2FE), borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 16, color: const Color(0xFF0369A1)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text.tr, style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.slate700)),
+          ),
+        ],
+      ),
+    );
+    return ColoredBox(
+      key: const Key('ai-consent'),
+      color: Colors.white,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Before you start'.tr,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.slate900),
+              ),
+              const SizedBox(height: 6),
+              Text('Please read this once.'.tr, style: const TextStyle(fontSize: 14, color: AppColors.slate500)),
+              const SizedBox(height: 20),
+              point(
+                LucideIcons.bot,
+                'This is an AI helper, not a doctor. It gives general guidance and cannot diagnose you.',
+              ),
+              point(
+                LucideIcons.phoneCall,
+                'In an emergency, do not use the chat. Call 1122 or go to the nearest hospital.',
+              ),
+              point(
+                LucideIcons.send,
+                'What you type, say or photograph here is sent to our AI service (OpenAI) to prepare the answer.',
+              ),
+              point(LucideIcons.userX, 'Do not share your name, phone number or ID card in the chat.'),
+              point(LucideIcons.users, 'For a child under 13, a parent or guardian should use the app.'),
+              const SizedBox(height: 4),
+              const LegalAgreementText(textAlign: TextAlign.start),
+              const SizedBox(height: 18),
+              FilledButton(
+                key: const Key('ai-consent-agree'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0369A1),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: _acceptConsent,
+                child: Text(
+                  'I understand and agree'.tr,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+                ),
+              ),
+              TextButton(
+                key: const Key('ai-consent-decline'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('Not now'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _confirmCity(String city) async {
@@ -654,6 +745,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
             ),
           ),
           if (_showCityPrompt) Positioned.fill(child: _buildCityPrompt()),
+          if (_showConsent) Positioned.fill(child: _buildConsent()),
           if (_confirmReset) Positioned.fill(child: _buildResetConfirm()),
         ],
       ),
@@ -1737,6 +1829,13 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'AI guidance, not a diagnosis · Emergency: 1122'.tr,
+            key: const Key('ai-standing-disclaimer'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11, color: AppColors.slate400),
           ),
           // Search scope: one compact row (hidden once there is an answer).
           if (!_hasRecommendations) ...[

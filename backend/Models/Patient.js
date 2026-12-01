@@ -55,6 +55,8 @@ const patientSchema = new mongoose.Schema({
     otpExpiry: Date,
     otpAttempts: { type: Number, default: 0 },
     googleId: String,
+    // "sub" from Sign in with Apple (stable per person for our app).
+    appleId: { type: String, index: true, sparse: true },
     registeredByDoctor: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Doctor',
@@ -66,7 +68,7 @@ const patientSchema = new mongoose.Schema({
     },
     createdVia: {
         type: String,
-        enum: ['self', 'clinic_assistant', 'google'],
+        enum: ['self', 'clinic_assistant', 'google', 'apple'],
         default: 'self'
     },
     mustChangePassword: {

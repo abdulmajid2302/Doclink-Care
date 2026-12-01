@@ -6,6 +6,10 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { TranslationProvider } from './contexts/TranslationContext'
 import { GoogleOAuthProvider } from '@react-oauth/google'
+import { applyA11yPrefs, loadA11yPrefs } from './utils/a11yPrefs'
+
+// Bigger text, contrast etc. from the Voice Guide, before the first paint.
+applyA11yPrefs(loadA11yPrefs())
 
 
 const purgeCookies = () => {

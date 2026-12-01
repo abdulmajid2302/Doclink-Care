@@ -48,21 +48,49 @@ class AppLanguage {
   }
 
   /// [english] in the current language; English when no translation exists.
-  /// Exact match first, then a case-insensitive one ("MORNING" = "Morning").
+  /// Exact match first, then case-insensitive.
   static String translate(String english) {
+    if (english.isEmpty) return english;
     switch (current.value) {
       case AppLang.en:
         return english;
       case AppLang.ur:
-        return urStrings[english] ?? _urLower[english.toLowerCase()] ?? english;
+        return _lookupUr(english) ?? english;
       case AppLang.sd:
-        final lower = english.toLowerCase();
-        return sdStrings[english] ??
-            _sdLower[lower] ??
-            urStrings[english] ??
-            _urLower[lower] ??
+        return _lookupSd(english) ??
+            _lookupUr(english) ??
             english;
     }
+  }
+
+  static String? _lookupUr(String text) {
+    return urStrings[text] ?? _urLower[text.toLowerCase()];
+  }
+
+  static String? _lookupSd(String text) {
+    final lower = text.toLowerCase();
+    return sdStrings[text] ?? _sdLower[lower];
+  }
+
+  /// Translates doctor name when requested, matching web's translateName
+  static String translateDoctorName(String fullName) {
+    if (fullName.isEmpty || current.value == AppLang.en) return fullName;
+    final exact = current.value == AppLang.sd ? (_lookupSd(fullName) ?? _lookupUr(fullName)) : _lookupUr(fullName);
+    if (exact != null) return _isolate(fullName, exact);
+
+    final isDoctor = RegExp(r'^(?:Dr\.?|Doctor)\s+', caseSensitive: false).hasMatch(fullName.trim());
+    final rawName = fullName.trim().replaceFirst(RegExp(r'^(?:Dr\.?|Doctor)\s+', caseSensitive: false), '').trim();
+    if (rawName.isEmpty) return fullName;
+
+    final title = current.value == AppLang.sd ? 'ڊاڪٽر' : 'ڈاکٹر';
+    final parts = rawName.split(RegExp(r'\s+'));
+    final translatedParts = parts.map((part) {
+      final translatedPart = (current.value == AppLang.sd ? _lookupSd(part) : null) ?? _lookupUr(part);
+      return translatedPart ?? part;
+    }).toList();
+
+    final result = isDoctor ? '$title ${translatedParts.join(' ')}' : translatedParts.join(' ');
+    return _isolate(fullName, result);
   }
 
   static final Map<String, String> _urLower = {for (final e in urStrings.entries) e.key.toLowerCase(): e.value};
@@ -88,6 +116,9 @@ String _isolate(String key, String text) {
 extension Tr on String {
   /// This English text in the app's current language.
   String get tr => _isolate(this, AppLanguage.translate(this));
+
+  /// Doctor name in the app's current language (with Urdu / Sindhi name translation).
+  String get trDocName => AppLanguage.translateDoctorName(this);
 
   /// The translation without direction marks (for text sent to the server).
   String get trRaw => AppLanguage.translate(this);

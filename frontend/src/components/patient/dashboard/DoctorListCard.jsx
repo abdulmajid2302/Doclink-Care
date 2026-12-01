@@ -3,6 +3,7 @@ import { AlertCircle, BadgeCheck, CalendarX, Star, User } from 'lucide-react';
 import api from '../../../utils/api';
 import OptimizedImage from '../../common/OptimizedImage';
 import { getProfileImageUrl } from '../../../utils/imageUrl';
+import { translateCity } from '../../../utils/doctorL10n';
 
 export const WORDS = {
     en: { next: 'Next available', today: 'Today', tomorrow: 'Tomorrow', more: 'More', none: 'No free times this week', seeDays: 'See days', urgent: 'Urgent', yrs: 'yrs', rs: 'Rs', reviews: 'reviews' },
@@ -61,7 +62,8 @@ export const useNextSlots = (doctors) => {
 const DoctorListCard = ({ doc, name, specialty, next, slotsLoading, lang = 'en', isRTL = false, onViewProfile, onBook, onBookAt, onUrgentBook }) => {
     const w = WORDS[lang] || WORDS.en;
     const id = doc.id || doc._id;
-    const meta = [specialty, doc.experience > 0 ? `${doc.experience} ${w.yrs}` : null, doc.city].filter(Boolean).join(' · ');
+    const city = translateCity(doc.city, lang);
+    const meta = [specialty, doc.experience > 0 ? `${doc.experience} ${w.yrs}` : null, city].filter(Boolean).join(' · ');
     const stop = (fn) => (e) => { e.stopPropagation(); fn?.(); };
     const known = next !== undefined;
 

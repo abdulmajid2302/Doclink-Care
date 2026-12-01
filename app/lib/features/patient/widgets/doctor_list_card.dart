@@ -69,12 +69,28 @@ class DoctorListCard extends StatelessWidget {
                   child: SizedBox(
                     width: 60,
                     height: 60,
-                    child: DoctorPhoto(
-                      doctor: doctor,
-                      width: 180,
-                      placeholderIconSize: 26,
-                      placeholderBackground: isDark ? AppColors.slate800 : AppColors.slate100,
-                    ),
+                    child: (doctor.profileImage ?? '').isEmpty
+                        ? DecoratedBox(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xFFE0F2FE), Color(0xFFE0E7FF)],
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                _initials(doctor.displayName),
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF0369A1)),
+                              ),
+                            ),
+                          )
+                        : DoctorPhoto(
+                            doctor: doctor,
+                            width: 180,
+                            placeholderIconSize: 26,
+                            placeholderBackground: isDark ? AppColors.slate800 : AppColors.slate100,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -82,7 +98,7 @@ class DoctorListCard extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Flexible(
-                        child: Text(doctor.displayName.tr,
+                        child: Text(doctor.displayName.trDocName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: ink, letterSpacing: -0.2)),
@@ -91,7 +107,7 @@ class DoctorListCard extends StatelessWidget {
                       Icon(LucideIcons.badgeCheck, size: 15, color: _blue, semanticLabel: 'Verified'.tr),
                     ]),
                     if (meta.isNotEmpty)
-                      Text(meta.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: muted)),
+                      Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: muted)),
                     const SizedBox(height: 4),
                     Row(children: [
                       if (doctor.numReviews > 0) ...[
@@ -207,6 +223,14 @@ class DoctorListCard extends StatelessWidget {
       ),
     );
   }
+
+  static String _initials(String name) => name
+      .replaceFirst(RegExp(r'^Dr\.?\s*', caseSensitive: false), '')
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .take(2)
+      .map((p) => p[0].toUpperCase())
+      .join();
 
   static String _money(int n) {
     final s = n.toString();

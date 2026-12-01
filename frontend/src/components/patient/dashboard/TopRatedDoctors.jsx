@@ -3,6 +3,7 @@ import { AlertCircle, BadgeCheck, ChevronLeft, ChevronRight, Clock, MapPin, Star
 import OptimizedImage from '../../common/OptimizedImage';
 import { getProfileImageUrl } from '../../../utils/imageUrl';
 import { WORDS, dayLabel, money } from './DoctorListCard';
+import { translateCity } from '../../../utils/doctorL10n';
 
 const EXTRA = {
     en: { book: 'Book', next: 'Next', seeDays: 'See available days', km: 'km away' },
@@ -25,7 +26,7 @@ const TopRatedCard = ({ doc, name, specialty, next, slotsLoading, lang, isRTL, o
     const id = doc.id || doc._id;
     const stop = (fn) => (e) => { e.stopPropagation(); fn?.(); };
     const meta = [specialty, doc.experience > 0 ? `${doc.experience} ${w.yrs}` : null].filter(Boolean).join(' · ');
-    const place = doc.distance != null ? `${Number(doc.distance).toFixed(1)} ${w.km}` : doc.city;
+    const place = doc.distance != null ? `${Number(doc.distance).toFixed(1)} ${w.km}` : translateCity(doc.city, lang);
     const first = next?.slots?.[0];
 
     return (

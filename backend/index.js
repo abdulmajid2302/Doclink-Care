@@ -156,7 +156,16 @@ const loginLimiter = rateLimit({
 const aiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
+  // The Voice Guide's read-aloud has its own allowance below, so listening to
+  // a page does not use up the patient's AI health questions.
+  skip: (req) => req.originalUrl.startsWith('/api/patient/ai/speech'),
   message: { success: false, message: 'Too many AI requests detected. Please wait a few minutes before submitting more queries.' }
+});
+
+const speechLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  message: { success: false, message: 'The reading voice is busy. Please wait a minute and try again.' }
 });
 
 // Apply in-memory rate limiters (fallback)
@@ -170,6 +179,7 @@ app.use("/api/clinic/assistant/login", loginLimiter);
 app.use("/api/auth/device", loginLimiter);
 
 // Protect high-cost AI endpoints from automated abuse
+app.use("/api/patient/ai/speech", speechLimiter);
 app.use("/api/patient/ai", aiLimiter);
 app.use("/api/patient/ai-recommend", aiLimiter);
 app.use("/api/doctor/ai", aiLimiter);

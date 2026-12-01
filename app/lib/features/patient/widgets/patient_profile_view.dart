@@ -11,7 +11,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/web_type.dart';
 import '../data/patient_repository.dart';
+import '../../../shared/widgets/legal_links.dart';
 import '../../../core/l10n/app_lang.dart';
+import '../../../core/auth/apple/apple_auth.dart';
 
 /// The patient's Profile tab.
 ///
@@ -21,11 +23,7 @@ import '../../../core/l10n/app_lang.dart';
 /// details first asks for a code emailed to the account ("Security Check").
 /// Sizes are the web's Tailwind values at 1rem = 13.6px.
 class PatientProfileView extends ConsumerStatefulWidget {
-  const PatientProfileView({
-    super.key,
-    required this.isDarkMode,
-    required this.onToggleTheme,
-  });
+  const PatientProfileView({super.key, required this.isDarkMode, required this.onToggleTheme});
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
@@ -37,9 +35,21 @@ class PatientProfileView extends ConsumerStatefulWidget {
 class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
   static const List<String> _bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   static const List<String> _cities = [
-    'Karachi', 'Lahore', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan',
-    'Peshawar', 'Quetta', 'Hyderabad', 'Sialkot', 'Gujranwala', 'Bahawalpur',
-    'Sargodha', 'Sukkur', 'Larkana',
+    'Karachi',
+    'Lahore',
+    'Islamabad',
+    'Rawalpindi',
+    'Faisalabad',
+    'Multan',
+    'Peshawar',
+    'Quetta',
+    'Hyderabad',
+    'Sialkot',
+    'Gujranwala',
+    'Bahawalpur',
+    'Sargodha',
+    'Sukkur',
+    'Larkana',
   ];
 
   final _name = TextEditingController();
@@ -58,8 +68,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
   Map<String, dynamic> get _user => ref.read(sessionProvider).user;
   String get _email => _user['email']?.toString() ?? '';
 
-  static String _localPhone(Object? value) =>
-      (value?.toString() ?? '').replaceFirst(RegExp(r'^\+92'), '').trim();
+  static String _localPhone(Object? value) => (value?.toString() ?? '').replaceFirst(RegExp(r'^\+92'), '').trim();
 
   @override
   void initState() {
@@ -133,13 +142,9 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
       final phone = digits.isEmpty
           ? null
           : (digits.startsWith('+92') ? digits : '+92${digits.replaceFirst(RegExp(r'^0+'), '')}');
-      await ref.read(patientRepositoryProvider).updateProfile(
-            name: _name.text,
-            phone: phone,
-            city: _city.text,
-            gender: _gender,
-            bloodGroup: _bloodGroup,
-          );
+      await ref
+          .read(patientRepositoryProvider)
+          .updateProfile(name: _name.text, phone: phone, city: _city.text, gender: _gender, bloodGroup: _bloodGroup);
       await ref.read(sessionProvider.notifier).refreshProfile();
       if (mounted) setState(() => _fillFrom(_user));
       _toast('Profile saved successfully!'.tr);
@@ -197,10 +202,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                      child: Text('CANCEL'.tr),
-                    ),
+                    child: OutlinedButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text('CANCEL'.tr)),
                   ),
                   const SizedBox(width: 10.2),
                   Expanded(
@@ -224,7 +226,9 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
 
     setState(() => _uploading = true);
     try {
-      await ref.read(patientRepositoryProvider).uploadProfileImage(
+      await ref
+          .read(patientRepositoryProvider)
+          .uploadProfileImage(
             bytes: bytes,
             filename: file.name.isNotEmpty ? file.name : 'profile.jpg',
             mimeType: file.mimeType,
@@ -368,10 +372,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                 ? AppColors.slate800.withValues(alpha: 0.5)
                                 : AppColors.slate100.withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(13.6),
-                            border: Border.all(
-                              color: isDark ? AppColors.slate800 : AppColors.slate100,
-                              width: 2,
-                            ),
+                            border: Border.all(color: isDark ? AppColors.slate800 : AppColors.slate100, width: 2),
                           ),
                           child: Text(
                             _email.tr,
@@ -431,9 +432,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                 decoration: BoxDecoration(
                                   color: isDark ? AppColors.slate800 : AppColors.slate100,
                                   border: Border(
-                                    right: BorderSide(
-                                      color: isDark ? AppColors.slate700 : AppColors.slate200,
-                                    ),
+                                    right: BorderSide(color: isDark ? AppColors.slate700 : AppColors.slate200),
                                   ),
                                 ),
                                 child: const Text(
@@ -486,10 +485,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                               color: isDark ? AppColors.slate800 : Colors.white,
                               borderRadius: BorderRadius.circular(13.6),
                               child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxHeight: 200,
-                                  maxWidth: constraints.maxWidth,
-                                ),
+                                constraints: BoxConstraints(maxHeight: 200, maxWidth: constraints.maxWidth),
                                 child: ListView(
                                   padding: EdgeInsets.zero,
                                   shrinkWrap: true,
@@ -499,10 +495,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                         dense: true,
                                         title: Text(
                                           city.tr,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                                         ),
                                         onTap: () => onSelected(city),
                                       ),
@@ -542,10 +535,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                                 _select(
                                   isDark: isDark,
                                   value: _bloodGroup,
-                                  items: {
-                                    '': 'Select Blood Type',
-                                    for (final b in _bloodGroups) b: b,
-                                  },
+                                  items: {'': 'Select Blood Type', for (final b in _bloodGroups) b: b},
                                   onChanged: (v) => setState(() => _bloodGroup = v),
                                 ),
                               ],
@@ -563,10 +553,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                         padding: const EdgeInsets.only(top: 34),
                         decoration: BoxDecoration(
                           border: Border(
-                            top: BorderSide(
-                              color: isDark ? AppColors.slate800 : AppColors.slate100,
-                              width: 2,
-                            ),
+                            top: BorderSide(color: isDark ? AppColors.slate800 : AppColors.slate100, width: 2),
                           ),
                         ),
                         child: Column(
@@ -595,15 +582,14 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                       ),
 
                       _buildSessions(isDark),
+                      const SizedBox(height: 16),
+                      _buildDangerZone(),
                     ],
                   ),
                 ),
 
                 // Photo — `w-24 h-24 rounded-full shadow-2xl`, pulled above the card
-                Positioned(
-                  top: -34,
-                  child: _buildPhoto(user, isDark),
-                ),
+                Positioned(top: -34, child: _buildPhoto(user, isDark)),
               ],
             ),
           ),
@@ -643,11 +629,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
         clipBehavior: Clip.none,
         children: [
           Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: AppColors.shadowModal,
-            ),
+            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: AppColors.shadowModal),
             child: ClipOval(
               child: SizedBox.expand(
                 child: url == null
@@ -719,9 +701,9 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
   }) {
     final radius = bare ? BorderRadius.zero : BorderRadius.circular(13.6);
     OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: bare ? BorderSide.none : BorderSide(color: color, width: width),
-        );
+      borderRadius: radius,
+      borderSide: bare ? BorderSide.none : BorderSide(color: color, width: width),
+    );
     final idle = isDark ? AppColors.slate700 : AppColors.slate100;
 
     return TextField(
@@ -740,11 +722,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
         isDense: true,
         counterText: '',
         hintText: hint,
-        hintStyle: const TextStyle(
-          fontSize: 13.6,
-          fontWeight: FontWeight.w700,
-          color: AppColors.slate400,
-        ),
+        hintStyle: const TextStyle(fontSize: 13.6, fontWeight: FontWeight.w700, color: AppColors.slate400),
         filled: true,
         fillColor: isDark ? AppColors.slate800 : AppColors.slate50,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20.4, vertical: 13.6),
@@ -806,12 +784,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
         gradient: const LinearGradient(colors: [Color(0xFF38B6FF), Color(0xFF0F172A)]),
         borderRadius: BorderRadius.circular(27.2),
         boxShadow: const [
-          BoxShadow(
-            color: Color(0x6638B6FF),
-            blurRadius: 50,
-            offset: Offset(0, 20),
-            spreadRadius: -15,
-          ),
+          BoxShadow(color: Color(0x6638B6FF), blurRadius: 50, offset: Offset(0, 20), spreadRadius: -15),
         ],
       ),
       child: Material(
@@ -846,9 +819,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: isDark
-              ? [AppColors.slate800, AppColors.slate900]
-              : [AppColors.slate50, Colors.white],
+          colors: isDark ? [AppColors.slate800, AppColors.slate900] : [AppColors.slate50, Colors.white],
         ),
         borderRadius: BorderRadius.circular(34),
         border: Border.all(color: isDark ? AppColors.slate700 : AppColors.slate100),
@@ -860,9 +831,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
             width: 40.8,
             height: 40.8,
             decoration: BoxDecoration(
-              color: dark
-                  ? const Color(0xFF3B82F6).withValues(alpha: 0.2)
-                  : const Color(0xFFFEF3C7), // amber-100
+              color: dark ? const Color(0xFF3B82F6).withValues(alpha: 0.2) : const Color(0xFFFEF3C7), // amber-100
               borderRadius: BorderRadius.circular(20.4),
             ),
             child: Icon(
@@ -905,17 +874,80 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
               ],
             ),
           ),
-          Switch(
-            value: dark,
-            activeThumbColor: AppColors.primary,
-            onChanged: (_) => widget.onToggleTheme(),
-          ),
+          Switch(value: dark, activeThumbColor: AppColors.primary, onChanged: (_) => widget.onToggleTheme()),
         ],
       ),
     );
   }
 
   /// web: `ActiveSessionsPanel` — "Active devices".
+  /// Legal pages and "Delete my account" (required by the app stores).
+  Widget _buildDangerZone() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      key: const Key('profile-account-section'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.slate900 : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: isDark ? AppColors.slate800 : AppColors.slate200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Privacy and account'.tr,
+            style: TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w900, color: isDark ? AppColors.slate100 : AppColors.slate900),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            children: [
+              TextButton(onPressed: () => LegalLinks.open(LegalLinks.privacy), child: Text('Privacy Policy'.tr)),
+              TextButton(onPressed: () => LegalLinks.open(LegalLinks.terms), child: Text('Terms of Service'.tr)),
+              TextButton(onPressed: () => LegalLinks.open(LegalLinks.help), child: Text('Help Center'.tr)),
+            ],
+          ),
+          const Divider(height: 20, color: AppColors.slate100),
+          Text(
+            'Delete my account'.tr,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFB91C1C)),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'This removes your profile, chats, questions and upcoming appointments for good. It cannot be undone.'.tr,
+            style: const TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.slate500),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            key: const Key('delete-account'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFB91C1C),
+              side: const BorderSide(color: Color(0xFFFECACA)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: _confirmDeleteAccount,
+            icon: const Icon(LucideIcons.trash2, size: 16),
+            label: Text('Delete my account'.tr, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final user = ref.read(sessionProvider).user;
+    final usesGoogle = user['signsInWithGoogle'] == true;
+    final usesApple = user['signsInWithApple'] == true;
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DeleteAccountDialog(needsPassword: !usesGoogle && !usesApple, confirmWithApple: usesApple),
+    );
+    if (deleted == true && mounted) {
+      await ref.read(sessionProvider.notifier).logout();
+    }
+  }
+
   Widget _buildSessions(bool isDark) {
     final sessions = _sessions ?? const <Map<String, dynamic>>[];
     final others = sessions.where((s) => s['isCurrent'] != true).length;
@@ -1009,8 +1041,10 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                         border: Border.all(color: isDark ? AppColors.slate700 : const Color(0xFFF3F4F6)),
                       ),
                       child: Icon(
-                        RegExp('android|iphone|ipad|app', caseSensitive: false)
-                                .hasMatch(s['deviceLabel']?.toString() ?? '')
+                        RegExp(
+                              'android|iphone|ipad|app',
+                              caseSensitive: false,
+                            ).hasMatch(s['deviceLabel']?.toString() ?? '')
                             ? LucideIcons.smartphone
                             : LucideIcons.monitor,
                         size: 17,
@@ -1076,11 +1110,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
                             )
                           : Text(
                               'Sign out'.tr,
-                              style: TextStyle(
-                                fontSize: 10.2,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFFEF4444),
-                              ),
+                              style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: Color(0xFFEF4444)),
                             ),
                     ),
                   ],
@@ -1125,7 +1155,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
           ),
           const SizedBox(height: 10.2),
           Text(
-            'Auto-logout: you will be signed out after 30 minutes of inactivity on this device.'.tr,
+            'Auto-logout: you will be signed out after 1 hour of inactivity on this device.'.tr,
             style: TextStyle(fontSize: 11, height: 1.4, color: Color(0xFF9CA3AF)),
           ),
         ],
@@ -1182,9 +1212,7 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
       _error = null;
     });
     try {
-      await ref
-          .read(patientRepositoryProvider)
-          .verifyProfileOtp(email: widget.email, otp: _otp.text.trim());
+      await ref.read(patientRepositoryProvider).verifyProfileOtp(email: widget.email, otp: _otp.text.trim());
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -1248,12 +1276,7 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
               const SizedBox(height: 17),
               Text(
                 'You are updating your profile information. Please verify your identity via email OTP to proceed.'.tr,
-                style: TextStyle(
-                  fontSize: 11.9,
-                  fontWeight: FontWeight.w600,
-                  height: 1.5,
-                  color: AppColors.slate500,
-                ),
+                style: TextStyle(fontSize: 11.9, fontWeight: FontWeight.w600, height: 1.5, color: AppColors.slate500),
               ),
               const SizedBox(height: 17),
               if (!_sent) ...[
@@ -1269,11 +1292,7 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
                 const SizedBox(height: 3.4),
                 Text(
                   widget.email.tr,
-                  style: const TextStyle(
-                    fontSize: 11.9,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.slate800,
-                  ),
+                  style: const TextStyle(fontSize: 11.9, fontWeight: FontWeight.w800, color: AppColors.slate800),
                 ),
               ] else ...[
                 Text(
@@ -1318,11 +1337,7 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
                 const SizedBox(height: 10.2),
                 Text(
                   _error!,
-                  style: const TextStyle(
-                    fontSize: 10.2,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFDC2626),
-                  ),
+                  style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
                 ),
               ],
               const SizedBox(height: 17),
@@ -1339,11 +1354,7 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
                   _sent
                       ? (_busy ? 'VERIFYING...' : 'VERIFY & SAVE PROFILE')
                       : (_busy ? 'SENDING...' : 'SEND VERIFICATION CODE'),
-                  style: const TextStyle(
-                    fontSize: 10.2,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.02,
-                  ),
+                  style: const TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900, letterSpacing: 1.02),
                 ),
               ),
               if (_sent)
@@ -1358,6 +1369,141 @@ class _SecurityCheckDialogState extends ConsumerState<_SecurityCheckDialog> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Explains what deletion removes, asks for the password (unless the account
+/// signs in with Google) and the word DELETE, then deletes the account.
+class _DeleteAccountDialog extends ConsumerStatefulWidget {
+  const _DeleteAccountDialog({required this.needsPassword, this.confirmWithApple = false});
+
+  final bool needsPassword;
+
+  /// Apple accounts confirm with Apple once more; the fresh code lets the
+  /// server revoke DocLink's Apple access (Apple requires this).
+  final bool confirmWithApple;
+
+  @override
+  ConsumerState<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  final _word = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _word.dispose();
+    super.dispose();
+  }
+
+  bool get _ready =>
+      _word.text.trim().toUpperCase() == 'DELETE' && (!widget.needsPassword || _password.text.isNotEmpty);
+
+  Future<void> _delete() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      String? appleCode;
+      if (widget.confirmWithApple && AppleAuth.isAvailable) {
+        appleCode = await AppleAuth.authorizationCodeForDeletion();
+        if (appleCode == null) return; // cancelled on Apple's sheet
+      }
+      await ref.read(patientRepositoryProvider).deleteAccount(
+            password: widget.needsPassword ? _password.text : null,
+            appleAuthorizationCode: appleCode,
+          );
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line(IconData icon, Color color, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text.tr, style: const TextStyle(fontSize: 13, height: 1.35, color: AppColors.slate600)),
+          ),
+        ],
+      ),
+    );
+    return AlertDialog(
+      key: const Key('delete-account-dialog'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      title: Text('Delete your account?'.tr, style: const TextStyle(fontWeight: FontWeight.w900)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            line(
+              LucideIcons.trash2,
+              const Color(0xFFB91C1C),
+              'Removed for good: your profile, chats, questions and upcoming appointments.',
+            ),
+            line(
+              LucideIcons.fileText,
+              AppColors.slate500,
+              'Kept: completed visit records held by your doctor, as medical records.',
+            ),
+            const SizedBox(height: 10),
+            if (widget.needsPassword) ...[
+              TextField(
+                key: const Key('delete-account-password'),
+                controller: _password,
+                obscureText: true,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: 'Password'.tr, border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+            ],
+            TextField(
+              key: const Key('delete-account-word'),
+              controller: _word,
+              textCapitalization: TextCapitalization.characters,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: 'Type DELETE to confirm'.tr, border: const OutlineInputBorder()),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFB91C1C)),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text('Keep my account'.tr)),
+        FilledButton(
+          key: const Key('delete-account-confirm'),
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626)),
+          onPressed: _ready && !_busy ? _delete : null,
+          child: _busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : Text('Delete'.tr),
+        ),
+      ],
     );
   }
 }

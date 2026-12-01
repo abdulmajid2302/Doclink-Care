@@ -14,7 +14,15 @@ class GoogleAuth {
 
   static const String clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
 
-  static bool get isConfigured => clientId.trim().isNotEmpty;
+  /// iPhone needs its own "iOS" OAuth client from Google Cloud
+  /// (`--dart-define=GOOGLE_IOS_CLIENT_ID=...`) plus its reversed ID as a URL
+  /// scheme in ios/Runner/Info.plist. Without it the button stays hidden on
+  /// iPhone instead of failing when tapped.
+  static const String iosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+
+  static bool get _isIos => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  static bool get isConfigured => clientId.trim().isNotEmpty && (!_isIos || iosClientId.trim().isNotEmpty);
 
   static Future<void>? _init;
 
@@ -23,7 +31,7 @@ class GoogleAuth {
     return _init ??= GoogleSignIn.instance.initialize(
       // The web plugin needs the client ID; Android/iOS need it as the
       // server client ID so the ID token is issued for the backend.
-      clientId: kIsWeb ? clientId : null,
+      clientId: kIsWeb ? clientId : (_isIos ? iosClientId : null),
       serverClientId: kIsWeb ? null : clientId,
     );
   }

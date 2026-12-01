@@ -278,7 +278,7 @@ class WebDoctorCard extends StatelessWidget {
                 height: 5.1,
                 decoration: const BoxDecoration(color: Color(0xFF22C55E), shape: BoxShape.circle),
               ),
-              label: 'Available'.tr,
+              label: 'Available',
             ),
             if (doctor.emergencyAvailableNow)
               GestureDetector(
@@ -288,7 +288,7 @@ class WebDoctorCard extends StatelessWidget {
                   border: Color(0xFFFECACA),
                   foreground: Color(0xFFDC2626),
                   leading: Icon(LucideIcons.alertCircle, size: 10, color: Color(0xFFDC2626)),
-                  label: 'On Emergency Duty'.tr,
+                  label: 'On Emergency Duty',
                 ),
               ),
             if (doctor.distance != null)
@@ -322,7 +322,7 @@ class WebDoctorCard extends StatelessWidget {
 
         // `text-xl font-bold tracking-tight leading-tight line-clamp-1 mb-1`
         Text(
-          doctor.displayName.tr,
+          doctor.displayName.trDocName,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: WebType.heading(
@@ -376,7 +376,7 @@ class WebDoctorCard extends StatelessWidget {
         Icon(icon, size: 12, color: AppColors.slate300),
         const SizedBox(width: 3.4),
         Text(
-          label.tr.toUpperCase(),
+          label,
           style: const TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w700,
@@ -532,7 +532,7 @@ class MedicalDirectoryHeader extends StatelessWidget {
                         Expanded(
                           child: Text(
                             showEmergencyOnly
-                                ? 'SHOWING EMERGENCY-AVAILABLE DOCTORS'
+                                ? 'SHOWING EMERGENCY-AVAILABLE DOCTORS'.tr
                                 : 'SHOWING {n} VERIFIED EXPERTS'.trf({'n': count}),
                             style: const TextStyle(
                               fontSize: 9,

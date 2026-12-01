@@ -41,6 +41,13 @@ class Env {
     return base.endsWith('/api') ? base.substring(0, base.length - 4) : base;
   }
 
+  /// The public website (legal pages, help center). Override with
+  /// `--dart-define=WEB_URL=https://…` for another deployment.
+  static String get webOrigin {
+    const configured = String.fromEnvironment('WEB_URL');
+    return _stripTrailingSlashes(configured.trim().isEmpty ? 'https://doclink.life' : configured.trim());
+  }
+
   static Duration get apiTimeout => Duration(seconds: _apiTimeoutSeconds);
 
   static String _stripTrailingSlashes(String value) {

@@ -10,6 +10,8 @@ import 'widgets/auth_shell.dart';
 import '../../core/auth/google/google_auth.dart';
 import '../../core/auth/google/google_button.dart';
 import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/legal_links.dart';
+import '../../core/auth/apple/apple_auth.dart';
 
 /// Patient registration. Mirrors `PatientSignup.jsx`: same fields, order,
 /// wording, validation rules and password strength meter. A successful signup
@@ -151,6 +153,12 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
     }
   }
 
+  void _afterApple() {
+    final name = ref.read(sessionProvider).userName;
+    showAuthMessage(context, 'Welcome, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
+    context.go('/patient');
+  }
+
   Widget _googleSection() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -165,7 +173,13 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
             Expanded(child: Divider(color: Color(0xFFE5E7EB))),
           ]),
           const SizedBox(height: 14),
-          if (_googleBusy)
+          if (AppleAuth.isAvailable) ...[
+            AppleSignInButton(onSignedIn: _afterApple, onError: (m) => showAuthMessage(context, m)),
+            if (GoogleAuth.isConfigured) const SizedBox(height: 10),
+          ],
+          if (!GoogleAuth.isConfigured)
+            const SizedBox.shrink()
+          else if (_googleBusy)
             const Center(
               child: SizedBox(
                 height: 44,
@@ -339,8 +353,10 @@ class _PatientSignupScreenState extends ConsumerState<PatientSignupScreen> {
           verticalPadding: 17, // py-5
           onPressed: _submit,
         ),
-        if (GoogleAuth.isConfigured) _googleSection(),
-        const SizedBox(height: 27.2), // mt-8
+        if (GoogleAuth.isConfigured || AppleAuth.isAvailable) _googleSection(),
+        const SizedBox(height: 18),
+        const LegalAgreementText(),
+        const SizedBox(height: 18),
         AuthFooterLink(
           prompt: 'Already have an account?',
           linkLabel: 'Sign In'.tr,

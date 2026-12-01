@@ -575,7 +575,7 @@ class _DoctorProfileModalState extends ConsumerState<DoctorProfileModal> {
             const Color(0xFF3B82F6),
             'Specialized Practice in {specialty}'.trf({'specialty': _doctor.specialty.tr}),
           ),
-          (LucideIcons.shield, _emerald500, 'PMC Verified Practitioner'),
+          (LucideIcons.shield, _emerald500, 'PMDC Verified Practitioner'),
           (LucideIcons.award, const Color(0xFFF59E0B), 'DocLink Certified Provider'),
         ])
           Container(

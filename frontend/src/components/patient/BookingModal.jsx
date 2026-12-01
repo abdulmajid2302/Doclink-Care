@@ -11,75 +11,7 @@ import toast from 'react-hot-toast';
 import DoctorAvatar from '../doctor/DoctorAvatar';
 import ConflictWarningModal from './ConflictWarningModal';
 import { useTranslation } from '../../contexts/TranslationContext';
-
-const urSpecialtyDict = {
-    'cardiologist': 'دل کا ڈاکٹر',
-    'dermatologist': 'جلد کا ڈاکٹر',
-    'neurologist': 'دماغ اور اعصاب کا ماہر',
-    'pediatrician': 'بچوں کا ڈاکٹر',
-    'physician': 'فزیشن',
-    'general physician': 'جنرل فزیشن',
-    'surgeon': 'سرجن',
-    'general surgeon': 'جنرل سرجن',
-    'dentist': 'ڈینٹسٹ / دانتوں کا ڈاکٹر',
-    'orthopedic': 'ہڈیوں کا ڈاکٹر',
-    'psychiatrist': 'ماہر نفسیات / دماغی صحت',
-    'gynecologist': 'خواتین کا ڈاکٹر (گائناکالوجسٹ)',
-    'ent specialist': 'ناک، کان، گلہ کا ڈاکٹر',
-    'eye specialist': 'آنکھوں کا ڈاکٹر',
-    'ophthalmologist': 'آنکھوں کا ڈاکٹر',
-    'allergist': 'الرجی کا ماہر',
-    'urologist': 'گردہ و مثانہ کا ماہر',
-    'endocrinologist': 'شوگر اور ہارمونز کا ماہر'
-};
-
-const sdSpecialtyDict = {
-    'cardiologist': 'دل جو ڊاڪٽر',
-    'dermatologist': 'کل جو ڊاڪٽر',
-    'neurologist': 'دماغ ۽ مشڪن جو ماهر',
-    'pediatrician': 'ٻارن جو ڊاڪٽر',
-    'physician': 'فزيشن',
-    'general physician': 'جنرل فزيشن',
-    'surgeon': 'سرجن',
-    'general surgeon': 'جنرل سرجن',
-    'dentist': 'ڏندن جو ڊاڪٽر',
-    'orthopedic': 'هڏن جو ڊاڪٽر',
-    'psychiatrist': 'نفسياتي ماهر',
-    'gynecologist': 'عورتن جي بيمارين جو ماهر',
-    'ent specialist': 'نڪ، ڪن، ڳلي جو ڊاڪٽر',
-    'eye specialist': 'اکين جو ڊاڪٽر',
-    'ophthalmologist': 'اکين جو ڊاڪٽر',
-    'allergist': 'الرجي جو ماهر',
-    'urologist': 'گردن جو ماهر',
-    'endocrinologist': 'شگر جو ماهر'
-};
-
-const urNameDict = {
-    'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشہ', 'khan': 'خان', 'ali': 'علی',
-    'ahmed': 'احمد', 'hassan': 'حسن', 'fatima': 'فاطمہ', 'zainab': 'زینب', 'zara': 'زارا',
-    'umar': 'عمر', 'usman': 'عثمان', 'hamza': 'حمزہ', 'sara': 'سارہ', 'maryam': 'مریم', 'bilal': 'بلال'
-};
-
-const sdNameDict = {
-    'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشه', 'khan': 'خان', 'ali': 'علي',
-    'ahmed': 'احمد', 'hassan': 'حسن', 'fatima': 'فاطمه', 'zainab': 'زينب', 'zara': 'زارا',
-    'umar': 'عمر', 'usman': 'عثمان', 'hamza': 'حمزه', 'sara': 'ساره', 'maryam': 'مريم', 'bilal': 'بلال'
-};
-
-const translateName = (name, activeLang) => {
-    if (activeLang === 'en' || !name) return name;
-    const parts = name.toLowerCase().split(/\s+/);
-    const dict = activeLang === 'ur' ? urNameDict : sdNameDict;
-    const translatedParts = parts.map(p => dict[p] || p.charAt(0).toUpperCase() + p.slice(1));
-    return translatedParts.join(' ');
-};
-
-const translateSpecialty = (spec, activeLang) => {
-    if (activeLang === 'en' || !spec) return spec;
-    const lower = spec.toLowerCase().trim();
-    const dict = activeLang === 'ur' ? urSpecialtyDict : sdSpecialtyDict;
-    return dict[lower] || spec;
-};
+import { translateName, translateSpecialty, translateCity } from '../../utils/doctorL10n';
 
 const translations = {
     en: {

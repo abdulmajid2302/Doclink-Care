@@ -221,7 +221,7 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
                       TextButton(
                         onPressed: () => _cancel(a),
                         style: TextButton.styleFrom(foregroundColor: PortalColors.red),
-                        child: Text(a.status == 'Pending' ? 'Decline' : 'Cancel'.tr,
+                        child: Text((a.status == 'Pending' ? 'Decline' : 'Cancel').tr,
                             style: const TextStyle(fontWeight: FontWeight.w900)),
                       ),
                     if (a.status == 'Pending')

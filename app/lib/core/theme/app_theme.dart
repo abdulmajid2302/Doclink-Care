@@ -181,6 +181,8 @@ class AppTheme {
       // web renders in Roboto on Android (not Inter). Leaving fontFamily unset
       // gives the app the same system font. The fallbacks are the Arabic-script
       // families the web loads for Urdu/Sindhi.
+      // Inter ships with the app, so iPhone, Android and web all look the same.
+      fontFamily: 'Inter',
       fontFamilyFallback: const <String>[
         'Scheherazade New',
         'Noto Naskh Arabic',

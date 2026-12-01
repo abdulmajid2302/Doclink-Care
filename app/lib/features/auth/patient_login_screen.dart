@@ -10,6 +10,8 @@ import '../../core/auth/google/google_auth.dart';
 import '../../core/auth/new_device_prompt.dart';
 import '../../core/auth/google/google_button.dart';
 import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/legal_links.dart';
+import '../../core/auth/apple/apple_auth.dart';
 
 /// Patient sign-in. Mirrors `PatientLogin.jsx`: same layout, wording and
 /// validation messages, plus the web's "Continue with Google".
@@ -118,6 +120,12 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
     }
   }
 
+  void _afterApple() {
+    final name = ref.read(sessionProvider).userName;
+    showAuthMessage(context, 'Welcome, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
+    context.go('/patient');
+  }
+
   Widget _googleSection() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -132,7 +140,13 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
             Expanded(child: Divider(color: Color(0xFFE5E7EB))),
           ]),
           const SizedBox(height: 14),
-          if (_googleBusy)
+          if (AppleAuth.isAvailable) ...[
+            AppleSignInButton(onSignedIn: _afterApple, onError: (m) => showAuthMessage(context, m)),
+            if (GoogleAuth.isConfigured) const SizedBox(height: 10),
+          ],
+          if (!GoogleAuth.isConfigured)
+            const SizedBox.shrink()
+          else if (_googleBusy)
             const Center(
               child: SizedBox(
                 height: 44,
@@ -206,8 +220,10 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
         ),
         const SizedBox(height: 17),
         AuthSubmitButton(label: 'Sign In'.tr, loading: _loading, onPressed: _submit),
-        if (GoogleAuth.isConfigured) _googleSection(),
-        const SizedBox(height: 34), // mt-10
+        if (GoogleAuth.isConfigured || AppleAuth.isAvailable) _googleSection(),
+        const SizedBox(height: 18),
+        const LegalAgreementText(),
+        const SizedBox(height: 18),
         AuthFooterLink(
           prompt: "Don't have an account?",
           linkLabel: 'Create Account'.tr,

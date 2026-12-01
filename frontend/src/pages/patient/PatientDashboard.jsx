@@ -43,6 +43,7 @@ import logo from '../../assets/logo.png';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPopups';
+import { translateName as trName, translateSpecialty as trSpecialty } from '../../utils/doctorL10n';
 
 // Names put inside translated HTML must not be able to add markup.
 const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -893,6 +894,8 @@ const PatientDashboard = () => {
 
   const translateName = (name, lang) => {
     if (lang === 'en' || !name) return name;
+    const l10n = trName(name, lang);
+    if (l10n && l10n !== name) return l10n;
     const dict = nameDict[lang] || {};
     const parts = name.toLowerCase().split(/\s+/);
     // If found in dict use script version, otherwise keep original (can't transliterate unknown names)
@@ -905,7 +908,7 @@ const PatientDashboard = () => {
     const name = medicalName.toLowerCase().trim();
 
     if (activeLang !== 'en') {
-      return specialtyDict[activeLang]?.[name] || medicalName;
+      return trSpecialty(name, activeLang) || specialtyDict[activeLang]?.[name] || medicalName;
     }
 
     const mapping = {

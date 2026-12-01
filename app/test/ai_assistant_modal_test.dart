@@ -41,7 +41,7 @@ Future<void> _pump(WidgetTester tester, FakeAdapter adapter, {void Function(Doct
 
 void main() {
   testWidgets('asks for the city first, like the web', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'doclink_ai_consent_v1': true});
     await _pump(tester, FakeAdapter((o) => jsonReply(200, {'success': true, 'data': {}})));
 
     expect(find.text('CONFIRM LOCATION'), findsOneWidget);
@@ -56,7 +56,7 @@ void main() {
   });
 
   testWidgets('shows the backend analysis and books a recommended doctor', (tester) async {
-    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Hyderabad'});
+    SharedPreferences.setMockInitialValues({'doclink_ai_consent_v1': true, 'doclink_ai_city': 'Hyderabad'});
     DoctorModel? booked;
     final adapter = FakeAdapter((o) => jsonReply(200, {
           'success': true,
@@ -110,7 +110,7 @@ void main() {
   });
 
   testWidgets('offline: says so and never invents medical advice', (tester) async {
-    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    SharedPreferences.setMockInitialValues({'doclink_ai_consent_v1': true, 'doclink_ai_city': 'Karachi'});
     final adapter = FakeAdapter((o) => throw DioException.connectionError(
           requestOptions: o,
           reason: 'refused',
@@ -129,7 +129,7 @@ void main() {
   });
 
   testWidgets('a question comes with tap answers; tapping one sends it', (tester) async {
-    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    SharedPreferences.setMockInitialValues({'doclink_ai_consent_v1': true, 'doclink_ai_city': 'Karachi'});
     var call = 0;
     final adapter = FakeAdapter((o) {
       call++;
@@ -189,7 +189,7 @@ void main() {
   });
 
   testWidgets('tap a common problem, then tap a suggested next question', (tester) async {
-    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    SharedPreferences.setMockInitialValues({'doclink_ai_consent_v1': true, 'doclink_ai_city': 'Karachi'});
     final adapter = FakeAdapter((o) => jsonReply(200, {
           'success': true,
           'data': {
@@ -220,7 +220,7 @@ void main() {
   });
 
   testWidgets('answer shows urgency, possible causes and a note for the doctor', (tester) async {
-    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    SharedPreferences.setMockInitialValues({'doclink_ai_consent_v1': true, 'doclink_ai_city': 'Karachi'});
     final adapter = FakeAdapter((o) => jsonReply(200, {
           'success': true,
           'data': {
@@ -259,5 +259,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('28-year-old man, fever 3 days, body pain, pain behind eyes.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('first use: nothing is sent until the patient agrees', (tester) async {
+    SharedPreferences.setMockInitialValues({'doclink_ai_city': 'Karachi'});
+    final adapter = FakeAdapter((o) => jsonReply(200, {'success': true, 'data': {}}));
+    await _pump(tester, adapter);
+
+    expect(find.byKey(const Key('ai-consent')), findsOneWidget);
+    expect(find.textContaining('not a doctor'), findsOneWidget);
+    expect(find.textContaining('OpenAI'), findsOneWidget);
+    expect(adapter.requests, isEmpty);
+
+    await tester.ensureVisible(find.byKey(const Key('ai-consent-agree')));
+    await tester.tap(find.byKey(const Key('ai-consent-agree')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai-consent')), findsNothing);
+    expect((await SharedPreferences.getInstance()).getBool('doclink_ai_consent_v1'), isTrue);
+    expect(find.byKey(const Key('ai-standing-disclaimer')), findsOneWidget);
   });
 }

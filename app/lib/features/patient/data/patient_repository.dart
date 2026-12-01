@@ -293,6 +293,16 @@ class PatientRepository {
     });
   }
 
+  /// DELETE /patient/account — the patient deletes their own account.
+  /// [password] is required unless the account only signs in with Google.
+  Future<void> deleteAccount({String? password, String? appleAuthorizationCode}) async {
+    await _api.delete('/patient/account', body: {
+      'confirm': 'DELETE',
+      if (password != null && password.isNotEmpty) 'password': password,
+      'appleAuthorizationCode': ?appleAuthorizationCode,
+    });
+  }
+
   // ----------------------------------------------------------------- AI
 
   /// POST /patient/ai-recommend (public). Guides the patient to the right

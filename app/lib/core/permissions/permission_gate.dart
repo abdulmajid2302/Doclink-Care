@@ -98,7 +98,7 @@ class PermissionGate {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    title,
+                    title.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
@@ -108,7 +108,7 @@ class PermissionGate {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    blocked ? '$body\n\nThis is turned off. Open Settings and allow it for DocLink.' : body,
+                    blocked ? '${body.tr}\n\n${'This is turned off. Open Settings and allow it for DocLink.'.tr}' : body.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
@@ -128,7 +128,7 @@ class PermissionGate {
                       ),
                       onPressed: () => Navigator.of(ctx).pop(true),
                       child: Text(
-                        blocked ? 'Open Settings' : 'Allow',
+                        (blocked ? 'Open Settings' : 'Allow').tr,
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                       ),
                     ),

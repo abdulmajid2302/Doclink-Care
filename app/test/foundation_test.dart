@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app/core/auth/apple/apple_auth.dart';
 import 'package:app/core/auth/session.dart';
 import 'package:app/core/auth/token_storage.dart';
 import 'package:app/core/network/api_client.dart';
@@ -292,6 +293,36 @@ void main() {
       await c.read(sessionProvider.notifier).loginPatientWithGoogle('google-id-token');
       expect(c.read(sessionProvider).role, UserRole.patient);
       expect(storage.session?.token, 'jwt-google');
+    });
+
+    test('apple sign-in sends the token, raw nonce and name, and starts a patient session', () async {
+      final adapter = FakeAdapter((o) {
+        expect(o.path, '/patient/apple-login');
+        final body = o.data is Map ? o.data as Map : const {};
+        expect(body['identityToken'], 'apple-id-token');
+        expect(body['nonce'], 'raw-nonce');
+        expect(body['givenName'], 'Sara');
+        expect(body.containsKey('familyName'), isFalse);
+        return jsonReply(200, {
+          'success': true,
+          'token': 'jwt-apple',
+          'data': {'_id': 'p2', 'name': 'Sara', 'email': 'x@privaterelay.appleid.com', 'signsInWithApple': true},
+        });
+      });
+      final storage = MemoryTokenStorage();
+      final c = testContainer(adapter: adapter, storage: storage);
+      addTearDown(c.dispose);
+      await c.read(sessionProvider.notifier).restore();
+
+      await c
+          .read(sessionProvider.notifier)
+          .loginPatientWithApple(identityToken: 'apple-id-token', nonce: 'raw-nonce', givenName: 'Sara');
+      expect(c.read(sessionProvider).role, UserRole.patient);
+      expect(storage.session?.token, 'jwt-apple');
+    });
+
+    test('the Apple button stays hidden until APPLE_SIGN_IN is switched on', () {
+      expect(AppleAuth.isAvailable, isFalse);
     });
 
     test('timeouts are reported as timeouts', () async {
