@@ -654,6 +654,11 @@ doctorSchema.methods.getSafeObject = function () {
   return obj;
 };
 
+// Compound indexes for high-throughput queries
+doctorSchema.index({ verificationStatus: 1, isApproved: 1, isDeleted: 1, isSuspended: 1, rating: -1 });
+doctorSchema.index({ verificationStatus: 1, isApproved: 1, specialization: 1, city: 1 });
+doctorSchema.index({ verificationStatus: 1, isApproved: 1, emergencyAvailableNow: -1 });
+
 const Doctor = mongoose.model('Doctor', doctorSchema);
 
 export default Doctor;

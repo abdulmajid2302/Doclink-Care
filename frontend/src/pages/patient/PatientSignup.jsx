@@ -8,8 +8,10 @@ import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
 import TurnstileWidget from '../../components/common/TurnstileWidget';
+import { useT } from '../../i18n/useT';
 
 const PatientSignup = () => {
+    const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
@@ -67,24 +69,24 @@ const PatientSignup = () => {
 
   const validate = () => {
     if (formData.name.trim().length < 2) {
-      toast.error('Name must be at least 2 characters');
+      toast.error(t('Name must be at least 2 characters'));
       return false;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      toast.error('Please enter a valid email address');
+      toast.error(t('Please enter a valid email address'));
       return false;
     }
     const cleanPhone = formData.phone.trim();
     if (!cleanPhone || cleanPhone.length !== 11 || !cleanPhone.startsWith('0')) {
-      toast.error('Please enter a complete 11-digit Pakistani phone number starting with 0');
+      toast.error(t('Please enter a complete 11-digit Pakistani phone number starting with 0'));
       return false;
     }
     if (formData.password.length < 6) {
-      toast.error('Password must be at least 6 characters long');
+      toast.error(t('Password must be at least 6 characters long'));
       return false;
     }
     if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(t('Passwords do not match'));
       return false;
     }
     return true;
@@ -95,7 +97,7 @@ const PatientSignup = () => {
     if (!validate()) return;
 
     setLoading(true);
-    const loadingToast = toast.loading('Creating your account...');
+    const loadingToast = toast.loading(t('Creating your account...'));
 
     try {
       const data = await api('/api/patient/signup', {
@@ -112,7 +114,7 @@ const PatientSignup = () => {
 
       login(data, 'patient');
 
-      toast.success('Account created successfully!', { id: loadingToast });
+      toast.success(t('Account created successfully!'), { id: loadingToast });
       setTimeout(() => {
         navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
       }, 800);
@@ -120,9 +122,9 @@ const PatientSignup = () => {
     } catch (error) {
       console.error('Signup error:', error);
       if (error.message && error.message.includes('E11000')) {
-        if (error.message.includes('email')) toast.error('Email address is already in use', { id: loadingToast });
-        else if (error.message.includes('phone')) toast.error('Phone number is already in use', { id: loadingToast });
-        else toast.error('User already exists with these details', { id: loadingToast });
+        if (error.message.includes('email')) toast.error(t('Email address is already in use'), { id: loadingToast });
+        else if (error.message.includes('phone')) toast.error(t('Phone number is already in use'), { id: loadingToast });
+        else toast.error(t('User already exists with these details'), { id: loadingToast });
       } else {
         toast.error(getErrorMessage(error, TOAST.registrationFailed), { id: loadingToast });
       }
@@ -140,18 +142,18 @@ const PatientSignup = () => {
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white dark:bg-slate-800 shadow-lg mb-6 overflow-hidden">
-              <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
+              <img src={logo} alt={t('DocLink')} className="w-full h-full object-cover" />
             </div>
             <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 mb-2 tracking-tight">
-              Join <span className="text-[#7ed957]">Doc</span><span className="text-[#38b6ff]">Link</span>
+              {t('Join')} <span className="text-[#7ed957]">{t('Doc')}</span><span className="text-[#38b6ff]">{t('Link')}</span>
             </h1>
-            <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">Create your healthcare profile</p>
+            <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">{t('Create your healthcare profile')}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5 focus-within:z-10">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Full Name</label>
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">{t('Full Name')}</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <User className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -162,14 +164,14 @@ const PatientSignup = () => {
                     value={formData.name}
                     onChange={handleChange}
                     className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
-                    placeholder="John Doe"
+                    placeholder={t('John Doe')}
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5 focus-within:z-10">
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Phone (11 Digits)</label>
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">{t('Phone (11 Digits)')}</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Phone className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -182,7 +184,7 @@ const PatientSignup = () => {
                     inputMode="numeric"
                     maxLength="11"
                     className="w-full pl-10 pr-4 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
-                    placeholder="03XXXXXXXXX"
+                    placeholder={t('03XXXXXXXXX')}
                     required
                   />
                 </div>
@@ -190,10 +192,10 @@ const PatientSignup = () => {
 
               <div className="space-y-1.5 md:col-span-2 focus-within:z-10">
                 <div className="flex flex-col gap-1 ml-1 mb-1">
-                  <span className="text-[10px] text-blue-500 font-bold uppercase tracking-wider">Verification Required</span>
-                  <p className="text-[11px] text-gray-400 font-medium">Please use an email address that is currently in use by you.</p>
+                  <span className="text-[10px] text-blue-500 font-bold uppercase tracking-wider">{t('Verification Required')}</span>
+                  <p className="text-[11px] text-gray-400 font-medium">{t('Please use an email address that is currently in use by you.')}</p>
                 </div>
-                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Email</label>
+                <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">{t('Email')}</label>
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                     <Mail className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -213,7 +215,7 @@ const PatientSignup = () => {
             </div>
 
             <div className="space-y-1.5 focus-within:z-10">
-              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Password</label>
+              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">{t('Password')}</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <Lock className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -223,7 +225,7 @@ const PatientSignup = () => {
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  placeholder="Enter your password"
+                  placeholder={t('Enter your password')}
                   className="w-full pl-10 pr-12 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                   required
                 />
@@ -239,7 +241,7 @@ const PatientSignup = () => {
               {formData.password && (
                 <div className="space-y-2 mt-2 animate-in fade-in slide-in-from-top-1 duration-300">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400">Security Strength</span>
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400">{t('Security Strength')}</span>
                     <span className={`text-[10px] uppercase tracking-wider font-bold ${passwordStrength >= 5 ? 'text-green-500' : passwordStrength >= 3 ? 'text-orange-500' : 'text-red-500'}`}>
                       {passwordStrength >= 5 ? 'Strong' : passwordStrength >= 3 ? 'Moderate' : 'Weak'}
                     </span>
@@ -261,7 +263,7 @@ const PatientSignup = () => {
             </div>
 
             <div className="space-y-1.5 focus-within:z-10">
-              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">Confirm Password</label>
+              <label className="text-xs font-bold text-gray-700 dark:text-slate-300 ml-1 uppercase tracking-wider">{t('Confirm Password')}</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <ShieldCheck className="h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
@@ -271,7 +273,7 @@ const PatientSignup = () => {
                   name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleChange}
-                  placeholder="Repeat your password"
+                  placeholder={t('Repeat your password')}
                   className="w-full pl-10 pr-12 py-3 bg-gray-50/50 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-700 rounded-xl focus:ring-4 focus:ring-blue-500/10 dark:focus:ring-blue-900/20 focus:border-blue-500 outline-none transition-all text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400"
                   required
                 />
@@ -301,7 +303,7 @@ const PatientSignup = () => {
                 <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
               ) : (
                 <>
-                  Create Account <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  {t('Create Account')} <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
             </button>
@@ -309,7 +311,7 @@ const PatientSignup = () => {
 
           <div className="relative my-8">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100 dark:border-slate-800"></div></div>
-            <div className="relative flex justify-center text-[10px] uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-gray-400 font-black">Or</span></div>
+            <div className="relative flex justify-center text-[10px] uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-gray-400 font-black">{t('Or')}</span></div>
           </div>
 
           <GoogleSignInButton
@@ -323,8 +325,8 @@ const PatientSignup = () => {
 
           <div className="mt-8 text-center text-sm">
             <p className="text-gray-500 dark:text-slate-400 font-medium">
-              Already have an account?{' '}
-              <Link to="/patient/login" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300">Sign In</Link>
+              {t('Already have an account?')}{' '}
+              <Link to="/patient/login" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300">{t('Sign In')}</Link>
             </p>
           </div>
         </div>

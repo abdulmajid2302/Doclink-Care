@@ -7,8 +7,10 @@ import AssistantDashboardLayout from '../../components/assistant/AssistantDashbo
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage, getSuccessMessage, TOAST } from '../../utils/toastMessages';
+import { useT } from '../../i18n/useT';
 
 const AssistantRegister = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const [profile, setProfile] = useState(null);
     const [submitting, setSubmitting] = useState(false);
@@ -41,7 +43,7 @@ const AssistantRegister = () => {
         if (form.phone.length !== 11) return toast.error(TOAST.enterValidPhone);
 
         setSubmitting(true);
-        const loadingToast = toast.loading('Registering patient...');
+        const loadingToast = toast.loading(t('Registering patient...'));
         try {
             const data = await api('/api/clinic/assistant/patients/register', {
                 method: 'POST',
@@ -61,45 +63,45 @@ const AssistantRegister = () => {
         <AssistantDashboardLayout activePage="register" assistant={profile} clinicName={profile?.clinicName} doctorName={profile?.doctorName}>
             <div className="p-4 sm:p-8 max-w-2xl mx-auto">
                 <div className="mb-8">
-                    <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase">Register Patient</h1>
-                    <p className="text-gray-400 text-sm mt-1">Quick registration only — for walk-ins use <button type="button" onClick={() => navigate('/assistant/walk-in')} className="text-[#38b6ff] font-bold hover:underline">Walk-in Desk</button></p>
+                    <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase">{t('Register Patient')}</h1>
+                    <p className="text-gray-400 text-sm mt-1">{t('Quick registration only — for walk-ins use')} <button type="button" onClick={() => navigate('/assistant/walk-in')} className="text-[#38b6ff] font-bold hover:underline">{t('Walk-in Desk')}</button></p>
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 border border-gray-100 dark:border-slate-800 shadow-sm">
                     <form onSubmit={handleRegister} className="space-y-4">
                         <div>
-                            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Full Name *</label>
+                            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">{t('Full Name *')}</label>
                             <div className="relative mt-1.5">
                                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                <input name="name" value={form.name} onChange={handleChange} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder="Patient name" required />
+                                <input name="name" value={form.name} onChange={handleChange} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder={t('Patient name')} required />
                             </div>
                         </div>
                         <div>
-                            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Phone (11 digits) *</label>
+                            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">{t('Phone (11 digits) *')}</label>
                             <div className="relative mt-1.5">
                                 <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                <input name="phone" value={form.phone} onChange={handleChange} inputMode="numeric" className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder="03XXXXXXXXX" required />
+                                <input name="phone" value={form.phone} onChange={handleChange} inputMode="numeric" className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder={t('03XXXXXXXXX')} required />
                             </div>
                         </div>
                         <div>
-                            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Email (optional)</label>
+                            <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">{t('Email (optional)')}</label>
                             <div className="relative mt-1.5">
                                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                                <input name="email" type="email" value={form.email} onChange={handleChange} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder="Auto-generated if empty" />
+                                <input name="email" type="email" value={form.email} onChange={handleChange} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white" placeholder={t('Auto-generated if empty')} />
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Gender</label>
+                                <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">{t('Gender')}</label>
                                 <select name="gender" value={form.gender} onChange={handleChange} className="w-full mt-1.5 py-3.5 px-4 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white">
-                                    <option value="">Select</option>
-                                    <option value="male">Male</option>
-                                    <option value="female">Female</option>
-                                    <option value="other">Other</option>
+                                    <option value="">{t('Select')}</option>
+                                    <option value="male">{t('Male')}</option>
+                                    <option value="female">{t('Female')}</option>
+                                    <option value="other">{t('Other')}</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Date of Birth</label>
+                                <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">{t('Date of Birth')}</label>
                                 <div className="relative mt-1.5">
                                     <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                     <input name="dateOfBirth" type="date" value={form.dateOfBirth} onChange={handleChange} className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none dark:text-white" />
@@ -107,7 +109,7 @@ const AssistantRegister = () => {
                             </div>
                         </div>
                         <button type="submit" disabled={submitting} className="w-full bg-[#7ed957] hover:bg-[#6bc84a] text-white font-black py-4 rounded-2xl uppercase tracking-widest text-xs disabled:opacity-70 flex items-center justify-center gap-2">
-                            {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Plus className="w-4 h-4" /> Create Patient Account</>}
+                            {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Plus className="w-4 h-4" /> {t('Create Patient Account')}</>}
                         </button>
                     </form>
 
@@ -119,15 +121,15 @@ const AssistantRegister = () => {
                                     <p className="font-black text-green-700 dark:text-green-400 text-sm">{lastRegistered.message}</p>
                                     {lastRegistered.data && (
                                         <div className="mt-2 text-xs text-green-600 dark:text-green-300 space-y-1">
-                                            <p><strong>Name:</strong> {lastRegistered.data.name}</p>
-                                            <p><strong>Email:</strong> {lastRegistered.data.email}</p>
-                                            <p><strong>Phone:</strong> {lastRegistered.data.phone}</p>
-                                            {lastRegistered.data.tempPassword && <p><strong>Temp Password:</strong> {lastRegistered.data.tempPassword}</p>}
+                                            <p><strong>{t('Name:')}</strong> {lastRegistered.data.name}</p>
+                                            <p><strong>{t('Email:')}</strong> {lastRegistered.data.email}</p>
+                                            <p><strong>{t('Phone:')}</strong> {lastRegistered.data.phone}</p>
+                                            {lastRegistered.data.tempPassword && <p><strong>{t('Temp Password:')}</strong> {lastRegistered.data.tempPassword}</p>}
                                         </div>
                                     )}
                                     {lastRegistered.whatsappLink && (
                                         <button onClick={() => window.open(lastRegistered.whatsappLink, '_blank')} className="mt-4 w-full flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1da851] text-white font-black py-3 rounded-xl text-xs uppercase tracking-widest">
-                                            <MessageCircle className="w-4 h-4" /> Send via WhatsApp
+                                            <MessageCircle className="w-4 h-4" /> {t('Send via WhatsApp')}
                                         </button>
                                     )}
                                 </div>

@@ -3,7 +3,7 @@ import {
     X, Bot, Sparkles, User, MapPin, Navigation,
     ArrowRight, Mic, ImagePlus, Loader2, Trash2,
     ShieldCheck, Calendar, Globe, Info, Stethoscope,
-    Volume2, VolumeX
+    Volume2, VolumeX, Headphones
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
@@ -12,6 +12,31 @@ import { useTranslation } from '../../contexts/TranslationContext';
 import CitySelect from '../common/CitySelect';
 import OptimizedImage from '../common/OptimizedImage';
 import { getProfileImageUrl as resolveProfileImage } from '../../utils/imageUrl';
+import { translateText } from '../../i18n/useT';
+import AIAnswerCard from './AIAnswerCard';
+
+// Common problems a patient can tap instead of typing.
+const STARTERS = {
+    en: [['🤒', 'Fever', 'I have a fever'], ['🤕', 'Headache', 'I have a headache'], ['🤢', 'Stomach pain', 'I have stomach pain'], ['😷', 'Cough & cold', 'I have a cough and cold'], ['👶', 'Child is sick', 'My child is not well'], ['🩹', 'Skin problem', 'I have a skin problem']],
+    ur: [['🤒', 'بخار', 'مجھے بخار ہے'], ['🤕', 'سر درد', 'میرے سر میں درد ہے'], ['🤢', 'پیٹ درد', 'میرے پیٹ میں درد ہے'], ['😷', 'کھانسی نزلہ', 'مجھے کھانسی اور نزلہ ہے'], ['👶', 'بچہ بیمار ہے', 'میرا بچہ بیمار ہے'], ['🩹', 'جلد کا مسئلہ', 'میری جلد پر مسئلہ ہے']],
+    sd: [['🤒', 'بخار', 'مونکي بخار آهي'], ['🤕', 'مٿي جو سور', 'منهنجي مٿي ۾ سور آهي'], ['🤢', 'پيٽ جو سور', 'منهنجي پيٽ ۾ سور آهي'], ['😷', 'کنگهه زڪام', 'مونکي کنگهه ۽ زڪام آهي'], ['👶', 'ٻار بيمار آهي', 'منهنجو ٻار بيمار آهي'], ['🩹', 'چمڙي جو مسئلو', 'منهنجي چمڙي تي مسئلو آهي']],
+};
+
+/** Age and sex of the signed-in patient, so the assistant asks less. */
+const getPatientContext = () => {
+    try {
+        const p = JSON.parse(localStorage.getItem('patientData') || 'null');
+        if (!p) return undefined;
+        const dob = p.dateOfBirth ? new Date(p.dateOfBirth) : null;
+        const age = dob && !Number.isNaN(dob.getTime()) ? Math.floor((Date.now() - dob.getTime()) / 31557600000) : undefined;
+        const gender = ['male', 'female'].includes(String(p.gender || '').toLowerCase()) ? String(p.gender).toLowerCase() : undefined;
+        return age || gender ? { age, gender } : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
+const AUTO_READ_KEY = 'doclink_ai_autoread';
 
 const translations = {
     en: {
@@ -26,6 +51,12 @@ const translations = {
         detectIn: "Detected in",
         risk: "Risk",
         healthGuidance: "Health Tip",
+        doNow: "What you can do now",
+        questionLabel: "Question {n}",
+        commonProblems: "Tap a problem or type / speak",
+        askNext: "You can also ask",
+        autoRead: "Read answers aloud",
+        warnTitle: "Go to a doctor quickly if",
         note: "Note",
         recommendedDoctors: "Recommended Doctors",
         askMore: "Ask more...",
@@ -59,6 +90,12 @@ const translations = {
         detectIn: "آپ کا مقام",
         risk: "خطرہ",
         healthGuidance: "صحت کے لیے مشورہ",
+        doNow: "ابھی آپ یہ کریں",
+        questionLabel: "سوال {n}",
+        commonProblems: "مسئلہ چنیں یا لکھیں / بولیں",
+        askNext: "آپ یہ بھی پوچھ سکتے ہیں",
+        autoRead: "جواب سن کر سنائیں",
+        warnTitle: "فوراً ڈاکٹر کے پاس جائیں اگر",
         note: "نوٹ",
         recommendedDoctors: "تجویز کردہ ڈاکٹرز",
         askMore: "مزید سوالات پوچھیں...",
@@ -92,6 +129,12 @@ const translations = {
         detectIn: "توهان جو مقام",
         risk: "خطرو",
         healthGuidance: "صحت لاءِ صلاح",
+        doNow: "هاڻي توهان هي ڪريو",
+        questionLabel: "سوال {n}",
+        commonProblems: "مسئلو چونڊيو يا لکو / ڳالهايو",
+        askNext: "توهان هي به پڇي سگهو ٿا",
+        autoRead: "جواب ٻڌايو",
+        warnTitle: "جلدي ڊاڪٽر وٽ وڃو جيڪڏهن",
         note: "نوٽ",
         recommendedDoctors: "تجويز ڪيل ڊاڪٽر",
         askMore: "وڌيڪ سوال پڇو...",
@@ -233,6 +276,13 @@ const AIRecordModal = ({
     const [liveInterim, setLiveInterim] = useState('');
     const [voiceDraftReady, setVoiceDraftReady] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
+    const [autoRead, setAutoRead] = useState(() => {
+        try { return localStorage.getItem(AUTO_READ_KEY) === '1'; } catch { return false; }
+    });
+    const toggleAutoRead = () => setAutoRead((on) => {
+        try { localStorage.setItem(AUTO_READ_KEY, on ? '0' : '1'); } catch { /* ignore */ }
+        return !on;
+    });
     const [speakingIndex, setSpeakingIndex] = useState(null);
 
     const chatEndRef = useRef(null);
@@ -458,7 +508,8 @@ const AIRecordModal = ({
                     imageBase64: uploadedImage?.base64 || null,
                     imageMimeType: uploadedImage?.mimeType || null,
                     history: newHistory.map(m => ({ role: m.role, content: m.analysis ? (m.analysis.message || m.analysis.explanation || '') : (m.content || '') })).filter(m => m.content),
-                    preferredLanguage: activeLang
+                    preferredLanguage: activeLang,
+                    patientContext: getPatientContext()
                 }
             });
 
@@ -470,7 +521,8 @@ const AIRecordModal = ({
                         res.data.message ||
                         res.data.explanation ||
                         'Please provide more details so I can help you better.';
-                    setChatHistory(prev => [...prev, { role: 'assistant', content: clarificationText }]);
+                    setChatHistory(prev => [...prev, { role: 'assistant', content: clarificationText, questionNo: Number(res.data.questionsAsked) || undefined, quickReplies: Array.isArray(res.data.quickReplies) ? res.data.quickReplies : [] }]);
+                    if (autoRead) speakText(clarificationText, newHistory.length);
                     setRecommendations(null);
                 } else {
                     const aiContent = res.data.message || res.data.explanation || '';
@@ -483,6 +535,10 @@ const AIRecordModal = ({
                     if (aiContent || (res.data.recommendedDoctors && res.data.recommendedDoctors.length > 0)) {
                         setChatHistory(prev => [...prev, aiResponse]);
                         setRecommendations(res.data);
+                        if (autoRead) {
+                            const d = res.data;
+                            speakText([d.possibleCause, d.explanation, ...(d.reliefSteps?.length ? d.reliefSteps : [d.recommendedAction]), ...(d.warningSigns || [])].filter(Boolean).join('. '), newHistory.length);
+                        }
                     } else {
                         // Fallback: AI returned success but empty content — treat as clarification
                         const fallback = res.data.recommendedAction || res.data.disclaimer || 'I need a bit more detail to help you — could you describe your symptoms further?';
@@ -579,7 +635,7 @@ const AIRecordModal = ({
     };
 
     // Keep stable ref so MediaRecorder onstop always calls latest function
-    uploadAndTranscribeRef.current = uploadAndTranscribe;
+    useEffect(() => { uploadAndTranscribeRef.current = uploadAndTranscribe; });
 
     const startRecording = async () => {
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -810,13 +866,21 @@ const AIRecordModal = ({
         }
     };
 
+    // The floating voice-guide button would sit on top of the chat's photo
+    // buttons, so it is hidden while the chat is open (the chat has its own Listen).
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        document.body.classList.add('ai-chat-open');
+        return () => document.body.classList.remove('ai-chat-open');
+    }, [isOpen]);
+
     if (!isOpen) return null;
 
     const canSubmit = description.trim() || uploadedImage;
     const canFilterNearby = Boolean(userCity) && locationStatus === 'found';
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden p-0 sm:p-4">
             <style dangerouslySetInnerHTML={{ __html: `.urdu-font { font-family: 'Scheherazade New', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, Arial, sans-serif; }` }} />
 
             {/* Backdrop */}
@@ -896,7 +960,7 @@ const AIRecordModal = ({
                 </div>
             )}
 
-            <div className={`relative bg-white dark:bg-slate-950 w-full max-w-2xl h-auto max-h-[90vh] rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in zoom-in-95 overflow-hidden ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+            <div className={`relative bg-white dark:bg-slate-950 w-full max-w-2xl h-[100dvh] sm:h-auto sm:max-h-[90vh] rounded-none sm:rounded-[2.5rem] shadow-2xl border-0 sm:border border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 animate-in zoom-in-95 overflow-hidden ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
 
                 {/* Header */}
                 <div className={`px-5 py-4 sm:px-8 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-950 sticky top-0 z-20 ${isRTL ? 'flex-row-reverse' : ''}`}>
@@ -917,6 +981,15 @@ const AIRecordModal = ({
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
+                        <button
+                            data-testid="ai-autoread"
+                            onClick={toggleAutoRead}
+                            title={t?.autoRead || 'Read answers aloud'}
+                            aria-pressed={autoRead}
+                            className={`p-2 rounded-xl transition-all ${autoRead ? 'bg-[#38b6ff] text-white' : 'text-slate-500 hover:text-[#38b6ff]'}`}
+                        >
+                            <Headphones className="w-5 h-5" />
+                        </button>
                         <button onClick={() => chatHistory.length > 1 ? setShowConfirmReset(true) : resetChat()} className="p-2 text-slate-500 hover:text-[#38b6ff] transition-all"><Trash2 className="w-5 h-5" /></button>
                         <button onClick={onClose} className="p-2 text-slate-500 hover:text-red-500 transition-all"><X className="w-5 h-5 sm:w-6 sm:h-6" /></button>
                     </div>
@@ -936,6 +1009,11 @@ const AIRecordModal = ({
                                                 <div className="flex items-center gap-2">
                                                     <Sparkles className="w-4 h-4 text-[#38b6ff]" />
                                                     <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.aiAssistant || 'AI Health Assistant'}</span>
+                                                    {msg.questionNo > 0 && (
+                                                        <span data-testid="ai-question-no" className="px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-500/10 text-[10px] font-black text-[#0369a1] dark:text-sky-300">
+                                                            {(t?.questionLabel || 'Question {n}').replace('{n}', msg.questionNo)}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 {msg.content && (
                                                     <button
@@ -952,115 +1030,76 @@ const AIRecordModal = ({
                                         {msg.image && <img src={msg.image} className="w-48 h-48 object-cover rounded-2xl mb-4 shadow-md" alt="Symptom photo shared in chat" loading="lazy" decoding="async" />}
 
                                         {msg.analysis ? (
-                                            <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-10 shadow-2xl border border-slate-100 dark:border-slate-800 relative overflow-hidden group/box text-left">
-                                                <div className="space-y-6 relative z-10">
-                                                    <div className={`flex items-center gap-2 mb-4 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                        <ShieldCheck className="w-4 h-4 text-[#38b6ff]" />
-                                                        <span className="text-[10px] font-black uppercase text-[#38b6ff]">{t?.assistantAdvisor || 'Expert Analysis'}</span>
-                                                        <div className="ml-auto flex items-center gap-2">
-                                                            {msg.analysis.explanation && (
-                                                                <button
-                                                                    onClick={() => speakText(`${msg.analysis.message ? msg.analysis.message + '. ' : ''}${msg.analysis.explanation}. ${msg.analysis.recommendedAction || ''}`, index)}
-                                                                    className={`p-1.5 rounded-lg transition-all active:scale-95 ${isSpeaking && speakingIndex === index ? 'text-red-500 bg-red-50 hover:bg-red-100' : 'text-slate-400 hover:text-[#38b6ff] hover:bg-blue-50'}`}
-                                                                    title={isSpeaking && speakingIndex === index ? 'Stop Audio' : 'Listen to Analysis'}
-                                                                >
-                                                                    {isSpeaking && speakingIndex === index ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                                                                </button>
-                                                            )}
-                                                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                                                                <span className={`w-1.5 h-1.5 rounded-full ${msg.analysis.riskLevel?.toLowerCase() === 'high' ? 'bg-red-500' : 'bg-emerald-500'}`} />
-                                                                <span className="text-[9px] text-slate-500 font-bold uppercase">{msg.analysis.riskLevel || 'Normal'} {t?.risk || 'Risk'}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    {(() => {
-                                                        const opening = (msg.analysis.message || '').trim();
-                                                        const body = (msg.analysis.explanation || '').trim();
-                                                        const hasDoctors = msg.analysis.recommendedDoctors?.length > 0;
-                                                        const hasTip = Boolean(msg.analysis.recommendedAction?.trim());
-                                                        const hasSpecialist = Boolean(msg.analysis.doctorType?.trim());
-                                                        // Only show the blue opening line when it adds something new —
-                                                        // e.g. full analysis with tip/doctors. Never repeat the same text twice.
-                                                        const openingIsUnique = opening && body && opening !== body && !body.startsWith(opening);
-                                                        const showOpening = openingIsUnique && (hasDoctors || hasTip || hasSpecialist || body.length > opening.length + 40);
-                                                        return (
-                                                            <>
-                                                                {showOpening && (
-                                                                    <p className="text-sm font-bold text-[#38b6ff] mb-2">{opening}</p>
-                                                                )}
-                                                                {(body || (!showOpening && opening)) && (
-                                                                    <p className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
-                                                                        {body || opening}
-                                                                    </p>
-                                                                )}
-                                                            </>
-                                                        );
-                                                    })()}
-
-                                                    {msg.analysis.doctorType && (
-                                                        <div className={`flex items-center gap-3 p-4 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/60 rounded-2xl ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                            <div className="w-10 h-10 rounded-xl bg-[#38b6ff] text-white flex items-center justify-center shrink-0 shadow-md">
-                                                                <Stethoscope className="w-5 h-5" />
-                                                            </div>
-                                                            <div className="min-w-0 flex-1">
-                                                                <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">{t?.requiredSpecialist || 'Required Specialist'}</span>
-                                                                <span className="text-sm font-black text-slate-850 dark:text-white uppercase tracking-tight block truncate">{msg.analysis.doctorType}</span>
-                                                            </div>
-                                                        </div>
-                                                    )}
-
-                                                    {msg.analysis.recommendedAction && (
-                                                        <div className="bg-emerald-50/50 p-5 rounded-2xl border border-emerald-100">
-                                                            <span className="text-[9px] font-black uppercase text-emerald-600 mb-2 block">{t?.healthGuidance || 'Health Tip'}</span>
-                                                            <p className="text-sm sm:text-base font-bold italic text-emerald-800 leading-relaxed">{msg.analysis.recommendedAction}</p>
-                                                        </div>
-                                                    )}
-
-                                                    {/* Recommended Doctors Section */}
-                                                    {msg.analysis.recommendedDoctors && msg.analysis.recommendedDoctors.length > 0 ? (
-                                                        <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-                                                            <h5 className={`text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                                                <Stethoscope className="w-4 h-4 text-[#38b6ff]" />
-                                                                {t?.recommendedDoctors || 'Recommended Doctors'}
-                                                            </h5>
-                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                                {msg.analysis.recommendedDoctors.map((doc, docIdx) => (
-                                                                    <DoctorCard
-                                                                        key={doc.id || doc._id || docIdx}
-                                                                        doctor={doc}
-                                                                        reason={doc.reason}
-                                                                        t={t}
-                                                                        isRTL={isRTL}
-                                                                        onBookDoctor={onBookDoctor}
-                                                                    />
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    ) : msg.analysis.doctorType && (
-                                                        <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                                                            <div className={`flex items-center gap-3 p-4 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 rounded-2xl ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                                                <Info className="w-5 h-5 text-amber-500 shrink-0" />
-                                                                <div>
-                                                                    <p className="text-xs font-black text-amber-700 dark:text-amber-400 uppercase">No Matching Doctors Found Nearby</p>
-                                                                    <p className="text-[10px] text-amber-600 dark:text-amber-500 font-semibold mt-0.5">Try searching Whole Pakistan or use the Doctors tab to find a {msg.analysis.doctorType}.</p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    )}
-
-                                                    <div className="pt-4 border-t border-slate-100 mt-6"><p className="text-[9px] italic text-slate-400 font-medium">{t?.note || 'Note'}: {msg.analysis.disclaimer}</p></div>
-                                                </div>
-                                            </div>
+                                            <AIAnswerCard
+                                                analysis={msg.analysis}
+                                                lang={activeLang}
+                                                t={t}
+                                                isRTL={isRTL}
+                                                DoctorCard={DoctorCard}
+                                                onBookDoctor={onBookDoctor}
+                                                speaking={isSpeaking && speakingIndex === index}
+                                                onSpeak={() => speakText([msg.analysis.urgency && msg.analysis.possibleCause, msg.analysis.possibleCause, msg.analysis.explanation, ...(msg.analysis.reliefSteps?.length ? msg.analysis.reliefSteps : [msg.analysis.recommendedAction]), ...(msg.analysis.warningSigns || [])].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join('. '), index)}
+                                            />
                                         ) : (
                                             <p className="text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">
                                                 {msg.role === 'assistant' && index === chatHistory.length - 1 ? <TypingMessage message={msg.content} /> : msg.content}
                                             </p>
                                         )}
+                                        {msg.role === 'assistant' && isLast && !isLoading && msg.quickReplies?.length > 0 && (
+                                            <div data-testid="ai-quick-replies" className={`flex flex-wrap gap-2 mt-4 ${isRTL ? 'justify-end' : ''}`}>
+                                                {msg.quickReplies.map((reply) => (
+                                                    <button
+                                                        key={reply}
+                                                        onClick={() => handleFindDoctor(undefined, reply)}
+                                                        className="px-4 py-2.5 rounded-2xl border-2 border-[#38b6ff]/40 bg-sky-50 dark:bg-sky-500/10 text-[#0369a1] dark:text-sky-300 text-sm font-bold hover:bg-[#38b6ff] hover:text-white hover:border-[#38b6ff] active:scale-95 transition-all"
+                                                    >
+                                                        {reply}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             );
                         })}
+                        {chatHistory.length === 1 && !isLoading && (
+                            <div data-testid="ai-starters" className="space-y-3">
+                                <p className={`text-xs font-bold text-slate-500 ${isRTL ? 'text-right' : ''}`}>{t?.commonProblems || 'Tap a problem or type / speak'}</p>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5" dir={isRTL ? 'rtl' : 'ltr'}>
+                                    {(STARTERS[activeLang] || STARTERS.en).map(([icon, label, text]) => (
+                                        <button
+                                            key={label}
+                                            onClick={() => handleFindDoctor(undefined, text)}
+                                            className="flex items-center gap-2.5 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-start hover:border-[#38b6ff] hover:bg-sky-50 dark:hover:bg-sky-500/10 active:scale-95 transition-all"
+                                        >
+                                            <span className="text-2xl leading-none" aria-hidden="true">{icon}</span>
+                                            <span className="text-sm font-bold text-slate-800 dark:text-slate-100">{label}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {(() => {
+                            const last = chatHistory[chatHistory.length - 1];
+                            const followUps = last?.analysis?.followUps;
+                            if (isLoading || !followUps?.length) return null;
+                            return (
+                                <div data-testid="ai-followups" className="space-y-2">
+                                    <p className={`text-xs font-bold text-slate-500 ${isRTL ? 'text-right' : ''}`}>{t?.askNext || 'You can also ask'}</p>
+                                    <div className={`flex flex-wrap gap-2 ${isRTL ? 'justify-end' : ''}`}>
+                                        {followUps.map((q) => (
+                                            <button
+                                                key={q}
+                                                onClick={() => handleFindDoctor(undefined, q)}
+                                                className="px-4 py-2.5 rounded-2xl border-2 border-[#38b6ff]/40 bg-sky-50 dark:bg-sky-500/10 text-[#0369a1] dark:text-sky-300 text-sm font-bold hover:bg-[#38b6ff] hover:text-white hover:border-[#38b6ff] active:scale-95 transition-all"
+                                            >
+                                                {q}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })()}
                         {isLoading && (
                             <div className="flex justify-start"><div className="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-3 shadow-lg"><Loader2 className="w-4 h-4 animate-spin text-[#38b6ff]" /><span className="text-xs font-black uppercase text-[#38b6ff]">{t?.analyzingHealth || 'Analyzing...'}</span></div></div>
                         )}
@@ -1204,18 +1243,21 @@ const AIRecordModal = ({
                         </>
                     </div>
                     {!recommendations && (
-                        <div className="mt-3 sm:mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 animate-in fade-in duration-500">
-                            <button onClick={() => handleFindDoctor('nearest')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 sm:col-span-2 ${canSubmit && !isLoading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#38b6ff] border border-blue-100 dark:border-blue-800 hover:bg-blue-100 transition-colors' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none border border-slate-100 dark:border-slate-800'} ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <Navigation className="w-4 h-4 shrink-0" /> {t?.findNearby || 'Find Nearby Doctors'}
-                            </button>
-                            {canFilterNearby && (
-                                <button onClick={() => handleFindDoctor('city')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 ${canSubmit && !isLoading ? 'bg-white dark:bg-slate-800 text-[#38b6ff] border border-[#38b6ff]/30 shadow-md hover:shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'} ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                    <MapPin className="w-4 h-4 shrink-0" /> {t?.specialistsIn || 'Specialists in'} {userCity}
+                        <div className={`mt-2.5 grid gap-2 animate-in fade-in duration-500 ${canFilterNearby ? 'grid-cols-3' : 'grid-cols-2'}`} data-testid="ai-search-row">
+                            {[
+                                { key: 'nearest', icon: Navigation, label: translateText(activeLang, 'Nearby') },
+                                ...(canFilterNearby ? [{ key: 'city', icon: MapPin, label: translateText(activeLang, userCity) }] : []),
+                                { key: 'all', icon: Globe, label: translateText(activeLang, 'All Pakistan') },
+                            ].map(({ key, icon: Icon, label }) => (
+                                <button
+                                    key={key}
+                                    onClick={() => handleFindDoctor(key)}
+                                    disabled={isLoading || !canSubmit}
+                                    className={`min-w-0 py-2.5 px-2 rounded-xl text-[11px] font-black flex items-center justify-center gap-1.5 transition-colors ${canSubmit && !isLoading ? (key === 'all' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900' : 'bg-sky-50 dark:bg-sky-900/20 text-[#0369a1] dark:text-sky-300 border border-sky-100 dark:border-sky-800') : 'bg-slate-50 dark:bg-slate-900 text-slate-400 border border-slate-100 dark:border-slate-800'}`}
+                                >
+                                    <Icon className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{label}</span>
                                 </button>
-                            )}
-                            <button onClick={() => handleFindDoctor('all')} disabled={isLoading || !canSubmit} className={`py-3 sm:py-4 rounded-[1.5rem] font-black uppercase tracking-[0.1em] text-[10px] shadow-sm transition-all flex items-center justify-center gap-2 sm:gap-3 ${canSubmit && !isLoading ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:brightness-110 shadow-lg' : 'bg-slate-50 dark:bg-slate-900 text-slate-400 pointer-events-none'} ${!canFilterNearby ? 'sm:col-span-2' : ''} ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <Globe className="w-4 h-4 shrink-0" /> {t?.wholePakistan || 'Whole Pakistan'}
-                            </button>
+                            ))}
                         </div>
                     )}
                 </div>

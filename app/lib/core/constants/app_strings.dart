@@ -9,8 +9,8 @@ class AppStrings {
   static const String welcomeTitle = 'Welcome to DocLink';
   static const String welcomeDoc = 'Doc';
   static const String welcomeLink = 'Link';
-  static const String welcomeTagline = 'Book appointments easily, find verified doctors near you, and take control of your health.';
-  static const String getStarted = 'Get Started';
+  static const String welcomeTagline = 'Book appointments easily and connect with doctors instantly.';
+  static const String getStarted = 'GET STARTED';
 
   // Role Selection
   static const String continueAs = 'Continue as';
@@ -19,6 +19,12 @@ class AppStrings {
   static const String patient = 'Patient';
   static const String doctorDescription = 'Manage your practice, appointments, and patients';
   static const String patientDescription = 'Find doctors, book appointments, and manage your health';
+  static const String assistantRole = 'Clinic Desk Assistant';
+  static const String assistantDescription = 'Manage walk-ins, slots, and registrations for your clinic';
+  static const String chooseHowToStart = 'Choose how you want to use DocLink';
+  static const String continueAsGuest = 'Continue exploring as guest';
+  static const String welcomeBack = 'Welcome back';
+  static const String goToDashboard = 'GO TO DASHBOARD';
 
   // Auth
   static const String patientLogin = 'Patient Login';
@@ -86,6 +92,7 @@ class AppStrings {
 
   // Common
   static const String loading = 'Loading...';
+  static const String user = 'User';
   static const String error = 'Error';
   static const String retry = 'Retry';
   static const String cancel = 'Cancel';

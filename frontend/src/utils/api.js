@@ -1,4 +1,4 @@
-import { clearAuthStorage, getAuthToken, getTokenRole } from './authStorage';
+import { clearAuthStorage, getAuthToken, getTokenRole, replaceAuthToken } from './authStorage';
 import { ADMIN_PATH } from './config';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -18,6 +18,8 @@ const PUBLIC_AUTH_PATHS = [
     '/api/doctor/signup',
     '/api/clinic/assistant/login',
     '/api/clinic/assistant/google-login',
+    '/api/auth/device/verify',
+    '/api/auth/device/resend',
     `/api${ADMIN_PATH}/login`,
     `/api${ADMIN_PATH}/clear-session`,
     `/api${ADMIN_PATH}/signup`,
@@ -77,6 +79,7 @@ const isPublicApiPath = (path) => {
     if (PUBLIC_PASSWORD_RECOVERY_PATHS.some((p) => path.startsWith(p))) return true;
     if (path.startsWith('/api/doctor/approved')) return true;
     if (path.startsWith('/api/doctor/top-rated')) return true;
+    if (path.startsWith('/api/doctor/next-slots')) return true;
     if (path.startsWith('/api/doctor/check-status')) return true;
     if (path.startsWith('/api/doctor/validate')) return true;
     if (path.startsWith('/api/health')) return true;
@@ -134,6 +137,10 @@ const api = async (endpoint, options = {}) => {
 
     try {
         const response = await fetch(url, config);
+
+        // Rolling session: the server swapped our token for a fresh one.
+        const refreshed = response.headers.get('x-auth-token');
+        if (refreshed && token && refreshed !== token) replaceAuthToken(refreshed);
 
         const contentType = response.headers.get('content-type');
         let data;

@@ -44,6 +44,11 @@ const authSessionSchema = new mongoose.Schema(
       type: Date,
       default: null,
       index: true
+    },
+    // Set when this token was swapped for a newer one (rolling session).
+    rotatedAt: {
+      type: Date,
+      default: null
     }
   },
   { timestamps: true }

@@ -24,6 +24,7 @@ import Review from '../Models/Review.js';
 import mongoose from 'mongoose';
 import { syncAppointmentsToPatient, mergePatientProfile, mergeGoogleWithClinicProfile, toSafePatientPayload } from '../utils/patientLinking.js';
 import { verifyFirebaseIdToken } from '../config/firebaseAdmin.js';
+import { requireTrustedDevice } from '../utils/deviceTrust.js';
 import { normalizePhone } from '../utils/phoneNormalization.js';
 // SMS Import removed per user request
 
@@ -361,23 +362,12 @@ export const patientLogin = async (req, res) => {
       });
     }
 
-    // Update last login
-    patient.lastLogin = new Date();
-    await patient.save();
+    // Unknown device: email a code instead of signing in (bank-style check).
+    if (!(await requireTrustedDevice(req, res, { user: patient, role: 'patient', email: patient.email, name: patient.name }))) {
+      return;
+    }
 
-    await syncAppointmentsToPatient(patient);
-
-    const token = generateToken(res, patient._id, 'patient');
-    await createAuthSession(req, token);
-    await recordAudit({ action: 'patient.login.success', actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req });
-    const refreshed = await Patient.findById(patient._id);
-
-    res.status(200).json({
-      success: true,
-      message: 'Login successful',
-      token,
-      data: toSafePatientPayload(refreshed)
-    });
+    return completePatientLogin(req, res, patient, cleanedEmail);
 
   } catch (error) {
     console.error('Patient login error:', error);
@@ -1269,6 +1259,10 @@ export const bookAppointment = async (req, res) => {
 
     // Create appointment. Authoritative fields (doctor name, specialization) are
     // taken from the doctor record, never trusted from the client request body.
+    // Optional reason for the visit, shown to the doctor (plain text, 500 chars max;
+    // the global XSS filter has already cleaned it).
+    const visitReason = String(req.body.notes || '').replace(/[<>]/g, '').trim().slice(0, 500);
+
     const appointment = await Appointment.create({
       patientId: req.user._id,
       doctorId: doctorId,
@@ -1285,7 +1279,9 @@ export const bookAppointment = async (req, res) => {
       city: req.body.city || '',
       status: 'pending',
       isUrgent,
-      notes: isUrgent ? 'URGENT: Emergency booking request' : undefined
+      notes: isUrgent
+        ? `URGENT: Emergency booking request${visitReason ? ` — ${visitReason}` : ''}`
+        : (visitReason || undefined)
     });
 
     // ⚡ INVALIDATE CACHE TO PREVENT OVERBOOKING
@@ -1659,4 +1655,25 @@ export const requirePatientAuth = async (req, res, next) => {
     });
   }
 
+};
+
+/** Finishes a patient sign-in: session, audit, payload. */
+export const completePatientLogin = async (req, res, patient, cleanedEmail) => {
+    // Update last login
+    patient.lastLogin = new Date();
+    await patient.save();
+
+    await syncAppointmentsToPatient(patient);
+
+    const token = generateToken(res, patient._id, 'patient');
+    await createAuthSession(req, token);
+    await recordAudit({ action: 'patient.login.success', actorId: patient._id, actorRole: 'patient', actorEmail: cleanedEmail, req });
+    const refreshed = await Patient.findById(patient._id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      data: toSafePatientPayload(refreshed)
+    });
 };

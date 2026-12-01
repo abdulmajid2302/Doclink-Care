@@ -18,7 +18,9 @@ const storage = multer.diskStorage({
     },
     filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        const ext = path.extname(file.originalname || '') || '.webm';
+        // Only known audio extensions: the temp folder sits under /uploads.
+        const raw = path.extname(file.originalname || '').toLowerCase();
+        const ext = /^\.(webm|wav|mp3|mpeg|ogg|m4a|mp4|aac|flac)$/.test(raw) ? raw : '.webm';
         cb(null, 'audio-' + uniqueSuffix + ext);
     }
 });

@@ -192,6 +192,7 @@ const PatientDoctors = () => {
     const [showBookingModal, setShowBookingModal] = useState(false);
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [bookingInitialUrgent, setBookingInitialUrgent] = useState(false);
+    const [bookingPreset, setBookingPreset] = useState(null);
     const [showProfileModal, setShowProfileModal] = useState(false);
     const [profileDoctor, setProfileDoctor] = useState(null);
     const [autoReceiptAppointment, setAutoReceiptAppointment] = useState(null);
@@ -268,12 +269,13 @@ const PatientDoctors = () => {
         }
     };
 
-    const handleBookAppointment = async (doctorOrId, urgent = false) => {
+    const handleBookAppointment = async (doctorOrId, urgent = false, preset = null) => {
         if (!isLoggedIn) { toast.error(t.pleaseLogin); navigate('/patient/login'); return; }
         const doctorId = typeof doctorOrId === 'object' ? (doctorOrId.id || doctorOrId._id) : doctorOrId;
         const cached = typeof doctorOrId === 'object' ? doctorOrId : doctors.find(d => (d.id || d._id) === doctorId);
         setSelectedDoctor(cached || null);
         setBookingInitialUrgent(urgent);
+        setBookingPreset(preset);
         setShowBookingModal(true);
         try { const res = await api(`/api/doctor/${doctorId}`); if (res.success) setSelectedDoctor(res.data); } catch { }
     };
@@ -290,6 +292,11 @@ const PatientDoctors = () => {
                     consultationFee: selectedDoctor.consultationFee || 0,
                     preferredDate: details.preferredDate || null,
                     preferredTime: details.preferredTime || selectedDoctor.nextSlot,
+                    clinicName: details.clinicName,
+                    city: details.city,
+                    duration: details.duration,
+                    isUrgent: !!details.isUrgent,
+                    notes: details.notes || undefined,
                 }),
             });
             toast.success(t.appointmentRequested);
@@ -467,7 +474,9 @@ const PatientDoctors = () => {
             <Footer role="patient" />
 
             {/* MODALS */}
-            <BookingModal isOpen={showBookingModal} onClose={() => setShowBookingModal(false)} onConfirm={handleConfirmBooking} doctor={selectedDoctor} initialUrgent={bookingInitialUrgent} />
+            <BookingModal isOpen={showBookingModal} onClose={() => setShowBookingModal(false)} onConfirm={handleConfirmBooking} doctor={selectedDoctor} initialUrgent={bookingInitialUrgent}
+          initialDate={bookingPreset?.date}
+          initialTime={bookingPreset?.time} />
             <DoctorPublicProfile
                 isOpen={showProfileModal}
                 onClose={() => setShowProfileModal(false)}

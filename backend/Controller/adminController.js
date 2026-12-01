@@ -15,6 +15,7 @@ import { createAuthSession, revokeSessionByJti } from '../utils/sessionService.j
 import { recordAudit } from '../utils/auditLog.js';
 import { clearAuthCookies } from '../utils/authCookies.js';
 import { signMfaPendingToken } from '../utils/mfaService.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 
 const ADMIN_DOCTOR_UPDATE_FIELDS = [
   'name', 'email', 'phone', 'specialization', 'experience', 'consultationFee',
@@ -304,9 +305,9 @@ export const getAllDoctors = async (req, res) => {
     // Search functionality
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { pmdcNumber: { $regex: search, $options: 'i' } }
+        { name: { $regex: escapeRegex(search), $options: 'i' } },
+        { email: { $regex: escapeRegex(search), $options: 'i' } },
+        { pmdcNumber: { $regex: escapeRegex(search), $options: 'i' } }
       ];
     }
 
@@ -742,9 +743,9 @@ export const getAllPatients = async (req, res) => {
     // Search functionality - only add if search term is provided and not empty
     if (search && search.trim() !== '') {
       query.$or = [
-        { name: { $regex: search.trim(), $options: 'i' } },
-        { email: { $regex: search.trim(), $options: 'i' } },
-        { phone: { $regex: search.trim(), $options: 'i' } }
+        { name: { $regex: escapeRegex(search.trim()), $options: 'i' } },
+        { email: { $regex: escapeRegex(search.trim()), $options: 'i' } },
+        { phone: { $regex: escapeRegex(search.trim()), $options: 'i' } }
       ];
     }
 
@@ -1140,7 +1141,7 @@ export const getPublicAnnouncements = async (req, res) => {
     const Announcement = (await import('../Models/Announcement.js')).default;
 
     // 🔥 TRIPLE-REDUNDANT ROLE DETECTION
-    const rawRole = (req.query.role || req.query.target || (req.baseUrl.includes('doctor') ? 'doctors' : 'all')).toLowerCase().trim();
+    const rawRole = escapeRegex(String(req.query.role || req.query.target || (req.baseUrl.includes('doctor') ? 'doctors' : 'all')).toLowerCase().trim(), 30);
 
     // ⚡ PROPER MATCHING: Include EVERYTHING for 'all' and whatever the role is
     const rolePattern = `^all$|^${rawRole}$|^${rawRole.replace(/s$/, '')}$|^${rawRole}s$`;
@@ -1313,7 +1314,7 @@ export const updateDoctorDetails = async (req, res) => {
           $or: [
             { email: dbEmail },
             { email: oldEmail },
-            { email: new RegExp("^" + oldEmail + "$", "i") }
+            { email: new RegExp("^" + escapeRegex(oldEmail, 254) + "$", "i") }
           ]
         });
 
@@ -1382,7 +1383,7 @@ export const updatePatientDetails = async (req, res) => {
           $or: [
             { email: dbEmail },
             { email: oldEmail },
-            { email: new RegExp("^" + oldEmail + "$", "i") }
+            { email: new RegExp("^" + escapeRegex(oldEmail, 254) + "$", "i") }
           ]
         });
 

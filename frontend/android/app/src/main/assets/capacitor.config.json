@@ -1,0 +1,9 @@
+{
+	"appId": "com.doclink.app",
+	"appName": "DocLink",
+	"webDir": "dist",
+	"bundledWebRuntime": false,
+	"server": {
+		"androidScheme": "https"
+	}
+}

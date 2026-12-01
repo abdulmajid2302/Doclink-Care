@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { showLogoutSuccessToast } from '../../utils/toastMessages';
 
 /** Idle time before auto-logout (ms) */
-export const IDLE_LOGOUT_MS = 30 * 60 * 1000;
+export const IDLE_LOGOUT_MS = 60 * 60 * 1000;
 
 const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'touchstart', 'scroll', 'mousemove'];
 

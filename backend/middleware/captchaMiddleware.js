@@ -15,6 +15,14 @@ export const verifyCaptcha = async (req, res, next) => {
 
     const token = req.body?.turnstileToken || req.body?.captchaToken || req.headers['x-turnstile-token'];
 
+    // The native DocLink app cannot show the web CAPTCHA widget. Its requests
+    // (no browser Origin, app header) are protected instead by rate limits,
+    // account lockout and the emailed new-device code.
+    const isNativeApp = !req.headers.origin && String(req.headers['x-doclink-client'] || '').toLowerCase() === 'app';
+    if (!token && isNativeApp) {
+      return next();
+    }
+
     if (!token) {
       return res.status(400).json({
         success: false,
@@ -22,8 +30,14 @@ export const verifyCaptcha = async (req, res, next) => {
       });
     }
 
-    // Development bypass token
+    // Development bypass token — never accepted on the live server.
     if (token === 'development-bypass-token') {
+      if (process.env.NODE_ENV === 'production') {
+        return res.status(400).json({
+          success: false,
+          message: 'Security verification (CAPTCHA) required. Please complete the security check and try again.'
+        });
+      }
       return next();
     }
 

@@ -5,8 +5,10 @@ import connectDB from "./config/db.js";
 import createAdmin from "./config/createAdmin.js";
 import cors from "cors";
 import adminRoutes from "./routes/adminRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
+import clinicRoutes from "./routes/clinicRoutes.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
@@ -95,7 +97,7 @@ app.use(cors({
       return callback(null, true);
     }
 
-    if (allowedOrigins.indexOf(origin) !== -1) {
+    if (allowedOrigins.indexOf(origin) !== -1 || (process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
       callback(null, true);
     } else {
       console.error(`🔒 [CORS] SECURITY ALERT: Blocked Access from unauthorized origin: ${origin}`);
@@ -114,8 +116,12 @@ app.use(cors({
     "X-CSRF-Token",
     "x-csrf-token",
     "X-Doclink-Admin-Key",
-    "x-doclink-admin-key"
-  ]
+    "x-doclink-admin-key",
+    "X-Device-Id",
+    "X-Doclink-Client"
+  ],
+  // Rolling session: a refreshed token comes back in this header.
+  exposedHeaders: ["X-Auth-Token"]
 }));
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -150,7 +156,16 @@ const loginLimiter = rateLimit({
 const aiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
+  // The Voice Guide's read-aloud has its own allowance below, so listening to
+  // a page does not use up the patient's AI health questions.
+  skip: (req) => req.originalUrl.startsWith('/api/patient/ai/speech'),
   message: { success: false, message: 'Too many AI requests detected. Please wait a few minutes before submitting more queries.' }
+});
+
+const speechLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  message: { success: false, message: 'The reading voice is busy. Please wait a minute and try again.' }
 });
 
 // Apply in-memory rate limiters (fallback)
@@ -160,8 +175,11 @@ app.use("/api/patient/signup", signupLimiter);
 app.use("/api/patient/login", loginLimiter);
 app.use("/api/doctor/signup", signupLimiter);
 app.use("/api/doctor/login", loginLimiter);
+app.use("/api/clinic/assistant/login", loginLimiter);
+app.use("/api/auth/device", loginLimiter);
 
 // Protect high-cost AI endpoints from automated abuse
+app.use("/api/patient/ai/speech", speechLimiter);
 app.use("/api/patient/ai", aiLimiter);
 app.use("/api/patient/ai-recommend", aiLimiter);
 app.use("/api/doctor/ai", aiLimiter);
@@ -173,6 +191,8 @@ app.use(`/api${adminPath}/login`, loginLimiter);
 app.use("/api/doctor/approved", directoryLimiter);
 app.use("/api/doctor", publicLimiter);
 app.use("/api/patient/login", ipLoginLimiter);
+app.use("/api/clinic/assistant/login", ipLoginLimiter);
+app.use("/api/auth/device", ipLoginLimiter);
 app.use("/api/patient/signup", ipSignupLimiter);
 
 // CSP violation report endpoint
@@ -197,6 +217,11 @@ app.set("trust proxy", 1);
 app.use(`/api${adminPath}`, adminRoutes);
 app.use("/api/doctor", doctorRoutes);
 app.use("/api/patient", patientRoutes);
+// Clinic desk: assistant accounts, walk-ins, slot desk and the live queue.
+// (Defined earlier but never mounted, so /api/clinic/* answered 404.)
+app.use("/api/clinic", clinicRoutes);
+// New-device verification for sign-in.
+app.use("/api/auth", authRoutes);
 
 app.get("/api/health", (req, res) => res.json({ success: true, status: "healthy" }));
 

@@ -7,10 +7,13 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import GoogleSignInButton from '../../components/patient/GoogleSignInButton';
 import { useAuth } from '../../contexts/AuthContext';
+import { confirmNewDevice, withDevice } from '../../components/common/DeviceVerification';
 import TurnstileWidget from '../../components/common/TurnstileWidget';
+import { useT } from '../../i18n/useT';
 
 
 const PatientLogin = () => {
+    const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
@@ -31,7 +34,7 @@ const PatientLogin = () => {
     const authError = sessionStorage.getItem('authError');
     if (authError) {
       sessionStorage.removeItem('authError');
-      toast.error(getErrorMessage(authError, 'Your session has expired. Please sign in again.'), { duration: 6000, icon: '🚫' });
+      toast.error(getErrorMessage(authError, t('Your session has expired. Please sign in again.')), { duration: 6000, icon: '🚫' });
     }
   }, []);
 
@@ -58,18 +61,18 @@ const PatientLogin = () => {
     let isValid = true;
 
     if (!formData.email) {
-      newErrors.email = 'Email address is required';
+      newErrors.email = t('Email address is required');
       isValid = false;
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = t('Please enter a valid email address');
       isValid = false;
     }
 
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = t('Password is required');
       isValid = false;
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = t('Password must be at least 6 characters');
       isValid = false;
     }
 
@@ -82,34 +85,41 @@ const PatientLogin = () => {
     if (!validateForm()) return;
 
     setLoading(true);
-    const loadingToast = toast.loading('Authenticating...');
+    const loadingToast = toast.loading(t('Authenticating...'));
 
     try {
-      const data = await api('/api/patient/login', {
+      let data = await api('/api/patient/login', {
         method: 'POST',
-        body: JSON.stringify({
+        body: JSON.stringify(withDevice({
           email: formData.email.toLowerCase().trim(),
           password: formData.password,
           turnstileToken
-        }),
+        })),
       });
+
+      // New device: confirm the emailed code before the session starts.
+      if (data?.requiresDeviceVerification) {
+        toast.dismiss(loadingToast);
+        data = await confirmNewDevice(data);
+        if (!data) return;
+      }
 
       login(data, 'patient');
 
-      toast.success(`Welcome back, ${data.data?.name || 'Patient'}!`, { id: loadingToast });
+      toast.success(t('Welcome back, {name}!', { name: data.data?.name || t('Patient') }), { id: loadingToast });
       setTimeout(() => {
         navigate(returnTo, { state: doctorId ? { doctorId } : undefined });
       }, 800);
 
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Sign-in failed. Please check your email and password.'), { id: loadingToast });
+      toast.error(getErrorMessage(error, t('Sign-in failed. Please check your email and password.')), { id: loadingToast });
       const field = error.field;
       if (field === 'password') {
         setErrors(prev => ({ ...prev, password: error.message }));
       } else if (field === 'email') {
         setErrors({ email: error.message, password: error.message });
       } else {
-        setErrors({ email: 'Invalid credentials', password: 'Invalid credentials' });
+        setErrors({ email: t('Invalid credentials'), password: t('Invalid credentials') });
       }
     } finally {
       setLoading(false);
@@ -125,17 +135,17 @@ const PatientLogin = () => {
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/20 dark:border-slate-800/50">
           <div className="text-center mb-10">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white dark:bg-slate-800 shadow-lg mb-6 overflow-hidden">
-              <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
+              <img src={logo} alt={t('DocLink')} className="w-full h-full object-cover" />
             </div>
             <h1 className="text-3xl font-black text-[#0f172a] dark:text-slate-100 mb-2 tracking-tight">
-              <span className="text-[#38b6ff]">Patient</span> Login
+              <span className="text-[#38b6ff]">{t('Patient')}</span> {t('Login')}
             </h1>
-            <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">Secure Healthcare Gateway</p>
+            <p className="text-gray-400 dark:text-slate-500 font-bold uppercase tracking-widest text-[10px]">{t('Secure Healthcare Gateway')}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 ml-1">Email Address</label>
+              <label className="text-sm font-semibold text-gray-700 dark:text-slate-300 ml-1">{t('Email Address')}</label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                   <Mail className="h-5 w-5 text-gray-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
@@ -157,8 +167,8 @@ const PatientLogin = () => {
 
             <div className="space-y-2">
               <div className="flex justify-between items-center ml-1">
-                <label className="text-sm font-semibold text-gray-700 dark:text-slate-300">Password</label>
-                <Link to="/forgot-password" className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">Forgot?</Link>
+                <label className="text-sm font-semibold text-gray-700 dark:text-slate-300">{t('Password')}</label>
+                <Link to="/forgot-password" className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">{t('Forgot?')}</Link>
               </div>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -197,7 +207,7 @@ const PatientLogin = () => {
                 <div className="w-6 h-6 border-3 border-white/30 border-t-white rounded-full animate-spin"></div>
               ) : (
                 <>
-                  Sign In <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  {t('Sign In')} <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
             </button>
@@ -205,7 +215,7 @@ const PatientLogin = () => {
 
           <div className="relative my-8">
             <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100 dark:border-slate-800"></div></div>
-            <div className="relative flex justify-center text-[10px] uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-gray-400 font-black">Or</span></div>
+            <div className="relative flex justify-center text-[10px] uppercase tracking-widest"><span className="bg-white dark:bg-slate-900 px-4 text-gray-400 font-black">{t('Or')}</span></div>
           </div>
 
           <GoogleSignInButton
@@ -219,8 +229,8 @@ const PatientLogin = () => {
 
           <div className="mt-10 text-center">
             <p className="text-gray-500 dark:text-slate-400 font-medium">
-              Don't have an account?{' '}
-              <Link to="/patient/signup" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">Create Account</Link>
+              {t("Don't have an account?")}{' '}
+              <Link to="/patient/signup" className="text-blue-600 dark:text-blue-400 font-bold hover:text-blue-700 dark:hover:text-blue-300 transition-colors">{t('Create Account')}</Link>
             </p>
           </div>
         </div>

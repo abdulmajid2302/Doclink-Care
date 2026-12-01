@@ -74,6 +74,7 @@ import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 import chatUpload from '../config/chatUpload.js';
 
+import { getNextSlots } from '../Controller/nextSlotsController.js';
 import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
 
 const router = express.Router();
@@ -107,6 +108,8 @@ router.post('/reset-password-phone', resetDoctorPasswordWithPhone);
 router.get('/check-status', checkStatus);
 router.get('/validate', validateDoctor); // Add validation endpoint
 router.get('/approved', getAllApprovedDoctors);
+// Next free times for doctor cards (public, times only).
+router.get('/next-slots', getNextSlots);
 router.get('/top-rated', getTopRatedDoctors);
 
 // Protected doctor routes

@@ -43,6 +43,10 @@ import logo from '../../assets/logo.png';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { usePatientAppointmentPopups } from '../../hooks/usePatientAppointmentPopups';
+import { translateName as trName, translateSpecialty as trSpecialty } from '../../utils/doctorL10n';
+
+// Names put inside translated HTML must not be able to add markup.
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"));
 const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
@@ -242,13 +246,12 @@ const PatientDashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Open the chat drawer directly from an email CTA (?chat=1&thread=<id>)
+  // Email links (?chat=1&thread=<id>) open the Chat with a Doctor page.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (params.get('chat') === '1') {
-      setShowChatDrawer(true);
       const threadId = params.get('thread');
-      if (threadId) setChatInitialThread(threadId);
+      navigate(threadId ? `/patient/chat?thread=${encodeURIComponent(threadId)}` : '/patient/chat', { replace: true });
     }
   }, []);
 
@@ -328,6 +331,7 @@ const PatientDashboard = () => {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [bookingInitialUrgent, setBookingInitialUrgent] = useState(false);
+  const [bookingPreset, setBookingPreset] = useState(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
@@ -694,7 +698,7 @@ const PatientDashboard = () => {
     }
   };
 
-  const handleBookAppointment = async (doctorOrId, urgent = false) => {
+  const handleBookAppointment = async (doctorOrId, urgent = false, preset = null) => {
     if (!isLoggedIn) {
       toast.error('Please sign in to book an appointment.');
       navigate('/patient/login');
@@ -710,6 +714,7 @@ const PatientDashboard = () => {
 
     setSelectedDoctor(cachedDoctor || null);
     setBookingInitialUrgent(urgent);
+    setBookingPreset(preset);
     setShowBookingModal(true); // Modal opens IMMEDIATELY
     try {
       const res = await api(`/api/doctor/${doctorId}`);
@@ -736,7 +741,8 @@ const PatientDashboard = () => {
         clinicName: bookingDetails.clinicName,
         city: bookingDetails.city,
         duration: bookingDetails.duration,
-        isUrgent: !!bookingDetails.isUrgent
+        isUrgent: !!bookingDetails.isUrgent,
+        notes: bookingDetails.notes || undefined
       }),
     });
 
@@ -888,6 +894,8 @@ const PatientDashboard = () => {
 
   const translateName = (name, lang) => {
     if (lang === 'en' || !name) return name;
+    const l10n = trName(name, lang);
+    if (l10n && l10n !== name) return l10n;
     const dict = nameDict[lang] || {};
     const parts = name.toLowerCase().split(/\s+/);
     // If found in dict use script version, otherwise keep original (can't transliterate unknown names)
@@ -900,7 +908,7 @@ const PatientDashboard = () => {
     const name = medicalName.toLowerCase().trim();
 
     if (activeLang !== 'en') {
-      return specialtyDict[activeLang]?.[name] || medicalName;
+      return trSpecialty(name, activeLang) || specialtyDict[activeLang]?.[name] || medicalName;
     }
 
     const mapping = {
@@ -1302,8 +1310,8 @@ const PatientDashboard = () => {
                     navigate('/patient/login');
                     return;
                   }
-                  setChatDoctorId(null);
-                  setShowChatDrawer(true);
+                  // Its own page: pick any doctor from the list, then chat.
+                  navigate('/patient/chat');
                 }}
                 onAskAllDoctorsClick={() => {
                   if (!isLoggedIn) {
@@ -1311,7 +1319,7 @@ const PatientDashboard = () => {
                     navigate('/patient/login');
                     return;
                   }
-                  setShowQuestionBoard(true);
+                  navigate('/patient/ask');
                 }}
                 onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
                 onDiseaseClick={(disease) => {
@@ -1430,7 +1438,7 @@ const PatientDashboard = () => {
                     <div className="w-2 h-2 rounded-full bg-[#38b6ff] animate-pulse" />
                     <span className="text-[10px] font-black uppercase tracking-widest">{t.specializedCareHub}</span>
                   </div>
-                  <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6" dangerouslySetInnerHTML={{ __html: t.bestDoctorsFor.replace('{disease}', activeDisease?.name || 'Your Condition') }} />
+                  <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tighter leading-none mb-6" dangerouslySetInnerHTML={{ __html: t.bestDoctorsFor.replace('{disease}', escapeHtml(activeDisease?.name || 'Your Condition')) }} />
                   <p className="text-slate-500 text-lg font-medium leading-relaxed">
                     {t.diseaseDescription.replace('{disease}', activeDisease?.name?.toLowerCase() || 'this condition')}
                   </p>
@@ -1650,6 +1658,8 @@ const PatientDashboard = () => {
           onConfirm={handleConfirmBooking}
           doctor={selectedDoctor}
           initialUrgent={bookingInitialUrgent}
+          initialDate={bookingPreset?.date}
+          initialTime={bookingPreset?.time}
         />
 
         <DoctorPublicProfile
@@ -1673,8 +1683,12 @@ const PatientDashboard = () => {
           onChat={() => {
             if (profileDoctor) {
               setShowProfileModal(false);
-              setChatDoctorId(profileDoctor.id || profileDoctor._id);
-              setShowChatDrawer(true);
+              if (!isLoggedIn) {
+                toast.error('Please login or register to chat with a doctor.');
+                navigate('/patient/login');
+                return;
+              }
+              navigate(`/patient/chat?doctor=${profileDoctor.id || profileDoctor._id}`);
             }
           }}
         />

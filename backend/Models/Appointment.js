@@ -153,6 +153,25 @@ const appointmentSchema = new mongoose.Schema({
   slotKey: {
     type: String,
     default: null
+  },
+  // Live clinic queue (walk-ins and online bookings in one line). Set when
+  // the patient is checked in at the clinic; null until then.
+  queue: {
+    // Calendar day of the queue in Pakistan time, YYYY-MM-DD.
+    date: { type: String, default: null },
+    // Token number shown to the patient, unique per doctor + clinic + day.
+    token: { type: Number, default: null },
+    status: {
+      type: String,
+      enum: ['waiting', 'called', 'in_consultation', 'done', 'no_show', 'skipped', null],
+      default: null
+    },
+    // 1 = urgent (served before normal entries); 0 = normal.
+    priority: { type: Number, default: 0 },
+    checkedInAt: { type: Date, default: null },
+    calledAt: { type: Date, default: null },
+    startedAt: { type: Date, default: null },
+    endedAt: { type: Date, default: null }
   }
 }, {
   timestamps: true
@@ -189,9 +208,28 @@ appointmentSchema.index(
   { unique: true, partialFilterExpression: { slotKey: { $type: 'string' } } }
 );
 
+// Fast lookups for a doctor's queue on a given day.
+appointmentSchema.index({ doctorId: 1, 'queue.date': 1, 'queue.status': 1 });
+
+const ACTIVE_QUEUE_STATUSES = ['waiting', 'called', 'in_consultation'];
+
 // Keep updatedAt fresh and recompute the slot reservation from current state.
 appointmentSchema.pre('save', function () {
   this.updatedAt = Date.now();
+
+  // A completed or cancelled appointment leaves the live queue on its own, so
+  // the existing doctor/assistant status actions keep the queue correct.
+  if (this.isModified('status') && this.queue && ACTIVE_QUEUE_STATUSES.includes(this.queue.status)) {
+    if (this.status === 'completed') {
+      this.queue.status = 'done';
+      this.queue.endedAt = new Date();
+      if (!this.queue.startedAt) this.queue.startedAt = this.queue.calledAt || this.queue.endedAt;
+    } else if (this.status === 'cancelled') {
+      this.queue.status = 'skipped';
+      this.queue.endedAt = new Date();
+    }
+  }
+
   this.slotKey = buildSlotKey({
     doctorId: this.doctorId,
     status: this.status,

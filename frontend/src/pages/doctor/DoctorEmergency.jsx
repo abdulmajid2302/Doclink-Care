@@ -10,6 +10,7 @@ import { socket } from '../../utils/socket';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
+import { useT } from '../../i18n/useT';
 
 const URGENCY_STYLES = {
     critical: 'bg-red-500/10 text-red-500 border-red-500/30',
@@ -31,6 +32,7 @@ const EMPTY_CASE_FORM = {
 };
 
 const DoctorEmergency = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
@@ -104,13 +106,13 @@ const DoctorEmergency = () => {
 
     useEffect(() => {
         const onCaseOpened = () => {
-            toast.success('A new emergency case was just posted.', { icon: <LifeBuoy className="w-5 h-5 text-[#38b6ff]" /> });
+            toast.success(t('A new emergency case was just posted.'), { icon: <LifeBuoy className="w-5 h-5 text-[#38b6ff]" /> });
             loadOpen();
         };
-        const onBidAdded = () => toast('A specialist placed a bid on your case.', { icon: <Gavel className="w-5 h-5 text-amber-500" /> });
-        const onBidAccepted = () => toast.success('Your bid was accepted!');
-        const onCaseResolved = () => toast.success('Your case outcome was documented.');
-        const onCaseCancelled = () => toast.error('A case you were assigned to was cancelled.');
+        const onBidAdded = () => toast(t('A specialist placed a bid on your case.'), { icon: <Gavel className="w-5 h-5 text-amber-500" /> });
+        const onBidAccepted = () => toast.success(t('Your bid was accepted!'));
+        const onCaseResolved = () => toast.success(t('Your case outcome was documented.'));
+        const onCaseCancelled = () => toast.error(t('A case you were assigned to was cancelled.'));
 
         socket.on('emergency:caseOpened', onCaseOpened);
         socket.on('emergency:bidAdded', onBidAdded);
@@ -132,9 +134,9 @@ const DoctorEmergency = () => {
 
     const submitCase = async () => {
         const form = postForm;
-        if (!form.complaint.trim()) return toast.error('Complaint is required.');
-        if (!form.region.trim()) return toast.error('Region is required.');
-        if (form.patientMask.age === '' || form.patientMask.age == null) return toast.error('Patient age is required (masked).');
+        if (!form.complaint.trim()) return toast.error(t('Complaint is required.'));
+        if (!form.region.trim()) return toast.error(t('Region is required.'));
+        if (form.patientMask.age === '' || form.patientMask.age == null) return toast.error(t('Patient age is required (masked).'));
         setPosting(true);
         try {
             await api('/api/doctor/emergency/cases', {
@@ -149,7 +151,7 @@ const DoctorEmergency = () => {
                     vitals: Object.fromEntries(Object.entries(form.vitals).map(([k, v]) => [k, String(v || '').trim()]))
                 }
             });
-            toast.success('Case posted anonymously.');
+            toast.success(t('Case posted anonymously.'));
             setShowPostModal(false);
             setPostForm(EMPTY_CASE_FORM);
             refreshAll();
@@ -169,7 +171,7 @@ const DoctorEmergency = () => {
 
     const submitBid = async (caseId) => {
         const fee = Number(bidForm.fee);
-        if (!Number.isFinite(fee) || fee < 0) return toast.error('Enter a valid fee.');
+        if (!Number.isFinite(fee) || fee < 0) return toast.error(t('Enter a valid fee.'));
         setBidding(true);
         try {
             const res = await api(`/api/doctor/emergency/cases/${caseId}/bids`, { method: 'POST', body: { fee, message: bidForm.message.trim() } });
@@ -208,7 +210,7 @@ const DoctorEmergency = () => {
     const cancelCase = async (caseId) => {
         try {
             await api(`/api/doctor/emergency/cases/${caseId}/cancel`, { method: 'PUT' });
-            toast.success('Case cancelled.');
+            toast.success(t('Case cancelled.'));
             refreshAll();
         } catch (err) {
             toast.error(getErrorMessage(err));
@@ -219,7 +221,7 @@ const DoctorEmergency = () => {
         try {
             const res = await api(`/api/doctor/emergency/cases/${caseId}/call/start`, { method: 'POST' });
             setCallState({ caseId, running: true, startedAt: new Date(), notes: '' });
-            toast.success('Call started. Document when you finish.');
+            toast.success(t('Call started. Document when you finish.'));
         } catch (err) {
             toast.error(getErrorMessage(err));
         }
@@ -228,7 +230,7 @@ const DoctorEmergency = () => {
     const endCall = async (caseId) => {
         try {
             const res = await api(`/api/doctor/emergency/cases/${caseId}/call/end`, { method: 'POST', body: { notes: callState.notes.trim() } });
-            toast.success('Call logged.');
+            toast.success(t('Call logged.'));
             setCallState({ caseId: null, running: false, startedAt: null, notes: '' });
             refreshAll();
         } catch (err) {
@@ -237,11 +239,11 @@ const DoctorEmergency = () => {
     };
 
     const submitOutcome = async (caseId) => {
-        if (!outcomeForm.summary.trim()) return toast.error('Outcome summary is required.');
+        if (!outcomeForm.summary.trim()) return toast.error(t('Outcome summary is required.'));
         setSubmitting(true);
         try {
             await api(`/api/doctor/emergency/cases/${caseId}/outcome`, { method: 'POST', body: outcomeForm });
-            toast.success('Outcome documented — added to your professional record.');
+            toast.success(t('Outcome documented — added to your professional record.'));
             setOutcomePanel(null);
             setOutcomeForm({ summary: '', suggestedFollowUp: '' });
             refreshAll();
@@ -315,21 +317,21 @@ const DoctorEmergency = () => {
                                 min="0"
                                 value={bidForm.fee}
                                 onChange={(e) => setBidForm((p) => ({ ...p, fee: e.target.value }))}
-                                placeholder="Consultation fee (PKR) *"
+                                placeholder={t('Consultation fee (PKR) *')}
                                 className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/40"
                             />
                             <textarea
                                 rows={2}
                                 value={bidForm.message}
                                 onChange={(e) => setBidForm((p) => ({ ...p, message: e.target.value }))}
-                                placeholder="Short message to the GP (why you can help)"
+                                placeholder={t('Short message to the GP (why you can help)')}
                                 className="w-full resize-none rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400/40"
                             />
                             <div className="flex gap-2">
                                 <button type="button" onClick={() => submitBid(c.caseId)} disabled={bidding} className="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 active:scale-[0.98]">
                                     {bidding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Submit Bid
                                 </button>
-                                <button type="button" onClick={closeBidPanel} className="px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-gray-500 text-xs font-black">Cancel</button>
+                                <button type="button" onClick={closeBidPanel} className="px-3 py-2 rounded-lg border border-gray-200 dark:border-slate-700 text-gray-500 text-xs font-black">{t('Cancel')}</button>
                             </div>
                         </div>
                     ) : (
@@ -338,7 +340,7 @@ const DoctorEmergency = () => {
                             onClick={() => openBidPanel(c.caseId, null)}
                             className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-[0.98]"
                         >
-                            <Gavel className="w-4 h-4" /> Place Bid
+                            <Gavel className="w-4 h-4" /> {t('Place Bid')}
                         </button>
                     )}
                 </div>
@@ -351,7 +353,7 @@ const DoctorEmergency = () => {
                     </button>
                     {c.status === 'active' && (
                         <button type="button" onClick={() => cancelCase(c.caseId)} className="py-2.5 px-4 rounded-xl border border-red-200 dark:border-red-900/50 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-black uppercase tracking-wider">
-                            Cancel
+                            {t('Cancel')}
                         </button>
                     )}
                 </div>
@@ -368,8 +370,8 @@ const DoctorEmergency = () => {
                                 : 'bg-emerald-500 hover:bg-emerald-600'}`}
                         >
                             {callState.running && callState.caseId === c.caseId
-                                ? <><PhoneOff className="w-4 h-4" /> End Call</>
-                                : <><Phone className="w-4 h-4" /> Start Call</>}
+                                ? <><PhoneOff className="w-4 h-4" /> {t('End Call')}</>
+                                : <><Phone className="w-4 h-4" /> {t('Start Call')}</>}
                         </button>
                     </div>
                     {callState.running && callState.caseId === c.caseId && (
@@ -377,7 +379,7 @@ const DoctorEmergency = () => {
                             value={callState.notes}
                             onChange={(e) => setCallState((p) => ({ ...p, notes: e.target.value }))}
                             rows={2}
-                            placeholder="Call notes (advice given, referrals...)"
+                            placeholder={t('Call notes (advice given, referrals...)')}
                             className="w-full resize-none rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
                         />
                     )}
@@ -392,7 +394,7 @@ const DoctorEmergency = () => {
                         onClick={() => { setOutcomePanel(c.caseId); setOutcomeForm({ summary: '', suggestedFollowUp: '' }); }}
                         className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-1.5 active:scale-[0.98]"
                     >
-                        <FileText className="w-4 h-4" /> Document Outcome
+                        <FileText className="w-4 h-4" /> {t('Document Outcome')}
                     </button>
                 </div>
             )}
@@ -421,10 +423,10 @@ const DoctorEmergency = () => {
                 <div className="text-left">
                     <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-3">
                         <span className="inline-flex w-11 h-11 rounded-2xl bg-[#38b6ff]/15 items-center justify-center"><LifeBuoy className="w-6 h-6 text-[#38b6ff]" /></span>
-                        Emergency Response Network
+                        {t('Emergency Response Network')}
                     </h1>
                     <p className="text-sm font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-2">
-                        Doctor-to-doctor consultations · patients fully anonymized
+                        {t('Doctor-to-doctor consultations · patients fully anonymized')}
                     </p>
                 </div>
                 <button
@@ -432,7 +434,7 @@ const DoctorEmergency = () => {
                     onClick={() => setShowPostModal(true)}
                     className="px-5 py-3 rounded-2xl bg-[#38b6ff] hover:bg-blue-500 text-white text-sm font-black uppercase tracking-widest shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 active:scale-[0.98]"
                 >
-                    <Plus className="w-5 h-5" /> Post Emergency Case
+                    <Plus className="w-5 h-5" /> {t('Post Emergency Case')}
                 </button>
             </div>
 
@@ -485,7 +487,7 @@ const DoctorEmergency = () => {
                                     <p className="text-[11px] font-bold text-gray-400 flex items-center gap-1"><MapPin className="w-3 h-3" /> {c.region} · {c.patientMask.age != null ? `${c.patientMask.age} yr` : '?'} {c.patientMask.gender}</p>
                                 </>
                             ) : (
-                                <p className="text-xs text-gray-400">Case no longer available.</p>
+                                <p className="text-xs text-gray-400">{t('Case no longer available.')}</p>
                             )}
                             {bid.message && <p className="text-xs text-gray-500">{bid.message}</p>}
                         </div>
@@ -500,7 +502,7 @@ const DoctorEmergency = () => {
                     ) : resolutions.map((c) => (
                         <div key={c.caseId} className="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200/60 dark:border-emerald-800/40 shadow-sm p-4 space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="flex items-center gap-1 text-[10px] font-black text-emerald-600 uppercase tracking-wider"><CheckCircle2 className="w-3.5 h-3.5" /> Resolved</span>
+                                <span className="flex items-center gap-1 text-[10px] font-black text-emerald-600 uppercase tracking-wider"><CheckCircle2 className="w-3.5 h-3.5" /> {t('Resolved')}</span>
                                 <span className="text-[10px] font-bold text-gray-400">{new Date(c.outcome?.documentedAt || c.updatedAt).toLocaleDateString()}</span>
                             </div>
                             <p className="text-sm font-black text-gray-800 dark:text-white leading-snug">{c.complaint}</p>
@@ -519,37 +521,37 @@ const DoctorEmergency = () => {
                     <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-2xl my-8 overflow-hidden">
                         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-slate-800">
                             <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
-                                <LifeBuoy className="w-5 h-5 text-[#38b6ff]" /> Post Emergency Case
+                                <LifeBuoy className="w-5 h-5 text-[#38b6ff]" /> {t('Post Emergency Case')}
                             </h3>
                             <button type="button" onClick={() => setShowPostModal(false)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
                         </div>
                         <div className="px-6 py-4 space-y-4">
                             <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 p-3 flex items-start gap-2 text-xs text-amber-700 dark:text-amber-400">
                                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-                                <p>Patient identity is never stored. Only age and gender are shared. Do not include any name, phone, or address.</p>
+                                <p>{t('Patient identity is never stored. Only age and gender are shared. Do not include any name, phone, or address.')}</p>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Patient Age (masked) *</label>
+                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Patient Age (masked) *')}</label>
                                     <input type="number" min="0" max="120" value={postForm.patientMask.age} onChange={(e) => setPostForm((p) => ({ ...p, patientMask: { ...p.patientMask, age: e.target.value } }))} className="mt-1 w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" />
                                 </div>
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Gender (masked)</label>
+                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Gender (masked)')}</label>
                                     <select value={postForm.patientMask.gender} onChange={(e) => setPostForm((p) => ({ ...p, patientMask: { ...p.patientMask, gender: e.target.value } }))} className="mt-1 w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40">
-                                        <option value="male">Male</option>
-                                        <option value="female">Female</option>
-                                        <option value="other">Other</option>
+                                        <option value="male">{t('Male')}</option>
+                                        <option value="female">{t('Female')}</option>
+                                        <option value="other">{t('Other')}</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Region *</label>
-                                    <input value={postForm.region} onChange={(e) => setPostForm((p) => ({ ...p, region: e.target.value }))} placeholder="e.g. Jhelum, Punjab" className="mt-1 w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" />
+                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Region *')}</label>
+                                    <input value={postForm.region} onChange={(e) => setPostForm((p) => ({ ...p, region: e.target.value }))} placeholder={t('e.g. Jhelum, Punjab')} className="mt-1 w-full rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Urgency</label>
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Urgency')}</label>
                                 <div className="mt-1 grid grid-cols-4 gap-2">
                                     {['low', 'medium', 'high', 'critical'].map((u) => (
                                         <button key={u} type="button" onClick={() => setPostForm((p) => ({ ...p, urgency: u }))} className={`py-2 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all ${postForm.urgency === u ? URGENCY_STYLES[u] + ' border' : 'border-gray-200 dark:border-slate-700 text-gray-400'}`}>
@@ -560,12 +562,12 @@ const DoctorEmergency = () => {
                             </div>
 
                             <div>
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Complaint *</label>
-                                <textarea rows={2} value={postForm.complaint} onChange={(e) => setPostForm((p) => ({ ...p, complaint: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" placeholder="Main reason for the urgent consultation" />
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Complaint *')}</label>
+                                <textarea rows={2} value={postForm.complaint} onChange={(e) => setPostForm((p) => ({ ...p, complaint: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" placeholder={t('Main reason for the urgent consultation')} />
                             </div>
 
                             <div>
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Symptoms & Findings</label>
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Symptoms & Findings')}</label>
                                 <textarea rows={3} value={postForm.symptoms} onChange={(e) => setPostForm((p) => ({ ...p, symptoms: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" />
                             </div>
 
@@ -584,12 +586,12 @@ const DoctorEmergency = () => {
                             </div>
 
                             <div>
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Relevant History</label>
-                                <textarea rows={2} value={postForm.priorHistory} onChange={(e) => setPostForm((p) => ({ ...p, priorHistory: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" placeholder="No names — only conditions, meds, allergies" />
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Relevant History')}</label>
+                                <textarea rows={2} value={postForm.priorHistory} onChange={(e) => setPostForm((p) => ({ ...p, priorHistory: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40" placeholder={t('No names — only conditions, meds, allergies')} />
                             </div>
                         </div>
                         <div className="px-6 py-4 border-t border-gray-100 dark:border-slate-800 flex gap-3">
-                            <button type="button" onClick={() => setShowPostModal(false)} className="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-500 text-sm font-black">Cancel</button>
+                            <button type="button" onClick={() => setShowPostModal(false)} className="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-500 text-sm font-black">{t('Cancel')}</button>
                             <button type="button" onClick={submitCase} disabled={posting} className="flex-1 py-2.5 rounded-xl bg-[#38b6ff] hover:bg-blue-500 text-white text-sm font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-[0.98]">
                                 {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Post Case
                             </button>
@@ -604,14 +606,14 @@ const DoctorEmergency = () => {
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={closeBidsPanel} />
                     <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto">
                         <div className="sticky top-0 bg-white dark:bg-slate-900 px-6 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                            <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2"><Gavel className="w-5 h-5 text-amber-500" /> Bids on your case</h3>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2"><Gavel className="w-5 h-5 text-amber-500" /> {t('Bids on your case')}</h3>
                             <button type="button" onClick={closeBidsPanel} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
                         </div>
                         <div className="px-6 py-4 space-y-3">
                             <p className="text-sm font-black text-gray-800 dark:text-white">{bidsPanelCase.complaint}</p>
                             <p className="text-[11px] font-bold text-gray-400">{bidsPanelCase.region} · {bidsPanelCase.patientMask.age != null ? `${bidsPanelCase.patientMask.age} yr` : '?'} {bidsPanelCase.patientMask.gender} · {STATUS_LABELS[bidsPanelCase.status]}</p>
                             {Array.isArray(bidsPanelCase.bids) && bidsPanelCase.bids.length === 0 ? (
-                                <p className="text-center py-8 text-sm text-gray-400">No bids yet. Specialists will be notified of your case.</p>
+                                <p className="text-center py-8 text-sm text-gray-400">{t('No bids yet. Specialists will be notified of your case.')}</p>
                             ) : Array.isArray(bidsPanelCase.bids) && bidsPanelCase.bids.map((b) => (
                                 <div key={b.id} className="rounded-2xl border border-gray-200 dark:border-slate-700 p-3 space-y-1">
                                     <div className="flex items-center justify-between gap-2">
@@ -622,11 +624,11 @@ const DoctorEmergency = () => {
                                     {b.message && <p className="text-xs text-gray-500">{b.message}</p>}
                                     {b.status === 'pending' && bidsPanelCase.status === 'active' && (
                                         <button type="button" onClick={() => acceptBid(bidsPanelCase.caseId, b.id)} className="mt-2 w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
-                                            <CheckCircle2 className="w-3.5 h-3.5" /> Accept This Bid
+                                            <CheckCircle2 className="w-3.5 h-3.5" /> {t('Accept This Bid')}
                                         </button>
                                     )}
-                                    {b.status === 'selected' && <p className="text-[11px] font-black text-emerald-600 uppercase">Accepted</p>}
-                                    {b.status === 'declined' && <p className="text-[11px] font-black text-red-400 uppercase">Declined</p>}
+                                    {b.status === 'selected' && <p className="text-[11px] font-black text-emerald-600 uppercase">{t('Accepted')}</p>}
+                                    {b.status === 'declined' && <p className="text-[11px] font-black text-red-400 uppercase">{t('Declined')}</p>}
                                 </div>
                             ))}
                         </div>
@@ -640,22 +642,22 @@ const DoctorEmergency = () => {
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setOutcomePanel(null)} />
                     <div className="relative bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-lg">
                         <div className="px-6 py-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                            <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2"><FileText className="w-5 h-5 text-emerald-500" /> Document Outcome</h3>
+                            <h3 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2"><FileText className="w-5 h-5 text-emerald-500" /> {t('Document Outcome')}</h3>
                             <button type="button" onClick={() => setOutcomePanel(null)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
                         </div>
                         <div className="px-6 py-4 space-y-4">
-                            <p className="text-xs text-gray-500">This outcome becomes part of your professional record and is shared with the posting GP.</p>
+                            <p className="text-xs text-gray-500">{t('This outcome becomes part of your professional record and is shared with the posting GP.')}</p>
                             <div>
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Outcome Summary *</label>
-                                <textarea rows={4} value={outcomeForm.summary} onChange={(e) => setOutcomeForm((p) => ({ ...p, summary: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" placeholder="Diagnosis reached, guidance given, treatment recommended..." />
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Outcome Summary *')}</label>
+                                <textarea rows={4} value={outcomeForm.summary} onChange={(e) => setOutcomeForm((p) => ({ ...p, summary: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" placeholder={t('Diagnosis reached, guidance given, treatment recommended...')} />
                             </div>
                             <div>
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Suggested Follow-up</label>
+                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Suggested Follow-up')}</label>
                                 <textarea rows={2} value={outcomeForm.suggestedFollowUp} onChange={(e) => setOutcomeForm((p) => ({ ...p, suggestedFollowUp: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
                             </div>
                         </div>
                         <div className="px-6 py-4 border-t border-gray-100 dark:border-slate-800 flex gap-3">
-                            <button type="button" onClick={() => setOutcomePanel(null)} className="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-500 text-sm font-black">Cancel</button>
+                            <button type="button" onClick={() => setOutcomePanel(null)} className="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-500 text-sm font-black">{t('Cancel')}</button>
                             <button type="button" onClick={() => submitOutcome(outcomePanel)} disabled={submitting} className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-black uppercase tracking-widest flex items-center justify-center gap-2 active:scale-[0.98]">
                                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />} Save Outcome
                             </button>

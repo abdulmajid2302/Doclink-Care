@@ -25,7 +25,7 @@ class DocLinkLogo extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.25),
         child: Image.asset(
-          'assets/images/doclink_logo.png',
+          'assets/images/favicon.png',
           width: size * 0.7,
           height: size * 0.7,
           fit: BoxFit.contain,

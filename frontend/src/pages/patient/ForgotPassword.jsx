@@ -5,10 +5,14 @@ import logo from "../../assets/logo.png";
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
+import EmailCodeReset from '../../components/common/EmailCodeReset';
 import { sendPhoneOtp, confirmPhoneOtp, getPhoneAuthErrorMessage } from '../../utils/firebasePhone';
+import { useT } from '../../i18n/useT';
 
 const ForgotPassword = () => {
+    const { t } = useT();
     const navigate = useNavigate();
+    const [method, setMethod] = useState('email'); // 'email' (default) or 'sms'
     const [step, setStep] = useState(1); // 1: Phone, 2: SMS code, 3: Confirm account, 4: New password
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -36,13 +40,13 @@ const ForgotPassword = () => {
         if (otpSendingRef.current || resendCooldown > 0) return;
         otpSendingRef.current = true;
         setLoading(true);
-        const loadingToast = toast.loading('Sending SMS code...');
+        const loadingToast = toast.loading(t('Sending SMS code...'));
         try {
             const confirmation = await sendPhoneOtp(phone);
             setOtpConfirmation(confirmation);
             setOtp('');
             setResendCooldown(60);
-            toast.success('Code sent! Check your SMS messages.', { id: loadingToast });
+            toast.success(t('Code sent! Check your SMS messages.'), { id: loadingToast });
             setStep(2);
         } catch (err) {
             toast.error(getPhoneAuthErrorMessage(err), { id: loadingToast });
@@ -56,11 +60,11 @@ const ForgotPassword = () => {
     const handleVerifyCode = async (e) => {
         e.preventDefault();
         if (otp.trim().length !== 6) {
-            toast.error('Please enter the 6-digit code from the SMS');
+            toast.error(t('Please enter the 6-digit code from the SMS'));
             return;
         }
         setLoading(true);
-        const loadingToast = toast.loading('Verifying code...');
+        const loadingToast = toast.loading(t('Verifying code...'));
         try {
             const token = await confirmPhoneOtp(otpConfirmation, otp);
             const response = await api('/api/patient/verify-phone-reset', {
@@ -69,10 +73,10 @@ const ForgotPassword = () => {
             });
             setIdToken(token);
             setAccountInfo(response.data);
-            toast.success('Identity verified!', { id: loadingToast });
+            toast.success(t('Identity verified!'), { id: loadingToast });
             setStep(3);
         } catch (err) {
-            const message = err?.code ? getPhoneAuthErrorMessage(err) : getErrorMessage(err, 'The code is incorrect or has expired. Please try again.');
+            const message = err?.code ? getPhoneAuthErrorMessage(err) : getErrorMessage(err, t('The code is incorrect or has expired. Please try again.'));
             toast.error(message, { id: loadingToast });
             if (err?.code === 'auth/code-expired') {
                 setOtpConfirmation(null);
@@ -87,22 +91,22 @@ const ForgotPassword = () => {
     const handleReset = async (e) => {
         e.preventDefault();
         if (newPassword !== confirmPassword) {
-            toast.error('Passwords do not match');
+            toast.error(t('Passwords do not match'));
             return;
         }
 
         setLoading(true);
-        const loadingToast = toast.loading('Updating password...');
+        const loadingToast = toast.loading(t('Updating password...'));
 
         try {
             await api('/api/patient/reset-password-phone', {
                 method: 'POST',
                 body: JSON.stringify({ idToken, newPassword }),
             });
-            toast.success('Password updated successfully!', { id: loadingToast });
+            toast.success(t('Password updated successfully!'), { id: loadingToast });
             setTimeout(() => navigate('/patient/login'), 2000);
         } catch (error) {
-            toast.error(getErrorMessage(error, 'Could not reset your password. Please try again.'), { id: loadingToast });
+            toast.error(getErrorMessage(error, t('Could not reset your password. Please try again.')), { id: loadingToast });
         } finally {
             setLoading(false);
         }
@@ -118,7 +122,7 @@ const ForgotPassword = () => {
                 <div className="bg-white dark:bg-[#0f172a] p-8 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-black/50 border border-white/20 dark:border-blue-900/30">
                     <div className="text-center mb-8">
                         <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-white shadow-lg mb-6 overflow-hidden">
-                            <img src={logo} alt="DocLink" className="w-full h-full object-cover" />
+                            <img src={logo} alt={t('DocLink')} className="w-full h-full object-cover" />
                         </div>
                         <h1 className="text-3xl font-bold text-gray-900 mb-2">
                             {step === 1 ? 'Recover Account' :
@@ -126,25 +130,36 @@ const ForgotPassword = () => {
                                     step === 3 ? 'Confirm Identity' : 'Secure Account'}
                         </h1>
                         <p className="text-gray-500 font-medium text-sm">
-                            {step === 1 ? 'Enter your registered phone number' :
+                            {method === 'email' ? 'Get a code by email and choose a new password' : step === 1 ? 'Enter your registered phone number' :
                                 step === 2 ? `Enter the 6-digit code sent by SMS to ${phone}` :
                                     step === 3 ? 'Does this look like your account?' : 'Create a new secure password'}
                         </p>
                     </div>
 
+                    {/* How to reset: email code (works everywhere) or SMS */}
+                    <div className="grid grid-cols-2 gap-2 p-1 mb-6 rounded-2xl bg-slate-100 dark:bg-slate-800" role="tablist" aria-label={t('Reset method')}>
+                        {[['email', 'Email code'], ['sms', 'SMS code']].map(([key, label]) => (
+                            <button key={key} type="button" role="tab" aria-selected={method === key} onClick={() => setMethod(key)}
+                                className={`py-2.5 rounded-xl text-sm font-black transition-colors ${method === key ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow' : 'text-slate-500'}`}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    {method === 'email' && <EmailCodeReset role="patient" onDone={() => navigate('/patient/login')} />}
+
                     {/* Progress Dots */}
-                    <div className="flex justify-center mb-8 gap-2">
+                    {method === 'sms' && <div className="flex justify-center mb-8 gap-2">
                         {[1, 2, 3, 4].map((s) => (
                             <div key={s} className={`h-1.5 rounded-full transition-all duration-300 ${s === step ? 'w-8 bg-[#38b6ff]' :
                                     s < step ? 'w-4 bg-green-500' : 'w-4 bg-gray-200'
                                 } `}></div>
                         ))}
-                    </div>
+                    </div>}
 
-                    {step === 1 && (
+                    {method === 'sms' && step === 1 && (
                         <form onSubmit={handleSendCode} className="space-y-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700 ml-1">Phone Number</label>
+                                <label className="text-sm font-semibold text-gray-700 ml-1">{t('Phone Number')}</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                         <Smartphone className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
@@ -160,22 +175,22 @@ const ForgotPassword = () => {
                                         placeholder="03001234567"
                                     />
                                 </div>
-                                <p className="text-[11px] text-gray-400 font-medium ml-1">We&apos;ll send a 6-digit code by SMS to the number registered on your account.</p>
+                                <p className="text-[11px] text-gray-400 font-medium ml-1">{t("We'll send a 6-digit code by SMS to the number registered on your account.")}</p>
                             </div>
                             <button
                                 type="submit"
                                 disabled={loading || !phone.trim() || resendCooldown > 0}
                                 className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all disabled:opacity-70 flex items-center justify-center gap-2 group"
                             >
-                                {resendCooldown > 0 ? `Wait ${resendCooldown}s to resend` : (<>Send SMS Code <MessageSquare className="h-5 w-5 group-hover:scale-110 transition-transform" /></>)}
+                                {resendCooldown > 0 ? `Wait ${resendCooldown}s to resend` : (<>{t('Send SMS Code')} <MessageSquare className="h-5 w-5 group-hover:scale-110 transition-transform" /></>)}
                             </button>
                         </form>
                     )}
 
-                    {step === 2 && (
+                    {method === 'sms' && step === 2 && (
                         <form onSubmit={handleVerifyCode} className="space-y-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700 ml-1">6-Digit Code</label>
+                                <label className="text-sm font-semibold text-gray-700 ml-1">{t('6-Digit Code')}</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                         <ShieldCheck className="h-5 w-5 text-gray-400 group-focus-within:text-[#38b6ff] transition-colors" />
@@ -193,14 +208,14 @@ const ForgotPassword = () => {
                                         placeholder="000000"
                                     />
                                 </div>
-                                <p className="text-center text-xs text-gray-400 font-medium mt-2">Enter the code from the SMS we just sent</p>
+                                <p className="text-center text-xs text-gray-400 font-medium mt-2">{t('Enter the code from the SMS we just sent')}</p>
                             </div>
                             <button
                                 type="submit"
                                 disabled={loading || otp.length < 6}
                                 className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2 disabled:opacity-70"
                             >
-                                Verify Identity <CheckCircle2 className="h-5 w-5" />
+                                {t('Verify Identity')} <CheckCircle2 className="h-5 w-5" />
                             </button>
                             <button
                                 type="button"
@@ -214,14 +229,14 @@ const ForgotPassword = () => {
                         </form>
                     )}
 
-                    {step === 3 && accountInfo && (
+                    {method === 'sms' && step === 3 && accountInfo && (
                         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
                             <div className="bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 border border-[#38b6ff]/20 p-8 rounded-3xl text-center space-y-4 shadow-inner">
                                 <div className="w-20 h-20 bg-[#38b6ff]/10 rounded-full flex items-center justify-center mx-auto ring-8 ring-[#38b6ff]/5">
                                     <User className="h-10 w-10 text-[#38b6ff]" />
                                 </div>
                                 <div className="space-y-1">
-                                    <p className="text-xs font-black text-[#38b6ff] uppercase tracking-widest mb-1">Account Found</p>
+                                    <p className="text-xs font-black text-[#38b6ff] uppercase tracking-widest mb-1">{t('Account Found')}</p>
                                     <h3 className="font-black text-gray-900 dark:text-white text-xl tracking-tight uppercase">{accountInfo.name}</h3>
                                     <p className="text-sm font-medium text-gray-500">{accountInfo.email}</p>
                                 </div>
@@ -232,24 +247,24 @@ const ForgotPassword = () => {
                                         onClick={() => { setOtpConfirmation(null); setOtp(''); setIdToken(null); setStep(1); }}
                                         className="flex-1 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 font-bold py-4 rounded-2xl transition-all"
                                     >
-                                        Try Again
+                                        {t('Try Again')}
                                     </button>
                                     <button
                                         onClick={() => setStep(4)}
                                         disabled={loading}
                                         className="flex-[2] bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
                                     >
-                                        Yes, It's Me <ArrowRight className="h-5 w-5" />
+                                        {t("Yes, It's Me")} <ArrowRight className="h-5 w-5" />
                                     </button>
                                 </div>
                             </div>
                         </div>
                     )}
 
-                    {step === 4 && (
+                    {method === 'sms' && step === 4 && (
                         <form onSubmit={handleReset} className="space-y-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700 ml-1">New Password</label>
+                                <label className="text-sm font-semibold text-gray-700 ml-1">{t('New Password')}</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                         <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-all" />
@@ -273,7 +288,7 @@ const ForgotPassword = () => {
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-700 ml-1">Confirm New Password</label>
+                                <label className="text-sm font-semibold text-gray-700 ml-1">{t('Confirm New Password')}</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                         <ShieldCheck className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-all" />
@@ -285,7 +300,7 @@ const ForgotPassword = () => {
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
                                         className="w-full pl-12 pr-12 py-4 bg-gray-50/50 dark:bg-blue-900/10 border border-gray-100 dark:border-blue-900/30 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all dark:text-blue-50"
-                                        placeholder="Repeat password"
+                                        placeholder={t('Repeat password')}
                                     />
                                 </div>
                             </div>
@@ -294,7 +309,7 @@ const ForgotPassword = () => {
                                 disabled={loading}
                                 className="w-full bg-[#38b6ff] hover:bg-[#2a9bdb] text-white font-bold py-4 rounded-2xl shadow-xl shadow-blue-500/20 transform hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2"
                             >
-                                Reset Password <CheckCircle2 className="h-5 w-5" />
+                                {t('Reset Password')} <CheckCircle2 className="h-5 w-5" />
                             </button>
                         </form>
                     )}
@@ -304,7 +319,7 @@ const ForgotPassword = () => {
 
                     <div className="mt-8 text-center">
                         <Link to="/patient/login" className="text-blue-600 font-bold hover:text-blue-700 transition-colors inline-flex items-center gap-2">
-                            Back to Login
+                            {t('Back to Login')}
                         </Link>
                     </div>
                 </div>

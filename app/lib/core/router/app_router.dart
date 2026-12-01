@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../features/welcome/welcome_screen.dart';
-import '../../features/role_selection/role_selection_screen.dart';
+import '../auth/session.dart';
+import 'route_guard.dart';
+import '../../features/splash/splash_screen.dart';
 import '../../features/auth/patient_login_screen.dart';
 import '../../features/auth/patient_signup_screen.dart';
 import '../../features/auth/doctor_login_screen.dart';
@@ -17,27 +19,47 @@ import '../../features/doctor/doctor_patients_screen.dart';
 import '../../features/doctor/doctor_profile_screen.dart';
 import '../../features/doctor/doctor_clinics_screen.dart';
 import '../../features/doctor/doctor_settings_screen.dart';
+import '../../features/doctor/doctor_queue_screen.dart';
 import '../../features/doctor/doctor_pending_screen.dart';
 import '../../features/doctor/doctor_rejected_screen.dart';
 import '../../features/assistant/assistant_login_screen.dart';
 import '../../features/assistant/assistant_home_screen.dart';
-import '../../features/admin/admin_login_screen.dart';
-import '../../features/admin/admin_dashboard_screen.dart';
+import '../../features/patient/chat/ask_doctors_screen.dart';
+import '../../features/patient/chat/patient_chat_screen.dart';
+import '../../features/doctor/doctor_assistants_screen.dart';
+import '../../features/doctor/doctor_inbox_screen.dart';
+import '../../features/doctor/doctor_more_screen.dart';
+import '../../features/doctor/doctor_reviews_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
-final GoRouter appRouter = GoRouter(
+/// The app router. Re-evaluates its guards whenever the session changes, so
+/// signing out (or an expired token) leaves a protected screen immediately and
+/// the back stack cannot return to it.
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen<SessionState>(sessionProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: '/welcome',
+  initialLocation: '/splash',
+  refreshListenable: refresh,
+  redirect: (context, state) =>
+      guardRoute(ref.read(sessionProvider), state.matchedLocation),
   routes: [
-    // Welcome & Role Selection
+    // Splash animation
+    GoRoute(
+      path: '/splash',
+      builder: (context, state) => const SplashScreen(),
+    ),
     GoRoute(
       path: '/welcome',
-      builder: (context, state) => const WelcomeScreen(),
+      redirect: (context, state) => '/patient',
     ),
     GoRoute(
       path: '/role-selection',
-      builder: (context, state) => const RoleSelectionScreen(),
+      redirect: (context, state) => '/patient',
     ),
 
     // Patient Auth
@@ -51,7 +73,7 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/forgot-password',
-      builder: (context, state) => const ForgotPasswordScreen(),
+      builder: (context, state) => ForgotPasswordScreen(role: state.uri.queryParameters['role'] ?? 'patient'),
     ),
 
     // Patient Portal
@@ -70,6 +92,17 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/patient/profile',
       builder: (context, state) => const PatientProfileScreen(),
+    ),
+    GoRoute(
+      path: '/patient/chat',
+      builder: (context, state) => PatientChatScreen(
+        doctorId: state.uri.queryParameters['doctor'],
+        threadId: state.uri.queryParameters['thread'],
+      ),
+    ),
+    GoRoute(
+      path: '/patient/ask',
+      builder: (context, state) => const AskDoctorsScreen(),
     ),
 
     // Doctor Auth
@@ -101,7 +134,23 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/doctor/appointments',
-      builder: (context, state) => const DoctorAppointmentsScreen(),
+      builder: (context, state) => DoctorAppointmentsScreen(initialStatus: state.uri.queryParameters['status']),
+    ),
+    GoRoute(
+      path: '/doctor/inbox',
+      builder: (context, state) => DoctorInboxScreen(initialTab: state.uri.queryParameters['tab']),
+    ),
+    GoRoute(
+      path: '/doctor/more',
+      builder: (context, state) => const DoctorMoreScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/reviews',
+      builder: (context, state) => const DoctorReviewsScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/assistants',
+      builder: (context, state) => const DoctorAssistantsScreen(),
     ),
     GoRoute(
       path: '/doctor/patients',
@@ -120,6 +169,11 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => const DoctorSettingsScreen(),
     ),
 
+    GoRoute(
+      path: '/doctor/queue',
+      builder: (context, state) => const DoctorQueueScreen(),
+    ),
+
     // Assistant
     GoRoute(
       path: '/assistant/login',
@@ -133,15 +187,22 @@ final GoRouter appRouter = GoRouter(
       path: '/assistant/home',
       builder: (context, state) => const AssistantHomeScreen(),
     ),
-
-    // Admin
     GoRoute(
-      path: '/master-panel/login',
-      builder: (context, state) => const AdminLoginScreen(),
+      path: '/assistant/queue',
+      builder: (context, state) => const AssistantHomeScreen(),
     ),
     GoRoute(
-      path: '/master-panel/dashboard',
-      builder: (context, state) => const AdminDashboardScreen(),
+      path: '/assistant/walk-in',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 1),
+    ),
+    GoRoute(
+      path: '/assistant/appointments',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 2),
+    ),
+    GoRoute(
+      path: '/assistant/patients',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 3),
     ),
   ],
-);
+  );
+});

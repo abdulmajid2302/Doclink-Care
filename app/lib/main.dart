@@ -1,18 +1,23 @@
+import 'core/l10n/app_lang.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
-import 'services/auth_service.dart';
+import 'core/auth/session.dart';
+import 'package:flutter/services.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final authService = AuthService();
-  await authService.bootstrap();
+  // Read the saved session before the first frame so the router knows whether
+  // the user is signed in. The profile is re-validated in the background.
+  final container = ProviderContainer();
+  await container.read(sessionProvider.notifier).restore();
+  await AppLanguage.restore();
+  await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
 
-  runApp(
-    ChangeNotifierProvider<AuthService>.value(
-      value: authService,
-      child: const DocLinkApp(),
-    ),
-  );
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.dumpErrorToConsole(details, forceReport: true);
+  };
+
+  runApp(UncontrolledProviderScope(container: container, child: const DocLinkApp()));
 }

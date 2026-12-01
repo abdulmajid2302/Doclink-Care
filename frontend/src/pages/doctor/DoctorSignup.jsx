@@ -14,10 +14,12 @@ import { isValidConsultationFee } from '../../utils/consultationFee';
 import { matchPakistaniCity, isKnownPakistaniCity } from '../../utils/pakistaniCities';
 import { stripDoctorPrefix, formatDoctorName, getDoctorNameError } from '../../utils/doctorName';
 import TurnstileWidget from '../../components/common/TurnstileWidget';
+import { useT } from '../../i18n/useT';
 
 
 
 const DoctorSignup = () => {
+    const { t } = useT();
   const navigate = useNavigate();
   const formRef = useRef(null);
   const [loading, setLoading] = useState(false);
@@ -145,15 +147,15 @@ const DoctorSignup = () => {
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!email || !emailRegex.test(email)) {
-          errors.email = 'Please enter a valid email address';
+          errors.email = t('Please enter a valid email address');
         }
 
         if (!gender) {
-          errors.gender = 'Gender is required';
+          errors.gender = t('Gender is required');
         }
 
         if (!dob) {
-          errors.dob = 'Date of birth is required';
+          errors.dob = t('Date of birth is required');
         } else {
           const birthDate = new Date(dob);
           const today = new Date();
@@ -163,7 +165,7 @@ const DoctorSignup = () => {
             age--;
           }
           if (age < 23 || age > 80) {
-            errors.dob = 'Doctor must be between 23 and 80 years old';
+            errors.dob = t('Doctor must be between 23 and 80 years old');
           }
         }
 
@@ -171,39 +173,39 @@ const DoctorSignup = () => {
         if (idTypeField === 'passcode') {
           const passcode = formData.get('passcode');
           if (!passcode || passcode.trim().length < 6) {
-            errors.passcode = 'Passcode must be at least 6 characters';
+            errors.passcode = t('Passcode must be at least 6 characters');
           }
         } else {
           const cleanedCnic = cnicValue || parseCnicDigits(formData.get('cnic'));
           if (!cleanedCnic) {
-            errors.cnic = 'CNIC number is required';
+            errors.cnic = t('CNIC number is required');
           } else if (!isValidCnic(cleanedCnic)) {
-            errors.cnic = 'CNIC must be exactly 13 digits (format: 42201-1234567-1)';
+            errors.cnic = t('CNIC must be exactly 13 digits (format: 42201-1234567-1)');
           }
         }
         // Pakistan phone validation - must be 11 digits starting with 0
         const cleanedPhone = phoneValue || (phone ? phone.replace(/\s/g, '') : '');
         const pkLocalRegex = /^0\d{10}$/;
         if (!cleanedPhone) {
-          errors.phone = 'Phone number is required';
+          errors.phone = t('Phone number is required');
         } else if (!cleanedPhone.startsWith('0')) {
-          errors.phone = 'Phone number must start with 0';
+          errors.phone = t('Phone number must start with 0');
         } else if (cleanedPhone.length !== 11) {
-          errors.phone = 'Please enter a complete 11-digit phone number';
+          errors.phone = t('Please enter a complete 11-digit phone number');
         } else if (!pkLocalRegex.test(cleanedPhone)) {
-          errors.phone = 'Please enter a valid 11-digit Pakistani phone number';
+          errors.phone = t('Please enter a valid 11-digit Pakistani phone number');
         }
 
 
         if (!password || password.length < 8) {
-          errors.password = 'Password must be at least 8 characters';
+          errors.password = t('Password must be at least 8 characters');
         } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
-          errors.password = 'Password must contain uppercase, lowercase, and numbers';
+          errors.password = t('Password must contain uppercase, lowercase, and numbers');
         }
 
         const confirmPassword = formData.get('confirmPassword');
         if (password && confirmPassword !== password) {
-          errors.confirmPassword = 'Passwords do not match';
+          errors.confirmPassword = t('Passwords do not match');
         }
         break;
       }
@@ -215,11 +217,11 @@ const DoctorSignup = () => {
         const licenseFile = formData.get('license');
 
         if (!specialization) {
-          errors.specialization = 'Specialization is required';
+          errors.specialization = t('Specialization is required');
         }
 
         if (!experience || parseInt(experience) < 0) {
-          errors.experience = 'Please enter valid experience in years';
+          errors.experience = t('Please enter valid experience in years');
         }
 
         const pmdcRegex = /^[A-Z0-9-]{6,15}$/;
@@ -227,19 +229,19 @@ const DoctorSignup = () => {
         const hasLicense = licenseFile && licenseFile.size > 0;
 
         if (!cleanedPmdc && !hasLicense) {
-          errors.pmdcNumber = 'Please provide either a PMDC number OR upload a license certificate.';
-          errors.license = 'At least one is required.';
+          errors.pmdcNumber = t('Please provide either a PMDC number OR upload a license certificate.');
+          errors.license = t('At least one is required.');
         } else if (cleanedPmdc) {
           if (cleanedPmdc.length < 6 || cleanedPmdc.length > 15) {
-            errors.pmdcNumber = 'PMDC number must be 6-15 characters';
+            errors.pmdcNumber = t('PMDC number must be 6-15 characters');
           } else if (!pmdcRegex.test(cleanedPmdc)) {
-            errors.pmdcNumber = 'PMDC number must be 6-15 alphanumeric characters (hyphens allowed)';
+            errors.pmdcNumber = t('PMDC number must be 6-15 alphanumeric characters (hyphens allowed)');
           }
         }
 
         const bio = formData.get('bio') || '';
         if (!bio || bio.trim().length < 150) {
-          errors.bio = 'Doctor bio must be at least 150 characters';
+          errors.bio = t('Doctor bio must be at least 150 characters');
         }
         break;
       }
@@ -247,7 +249,7 @@ const DoctorSignup = () => {
       case 3: { // Clinic Selection
         const selectedClinicType = formData.get('clinicType');
         if (!selectedClinicType || (selectedClinicType !== 'single' && selectedClinicType !== 'multiple')) {
-          errors.clinicType = 'Please select whether you practice at single or multiple clinics';
+          errors.clinicType = t('Please select whether you practice at single or multiple clinics');
         }
         break;
       }
@@ -262,26 +264,26 @@ const DoctorSignup = () => {
           const address = formData.get('address');
 
           if (!clinicName || clinicName.trim().length < 2) {
-            errors.clinicName = 'Clinic/Hospital name is required';
+            errors.clinicName = t('Clinic/Hospital name is required');
           }
           if (!consultationFee || !isValidConsultationFee(consultationFee)) {
-            errors.consultationFee = 'Enter a valid fee (PKR 100 – 500,000, numbers only)';
+            errors.consultationFee = t('Enter a valid fee (PKR 100 – 500,000, numbers only)');
           }
           const matchedCity = matchPakistaniCity(city);
           if (!matchedCity || matchedCity.trim().length < 2 || !isKnownPakistaniCity(matchedCity)) {
-            errors.city = 'Select a valid Pakistani city from the list';
+            errors.city = t('Select a valid Pakistani city from the list');
           }
           const visitDur = parseInt(formData.get('visitDuration') || singleVisitDuration, 10);
           if (!visitDur || visitDur < 5 || visitDur > 120) {
-            errors.visitDuration = 'Session duration must be between 5 and 120 minutes';
+            errors.visitDuration = t('Session duration must be between 5 and 120 minutes');
           }
           if (!address || address.trim().length < 5) {
-            errors.address = 'Please select a valid location on the map';
+            errors.address = t('Please select a valid location on the map');
           }
         } else {
           // Multiple clinics validation
           if (!multipleClinics || multipleClinics.length === 0) {
-            errors.clinics = 'Please add at least one clinic';
+            errors.clinics = t('Please add at least one clinic');
           } else {
             multipleClinics.forEach((clinic, index) => {
               if (!clinic.clinicName || clinic.clinicName.trim().length < 2) {
@@ -354,7 +356,7 @@ const DoctorSignup = () => {
         // ONLY validate terms on Step 5
         const termsCheckbox = formRef.current.querySelector('[name="terms"]');
         if (!termsCheckbox || !termsCheckbox.checked) {
-          errors.terms = 'You must accept the terms and conditions';
+          errors.terms = t('You must accept the terms and conditions');
         }
         break;
       }
@@ -1237,9 +1239,9 @@ const DoctorSignup = () => {
         {/* Header - Improved for mobile */}
         <div className="text-center mb-6 sm:mb-10 px-4">
           <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-[#7ed957] mb-2">
-            Doc<span className="text-[#38b6ff]">Link</span> <span className="text-[#0f172a] dark:text-slate-100">Registration</span>
+            {t('Doc')}<span className="text-[#38b6ff]">{t('Link')}</span> <span className="text-[#0f172a] dark:text-slate-100">{t('Registration')}</span>
           </h1>
-          <p className="text-[#38b6ff] font-black uppercase tracking-[0.2em] text-[8px] sm:text-[10px] drop-shadow-sm">Join our verified medical network</p>
+          <p className="text-[#38b6ff] font-black uppercase tracking-[0.2em] text-[8px] sm:text-[10px] drop-shadow-sm">{t('Join our verified medical network')}</p>
         </div>
 
         {/* Improved Vertical/Horizontal Stepper for Mobile */}
@@ -1275,7 +1277,7 @@ const DoctorSignup = () => {
                       isCompleted ? 'text-[#7ed957]' :
                         'text-gray-400 dark:text-slate-500'}
                   `}>
-                    {step.title}
+                    {t(step.title)}
                   </span>
                 </button>
               );
@@ -1299,7 +1301,7 @@ const DoctorSignup = () => {
               </div>
               <div className="ml-4 flex-1">
                 <h3 className="text-lg font-semibold text-red-800 mb-2">
-                  Registration Error
+                  {t('Registration Error')}
                 </h3>
                 <div className="text-red-700 text-base leading-relaxed whitespace-pre-line">{formError}</div>
                 {Object.keys(validationErrors).length > 0 && (
@@ -1355,14 +1357,14 @@ const DoctorSignup = () => {
                     <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Please review the form and fix the highlighted errors below
+                    {t('Please review the form and fix the highlighted errors below')}
                   </span>
                 </div>
               </div>
               <button
                 onClick={() => setFormError('')}
                 className="ml-4 flex-shrink-0 text-red-400 hover:text-red-600 transition-colors"
-                aria-label="Dismiss error"
+                aria-label={t('Dismiss error')}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1379,14 +1381,14 @@ const DoctorSignup = () => {
           <div className={currentStep === 1 ? '' : 'hidden'}>
             <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md p-6 border border-transparent dark:border-slate-800">
               <div className="mb-6 pb-4 border-b border-gray-200 dark:border-slate-800">
-                <h2 className="text-2xl font-semibold text-gray-800 dark:text-slate-100">Personal Information</h2>
-                <p className="text-gray-600 dark:text-slate-400 mt-1">Please provide your basic contact details.</p>
+                <h2 className="text-2xl font-semibold text-gray-800 dark:text-slate-100">{t('Personal Information')}</h2>
+                <p className="text-gray-600 dark:text-slate-400 mt-1">{t('Please provide your basic contact details.')}</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Full Name *
+                    {t('Full Name *')}
                   </label>
                   <input
                     type="text"
@@ -1394,12 +1396,12 @@ const DoctorSignup = () => {
                     value={doctorName}
                     required
                     className={`w-full px-4 py-3 rounded-lg border ${validationErrors.name ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                    placeholder="e.g. Ahmed Khan"
+                    placeholder={t('e.g. Ahmed Khan')}
                     onChange={handleNameChange}
                     onBlur={handleNameBlur}
                   />
                   <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-                    Enter your name without &quot;Dr.&quot; — we add it automatically
+                    {t('Enter your name without "Dr." — we add it automatically')}
                     {doctorName.trim() ? ` (saved as ${formatDoctorName(doctorName)})` : ''}.
                   </p>
                   {validationErrors.name && (
@@ -1408,7 +1410,7 @@ const DoctorSignup = () => {
                 </div>
                 <div className="relative">
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Email Address *
+                    {t('Email Address *')}
                   </label>
                   <input
                     type="email"
@@ -1429,7 +1431,7 @@ const DoctorSignup = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Identity Document *
+                    {t('Identity Document *')}
                   </label>
                   <div className="flex gap-4 mb-3">
                     <label className="flex items-center cursor-pointer">
@@ -1441,7 +1443,7 @@ const DoctorSignup = () => {
                         onChange={() => setIdType('cnic')}
                         className="w-4 h-4 text-[#38b6ff] focus:ring-[#38b6ff] border-gray-300"
                       />
-                      <span className="ml-2 text-sm text-gray-700 dark:text-slate-300">CNIC</span>
+                      <span className="ml-2 text-sm text-gray-700 dark:text-slate-300">{t('CNIC')}</span>
                     </label>
                     <label className="flex items-center cursor-pointer">
                       <input
@@ -1452,7 +1454,7 @@ const DoctorSignup = () => {
                         onChange={() => setIdType('passcode')}
                         className="w-4 h-4 text-[#38b6ff] focus:ring-[#38b6ff] border-gray-300"
                       />
-                      <span className="ml-2 text-sm text-gray-700 dark:text-slate-300">Passport / Passcode</span>
+                      <span className="ml-2 text-sm text-gray-700 dark:text-slate-300">{t('Passport / Passcode')}</span>
                     </label>
                   </div>
                   {idType === 'cnic' ? (
@@ -1470,7 +1472,7 @@ const DoctorSignup = () => {
                       {validationErrors.cnic && (
                         <p className="mt-1 text-sm text-red-600">{validationErrors.cnic}</p>
                       )}
-                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">13 digits — dashes added automatically</p>
+                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">{t('13 digits — dashes added automatically')}</p>
                     </div>
                   ) : (
                     <div>
@@ -1479,7 +1481,7 @@ const DoctorSignup = () => {
                         name="passcode"
                         value={passcodeValue}
                         className={`w-full px-4 py-3 rounded-lg border ${validationErrors.passcode ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                        placeholder="Passport or Unique Passcode"
+                        placeholder={t('Passport or Unique Passcode')}
                         onChange={(e) => {
                           setPasscodeValue(e.target.value);
                           setValidationErrors(prev => ({ ...prev, passcode: undefined }));
@@ -1488,13 +1490,13 @@ const DoctorSignup = () => {
                       {validationErrors.passcode && (
                         <p className="mt-1 text-sm text-red-600">{validationErrors.passcode}</p>
                       )}
-                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Minimum 6 alphanumeric characters</p>
+                      <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">{t('Minimum 6 alphanumeric characters')}</p>
                     </div>
                   )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Phone Number *
+                    {t('Phone Number *')}
                   </label>
                   <div>
                     <input
@@ -1504,18 +1506,18 @@ const DoctorSignup = () => {
                       required
                       maxLength="11"
                       className={`w-full px-4 py-3 rounded-lg border ${validationErrors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500`}
-                      placeholder="03XXXXXXXXX"
+                      placeholder={t('03XXXXXXXXX')}
                       onChange={handlePhoneChange}
                     />
                   </div>
                   {validationErrors.phone && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.phone}</p>
                   )}
-                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Enter your 11-digit number starting with 0 (e.g., 03001234567)</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">{t('Enter your 11-digit number starting with 0 (e.g., 03001234567)')}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Password *
+                    {t('Password *')}
                   </label>
                   <div className="relative">
                     <input
@@ -1524,7 +1526,7 @@ const DoctorSignup = () => {
                       required
                       minLength="8"
                       className={`w-full px-4 py-3 rounded-lg border ${validationErrors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 pr-12`}
-                      placeholder="Minimum 8 characters"
+                      placeholder={t('Minimum 8 characters')}
                       onChange={() => setValidationErrors(prev => ({ ...prev, password: undefined }))}
                     />
                     <button
@@ -1538,11 +1540,11 @@ const DoctorSignup = () => {
                   {validationErrors.password && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.password}</p>
                   )}
-                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Must contain uppercase, lowercase, and numbers</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">{t('Must contain uppercase, lowercase, and numbers')}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Confirm Password *
+                    {t('Confirm Password *')}
                   </label>
                   <div className="relative">
                     <input
@@ -1550,7 +1552,7 @@ const DoctorSignup = () => {
                       name="confirmPassword"
                       required
                       className={`w-full px-4 py-3 rounded-lg border ${validationErrors.confirmPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium placeholder:text-gray-400 dark:placeholder:text-slate-500 pr-12`}
-                      placeholder="Verify your password"
+                      placeholder={t('Verify your password')}
                       onChange={() => setValidationErrors(prev => ({ ...prev, confirmPassword: undefined }))}
                     />
                     <button
@@ -1567,7 +1569,7 @@ const DoctorSignup = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Gender *
+                    {t('Gender *')}
                   </label>
                   <select
                     name="gender"
@@ -1575,9 +1577,9 @@ const DoctorSignup = () => {
                     className={`w-full px-4 py-3 rounded-lg border ${validationErrors.gender ? 'border-red-300 focus:border-red-500 focus:ring-red-500 bg-red-50 dark:bg-red-900/10' : 'border-gray-300 dark:border-slate-700 focus:border-[#38b6ff] focus:ring-[#38b6ff] bg-white dark:bg-slate-800'} focus:ring-2 focus:ring-opacity-50 text-[#0f172a] dark:text-slate-200 font-medium`}
                     onChange={() => setValidationErrors(prev => ({ ...prev, gender: undefined }))}
                   >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
+                    <option value="">{t('Select Gender')}</option>
+                    <option value="male">{t('Male')}</option>
+                    <option value="female">{t('Female')}</option>
                   </select>
                   {validationErrors.gender && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.gender}</p>
@@ -1585,7 +1587,7 @@ const DoctorSignup = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">
-                    Date of Birth *
+                    {t('Date of Birth *')}
                   </label>
                   <input
                     type="date"
@@ -1597,7 +1599,7 @@ const DoctorSignup = () => {
                   {validationErrors.dob && (
                     <p className="mt-1 text-sm text-red-600">{validationErrors.dob}</p>
                   )}
-                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">Must be 23-80 years old</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-500">{t('Must be 23-80 years old')}</p>
                 </div>
               </div>
             </div>
@@ -1663,21 +1665,21 @@ const DoctorSignup = () => {
             {/* Terms and Conditions */}
             <div className="bg-white dark:bg-slate-900 rounded-xl shadow-md p-6 border border-transparent dark:border-slate-800 transition-colors duration-300">
               <div className="mb-6 pb-4 border-b border-gray-200 dark:border-slate-800">
-                <h2 className="text-2xl font-semibold text-gray-800 dark:text-slate-100">Terms & Conditions</h2>
-                <p className="text-gray-600 dark:text-slate-400 mt-1">Please review and accept our terms.</p>
+                <h2 className="text-2xl font-semibold text-gray-800 dark:text-slate-100">{t('Terms & Conditions')}</h2>
+                <p className="text-gray-600 dark:text-slate-400 mt-1">{t('Please review and accept our terms.')}</p>
               </div>
 
               <div className="bg-gray-50 dark:bg-slate-800 p-6 rounded-lg mb-6">
-                <h3 className="font-semibold text-gray-800 dark:text-slate-200 mb-3">Medical Connect Platform Agreement</h3>
+                <h3 className="font-semibold text-gray-800 dark:text-slate-200 mb-3">{t('Medical Connect Platform Agreement')}</h3>
                 <div className="space-y-3 text-sm text-gray-600 dark:text-slate-400 max-h-60 overflow-y-auto pr-2">
-                  <p>1. I certify that all information provided is accurate and truthful to the best of my knowledge.</p>
-                  <p>2. I am a licensed medical professional authorized to practice in my jurisdiction.</p>
-                  <p>3. I agree to maintain patient confidentiality and adhere to medical ethics.</p>
-                  <p>4. I understand that my account will be verified by administrators before approval.</p>
-                  <p>5. I agree to provide timely responses to patient inquiries through the platform.</p>
-                  <p>6. I acknowledge that I am responsible for the accuracy of my schedule and availability.</p>
-                  <p>7. I understand that fees displayed on my profile are binding for consultations.</p>
-                  <p>8. I agree to comply with all applicable laws and regulations.</p>
+                  <p>{t('1. I certify that all information provided is accurate and truthful to the best of my knowledge.')}</p>
+                  <p>{t('2. I am a licensed medical professional authorized to practice in my jurisdiction.')}</p>
+                  <p>{t('3. I agree to maintain patient confidentiality and adhere to medical ethics.')}</p>
+                  <p>{t('4. I understand that my account will be verified by administrators before approval.')}</p>
+                  <p>{t('5. I agree to provide timely responses to patient inquiries through the platform.')}</p>
+                  <p>{t('6. I acknowledge that I am responsible for the accuracy of my schedule and availability.')}</p>
+                  <p>{t('7. I understand that fees displayed on my profile are binding for consultations.')}</p>
+                  <p>{t('8. I agree to comply with all applicable laws and regulations.')}</p>
                 </div>
               </div>
 
@@ -1691,7 +1693,7 @@ const DoctorSignup = () => {
                   onChange={() => setValidationErrors(prev => ({ ...prev, terms: undefined }))}
                 />
                 <label htmlFor="terms" className="ml-3 text-sm text-gray-700 dark:text-slate-300">
-                  I have read and agree to the Terms of Service and Privacy Policy. I certify that I am a licensed medical professional and all information provided is accurate.
+                  {t('I have read and agree to the Terms of Service and Privacy Policy. I certify that I am a licensed medical professional and all information provided is accurate.')}
                 </label>
               </div>
               {validationErrors.terms && (
@@ -1710,7 +1712,7 @@ const DoctorSignup = () => {
                   className="w-full sm:w-auto group flex items-center justify-center px-6 py-3.5 border border-gray-200 dark:border-slate-800 text-[#0f172a]/60 dark:text-slate-400 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-[#0f172a] dark:hover:text-slate-200 hover:border-gray-300 transition-all duration-300 active:scale-95"
                 >
                   <ChevronLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
-                  Previous
+                  {t('Previous')}
                 </button>
               )}
             </div>
@@ -1721,7 +1723,7 @@ const DoctorSignup = () => {
                 onClick={() => navigate('/role-selection')}
                 className="w-full sm:w-auto px-6 py-2 text-[#0f172a]/40 dark:text-slate-500 font-bold text-[10px] uppercase tracking-widest hover:text-red-500 transition-colors"
               >
-                Cancel Registration
+                {t('Cancel Registration')}
               </button>
 
               {currentStep < 5 ? (
@@ -1732,7 +1734,7 @@ const DoctorSignup = () => {
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-[#38b6ff] to-[#2a9bdb] opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[length:200%_100%] group-hover:animate-gradient-x"></div>
                   <span className="relative flex items-center justify-center gap-2 group-hover:text-white transition-colors">
-                    Next Phase
+                    {t('Next Phase')}
                     <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </span>
                 </button>
@@ -1749,7 +1751,7 @@ const DoctorSignup = () => {
                       {loading ? (
                         <>
                           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
-                          Verifying...
+                          {t('Verifying...')}
                         </>
                       ) : (
                         'Finish Registration'
@@ -1765,7 +1767,7 @@ const DoctorSignup = () => {
         {/* Progress Indicator */}
         <div className="mt-8 text-center">
           <div className="inline-flex items-center gap-4 bg-gray-50 dark:bg-slate-900 px-6 py-2 rounded-full border border-gray-100 dark:border-slate-800">
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Initialization Progress</span>
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('Initialization Progress')}</span>
             <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5].map(step => (
                 <div
@@ -1781,10 +1783,10 @@ const DoctorSignup = () => {
         {/* Privacy Notice */}
         <div className="mt-8 text-center">
           <p className="text-xs text-gray-500">
-            Your information is secured with 256-bit SSL encryption.
+            {t('Your information is secured with 256-bit SSL encryption.')}
           </p>
           <p className="text-xs text-gray-400 mt-2">
-            Need help? Contact support at{' '}
+            {t('Need help? Contact support at')}{' '}
             <a href={`https://mail.google.com/mail/?view=cm&fs=1&to=${supportEmail}`} target="_blank" rel="noopener noreferrer" className="text-[#38b6ff] hover:text-[#2a9bdb]">
               {supportEmail}
             </a>

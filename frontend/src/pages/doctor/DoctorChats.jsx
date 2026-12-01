@@ -9,11 +9,14 @@ import api from '../../utils/api';
 import { socket } from '../../utils/socket';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
+import { sendReliably } from '../../utils/reliableSend';
 import { useTranslation } from '../../contexts/TranslationContext';
+import { useT } from '../../i18n/useT';
 
 const EMPTY_MED = { name: '', dosage: '', timing: '', duration: '', notes: '' };
 
 const DoctorChats = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
@@ -37,6 +40,7 @@ const DoctorChats = () => {
     const fileInputRef = useRef(null);
     const typingActiveRef = useRef(false);
     const lastTypingEmitRef = useRef(0);
+    const openThreadRef = useRef(null);
     const typingClearRef = useRef(null);
 
     const loadThreads = useCallback(async () => {
@@ -69,6 +73,20 @@ const DoctorChats = () => {
             if (payload?.threadId === activeThread) {
                 setMessages((prev) => [...prev, payload.message].filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i));
             }
+            // Delivery receipt: tell the patient this device received it.
+            if (payload?.threadId && payload?.message?.id && payload.message.senderRole === 'patient') {
+                socket.emit('chat:delivered', { threadId: payload.threadId, messageIds: [payload.message.id] });
+            }
+            loadThreads();
+        };
+        const onDelivered = (payload) => {
+            if (payload?.threadId !== activeThread) return;
+            const idSet = new Set(payload?.messageIds || []);
+            setMessages((prev) => prev.map((m) => (idSet.has(m?.id) ? { ...m, deliveredAt: payload.deliveredAt } : m)));
+        };
+        // Back online after a drop: pick up anything missed.
+        const onReconnect = () => {
+            if (activeThread) openThreadRef.current?.(activeThread);
             loadThreads();
         };
         const onThreadUpdated = () => loadThreads();
@@ -90,12 +108,16 @@ const DoctorChats = () => {
         socket.on('chat:closed', onThreadUpdated);
         socket.on('chat:read', onRead);
         socket.on('chat:typing', onTyping);
+        socket.on('chat:delivered', onDelivered);
+        socket.on('connect', onReconnect);
         return () => {
             socket.off('chat:message', onNewMessage);
             socket.off('chat:threadUpdated', onThreadUpdated);
             socket.off('chat:closed', onThreadUpdated);
             socket.off('chat:read', onRead);
             socket.off('chat:typing', onTyping);
+            socket.off('chat:delivered', onDelivered);
+            socket.off('connect', onReconnect);
             if (typingClearRef.current) clearTimeout(typingClearRef.current);
         };
     }, [activeThread, loadThreads]);
@@ -119,6 +141,10 @@ const DoctorChats = () => {
             setLoadingThread(false);
         }
     }, [loadThreads]);
+    // Lets the socket effect (declared above) reopen the thread after a reconnect.
+    useEffect(() => {
+        openThreadRef.current = openThread;
+    }, [openThread]);
 
     const goBackToList = () => {
         emitTyping(false);
@@ -183,18 +209,22 @@ const DoctorChats = () => {
         e.target.value = '';
         if (!file || !activeThread) return;
         if (!file.type.startsWith('image/')) {
-            toast.error('Please choose an image file (JPEG, PNG, GIF, WEBP).');
+            toast.error(t('Please choose an image file (JPEG, PNG, GIF, WEBP).'));
             return;
         }
         if (file.size > 5 * 1024 * 1024) {
-            toast.error('Photo must be under 5MB.');
+            toast.error(t('Photo must be under 5MB.'));
             return;
         }
         setUploading(true);
         try {
-            const fd = new FormData();
-            fd.append('image', file);
-            const res = await api(`/api/doctor/chats/${activeThread}/upload`, { method: 'POST', body: fd });
+            const res = await sendReliably(`/api/doctor/chats/${activeThread}/upload`, (clientMessageId) => {
+                const fd = new FormData();
+                fd.append('clientMessageId', clientMessageId);
+                fd.append('image', file);
+                return fd;
+            }, { onRetrying: () => toast.loading(t('Waiting for connection…'), { id: 'chat-retry' }) });
+            toast.dismiss('chat-retry');
             setMessages((prev) => [...prev, res?.data?.message]);
             loadThreads();
         } catch (err) {
@@ -209,7 +239,7 @@ const DoctorChats = () => {
         if (kind === 'medical') {
             const meds = (medicalForm.medications || []).filter((m) => m.name && m.name.trim());
             if (!medicalForm.diagnosis.trim() && meds.length === 0 && !medicalForm.advice.trim()) {
-                toast.error('Add a diagnosis, at least one medicine, or advice.');
+                toast.error(t('Add a diagnosis, at least one medicine, or advice.'));
                 return;
             }
             body.medicalReply = {
@@ -225,14 +255,19 @@ const DoctorChats = () => {
                 followUp: medicalForm.followUp.trim()
             };
         } else if (!body.text) {
-            toast.error('Type a message first.');
+            toast.error(t('Type a message first.'));
             return;
         }
         if (sending || !activeThread) return;
         emitTyping(false);
         setSending(true);
         try {
-            const res = await api(`/api/doctor/chats/${activeThread}/messages`, { method: 'POST', body });
+            const res = await sendReliably(
+                `/api/doctor/chats/${activeThread}/messages`,
+                (clientMessageId) => ({ ...body, clientMessageId }),
+                { onRetrying: () => toast.loading(t('Waiting for connection…'), { id: 'chat-retry' }) }
+            );
+            toast.dismiss('chat-retry');
             setMessages((prev) => [...prev, res?.data?.message]);
             resetComposer();
             loadThreads();
@@ -247,7 +282,7 @@ const DoctorChats = () => {
         if (!activeThread) return;
         try {
             await api(`/api/doctor/chats/${activeThread}/close`, { method: 'PUT' });
-            toast.success('Chat closed.');
+            toast.success(t('Chat closed.'));
             setChatClosed(true);
             goBackToList();
         } catch (err) {
@@ -279,10 +314,10 @@ const DoctorChats = () => {
                     <div className="px-5 py-4 border-b border-gray-100 dark:border-slate-800">
                         <div className="flex items-center gap-2">
                             <MessageSquare className="w-5 h-5 text-[#38b6ff]" />
-                            <h1 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">Patient Chats</h1>
+                            <h1 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">{t('Patient Chats')}</h1>
                         </div>
                         <p className="text-[11px] font-bold text-gray-400 dark:text-slate-500 uppercase tracking-widest mt-1">
-                            Identity masked — age & gender only
+                            {t('Identity masked — age & gender only')}
                         </p>
                     </div>
                     <div className="flex-1 overflow-y-auto p-3 space-y-2">
@@ -291,8 +326,8 @@ const DoctorChats = () => {
                         ) : threads.length === 0 ? (
                             <div className="text-center py-14 space-y-2 px-4">
                                 <Stethoscope className="w-10 h-10 text-slate-300 mx-auto" />
-                                <p className="text-sm font-black text-slate-500">No chats yet</p>
-                                <p className="text-xs text-slate-400">When a patient messages you, the thread will appear here.</p>
+                                <p className="text-sm font-black text-slate-500">{t('No chats yet')}</p>
+                                <p className="text-xs text-slate-400">{t('When a patient messages you, the thread will appear here.')}</p>
                             </div>
                         ) : (
                             threads.map((t) => {
@@ -321,7 +356,7 @@ const DoctorChats = () => {
                                             <div className="flex items-center gap-1.5 mt-0.5">
                                                 {t.urgent ? (
                                                     <span className="flex items-center gap-0.5 text-[9px] font-black text-red-500 uppercase tracking-wider shrink-0">
-                                                        <AlertTriangle className="w-3 h-3" /> Urgent
+                                                        <AlertTriangle className="w-3 h-3" /> {t('Urgent')}
                                                     </span>
                                                 ) : null}
                                                 <p className={`text-xs truncate ${t.unreadCount > 0 ? 'text-gray-800 dark:text-slate-100 font-bold' : 'text-gray-400'}`}>
@@ -358,7 +393,7 @@ const DoctorChats = () => {
                                         <p className="font-black text-sm text-gray-800 dark:text-white truncate">{maskLabel()}</p>
                                         {patientTyping ? (
                                             <p className="text-[11px] font-bold text-[#38b6ff] animate-pulse flex items-center gap-1">
-                                                <Clock className="w-3 h-3" /> typing…
+                                                <Clock className="w-3 h-3" /> {t('typing…')}
                                             </p>
                                         ) : (
                                             <p className="text-[11px] font-semibold text-gray-400 truncate flex items-center gap-1">
@@ -374,7 +409,7 @@ const DoctorChats = () => {
                                         onClick={closeChat}
                                         className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 dark:border-red-900/50 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 text-[11px] font-black uppercase tracking-wider"
                                     >
-                                        <X className="w-3.5 h-3.5" /> Close
+                                        <X className="w-3.5 h-3.5" /> {t('Close')}
                                     </button>
                                 )}
                             </div>
@@ -386,8 +421,8 @@ const DoctorChats = () => {
                                 ) : messages.length === 0 ? (
                                     <div className="text-center py-14 space-y-2">
                                         <MessageSquare className="w-10 h-10 text-slate-300 mx-auto" />
-                                        <p className="text-sm font-black text-slate-500">No messages yet</p>
-                                        <p className="text-xs text-slate-400">Reply to start helping this patient.</p>
+                                        <p className="text-sm font-black text-slate-500">{t('No messages yet')}</p>
+                                        <p className="text-xs text-slate-400">{t('Reply to start helping this patient.')}</p>
                                     </div>
                                 ) : (
                                     messages.map((msg) => {
@@ -399,7 +434,7 @@ const DoctorChats = () => {
                                                     : 'bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-100 border border-gray-100 dark:border-slate-700 rounded-bl-md'}`}>
                                                     {msg.isUrgent && msg.senderRole === 'patient' && (
                                                         <div className="flex items-center gap-1.5 mb-1 text-[10px] font-black uppercase tracking-wider text-red-500">
-                                                            <AlertTriangle className="w-3 h-3" /> Urgent — prioritize
+                                                            <AlertTriangle className="w-3 h-3" /> {t('Urgent — prioritize')}
                                                         </div>
                                                     )}
                                                     {msg.text && <p className="whitespace-pre-wrap break-words leading-relaxed">{msg.text}</p>}
@@ -408,7 +443,7 @@ const DoctorChats = () => {
     <a href={msg.attachment.url} target="_blank" rel="noopener noreferrer" className="block mt-1.5">
         <img
             src={msg.attachment.url}
-            alt="Shared photo"
+            alt={t('Shared photo')}
             className="max-h-60 w-auto max-w-full rounded-xl object-cover border border-black/10 dark:border-white/10 bg-slate-100"
         />
     </a>
@@ -417,17 +452,17 @@ const DoctorChats = () => {
                                                     {msg.kind === 'medical' && msg.medicalReply && (
                                                         <div className={`mt-2 max-w-full w-72 md:w-80 rounded-2xl ${mine ? 'bg-white/10' : 'bg-emerald-50/70 dark:bg-emerald-900/20'} border ${mine ? 'border-white/20' : 'border-emerald-200/50 dark:border-emerald-800/50'} p-3 space-y-2`}>
                                                             <p className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider ${mine ? 'text-white/80' : 'text-emerald-700 dark:text-emerald-400'}`}>
-                                                                <FileText className="w-3.5 h-3.5" /> Medical Reply Sent
+                                                                <FileText className="w-3.5 h-3.5" /> {t('Medical Reply Sent')}
                                                             </p>
                                                             {msg.medicalReply.diagnosis && (
                                                                 <div>
-                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>Diagnosis</p>
+                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>{t('Diagnosis')}</p>
                                                                     <p className="text-[13px] font-medium whitespace-pre-wrap">{msg.medicalReply.diagnosis}</p>
                                                                 </div>
                                                             )}
                                                             {msg.medicalReply.medications?.length > 0 && (
                                                                 <div>
-                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>Prescription</p>
+                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>{t('Prescription')}</p>
                                                                     <ul className="divide-y divide-white/10 dark:divide-emerald-800/50">
                                                                         {msg.medicalReply.medications.map((m, i) => (
                                                                             <li key={i} className="py-1.5 text-[13px]">
@@ -442,7 +477,7 @@ const DoctorChats = () => {
                                                             )}
                                                             {msg.medicalReply.advice && (
                                                                 <div>
-                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>Advice</p>
+                                                                    <p className={`text-[11px] font-black ${mine ? 'text-white/70' : 'text-emerald-600 dark:text-emerald-400'}`}>{t('Advice')}</p>
                                                                     <p className="text-[13px] font-medium whitespace-pre-wrap">{msg.medicalReply.advice}</p>
                                                                 </div>
                                                             )}
@@ -455,7 +490,7 @@ const DoctorChats = () => {
                                                             msg.readByPatient ? (
                                                                 <span className="flex items-center gap-0.5 text-[#7ed957]">
                                                                     <CheckCheck className="w-3 h-3" />
-                                                                    <span>Seen</span>
+                                                                    <span>{t('Seen')}</span>
                                                                 </span>
                                                             ) : (
                                                                 <CheckCheck className="w-3 h-3 opacity-60" />
@@ -473,7 +508,7 @@ const DoctorChats = () => {
                             {/* Composer */}
                             {chatClosed ? (
                                 <div className="border-t border-gray-100 dark:border-slate-800 p-4 text-center text-sm font-bold text-gray-400">
-                                    This chat has been closed.
+                                    {t('This chat has been closed.')}
                                 </div>
                             ) : (
                                 <div className="border-t border-gray-100 dark:border-slate-800 p-3 bg-white dark:bg-slate-950 space-y-3">
@@ -488,59 +523,59 @@ const DoctorChats = () => {
                                         <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 space-y-3">
                                             <div className="flex items-center justify-between">
                                                 <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                                                    <FileText className="w-4 h-4" /> Medical Reply / Prescription
+                                                    <FileText className="w-4 h-4" /> {t('Medical Reply / Prescription')}
                                                 </p>
                                                 <button type="button" onClick={() => setShowMedicalForm(false)} className="p-1 text-gray-400 hover:text-gray-600">
                                                     <X className="w-4 h-4" />
                                                 </button>
                                             </div>
                                             <div>
-                                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Diagnosis</label>
+                                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Diagnosis')}</label>
                                                 <textarea
                                                     rows={2}
                                                     value={medicalForm.diagnosis}
                                                     onChange={(e) => setMedicalForm((p) => ({ ...p, diagnosis: e.target.value }))}
                                                     className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
-                                                    placeholder="e.g. Acute viral pharyngitis"
+                                                    placeholder={t('e.g. Acute viral pharyngitis')}
                                                 />
                                             </div>
                                             <div>
                                                 <div className="flex items-center justify-between">
-                                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-1"><Pill className="w-3 h-3" /> Medications</label>
+                                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-1"><Pill className="w-3 h-3" /> {t('Medications')}</label>
                                                     <button type="button" onClick={addMedication} className="text-emerald-600 hover:text-emerald-700 text-[11px] font-black flex items-center gap-1">
-                                                        <Plus className="w-3.5 h-3.5" /> Add
+                                                        <Plus className="w-3.5 h-3.5" /> {t('Add')}
                                                     </button>
                                                 </div>
                                                 {medicalForm.medications.length === 0 && (
-                                                    <p className="text-[11px] text-gray-400 mt-1">No medications added.</p>
+                                                    <p className="text-[11px] text-gray-400 mt-1">{t('No medications added.')}</p>
                                                 )}
                                                 {medicalForm.medications.map((m, idx) => (
                                                     <div key={idx} className="mt-2 rounded-xl border border-emerald-200/60 dark:border-emerald-800/40 p-2 space-y-2">
                                                         <input
                                                             value={m.name}
                                                             onChange={(e) => patchMedication(idx, 'name', e.target.value)}
-                                                            placeholder="Medicine name*"
+                                                            placeholder={t('Medicine name*')}
                                                             className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
                                                         />
                                                         <div className="grid grid-cols-3 gap-2">
-                                                            <input value={m.dosage} onChange={(e) => patchMedication(idx, 'dosage', e.target.value)} placeholder="Dosage" className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
-                                                            <input value={m.timing} onChange={(e) => patchMedication(idx, 'timing', e.target.value)} placeholder="Timing" className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
-                                                            <input value={m.duration} onChange={(e) => patchMedication(idx, 'duration', e.target.value)} placeholder="Duration" className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                            <input value={m.dosage} onChange={(e) => patchMedication(idx, 'dosage', e.target.value)} placeholder={t('Dosage')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                            <input value={m.timing} onChange={(e) => patchMedication(idx, 'timing', e.target.value)} placeholder={t('Timing')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                            <input value={m.duration} onChange={(e) => patchMedication(idx, 'duration', e.target.value)} placeholder={t('Duration')} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
                                                         </div>
-                                                        <input value={m.notes} onChange={(e) => patchMedication(idx, 'notes', e.target.value)} placeholder="Notes (optional)" className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
+                                                        <input value={m.notes} onChange={(e) => patchMedication(idx, 'notes', e.target.value)} placeholder={t('Notes (optional)')} className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
                                                         <button type="button" onClick={() => removeMedication(idx)} className="flex items-center gap-1 text-[11px] text-red-500 font-bold">
-                                                            <Trash2 className="w-3 h-3" /> Remove
+                                                            <Trash2 className="w-3 h-3" /> {t('Remove')}
                                                         </button>
                                                     </div>
                                                 ))}
                                             </div>
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                                 <div>
-                                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Advice</label>
+                                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Advice')}</label>
                                                     <textarea rows={2} value={medicalForm.advice} onChange={(e) => setMedicalForm((p) => ({ ...p, advice: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
                                                 </div>
                                                 <div>
-                                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Follow-up</label>
+                                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider">{t('Follow-up')}</label>
                                                     <textarea rows={2} value={medicalForm.followUp} onChange={(e) => setMedicalForm((p) => ({ ...p, followUp: e.target.value }))} className="mt-1 w-full resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/40" />
                                                 </div>
                                             </div>
@@ -573,7 +608,7 @@ const DoctorChats = () => {
                                                 onClick={() => fileInputRef.current?.click()}
                                                 disabled={uploading}
                                                 className="p-3 rounded-xl border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-900 transition-all disabled:opacity-40"
-                                                title="Attach a photo"
+                                                title={t('Attach a photo')}
                                             >
                                                 {uploading ? <Loader2 className="w-5 h-5 animate-spin text-[#38b6ff]" /> : <ImagePlus className="w-5 h-5" />}
                                             </button>
@@ -586,7 +621,7 @@ const DoctorChats = () => {
                                                         sendMessage('text');
                                                     }
                                                 }}
-                                                placeholder="Type a reply..."
+                                                placeholder={t('Type a reply...')}
                                                 rows={2}
                                                 className="flex-1 resize-none rounded-xl border border-gray-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#38b6ff]/40"
                                             />
@@ -594,7 +629,7 @@ const DoctorChats = () => {
                                                 type="button"
                                                 onClick={() => setShowMedicalForm(true)}
                                                 className="p-3 rounded-xl border border-emerald-300 dark:border-emerald-700 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-all"
-                                                title="Send diagnosis & prescription"
+                                                title={t('Send diagnosis & prescription')}
                                             >
                                                 <FileText className="w-5 h-5" />
                                             </button>
@@ -616,8 +651,8 @@ const DoctorChats = () => {
                             <div className="w-16 h-16 rounded-3xl bg-[#38b6ff]/10 flex items-center justify-center">
                                 <MessageSquare className="w-8 h-8 text-[#38b6ff]" />
                             </div>
-                            <p className="font-black text-gray-500 dark:text-slate-400">Select a conversation</p>
-                            <p className="text-sm text-gray-400 max-w-xs">Patient identity is masked. You will only see age and gender until you respond.</p>
+                            <p className="font-black text-gray-500 dark:text-slate-400">{t('Select a conversation')}</p>
+                            <p className="text-sm text-gray-400 max-w-xs">{t('Patient identity is masked. You will only see age and gender until you respond.')}</p>
                         </div>
                     )}
                 </div>

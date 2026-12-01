@@ -9,6 +9,7 @@ import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import { compressImage } from '../../utils/imageCompression';
 import { stripDoctorPrefix, formatDoctorName, getDoctorNameError } from '../../utils/doctorName';
+import { useT } from '../../i18n/useT';
 
 
 const specializations = [
@@ -33,6 +34,7 @@ const specializations = [
 ];
 
 const ProfileSettings = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -183,7 +185,7 @@ const ProfileSettings = () => {
 
     const handleVerifyOTP = async () => {
         if (!otp || otp.length !== 6) {
-            toast.error('Please enter a valid 6-digit OTP');
+            toast.error(t('Please enter a valid 6-digit OTP'));
             return;
         }
 
@@ -199,7 +201,7 @@ const ProfileSettings = () => {
                 setOtp('');
                 setOtpSent(false);
                 setVerificationField(null);
-                toast.success('Identity verified!');
+                toast.success(t('Identity verified!'));
                 // Automatically proceed with save after verification
                 performSubmit();
             } else {
@@ -266,14 +268,14 @@ const ProfileSettings = () => {
         if (parseInt(formData.visitDuration) < 10) {
             setFieldErrors(prev => ({ ...prev, visitDuration: 'Session duration must be at least 10 minutes.' }));
             setSaving(false);
-            toast.error('Please fix the errors in the form.');
+            toast.error(t('Please fix the errors in the form.'));
             return;
         }
 
         if (formData.cnic && formData.cnic.replace(/\D/g, '').length !== 13) {
             setFieldErrors(prev => ({ ...prev, cnic: 'CNIC must be exactly 13 digits.' }));
             setSaving(false);
-            toast.error('CNIC must be exactly 13 digits.');
+            toast.error(t('CNIC must be exactly 13 digits.'));
             return;
         }
 
@@ -296,7 +298,7 @@ const ProfileSettings = () => {
             });
 
             if (result.success) {
-                toast.success('Profile updated successfully');
+                toast.success(t('Profile updated successfully'));
                 setDoctor(result.data);
                 // Update local storage if needed
                 localStorage.setItem('doctorData', JSON.stringify(result.data));
@@ -332,14 +334,14 @@ const ProfileSettings = () => {
         toast((t) => (
             <div className="flex flex-col gap-3 p-1">
                 <p className="font-semibold text-gray-800">
-                    Do you really want to logout, <span className="text-blue-600">Dr. {doctor?.name || 'Doctor'}</span>?
+                    {t('Do you really want to logout,')} <span className="text-blue-600">Dr. {doctor?.name || 'Doctor'}</span>?
                 </p>
                 <div className="flex gap-2 justify-end">
                     <button
                         onClick={() => toast.dismiss(t.id)}
                         className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors capitalize"
                     >
-                        Cancel
+                        {t('Cancel')}
                     </button>
                     <button
                         onClick={() => {
@@ -348,7 +350,7 @@ const ProfileSettings = () => {
                         }}
                         className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors shadow-sm shadow-red-200 capitalize"
                     >
-                        Logout
+                        {t('Logout')}
                     </button>
                 </div>
             </div>
@@ -372,7 +374,7 @@ const ProfileSettings = () => {
         } catch (err) { /* ignore */ }
         localStorage.removeItem('doctorData');
         localStorage.removeItem('token');
-        toast.success('Logged out successfully');
+        toast.success(t('Logged out successfully'));
         navigate('/role-selection');
     };
 
@@ -382,7 +384,7 @@ const ProfileSettings = () => {
 
         // Validate file type
         if (!file.type.startsWith('image/')) {
-            toast.error('Only image files are allowed');
+            toast.error(t('Only image files are allowed'));
             return;
         }
 
@@ -400,12 +402,12 @@ const ProfileSettings = () => {
                 proceedWithPreview(compressedFile, e.target.result);
             };
             reader.onerror = () => {
-                toast.error('Could not read the image file. Please try another photo.');
+                toast.error(t('Could not read the image file. Please try another photo.'));
             };
             reader.readAsDataURL(compressedFile);
         } catch (error) {
             console.error('Compression error:', error);
-            toast.error('Could not process the image. Please try a different photo.');
+            toast.error(t('Could not process the image. Please try a different photo.'));
         }
     };
 
@@ -429,7 +431,7 @@ const ProfileSettings = () => {
             });
 
             if (result.success) {
-                toast.success('Profile image uploaded successfully');
+                toast.success(t('Profile image uploaded successfully'));
 
                 // Update localStorage immediately for other pages that rely on it
                 if (doctor) {
@@ -445,7 +447,7 @@ const ProfileSettings = () => {
                 // Refetch complete profile to ensure all data is fresh
                 await fetchProfile();
             } else {
-                toast.error(getErrorMessage(result, 'Could not upload profile image. Please try again.'));
+                toast.error(getErrorMessage(result, t('Could not upload profile image. Please try again.')));
             }
         } catch (error) {
             console.error('Upload error details:', error);
@@ -472,14 +474,14 @@ const ProfileSettings = () => {
         toast((t) => (
             <div className="flex flex-col gap-3 p-1">
                 <p className="font-semibold text-gray-800">
-                    Remove profile photo?
+                    {t('Remove profile photo?')}
                 </p>
                 <div className="flex gap-2 justify-end">
                     <button
                         onClick={() => toast.dismiss(t.id)}
                         className="px-3 py-1.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
                     >
-                        Cancel
+                        {t('Cancel')}
                     </button>
                     <button
                         onClick={() => {
@@ -488,7 +490,7 @@ const ProfileSettings = () => {
                         }}
                         className="px-3 py-1.5 text-xs font-bold bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors"
                     >
-                        Remove
+                        {t('Remove')}
                     </button>
                 </div>
             </div>
@@ -506,14 +508,14 @@ const ProfileSettings = () => {
             });
 
             if (result.success) {
-                toast.success('Profile image removed successfully');
+                toast.success(t('Profile image removed successfully'));
                 // Update doctor state
                 setDoctor(prev => ({ ...prev, profileImage: null }));
                 // Update localStorage
                 const updatedDoc = { ...doctor, profileImage: null };
                 localStorage.setItem('doctorData', JSON.stringify(updatedDoc));
             } else {
-                toast.error(getErrorMessage(result, 'Could not remove profile image. Please try again.'));
+                toast.error(getErrorMessage(result, t('Could not remove profile image. Please try again.')));
             }
         } catch (error) {
             toast.error(TOAST.saveFailed);
@@ -541,8 +543,8 @@ const ProfileSettings = () => {
                 <div className="max-w-6xl mx-auto space-y-8 pb-12">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h1 className="text-3xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Profile Settings</h1>
-                            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">Manage your professional information and availability.</p>
+                            <h1 className="text-3xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">{t('Profile Settings')}</h1>
+                            <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium">{t('Manage your professional information and availability.')}</p>
                         </div>
                         <button
                             onClick={handleSubmit}
@@ -560,13 +562,13 @@ const ProfileSettings = () => {
                             <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
                                 <Camera className="w-5 h-5 text-blue-500" />
                             </div>
-                            <h2 className="text-xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Profile Photo</h2>
+                            <h2 className="text-xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">{t('Profile Photo')}</h2>
                         </div>
                         <div className="flex flex-col sm:flex-row items-center gap-8">
                             <DoctorAvatar doctor={doctor} size="xl" />
                             <div className="flex-1 space-y-4">
                                 <p className="text-sm text-gray-600 dark:text-slate-400 leading-relaxed">
-                                    Upload a professional photo for your profile. This will be visible to patients and will help them recognize you.
+                                    {t('Upload a professional photo for your profile. This will be visible to patients and will help them recognize you.')}
                                 </p>
                                 <div className="flex flex-wrap gap-3">
                                     <button
@@ -584,7 +586,7 @@ const ProfileSettings = () => {
                                             className="flex items-center gap-2 px-6 py-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl font-bold hover:bg-red-100 dark:hover:bg-red-900/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
                                         >
                                             <Trash2 className="w-4 h-4" />
-                                            Remove Photo
+                                            {t('Remove Photo')}
                                         </button>
                                     )}
                                 </div>
@@ -608,14 +610,14 @@ const ProfileSettings = () => {
                                     <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
                                         <User className="w-5 h-5 text-blue-500" />
                                     </div>
-                                    <h2 className="text-xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Basic Information</h2>
+                                    <h2 className="text-xl font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">{t('Basic Information')}</h2>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            Full Name
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            {t('Full Name')}
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                         </label>
                                         <input
                                             type="text"
@@ -623,7 +625,7 @@ const ProfileSettings = () => {
                                             value={formData.name}
                                             onChange={handleInputChange}
                                             onBlur={handleNameBlur}
-                                            placeholder="e.g. Ahmed Khan"
+                                            placeholder={t('e.g. Ahmed Khan')}
                                             className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
                                         />
                                         <p className="text-xs text-gray-500 dark:text-slate-400">
@@ -632,8 +634,8 @@ const ProfileSettings = () => {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            Email Address
-                                            <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">Admin Only</span>
+                                            {t('Email Address')}
+                                            <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 px-2 py-0.5 rounded-md font-bold uppercase tracking-wider">{t('Admin Only')}</span>
                                         </label>
                                         <input
                                             type="email"
@@ -646,8 +648,8 @@ const ProfileSettings = () => {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            CNIC Number (13 Digits)
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            {t('CNIC Number (13 Digits)')}
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                         </label>
                                         <input
                                             type="text"
@@ -661,8 +663,8 @@ const ProfileSettings = () => {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            Phone Number
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            {t('Phone Number')}
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                         </label>
                                         <div className="flex">
                                             <span className="inline-flex items-center px-4 py-3.5 bg-gray-100 dark:bg-slate-800 border-2 border-r-0 border-transparent rounded-l-xl text-gray-600 dark:text-slate-400 font-bold text-sm">
@@ -675,14 +677,14 @@ const ProfileSettings = () => {
                                                 onChange={handleInputChange}
                                                 maxLength="11"
                                                 className="flex-1 px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-r-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
-                                                placeholder="03XXXXXXXXX"
+                                                placeholder={t('03XXXXXXXXX')}
                                             />
                                         </div>
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            Specialization
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            {t('Specialization')}
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                         </label>
                                         <div className="relative">
                                             <input
@@ -691,7 +693,7 @@ const ProfileSettings = () => {
                                                 list="specialization-list"
                                                 value={formData.specialization}
                                                 onChange={handleInputChange}
-                                                placeholder="Type or select specialization"
+                                                placeholder={t('Type or select specialization')}
                                                 className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
                                             />
                                             <datalist id="specialization-list">
@@ -703,8 +705,8 @@ const ProfileSettings = () => {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            Experience (Years)
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            {t('Experience (Years)')}
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                         </label>
                                         <input
                                             type="number"
@@ -716,8 +718,8 @@ const ProfileSettings = () => {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            Date of Birth
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            {t('Date of Birth')}
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                         </label>
                                         <input
                                             type="date"
@@ -729,8 +731,8 @@ const ProfileSettings = () => {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                            Gender
-                                            <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                            {t('Gender')}
+                                            <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                         </label>
                                         <select
                                             name="gender"
@@ -738,17 +740,17 @@ const ProfileSettings = () => {
                                             onChange={handleInputChange}
                                             className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium text-gray-900 dark:text-slate-100"
                                         >
-                                            <option value="">Select Gender</option>
-                                            <option value="male">Male</option>
-                                            <option value="female">Female</option>
+                                            <option value="">{t('Select Gender')}</option>
+                                            <option value="male">{t('Male')}</option>
+                                            <option value="female">{t('Female')}</option>
                                         </select>
                                     </div>
                                 </div>
 
                                 <div className="space-y-2 md:col-span-2">
                                     <label className="text-sm font-bold text-gray-700 dark:text-slate-300 flex items-center gap-2 uppercase tracking-wide">
-                                        Professional Bio
-                                        <ShieldCheck className="w-4 h-4 text-blue-500" title="Protected field - requires verification" />
+                                        {t('Professional Bio')}
+                                        <ShieldCheck className="w-4 h-4 text-blue-500" title={t('Protected field - requires verification')} />
                                     </label>
                                     <textarea
                                         name="bio"
@@ -756,7 +758,7 @@ const ProfileSettings = () => {
                                         value={formData.bio}
                                         onChange={handleInputChange}
                                         className="w-full px-4 py-3.5 bg-gray-50 dark:bg-slate-800 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:ring-blue-900/50 transition-all font-medium resize-none text-gray-900 dark:text-slate-100"
-                                        placeholder="Tell patients about your background and expertise..."
+                                        placeholder={t('Tell patients about your background and expertise...')}
                                     />
                                 </div>
 
@@ -767,9 +769,9 @@ const ProfileSettings = () => {
                                                 <AlertCircle className="w-6 h-6" />
                                             </div>
                                             <div>
-                                                <h3 className="text-base font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">Available for Emergency Now</h3>
+                                                <h3 className="text-base font-black text-gray-900 dark:text-slate-100 uppercase tracking-tight">{t('Available for Emergency Now')}</h3>
                                                 <p className="text-xs font-bold text-slate-500 dark:text-slate-500">
-                                                    Patients can find you and book urgent appointments while this is on
+                                                    {t('Patients can find you and book urgent appointments while this is on')}
                                                 </p>
                                             </div>
                                         </div>
@@ -798,7 +800,7 @@ const ProfileSettings = () => {
                         <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-200">
                             {/* Modal Header */}
                             <div className="bg-gradient-to-r from-blue-500 to-blue-600 px-6 py-4 flex items-center justify-between">
-                                <h3 className="text-lg font-bold text-white">Preview Profile Photo</h3>
+                                <h3 className="text-lg font-bold text-white">{t('Preview Profile Photo')}</h3>
                                 <button
                                     onClick={handleCancelPreview}
                                     disabled={uploading}
@@ -815,7 +817,7 @@ const ProfileSettings = () => {
                                     <div className="relative">
                                         <img
                                             src={previewUrl}
-                                            alt="Preview"
+                                            alt={t('Preview')}
                                             className="w-48 h-48 rounded-full object-cover shadow-xl border-4 border-blue-100"
                                         />
                                         <div className="absolute -bottom-2 -right-2 bg-green-500 text-white rounded-full p-2 shadow-lg">
@@ -834,7 +836,7 @@ const ProfileSettings = () => {
 
                                 {/* Validation Info */}
                                 <div className="bg-blue-50 rounded-xl p-4 space-y-2">
-                                    <p className="text-xs font-bold text-blue-900 uppercase tracking-wider">Image Validation</p>
+                                    <p className="text-xs font-bold text-blue-900 uppercase tracking-wider">{t('Image Validation')}</p>
                                     <div className="space-y-1.5">
                                         <div className="flex items-center gap-2 text-sm">
                                             <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
@@ -842,11 +844,11 @@ const ProfileSettings = () => {
                                         </div>
                                         <div className="flex items-center gap-2 text-sm">
                                             <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                                            <span className="text-gray-700">Size: Under 5MB</span>
+                                            <span className="text-gray-700">{t('Size: Under 5MB')}</span>
                                         </div>
                                         <div className="flex items-center gap-2 text-sm">
                                             <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                                            <span className="text-gray-700">Quality: Professional</span>
+                                            <span className="text-gray-700">{t('Quality: Professional')}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -858,7 +860,7 @@ const ProfileSettings = () => {
                                         disabled={uploading}
                                         className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        Cancel
+                                        {t('Cancel')}
                                     </button>
                                     <button
                                         onClick={handleConfirmUpload}
@@ -868,12 +870,12 @@ const ProfileSettings = () => {
                                         {uploading ? (
                                             <>
                                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                                Uploading...
+                                                {t('Uploading...')}
                                             </>
                                         ) : (
                                             <>
                                                 <Check className="w-4 h-4" />
-                                                Confirm & Upload
+                                                {t('Confirm & Upload')}
                                             </>
                                         )}
                                     </button>
@@ -897,8 +899,8 @@ const ProfileSettings = () => {
                                             <ShieldCheck size={24} />
                                         </div>
                                         <div>
-                                            <h3 className="text-xl font-black uppercase tracking-tight">Verification Required</h3>
-                                            <p className="text-blue-100 text-xs font-bold mt-1">Protect your personal information</p>
+                                            <h3 className="text-xl font-black uppercase tracking-tight">{t('Verification Required')}</h3>
+                                            <p className="text-blue-100 text-xs font-bold mt-1">{t('Protect your personal information')}</p>
                                         </div>
                                     </div>
                                     <button
@@ -919,7 +921,7 @@ const ProfileSettings = () => {
                             <div className="p-6 space-y-6">
                                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-900/30">
                                     <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
-                                        You are trying to change a <span className="font-black text-blue-600 dark:text-blue-400">protected field</span>.
+                                        {t('You are trying to change a')} <span className="font-black text-blue-600 dark:text-blue-400">{t('protected field')}</span>.
                                         Please verify your identity via OTP to proceed.
                                     </p>
                                 </div>
@@ -927,11 +929,11 @@ const ProfileSettings = () => {
                                 {/* Verification Method Selection */}
                                 {!otpSent && (
                                     <div className="space-y-3">
-                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Verification Method</label>
+                                        <label className="text-sm font-bold text-gray-700 dark:text-slate-300">{t('Verification Method')}</label>
                                         <div className="flex flex-col items-center p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl border-2 border-dashed border-blue-200 dark:border-blue-900/30">
                                             <Mail className="w-8 h-8 text-blue-500 mb-2" />
                                             <p className="text-sm font-bold text-slate-600 dark:text-slate-400">
-                                                OTP will be sent to your registered email
+                                                {t('OTP will be sent to your registered email')}
                                             </p>
                                         </div>
                                     </div>
@@ -941,7 +943,7 @@ const ProfileSettings = () => {
                                 {otpSent && (
                                     <div className="space-y-4">
                                         <div className="space-y-2">
-                                            <label className="text-sm font-bold text-gray-700 dark:text-slate-300">Enter 6-Digit OTP</label>
+                                            <label className="text-sm font-bold text-gray-700 dark:text-slate-300">{t('Enter 6-Digit OTP')}</label>
                                             <input
                                                 type="text"
                                                 value={otp}
@@ -959,7 +961,7 @@ const ProfileSettings = () => {
                                         <div className="text-center py-2">
                                             {timer > 0 ? (
                                                 <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                                                    Didn't receive the code? Resend in <span className="font-bold text-blue-500 dark:text-blue-400">{formatTime(timer)}</span>
+                                                    {t("Didn't receive the code? Resend in")} <span className="font-bold text-blue-500 dark:text-blue-400">{formatTime(timer)}</span>
                                                 </p>
                                             ) : (
                                                 <button
@@ -970,7 +972,7 @@ const ProfileSettings = () => {
                                                     disabled={verifying}
                                                     className="text-sm text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 font-bold hover:underline transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                                 >
-                                                    Resend OTP
+                                                    {t('Resend OTP')}
                                                 </button>
                                             )}
                                         </div>
@@ -1006,7 +1008,7 @@ const ProfileSettings = () => {
                                                 disabled={verifying}
                                                 className="w-full py-2.5 text-sm font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
                                             >
-                                                Go Back
+                                                {t('Go Back')}
                                             </button>
                                         </div>
                                     )}

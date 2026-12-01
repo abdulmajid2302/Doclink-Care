@@ -6,9 +6,15 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
 import DoctorAvatar from '../doctor/DoctorAvatar';
+import { sendReliably } from '../../utils/reliableSend';
 import { downloadPrescription } from '../../utils/prescriptionPDF';
 
-const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId }) => {
+/**
+ * Patient ↔ doctor chat. As a side drawer (default) or, with `embedded`, as
+ * the conversation pane of the Chat with a Doctor page, where `onClose` takes
+ * the patient back to the doctor list.
+ */
+const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedded = false }) => {
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
@@ -91,6 +97,20 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId }) => {
             if (payload?.threadId && payload?.threadId === activeThread) {
                 setMessages((prev) => [...prev, payload.message].filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i));
             }
+            // Delivery receipt: tell the doctor this device received it.
+            if (payload?.threadId && payload?.message?.id && payload.message.senderRole !== 'patient') {
+                socket.emit('chat:delivered', { threadId: payload.threadId, messageIds: [payload.message.id] });
+            }
+            loadThreads();
+        };
+        const onDelivered = (payload) => {
+            if (payload?.threadId !== activeThread) return;
+            const idSet = new Set(payload?.messageIds || []);
+            setMessages((prev) => prev.map((m) => (idSet.has(m?.id) ? { ...m, deliveredAt: payload.deliveredAt } : m)));
+        };
+        // Back online after a drop: pick up anything missed.
+        const onReconnect = () => {
+            if (activeThread) openThread(activeThread);
             loadThreads();
         };
         const onThreadUpdated = () => loadThreads();
@@ -112,15 +132,19 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId }) => {
         socket.on('chat:closed', onThreadUpdated);
         socket.on('chat:read', onRead);
         socket.on('chat:typing', onTyping);
+        socket.on('chat:delivered', onDelivered);
+        socket.on('connect', onReconnect);
         return () => {
             socket.off('chat:message', onNewMessage);
             socket.off('chat:threadUpdated', onThreadUpdated);
             socket.off('chat:closed', onThreadUpdated);
             socket.off('chat:read', onRead);
             socket.off('chat:typing', onTyping);
+            socket.off('chat:delivered', onDelivered);
+            socket.off('connect', onReconnect);
             if (typingClearRef.current) clearTimeout(typingClearRef.current);
         };
-    }, [isOpen, activeThread, loadThreads]);
+    }, [isOpen, activeThread, loadThreads, openThread]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -162,9 +186,13 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId }) => {
         }
         setUploading(true);
         try {
-            const fd = new FormData();
-            fd.append('image', file);
-            const res = await api(`/api/patient/chats/${activeThread}/upload`, { method: 'POST', body: fd });
+            const res = await sendReliably(`/api/patient/chats/${activeThread}/upload`, (clientMessageId) => {
+                const fd = new FormData();
+                fd.append('clientMessageId', clientMessageId);
+                fd.append('image', file);
+                return fd;
+            }, { onRetrying: () => toast.loading('Waiting for connection…', { id: 'chat-retry' }) });
+            toast.dismiss('chat-retry');
             setMessages((prev) => [...prev, res?.data?.message]);
             loadThreads();
         } catch (err) {
@@ -180,7 +208,12 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId }) => {
         emitTyping(false);
         setSending(true);
         try {
-            const res = await api(`/api/patient/chats/${activeThread}/messages`, { method: 'POST', body: { text: trimmed } });
+            const res = await sendReliably(
+                `/api/patient/chats/${activeThread}/messages`,
+                (clientMessageId) => ({ text: trimmed, clientMessageId }),
+                { onRetrying: () => toast.loading('Waiting for connection…', { id: 'chat-retry' }) }
+            );
+            toast.dismiss('chat-retry');
             setMessages((prev) => [...prev, res?.data?.message]);
             setText('');
             if (res?.data?.scan?.isUrgent) {
@@ -219,6 +252,10 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId }) => {
 
     const goToPolicy = () => {
         emitTyping(false);
+        if (embedded) {
+            onClose?.();
+            return;
+        }
         setActiveThread(null);
         setDoctorTyping(false);
         setDoctorSummary(null);
@@ -229,10 +266,12 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[90] flex justify-end">
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className={embedded ? 'h-full' : 'fixed inset-0 z-[90] flex justify-end'}>
+            {!embedded && <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />}
 
-            <div className={`relative w-full max-w-md h-full bg-white dark:bg-slate-950 shadow-2xl flex flex-col z-10 ${isRTL ? 'text-right' : 'text-left'}`}>
+            <div className={`relative w-full h-full bg-white dark:bg-slate-950 flex flex-col z-10 ${embedded
+                ? 'rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden'
+                : 'max-w-md shadow-2xl'} ${isRTL ? 'text-right' : 'text-left'}`}>
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur">
                     {activeThread ? (

@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+
+/// Mirrors the web frontend's responsive root-font-size behaviour.
+///
+/// Web (`frontend/src/index.css`):
+/// ```css
+/// html { font-size: 90%; }        /* desktop  */
+/// @media (max-width: 1024px) { html { font-size: 88%; } }
+/// @media (max-width: 640px)  { html { font-size: 85%; } }
+/// ```
+///
+/// Because every Tailwind unit in the web is expressed in `rem`, changing the
+/// root font size scales the *entire* UI at once. The Flutter values in this
+/// codebase are authored against the **phone** breakpoint (85 %), which is why
+/// they looked wrong in a wide desktop window: the app never re-scaled.
+///
+/// [AppResponsiveShell] reproduces that behaviour by re-applying the same
+/// breakpoints at runtime, so a phone, a tablet and a 1920 px desktop window
+/// all render with the same proportions the web shows at that width.
+class AppResponsive extends InheritedWidget {
+  const AppResponsive({
+    super.key,
+    required this.scale,
+    required this.isPhone,
+    required this.isTablet,
+    required this.isDesktop,
+    required this.maxContentWidth,
+    required super.child,
+  });
+
+  /// Multiplier applied on top of the authored (phone) values.
+  /// 1.0 on phones, ~1.035 on tablets, ~1.059 on desktop.
+  final double scale;
+
+  /// < 640 px — the web's `85 %` breakpoint.
+  final bool isPhone;
+
+  /// 640 – 1023 px — the web's `88 %` breakpoint.
+  final bool isTablet;
+
+  /// >= 1024 px — the web's default `90 %` breakpoint.
+  final bool isDesktop;
+
+  /// Upper bound for the content column, mirroring the web's `max-w-7xl`.
+  final double maxContentWidth;
+
+  static AppResponsive of(BuildContext context) {
+    final inherited = context.dependOnInheritedWidgetOfExactType<AppResponsive>();
+    assert(inherited != null, 'No AppResponsive found in context.');
+    return inherited!;
+  }
+
+  /// Convenience: scale a phone-authored value for the current breakpoint.
+  static double scaleOf(BuildContext context, double phoneValue) =>
+      of(context).scale * phoneValue;
+
+  @override
+  bool updateShouldNotify(AppResponsive oldWidget) =>
+      scale != oldWidget.scale ||
+      isPhone != oldWidget.isPhone ||
+      isTablet != oldWidget.isTablet ||
+      isDesktop != oldWidget.isDesktop ||
+      maxContentWidth != oldWidget.maxContentWidth;
+}
+
+/// Wraps the whole app so it adapts exactly like the web frontend.
+///
+/// Responsibilities:
+///  * Constrain the content column to the web's `max-w-7xl` (1280 px) on wide
+///    screens, centred, so a desktop window looks intentional instead of
+///    stretched.
+///  * Re-apply the web's root-font-size breakpoints via [AppResponsive.scale]
+///    so typography matches at every width.
+///  * Publish a corrected `MediaQuery.size` for the constrained column, so any
+///    `MediaQuery`-driven breakpoint logic inside the app behaves like the web.
+class AppResponsiveShell extends StatelessWidget {
+  const AppResponsiveShell({super.key, required this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (child == null) return const SizedBox.shrink();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final windowWidth = constraints.maxWidth;
+        final height = constraints.maxHeight;
+
+        // Web root font-size: 85 % phone / 88 % tablet / 90 % desktop.
+        // Our values are authored at 85 %, so the multiplier is the ratio of
+        // the target breakpoint to the authored one.
+        final double scale;
+        final bool isPhone;
+        final bool isTablet;
+        final bool isDesktop;
+        if (windowWidth < 640) {
+          scale = 1.0;
+          isPhone = true;
+          isTablet = false;
+          isDesktop = false;
+        } else if (windowWidth < 1024) {
+          scale = 88 / 85; // 1.0353
+          isPhone = false;
+          isTablet = true;
+          isDesktop = false;
+        } else {
+          scale = 90 / 85; // 1.0588
+          isPhone = false;
+          isTablet = false;
+          isDesktop = true;
+        }
+
+        // Web container: `max-w-7xl` = 1280 px. Phones/tablets use full width.
+        final maxContentWidth = isDesktop ? 1280.0 : windowWidth;
+        final contentWidth =
+            windowWidth < maxContentWidth ? windowWidth : maxContentWidth;
+
+        // Compose the design scale with any user/system accessibility scaling
+        // so we never remove the platform's font-size preference.
+        final userScale =
+            MediaQuery.textScalerOf(context).scale(16) / 16;
+
+        final mediaQuery = MediaQuery.of(context);
+
+        return AppResponsive(
+          scale: scale,
+          isPhone: isPhone,
+          isTablet: isTablet,
+          isDesktop: isDesktop,
+          maxContentWidth: maxContentWidth,
+          child: MediaQuery(
+            data: mediaQuery.copyWith(
+              size: Size(contentWidth, height),
+              textScaler: TextScaler.linear(scale * userScale),
+            ),
+            child: ColoredBox(
+              // Matches the web's page background around the centred column.
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: Center(
+                child: SizedBox(width: contentWidth, child: child),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

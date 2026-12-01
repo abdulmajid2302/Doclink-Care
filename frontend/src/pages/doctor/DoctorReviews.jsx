@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { TOAST } from "../../utils/toastMessages";
 import api from "../../utils/api";
 import DoctorDashboardLayout from "../../components/doctor/DoctorDashboardLayout";
+import { useT } from '../../i18n/useT';
 
 const StarRating = ({ rating }) => (
     <div className="flex gap-0.5">
@@ -18,6 +19,7 @@ const StarRating = ({ rating }) => (
 );
 
 const DoctorReviews = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const [reviews, setReviews] = useState([]);
     const [doctor, setDoctor] = useState(null);
@@ -94,10 +96,10 @@ const DoctorReviews = () => {
             <div className="animate-fade-in max-w-7xl mx-auto pb-12">
                 <div className="mb-8">
                     <h1 className="text-4xl font-black text-[#0f172a] dark:text-white tracking-tight">
-                        Patient <span className="text-[#38b6ff]">Reviews</span>
+                        {t('Patient')} <span className="text-[#38b6ff]">{t('Reviews')}</span>
                     </h1>
                     <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mt-2">
-                        View feedback from your patients
+                        {t('View feedback from your patients')}
                     </p>
                 </div>
 
@@ -105,19 +107,19 @@ const DoctorReviews = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
                     <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm text-center">
                         <p className="text-2xl font-black text-slate-900 dark:text-white">{reviews.length}</p>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Reviews</p>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t('Total Reviews')}</p>
                     </div>
                     <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm text-center">
                         <p className="text-2xl font-black text-yellow-500">{avgRating}</p>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Avg. Rating</p>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t('Avg. Rating')}</p>
                     </div>
                     <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm text-center">
                         <p className="text-2xl font-black text-[#7ed957]">{reviews.filter(r => r.rating >= 4).length}</p>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Positive</p>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t('Positive')}</p>
                     </div>
                     <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm text-center">
                         <p className="text-2xl font-black text-red-500">{reviews.filter(r => r.rating <= 2).length}</p>
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Needs Improvement</p>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t('Needs Improvement')}</p>
                     </div>
                 </div>
 
@@ -130,12 +132,12 @@ const DoctorReviews = () => {
                             onChange={e => setFilterRating(e.target.value)}
                             className="flex-1 sm:w-48 px-4 py-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl font-bold text-slate-700 dark:text-slate-300 text-sm focus:outline-none focus:ring-4 focus:ring-[#38b6ff]/20"
                         >
-                            <option value="all">All Ratings</option>
-                            <option value="5">5 Stars ⭐⭐⭐⭐⭐</option>
-                            <option value="4">4 Stars ⭐⭐⭐⭐</option>
-                            <option value="3">3 Stars ⭐⭐⭐</option>
-                            <option value="2">2 Stars ⭐⭐</option>
-                            <option value="1">1 Star ⭐</option>
+                            <option value="all">{t('All Ratings')}</option>
+                            <option value="5">{t('5 Stars ⭐⭐⭐⭐⭐')}</option>
+                            <option value="4">{t('4 Stars ⭐⭐⭐⭐')}</option>
+                            <option value="3">{t('3 Stars ⭐⭐⭐')}</option>
+                            <option value="2">{t('2 Stars ⭐⭐')}</option>
+                            <option value="1">{t('1 Star ⭐')}</option>
                         </select>
                     </div>
                 </div>
@@ -177,7 +179,7 @@ const DoctorReviews = () => {
                                     {review.comment ? (
                                         <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed italic">"{review.comment}"</p>
                                     ) : (
-                                        <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">No comment provided</p>
+                                        <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">{t('No comment provided')}</p>
                                     )}
                                     <p className="text-[9px] text-slate-400 font-bold mt-2 uppercase tracking-wider">
                                         {new Date(review.createdAt).toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}

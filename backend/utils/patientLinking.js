@@ -80,6 +80,9 @@ export const toSafePatientPayload = (patient, extras = {}) => {
         bloodGroup: patient.bloodGroup || '',
         profileImage: patient.profileImage || null,
         createdVia: patient.createdVia || 'self',
+        // True when the account signs in with Google (no password to confirm with).
+        signsInWithGoogle: Boolean(patient.googleId),
+        signsInWithApple: Boolean(patient.appleId),
         mustChangePassword: patient.mustChangePassword || false,
         lastLogin: patient.lastLogin || null,
         createdAt: patient.createdAt || null,

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../shared/widgets/glass_card.dart';
+import '../../core/l10n/app_lang.dart';
 
 class DoctorRejectedScreen extends StatelessWidget {
   const DoctorRejectedScreen({super.key});
@@ -35,15 +36,15 @@ class DoctorRejectedScreen extends StatelessWidget {
                   child: const Icon(LucideIcons.xCircle, color: AppColors.error, size: 32),
                 ),
                 const SizedBox(height: 20),
-                Text('Verification Rejected', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary)),
+                Text('Verification Rejected'.tr, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: isDark ? AppColors.textDarkPrimary : AppColors.textPrimary)),
                 const SizedBox(height: 8),
-                Text('Your application was not approved.\nPlease contact support for details.', textAlign: TextAlign.center,
+                Text('Your application was not approved.\nPlease contact support for details.'.tr, textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary, height: 1.6)),
                 const SizedBox(height: 24),
                 ElevatedButton(
                   onPressed: () => context.go('/doctor/login'),
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.secondary, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  child: const Text('Back to Login'),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.secondary, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  child: Text('Back to Login'.tr),
                 ),
               ],
             ),

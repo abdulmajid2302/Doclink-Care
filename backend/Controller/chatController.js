@@ -129,9 +129,42 @@ const toMessagePayload = (msg) => ({
   readByPatient: msg.readByPatient,
   readByDoctor: msg.readByDoctor,
   readAt: msg.readAt || null,
+  clientMessageId: msg.clientMessageId || null,
+  deliveredAt: msg.deliveredAt || msg.readAt || null,
   createdAt: msg.createdAt,
   updatedAt: msg.updatedAt
 });
+
+/** The sender's own message ID (for safe retries), or null. */
+const readClientMessageId = (body) => {
+  const raw = String(body?.clientMessageId || "").trim();
+  return /^[A-Za-z0-9_-]{8,64}$/.test(raw) ? raw : null;
+};
+
+/** A message this sender already created with this client ID, if any. */
+const findSentCopy = (threadId, senderId, clientMessageId) =>
+  clientMessageId ? ChatMessage.findOne({ threadId, senderId, clientMessageId }) : null;
+
+/** Creates a message; a duplicate client ID (race) returns the existing copy. */
+const createOnce = async (doc) => {
+  try {
+    return { message: await ChatMessage.create(doc), duplicate: false };
+  } catch (err) {
+    if (err?.code === 11000 && doc.clientMessageId) {
+      const existing = await ChatMessage.findOne({ threadId: doc.threadId, senderId: doc.senderId, clientMessageId: doc.clientMessageId });
+      if (existing) return { message: existing, duplicate: true };
+    }
+    throw err;
+  }
+};
+
+const duplicateReply = (res, thread, message) =>
+  res.status(200).json({
+    success: true,
+    duplicate: true,
+    message: "Message already delivered to the server.",
+    data: { threadId: String(thread._id), message: toMessagePayload(message) }
+  });
 
 const readerField = (readerRole) =>
   readerRole === "doctor" ? "readByDoctor" : "readByPatient";
@@ -147,9 +180,14 @@ const markThreadRead = async (thread, readerRole, notifyTargetId) => {
   const unread = await ChatMessage.find(unreadFilter).select("_id").lean();
   if (unread.length === 0) return;
 
+  const now = new Date();
   await ChatMessage.updateMany(unreadFilter, {
-    $set: { [readerField(readerRole)]: true, readAt: new Date() }
+    $set: { [readerField(readerRole)]: true, readAt: now }
   });
+  await ChatMessage.updateMany(
+    { _id: { $in: unread.map((m) => m._id) }, deliveredAt: null },
+    { $set: { deliveredAt: now } }
+  );
 
   thread[`unread${readerRole === "doctor" ? "Doctor" : "Patient"}`] = 0;
   await thread.save();
@@ -339,15 +377,22 @@ export const patientSendMessage = async (req, res) => {
       return res.status(400).json({ success: false, message: "Patients can only send text messages." });
     }
 
+    const clientMessageId = readClientMessageId(req.body);
+    const sentCopy = await findSentCopy(found.thread._id, req.user._id, clientMessageId);
+    if (sentCopy) return duplicateReply(res, found.thread, sentCopy);
+
     const scan = scanForUrgency(payload.text);
-    const message = await ChatMessage.create({
+    const created = await createOnce({
       threadId: found.thread._id,
       senderId: req.user._id,
       senderRole: "patient",
       text: payload.text,
       kind: "text",
-      isUrgent: scan.isUrgent
+      isUrgent: scan.isUrgent,
+      clientMessageId
     });
+    if (created.duplicate) return duplicateReply(res, found.thread, created.message);
+    const message = created.message;
 
     found.thread.unreadDoctor = (found.thread.unreadDoctor || 0) + 1;
     if (scan.isUrgent) found.thread.urgent = true;
@@ -500,15 +545,22 @@ export const doctorSendMessage = async (req, res) => {
         }
       : null;
 
-    const message = await ChatMessage.create({
+    const clientMessageId = readClientMessageId(req.body);
+    const sentCopy = await findSentCopy(found.thread._id, req.user._id, clientMessageId);
+    if (sentCopy) return duplicateReply(res, found.thread, sentCopy);
+
+    const created = await createOnce({
       threadId: found.thread._id,
       senderId: req.user._id,
       senderRole: "doctor",
       text: payload.text,
       kind,
       medicalReply: cleanReply,
-      isUrgent: false
+      isUrgent: false,
+      clientMessageId
     });
+    if (created.duplicate) return duplicateReply(res, found.thread, created.message);
+    const message = created.message;
 
     found.thread.unreadPatient = (found.thread.unreadPatient || 0) + 1;
     found.thread.lastSenderId = req.user._id;
@@ -569,14 +621,21 @@ const createAttachmentMessage = async (found, reader, req, res) => {
     size: req.file.size || 0
   };
 
-  const message = await ChatMessage.create({
+  const clientMessageId = readClientMessageId(req.body);
+  const sentCopy = await findSentCopy(found.thread._id, req.user._id, clientMessageId);
+  if (sentCopy) return duplicateReply(res, found.thread, sentCopy);
+
+  const created = await createOnce({
     threadId: found.thread._id,
     senderId: req.user._id,
     senderRole: reader,
     text: "",
     kind: "image",
-    attachment
+    attachment,
+    clientMessageId
   });
+  if (created.duplicate) return duplicateReply(res, found.thread, created.message);
+  const message = created.message;
 
   found.thread[`unread${writer === "doctor" ? "Doctor" : "Patient"}`] =
     (found.thread[`unread${writer === "doctor" ? "Doctor" : "Patient"}`] || 0) + 1;

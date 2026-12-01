@@ -19,7 +19,9 @@ import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
+import { requireTrustedDevice } from '../utils/deviceTrust.js';
 import { verifyFirebaseIdToken } from '../config/firebaseAdmin.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 export const signup = async (req, res) => {
 
   let uploadedFile = null;
@@ -745,20 +747,12 @@ export const login = async (req, res) => {
     }
 
 
-    // Generate token
-    const token = generateToken(res, doctor._id, 'doctor');
-    await createAuthSession(req, token);
-    await recordAudit({ action: 'doctor.login.success', actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
+    // Unknown device: email a code instead of signing in (bank-style check).
+    if (!(await requireTrustedDevice(req, res, { user: doctor, role: 'doctor', email: doctor.email, name: doctor.name }))) {
+      return;
+    }
 
-    // Return safe doctor object
-    const safeDoctor = doctor.getSafeObject();
-
-    res.status(200).json({
-      success: true,
-      message: 'Login successful',
-      token,
-      data: safeDoctor
-    });
+    return completeDoctorLogin(req, res, doctor, cleanedEmail);
 
   } catch (error) {
     console.error('Doctor login error:', error);
@@ -1315,7 +1309,7 @@ export const downloadLicense = async (req, res) => {
 // Get all approved doctors (public endpoint for patients)
 export const getAllApprovedDoctors = async (req, res) => {
   try {
-    const { search, disease, emergencyNow } = req.query;
+    const { search, disease, emergencyNow, specialization, city } = req.query;
 
     let query = {
       isApproved: true,
@@ -1331,8 +1325,16 @@ export const getAllApprovedDoctors = async (req, res) => {
       query.emergencyAvailableNow = true;
     }
 
+    if (specialization && specialization !== 'all') {
+      query.specialization = { $regex: new RegExp(`^${escapeRegex(specialization)}$`, 'i') };
+    }
+
+    if (city && city !== 'all') {
+      query.city = { $regex: new RegExp(escapeRegex(city), 'i') };
+    }
+
     // If search or disease is provided, add an OR filter for deep matching
-    const searchTerm = search || disease;
+    const searchTerm = (search || disease) ? escapeRegex(search || disease) : '';
     if (searchTerm) {
       query.$or = [
         { name: { $regex: searchTerm, $options: 'i' } },
@@ -1344,29 +1346,30 @@ export const getAllApprovedDoctors = async (req, res) => {
       ];
     }
 
+    // High performance query: lean() skips heavy Mongoose document hydration
     const result = await Doctor.find(query)
-      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates')
-      .sort({ emergencyAvailableNow: -1, rating: -1, createdAt: -1 });
+      .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates isApproved isDeleted isSuspended')
+      .sort({ emergencyAvailableNow: -1, rating: -1, createdAt: -1 })
+      .lean();
 
     const normalizedDoctors = result.map(doc => {
-      const activeClinics = doc.clinics.filter(c => !c.isDeleted);
+      const activeClinics = (doc.clinics || []).filter(c => !c.isDeleted);
       if (activeClinics.length === 0) return null;
-
-      const docObj = doc.toObject();
 
       // Normalize fields to ensure compatibility between Discovery and Profile Modal
       return {
-        ...docObj,
-        id: docObj._id,
+        ...doc,
+        id: doc._id,
         clinics: activeClinics,
-        fees: docObj.consultationFee || 0,
-        specialty: docObj.specialization,
-        city: docObj.city || 'Private Clinic',
-        location: docObj.address || docObj.clinicName || 'Clinical Center',
-        experience: docObj.experience || 5
+        fees: doc.consultationFee || 0,
+        specialty: doc.specialization,
+        city: doc.city || 'Private Clinic',
+        location: doc.address || doc.clinicName || 'Clinical Center',
+        experience: doc.experience || 5
       };
     }).filter(Boolean);
 
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     res.status(200).json({
       success: true,
       count: normalizedDoctors.length,
@@ -1486,24 +1489,24 @@ export const getTopRatedDoctors = async (req, res) => {
     const result = await Doctor.find(query)
       .select('name profileImage specialization experience bio gender consultationFee clinics timings emergencyService emergencyAvailableNow rating numReviews city address clinicName coordinates isElite')
       .sort({ rating: -1, numReviews: -1 })
-      .limit(20);
+      .limit(20)
+      .lean();
 
     const normalizedDoctors = result.map(doc => {
-      const activeClinics = doc.clinics.filter(c => !c.isDeleted);
-      const docObj = doc.toObject();
-
+      const activeClinics = (doc.clinics || []).filter(c => !c.isDeleted);
       return {
-        ...docObj,
-        id: docObj._id,
+        ...doc,
+        id: doc._id,
         clinics: activeClinics,
-        fees: docObj.consultationFee || 0,
-        specialty: docObj.specialization,
-        city: docObj.city || 'Private Clinic',
-        location: docObj.address || docObj.clinicName || 'Clinical Center',
-        experience: docObj.experience || 5
+        fees: doc.consultationFee || 0,
+        specialty: doc.specialization,
+        city: doc.city || 'Private Clinic',
+        location: doc.address || doc.clinicName || 'Clinical Center',
+        experience: doc.experience || 5
       };
     });
 
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
     res.status(200).json({
       success: true,
       count: normalizedDoctors.length,
@@ -2921,9 +2924,12 @@ export const changePassword = async (req, res) => {
     doctor.password = newPassword;
     await doctor.save();
 
+    // Like a bank: a new password signs out every other device.
+    await revokeAllSessionsForUser(doctor._id, 'doctor', { exceptJti: req.tokenJti });
+
     res.status(200).json({
       success: true,
-      message: 'Password updated successfully'
+      message: 'Password updated successfully. Other devices have been signed out.'
     });
 
   } catch (error) {
@@ -3163,4 +3169,22 @@ export const deleteAppointment = async (req, res) => {
     console.error('Delete appointment error:', error);
     res.status(500).json({ success: false, message: 'Failed to delete appointment' });
   }
+};
+
+/** Finishes a doctor sign-in: session, audit, payload. */
+export const completeDoctorLogin = async (req, res, doctor, cleanedEmail) => {
+    // Generate token
+    const token = generateToken(res, doctor._id, 'doctor');
+    await createAuthSession(req, token);
+    await recordAudit({ action: 'doctor.login.success', actorId: doctor._id, actorRole: 'doctor', actorEmail: cleanedEmail, req });
+
+    // Return safe doctor object
+    const safeDoctor = doctor.getSafeObject();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      data: safeDoctor
+    });
 };

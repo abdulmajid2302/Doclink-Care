@@ -6,6 +6,7 @@ import { getErrorMessage, beginLogoutOnce, showLogoutSuccessToast } from '../../
 import { useAuth } from '../../contexts/AuthContext';
 import { ADMIN_PATH } from '../../utils/config';
 import { useNavigate } from 'react-router-dom';
+import { useT } from '../../i18n/useT';
 
 const sessionsBaseForRole = (role) => {
   if (role === 'doctor') return '/api/doctor/sessions';
@@ -32,6 +33,7 @@ const formatWhen = (value) => {
  * props.role — optional override; defaults to AuthContext role
  */
 const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
+    const { t } = useT();
   const { role: authRole, logout } = useAuth();
   const role = roleProp || authRole;
   const navigate = useNavigate();
@@ -52,7 +54,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
       const res = await api(base);
       if (res.success) setSessions(res.data || []);
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Could not load devices'));
+      toast.error(getErrorMessage(error, t('Could not load devices')));
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
       showLogoutSuccessToast('Device signed out');
       await load();
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Something went wrong. Please try again.'));
+      toast.error(getErrorMessage(error, t('Something went wrong. Please try again.')));
     } finally {
       setBusyId(null);
     }
@@ -96,7 +98,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
       await logout(role);
       navigate('/role-selection');
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Something went wrong. Please try again.'));
+      toast.error(getErrorMessage(error, t('Something went wrong. Please try again.')));
       setRevokingAll(false);
     }
   };
@@ -112,7 +114,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
       showLogoutSuccessToast('Other devices signed out');
       await load();
     } catch (error) {
-      toast.error(getErrorMessage(error, 'Something went wrong. Please try again.'));
+      toast.error(getErrorMessage(error, t('Something went wrong. Please try again.')));
     } finally {
       setRevokingAll(false);
     }
@@ -126,17 +128,17 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
         <div>
           <h3 className="text-sm font-black text-gray-900 dark:text-gray-100 flex items-center gap-2">
             <Shield className="w-4 h-4 text-blue-500" />
-            Active devices
+            {t('Active devices')}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Devices where your DocLink account is signed in. Sign out any you do not recognize.
+            {t('Devices where your DocLink account is signed in. Sign out any you do not recognize.')}
           </p>
         </div>
         <button
           type="button"
           onClick={load}
           className="p-2 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-gray-50 dark:hover:bg-slate-800"
-          title="Refresh"
+          title={t('Refresh')}
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
@@ -145,11 +147,11 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-gray-400 py-4">
           <Loader2 className="w-4 h-4 animate-spin" />
-          Loading devices…
+          {t('Loading devices…')}
         </div>
       ) : sessions.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-400 py-2">
-          No tracked sessions yet. Sign out and sign in again to start device tracking on this account.
+          {t('No tracked sessions yet. Sign out and sign in again to start device tracking on this account.')}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -170,7 +172,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
                       {s.deviceLabel || 'Web browser'}
                       {s.isCurrent && (
                         <span className="ml-2 text-[10px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
-                          This device
+                          {t('This device')}
                         </span>
                       )}
                     </p>
@@ -201,7 +203,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
           onClick={signOutOthers}
           className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-40"
         >
-          Sign out other devices
+          {t('Sign out other devices')}
         </button>
         <button
           type="button"
@@ -215,7 +217,7 @@ const ActiveSessionsPanel = ({ role: roleProp } = {}) => {
       </div>
 
       <p className="mt-3 text-[11px] text-gray-400">
-        Auto-logout: you will be signed out after 30 minutes of inactivity on this device.
+        {t('Auto-logout: you will be signed out after 1 hour of inactivity on this device.')}
       </p>
     </div>
   );

@@ -2,11 +2,18 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Voice messages to the AI assistant and photos of symptoms (asked only when used). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
     <application
         android:label="DocLink"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- Security: release builds talk HTTPS only (cleartext HTTP is enabled
+             solely in src/debug for a local backend), and app data, including
+             the encrypted session token, is excluded from device backups. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

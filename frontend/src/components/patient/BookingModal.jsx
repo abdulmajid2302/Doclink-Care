@@ -11,75 +11,7 @@ import toast from 'react-hot-toast';
 import DoctorAvatar from '../doctor/DoctorAvatar';
 import ConflictWarningModal from './ConflictWarningModal';
 import { useTranslation } from '../../contexts/TranslationContext';
-
-const urSpecialtyDict = {
-    'cardiologist': 'دل کا ڈاکٹر',
-    'dermatologist': 'جلد کا ڈاکٹر',
-    'neurologist': 'دماغ اور اعصاب کا ماہر',
-    'pediatrician': 'بچوں کا ڈاکٹر',
-    'physician': 'فزیشن',
-    'general physician': 'جنرل فزیشن',
-    'surgeon': 'سرجن',
-    'general surgeon': 'جنرل سرجن',
-    'dentist': 'ڈینٹسٹ / دانتوں کا ڈاکٹر',
-    'orthopedic': 'ہڈیوں کا ڈاکٹر',
-    'psychiatrist': 'ماہر نفسیات / دماغی صحت',
-    'gynecologist': 'خواتین کا ڈاکٹر (گائناکالوجسٹ)',
-    'ent specialist': 'ناک، کان، گلہ کا ڈاکٹر',
-    'eye specialist': 'آنکھوں کا ڈاکٹر',
-    'ophthalmologist': 'آنکھوں کا ڈاکٹر',
-    'allergist': 'الرجی کا ماہر',
-    'urologist': 'گردہ و مثانہ کا ماہر',
-    'endocrinologist': 'شوگر اور ہارمونز کا ماہر'
-};
-
-const sdSpecialtyDict = {
-    'cardiologist': 'دل جو ڊاڪٽر',
-    'dermatologist': 'کل جو ڊاڪٽر',
-    'neurologist': 'دماغ ۽ مشڪن جو ماهر',
-    'pediatrician': 'ٻارن جو ڊاڪٽر',
-    'physician': 'فزيشن',
-    'general physician': 'جنرل فزيشن',
-    'surgeon': 'سرجن',
-    'general surgeon': 'جنرل سرجن',
-    'dentist': 'ڏندن جو ڊاڪٽر',
-    'orthopedic': 'هڏن جو ڊاڪٽر',
-    'psychiatrist': 'نفسياتي ماهر',
-    'gynecologist': 'عورتن جي بيمارين جو ماهر',
-    'ent specialist': 'نڪ، ڪن، ڳلي جو ڊاڪٽر',
-    'eye specialist': 'اکين جو ڊاڪٽر',
-    'ophthalmologist': 'اکين جو ڊاڪٽر',
-    'allergist': 'الرجي جو ماهر',
-    'urologist': 'گردن جو ماهر',
-    'endocrinologist': 'شگر جو ماهر'
-};
-
-const urNameDict = {
-    'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشہ', 'khan': 'خان', 'ali': 'علی',
-    'ahmed': 'احمد', 'hassan': 'حسن', 'fatima': 'فاطمہ', 'zainab': 'زینب', 'zara': 'زارا',
-    'umar': 'عمر', 'usman': 'عثمان', 'hamza': 'حمزہ', 'sara': 'سارہ', 'maryam': 'مریم', 'bilal': 'بلال'
-};
-
-const sdNameDict = {
-    'majid': 'ماجد', 'iqbal': 'اقبال', 'ayesha': 'عائشه', 'khan': 'خان', 'ali': 'علي',
-    'ahmed': 'احمد', 'hassan': 'حسن', 'fatima': 'فاطمه', 'zainab': 'زينب', 'zara': 'زارا',
-    'umar': 'عمر', 'usman': 'عثمان', 'hamza': 'حمزه', 'sara': 'ساره', 'maryam': 'مريم', 'bilal': 'بلال'
-};
-
-const translateName = (name, activeLang) => {
-    if (activeLang === 'en' || !name) return name;
-    const parts = name.toLowerCase().split(/\s+/);
-    const dict = activeLang === 'ur' ? urNameDict : sdNameDict;
-    const translatedParts = parts.map(p => dict[p] || p.charAt(0).toUpperCase() + p.slice(1));
-    return translatedParts.join(' ');
-};
-
-const translateSpecialty = (spec, activeLang) => {
-    if (activeLang === 'en' || !spec) return spec;
-    const lower = spec.toLowerCase().trim();
-    const dict = activeLang === 'ur' ? urSpecialtyDict : sdSpecialtyDict;
-    return dict[lower] || spec;
-};
+import { translateName, translateSpecialty, translateCity } from '../../utils/doctorL10n';
 
 const translations = {
     en: {
@@ -101,7 +33,14 @@ const translations = {
         evening: 'Evening',
         location: 'Location',
         noSlots: 'No slots available for this session at any clinic',
-        appointmentConfirmed: 'Appointment details confirmed. Tap "Confirm" to send your booking to Dr.',
+        appointmentConfirmed: 'Almost done — check the details, then tap "Confirm booking" to send your request to Dr.',
+        next: 'Next',
+        pickATime: 'Pick a time',
+        confirmBooking: 'Confirm booking',
+        changeTime: 'Change date or time',
+        reasonLabel: 'Reason for visit (optional)',
+        reasonPlaceholder: 'e.g. Fever and cough for 3 days',
+        reasonHint: 'Only your doctor sees this.',
         doctor: 'Doctor',
         date: 'Date',
         time: 'Time',
@@ -151,7 +90,14 @@ const translations = {
         evening: 'شام',
         location: 'پتہ / مقام',
         noSlots: 'اس وقت پر کوئی سلاٹ دستیاب نہیں ہے',
-        appointmentConfirmed: 'تفصیلات درست ہیں۔ ڈاکٹر کو بکنگ بھیجنے کے لیے "تصدیق کریں" دبائیں۔',
+        appointmentConfirmed: 'تقریباً مکمل! تفصیلات دیکھیں، پھر "بکنگ کی تصدیق کریں" دبا کر درخواست بھیجیں۔',
+        next: 'آگے',
+        pickATime: 'وقت منتخب کریں',
+        confirmBooking: 'بکنگ کی تصدیق کریں',
+        changeTime: 'تاریخ یا وقت تبدیل کریں',
+        reasonLabel: 'ملاقات کی وجہ (اختیاری)',
+        reasonPlaceholder: 'مثلاً تین دن سے بخار اور کھانسی',
+        reasonHint: 'یہ صرف آپ کا ڈاکٹر دیکھے گا۔',
         doctor: 'ڈاکٹر',
         date: 'تاریخ',
         time: 'وقت',
@@ -201,7 +147,14 @@ const translations = {
         evening: 'شام',
         location: 'پتو / مقام',
         noSlots: 'هن وقت ڪو به وقت دستياب ناهي',
-        appointmentConfirmed: 'تفصيل درست آهن. ڊاڪٽر کي بڪنگ موڪلڻ لاءِ "تصديق" تي ڪلڪ ڪريو.',
+        appointmentConfirmed: 'لڳ ڀڳ مڪمل! تفصيل ڏسو، پوءِ "بڪنگ جي تصديق ڪريو" دٻائي درخواست موڪليو.',
+        next: 'اڳتي',
+        pickATime: 'وقت چونڊيو',
+        confirmBooking: 'بڪنگ جي تصديق ڪريو',
+        changeTime: 'تاريخ يا وقت بدلايو',
+        reasonLabel: 'ملاقات جو سبب (اختياري)',
+        reasonPlaceholder: 'مثال: ٽن ڏينهن کان بخار ۽ کنگهه',
+        reasonHint: 'اهو صرف توهان جو ڊاڪٽر ڏسندو.',
         doctor: 'ڊاڪٽر',
         date: 'تاريخ',
         time: 'وقت',
@@ -236,7 +189,6 @@ const translations = {
 
 const StepBar = ({ step, t, isRTL }) => {
     const steps = [
-        { label: t.reviewDoctor, icon: <User className="w-3.5 h-3.5" /> },
         { label: t.pickTime, icon: <Clock className="w-3.5 h-3.5" /> },
         { label: t.confirm, icon: <CheckCircle className="w-3.5 h-3.5" /> },
     ];
@@ -270,7 +222,7 @@ const StepBar = ({ step, t, isRTL }) => {
     );
 };
 
-const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = false }) => {
+const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = false, initialDate = null, initialTime = null }) => {
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = translations[activeLang];
@@ -280,6 +232,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
     const isLocal = isUrdu || isSindhi;
 
     const [step, setStep] = useState(0);
+    const [notes, setNotes] = useState('');
     const [slotsData, setSlotsData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selectedDayIndex, setSelectedDayIndex] = useState(0);
@@ -309,7 +262,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
             fetchSlots();
         }
          
-    }, [isOpen, doctor?._id, doctor?.id, initialUrgent]);
+    }, [isOpen, doctor?._id, doctor?.id, initialUrgent, initialDate, initialTime]);
 
     useEffect(() => {
         if (slotsData[selectedDayIndex]) {
@@ -350,6 +303,21 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                     else if (hasAfternoon) setActiveSession('afternoon');
                     else setActiveSession('evening');
                 }
+                // Opened from a time chip on a doctor card: go straight to confirm
+                // if that time is still free.
+                if (initialDate && initialTime) {
+                    const dayIdx = response.data.findIndex(d => d.date === initialDate);
+                    const slot = dayIdx !== -1 && (response.data[dayIdx].slots || []).find(s => s.time === initialTime && !s.isBooked);
+                    if (slot) {
+                        const h = parseInt(slot.time);
+                        setSelectedDayIndex(dayIdx);
+                        setActiveSession(h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening');
+                        setSelectedSlot(slot);
+                        setStep(1);
+                    } else {
+                        toast(t.slotTaken || 'That time was just taken. Please pick another.');
+                    }
+                }
             }
         } catch {
             toast.error(t.loadAvailabilityError);
@@ -369,7 +337,8 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                 clinicName: selectedSlot.clinicName,
                 city: selectedSlot.city,
                 duration: selectedSlot.duration,
-                isUrgent: canBookUrgent && isUrgent
+                isUrgent: canBookUrgent && isUrgent,
+                notes: notes.trim()
             });
             setSuccessInfo({
                 date: slotsData[selectedDayIndex]?.date,
@@ -470,14 +439,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
 
                 <div className="flex-1 overflow-y-auto no-scrollbar bg-white dark:bg-slate-950 relative z-10">
                     {step === 0 && (
-                        <div className="p-6 space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
-                            <div className={`flex gap-3 p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl border border-blue-100 dark:border-blue-900/20 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                                <Info className="w-4 h-4 text-[#38b6ff] shrink-0 mt-0.5" />
-                                <p className="text-xs text-slate-600 dark:text-slate-400 font-semibold leading-relaxed">
-                                    {t.reviewNote}
-                                </p>
-                            </div>
-
+                        <div className="p-4 space-y-5 animate-in fade-in zoom-in-95 duration-500">
                             {canBookUrgent && (
                                 <button
                                     type="button"
@@ -504,28 +466,6 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                 </button>
                             )}
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className={`col-span-2 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 flex items-center gap-3 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
-                                    <Stethoscope className="w-5 h-5 text-[#38b6ff]" />
-                                    <div>
-                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t.specialization}</p>
-                                        <p className="text-sm font-black text-slate-900 dark:text-white">{specialty || '—'}</p>
-                                    </div>
-                                </div>
-                                <div className={`bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 ${isRTL ? 'text-right' : ''}`}>
-                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t.consultFee}</p>
-                                    <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">{t.pkr} {fee}</p>
-                                </div>
-                                <div className={`bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 ${isRTL ? 'text-right' : ''}`}>
-                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{t.experience}</p>
-                                    <p className="text-xl font-black text-slate-900 dark:text-white">{doctor.experience || '—'} <span className="text-xs">{t.yrs}</span></p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {step === 1 && (
-                        <div className="p-4 space-y-5 animate-in fade-in zoom-in-95 duration-500">
                             {loading ? (
                                 <div className="py-20 flex flex-col items-center gap-4">
                                     <div className="relative">
@@ -649,7 +589,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                         </div>
                     )}
 
-                    {step === 2 && (
+                    {step === 1 && (
                         <div className={`p-6 space-y-5 animate-in fade-in slide-in-from-right-4 duration-300 ${isLocal ? 'text-right' : ''}`}>
                             <div className={`bg-emerald-50 dark:bg-emerald-950/20 p-4 rounded-3xl border border-emerald-100 dark:border-emerald-900/20 flex gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                                 <CheckCircle className="w-4 h-4 text-emerald-500 mt-0.5" />
@@ -682,6 +622,21 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                     </div>
                                 ))}
                             </div>
+                            <button type="button" onClick={() => setStep(0)} className="text-xs font-black text-[#38b6ff] hover:underline">
+                                {t.changeTime}
+                            </button>
+                            <div>
+                                <label htmlFor="booking-notes" className="block text-xs font-black text-slate-700 dark:text-slate-300 mb-1.5">{t.reasonLabel}</label>
+                                <textarea
+                                    id="booking-notes"
+                                    value={notes}
+                                    onChange={(e) => setNotes(e.target.value.slice(0, 500))}
+                                    rows={3}
+                                    placeholder={t.reasonPlaceholder}
+                                    className="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-sm outline-none focus:border-[#38b6ff] resize-none"
+                                />
+                                <p className="text-[11px] text-slate-400 mt-1">{t.reasonHint}</p>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -692,11 +647,11 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                     ) : (
                         <button onClick={() => setStep(s => s - 1)} className="flex-1 py-3 text-slate-400 text-xs font-black uppercase tracking-widest hover:text-slate-700 transition-colors uppercase">{t.back}</button>
                     )}
-                    <button onClick={() => { if (step === 2) handleConfirm(); else setStep(s => s + 1); }}
-                        disabled={isSubmitting || (step === 1 && !selectedSlot)}
+                    <button onClick={() => { if (step === 1) handleConfirm(); else setStep(1); }}
+                        disabled={isSubmitting || !selectedSlot}
                         className="flex-[2] py-3.5 bg-gradient-to-r from-[#38b6ff] to-[#0f172a] text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-blue-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                     >
-                        {isSubmitting ? t.booking : step === 0 ? t.chooseTime : step === 1 ? t.reviewDetails : t.confirm}
+                        {isSubmitting ? t.booking : step === 0 ? (selectedSlot ? t.next : t.pickATime) : t.confirmBooking}
                     </button>
                 </div>
             </div>

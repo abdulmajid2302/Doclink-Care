@@ -117,7 +117,11 @@ const translations = {
     }
 };
 
-const PatientQuestionBoard = ({ isOpen, onClose }) => {
+/**
+ * Ask All Doctors. As a side drawer (default) or, with `embedded`, as the
+ * body of the Ask All Doctors page.
+ */
+const PatientQuestionBoard = ({ isOpen, onClose, embedded = false }) => {
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
@@ -274,10 +278,12 @@ const PatientQuestionBoard = ({ isOpen, onClose }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[90] flex justify-end">
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className={embedded ? 'h-full' : 'fixed inset-0 z-[90] flex justify-end'}>
+            {!embedded && <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />}
 
-            <div className={`relative w-full max-w-md h-full bg-white dark:bg-slate-950 shadow-2xl flex flex-col z-10 ${isRTL ? 'text-right' : 'text-left'}`}>
+            <div className={`relative w-full h-full bg-white dark:bg-slate-950 flex flex-col z-10 ${embedded
+                ? 'rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden'
+                : 'max-w-md shadow-2xl'} ${isRTL ? 'text-right' : 'text-left'}`}>
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur" dir={isRTL ? 'rtl' : 'ltr'}>
                     <div className="flex items-center gap-3 min-w-0">

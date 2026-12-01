@@ -1,304 +1,235 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_dimensions.dart';
-import '../../core/constants/app_strings.dart';
-import '../../shared/widgets/doclink_logo.dart';
-import '../../shared/widgets/gradient_button.dart';
-import '../../shared/widgets/custom_text_field.dart';
-import '../../shared/widgets/glass_card.dart';
 
-class PatientLoginScreen extends StatefulWidget {
+import '../../core/auth/session.dart';
+import '../../core/network/api_exception.dart';
+import 'widgets/auth_shell.dart';
+import '../../core/auth/google/google_auth.dart';
+import '../../core/auth/new_device_prompt.dart';
+import '../../core/auth/google/google_button.dart';
+import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/legal_links.dart';
+import '../../core/auth/apple/apple_auth.dart';
+
+/// Patient sign-in. Mirrors `PatientLogin.jsx`: same layout, wording and
+/// validation messages, plus the web's "Continue with Google".
+class PatientLoginScreen extends ConsumerStatefulWidget {
   const PatientLoginScreen({super.key});
 
   @override
-  State<PatientLoginScreen> createState() => _PatientLoginScreenState();
+  ConsumerState<PatientLoginScreen> createState() => _PatientLoginScreenState();
 }
 
-class _PatientLoginScreenState extends State<PatientLoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _obscurePassword = true;
-  bool _isLoading = false;
+class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _obscure = true;
+  bool _loading = false;
+  String? _emailError;
+  String? _passwordError;
 
   @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    // Explain an involuntary sign-out (expired session, suspended account…).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notice = ref.read(sessionProvider.notifier).takeNotice();
+      if (notice != null) showAuthMessage(context, notice);
+    });
   }
 
   @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  /// The web's rules and messages.
+  bool _validate() {
+    final email = _email.text.trim();
+    final password = _password.text;
+    String? emailError;
+    String? passwordError;
+
+    if (email.isEmpty) {
+      emailError = 'Email address is required';
+    } else if (!RegExp(r'\S+@\S+\.\S+').hasMatch(email)) {
+      emailError = 'Please enter a valid email address';
+    }
+    if (password.isEmpty) {
+      passwordError = 'Password is required';
+    } else if (password.length < 6) {
+      passwordError = 'Password must be at least 6 characters';
+    }
+
+    setState(() {
+      _emailError = emailError;
+      _passwordError = passwordError;
+    });
+    return emailError == null && passwordError == null;
+  }
+
+  Future<void> _submit() async {
+    if (_loading || !_validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
+    try {
+      final challenge = await ref.read(sessionProvider.notifier).loginPatient(
+            email: _email.text,
+            password: _password.text,
+          );
+      if (!mounted) return;
+      if (challenge != null) {
+        final ok = await confirmNewDevice(context, ref, challenge);
+        if (!mounted) return;
+        if (!ok) {
+          setState(() => _loading = false);
+          return;
+        }
+      }
+      final name = ref.read(sessionProvider).userName;
+      showAuthMessage(context, 'Welcome back, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
+      context.go('/patient');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      showAuthMessage(context, e.message);
+    }
+  }
+
+  bool _googleBusy = false;
+
+  Future<void> _google(String idToken) async {
+    if (_googleBusy) return;
+    setState(() => _googleBusy = true);
+    try {
+      await ref.read(sessionProvider.notifier).loginPatientWithGoogle(idToken);
+      if (!mounted) return;
+      final name = ref.read(sessionProvider).userName;
+      showAuthMessage(context, 'Welcome, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
+      context.go('/patient');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      showAuthMessage(context, e.message);
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
+
+  void _afterApple() {
+    final name = ref.read(sessionProvider).userName;
+    showAuthMessage(context, 'Welcome, {name}!'.trf({'name': name.isEmpty ? 'Patient'.tr : name}), error: false);
+    context.go('/patient');
+  }
+
+  Widget _googleSection() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 17),
+          Row(children: [
+            Expanded(child: Divider(color: Color(0xFFE5E7EB))),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Text('OR'.tr,
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF9CA3AF), letterSpacing: 1.5)),
+            ),
+            Expanded(child: Divider(color: Color(0xFFE5E7EB))),
+          ]),
+          const SizedBox(height: 14),
+          if (AppleAuth.isAvailable) ...[
+            AppleSignInButton(onSignedIn: _afterApple, onError: (m) => showAuthMessage(context, m)),
+            if (GoogleAuth.isConfigured) const SizedBox(height: 10),
+          ],
+          if (!GoogleAuth.isConfigured)
+            const SizedBox.shrink()
+          else if (_googleBusy)
+            const Center(
+              child: SizedBox(
+                height: 44,
+                child: Padding(padding: EdgeInsets.all(10), child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+            )
+          else
+            GoogleSignInButton(onIdToken: _google, onError: (m) => showAuthMessage(context, m)),
+        ],
+      );
+
+  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-              isDark ? AppColors.backgroundDark : Colors.white,
-            ],
-          ),
-        ),
-        child: Stack(
-          children: [
-            // Decorative blurs
-            Positioned(
-              top: -100,
-              right: -100,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.08),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
+    return AuthShell(
+      title: TextSpan(
+        children: [
+          TextSpan(text: bidiStart + 'Patient'.trRaw, style: TextStyle(color: AuthColors.brandBlue)),
+          TextSpan(text: ' Login'.trRaw + bidiEnd),
+        ],
+      ),
+      subtitle: 'Secure Healthcare Gateway'.tr,
+      children: [
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthField(
+                label: 'Email Address'.tr,
+                controller: _email,
+                icon: LucideIcons.mail,
+                hint: 'name@example.com'.tr,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                errorText: _emailError,
+                onChanged: (_) {
+                  if (_emailError != null) setState(() => _emailError = null);
+                },
               ),
-            ),
-            Positioned(
-              bottom: -100,
-              left: -100,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      Colors.purple.withValues(alpha: 0.06),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Content
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppDimensions.paddingXxl),
-                child: GlassCard(
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      children: [
-                        // Logo
-                        const DocLinkLogo(size: 56),
-                        const SizedBox(height: 24),
-
-                        // Title
-                        RichText(
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Patient ',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                              TextSpan(
-                                text: 'Login',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w900,
-                                  color: isDark
-                                      ? AppColors.textDarkPrimary
-                                      : AppColors.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-
-                        // Subtitle
-                        Text(
-                          AppStrings.secureGateway.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.5,
-                            color: isDark
-                                ? AppColors.textDarkSecondary
-                                : AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-
-                        // Email
-                        CustomTextField(
-                          label: AppStrings.email,
-                          hint: 'Enter your email',
-                          prefixIcon: LucideIcons.mail,
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Email is required';
-                            if (!v.contains('@')) return 'Invalid email';
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Password
-                        CustomTextField(
-                          label: AppStrings.password,
-                          hint: 'Enter your password',
-                          prefixIcon: LucideIcons.lock,
-                          obscureText: _obscurePassword,
-                          controller: _passwordController,
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword
-                                  ? LucideIcons.eyeOff
-                                  : LucideIcons.eye,
-                              size: 18,
-                              color: AppColors.textMuted,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                          ),
-                          validator: (v) {
-                            if (v == null || v.isEmpty) return 'Password is required';
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 8),
-
-                        // Forgot password
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () => context.go('/forgot-password'),
-                            child: Text(
-                              AppStrings.forgotPassword,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Login button
-                        GradientButton(
-                          text: AppStrings.signIn,
-                          isLoading: _isLoading,
-                          onPressed: () async {
-                            if (_formKey.currentState!.validate()) {
-                              setState(() => _isLoading = true);
-                              // TODO: Implement login
-                              await Future.delayed(const Duration(seconds: 1));
-                              if (!context.mounted) return;
-                              setState(() => _isLoading = false);
-                              context.go('/patient');
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Divider
-                        Row(
-                          children: [
-                            const Expanded(child: Divider()),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: Text(
-                                AppStrings.orContinueWith.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.5,
-                                  color: isDark
-                                      ? AppColors.textDarkSecondary
-                                      : AppColors.textMuted,
-                                ),
-                              ),
-                            ),
-                            const Expanded(child: Divider()),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Google Sign In
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            // TODO: Google sign in
-                          },
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            side: const BorderSide(color: AppColors.borderLight),
-                          ),
-                          icon: const Icon(LucideIcons.globe, size: 18),
-                          label: Text(
-                            'Google'.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Sign up link
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              AppStrings.dontHaveAccount,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isDark
-                                    ? AppColors.textDarkSecondary
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => context.go('/patient/signup'),
-                              child: Text(
-                                AppStrings.createAccount,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+              const SizedBox(height: 17), // space-y-5
+              AuthField(
+                label: 'Password'.tr,
+                controller: _password,
+                icon: LucideIcons.lock,
+                hint: '••••••••',
+                obscure: _obscure,
+                onToggleObscure: () => setState(() => _obscure = !_obscure),
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                errorText: _passwordError,
+                onChanged: (_) {
+                  if (_passwordError != null) setState(() => _passwordError = null);
+                },
+                onSubmitted: (_) => _submit(),
+                // `text-xs font-bold text-blue-600`
+                labelTrailing: InkWell(
+                  onTap: () => context.push('/forgot-password'),
+                  child: Text(
+                    'Forgot?'.tr,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 10.2,
+                      fontWeight: FontWeight.w700,
+                      color: AuthColors.blue600,
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        const SizedBox(height: 17),
+        AuthSubmitButton(label: 'Sign In'.tr, loading: _loading, onPressed: _submit),
+        if (GoogleAuth.isConfigured || AppleAuth.isAvailable) _googleSection(),
+        const SizedBox(height: 18),
+        const LegalAgreementText(),
+        const SizedBox(height: 18),
+        AuthFooterLink(
+          prompt: "Don't have an account?",
+          linkLabel: 'Create Account'.tr,
+          onTap: () => context.go('/patient/signup'),
+        ),
+      ],
     );
   }
 }

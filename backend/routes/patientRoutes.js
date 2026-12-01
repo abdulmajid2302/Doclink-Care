@@ -29,6 +29,9 @@ import {
 import { getPublicAnnouncements } from '../Controller/adminController.js';
 import { getAIRecommendation, transcribeAudio, getAIHelp, getSpeech, analyzeLabReport } from '../Controller/aiController.js';
 import { getMySessions, revokeMySession, revokeMyOtherSessions } from '../Controller/sessionController.js';
+import { deleteMyPatientAccount } from '../Controller/accountController.js';
+import { appleLogin } from '../Controller/appleController.js';
+import { getMyQueueStatus } from '../Controller/queueController.js';
 import {
   patientListThreads,
   patientOpenThread,
@@ -62,6 +65,7 @@ router.post('/signup', verifyCaptcha, patientSignup);
 router.post('/login', verifyCaptcha, patientLogin);
 router.post('/phone-login', verifyCaptcha, phoneLogin);
 router.post('/google-login', verifyCaptcha, googleLogin);
+router.post('/apple-login', verifyCaptcha, appleLogin);
 router.post('/reset-password', verifyCaptcha, resetPassword);
 router.post('/verify-phone-reset', verifyPhoneResetToken);
 router.post('/reset-password-phone', resetPasswordWithPhone);
@@ -75,6 +79,8 @@ router.post('/logout', requireAuth, requirePatient, patientLogout);
 router.get('/sessions', requireAuth, requirePatient, getMySessions);
 router.delete('/sessions/:id', requireAuth, requirePatient, revokeMySession);
 router.post('/sessions/revoke-others', requireAuth, requirePatient, revokeMyOtherSessions);
+// The patient deletes their own account (required by the app stores).
+router.delete('/account', requireAuth, requirePatient, deleteMyPatientAccount);
 router.get('/profile', requireAuth, requirePatient, getPatientProfile);
 router.put('/profile', requireAuth, requirePatient, updatePatientProfile);
 // Profile Image Routes
@@ -85,6 +91,7 @@ router.delete('/profile/delete-image', requireAuth, requirePatient, deleteProfil
 router.get('/appointments/check', requireAuth, requirePatient, checkAppointments);
 router.post('/appointments/book', requireAuth, requirePatient, bookAppointment);
 router.get('/appointments', requireAuth, requirePatient, getPatientAppointments);
+router.get('/queue/:appointmentId', requireAuth, requirePatient, getMyQueueStatus);
 router.put('/appointments/:id/cancel', requireAuth, requirePatient, cancelAppointment);
 router.delete('/appointments/:id', requireAuth, requirePatient, deleteAppointment);
 router.post('/appointments/review', requireAuth, requirePatient, submitReview);

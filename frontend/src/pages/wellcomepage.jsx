@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import { useTranslation } from "../contexts/TranslationContext";
 
-
 import logoVideo from "../assets/logovideoo.webm";
 
 const translations = {
@@ -33,19 +32,22 @@ const WelcomePage = () => {
   const navigate = useNavigate();
   const videoRef = useRef(null);
 
+  const handleVideoComplete = () => {
+    setShowContent(true);
+  };
+
   useEffect(() => {
     const video = videoRef.current;
     if (video) {
-      video.play().catch(err => {
-        console.error("Video failed to play:", err);
-        setShowContent(true);
+      video.play().catch((err) => {
+        console.warn("Autoplay playback:", err);
       });
     }
 
-    // Safety timer to show content if video is stuck
+    // Fallback timer: only triggers if video fails or stalls on an unsupported browser
     const timer = setTimeout(() => {
       setShowContent(true);
-    }, 4500);
+    }, 7000);
 
     return () => clearTimeout(timer);
   }, []);
@@ -54,7 +56,7 @@ const WelcomePage = () => {
     <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 md:p-6 transition-colors duration-300 relative overflow-hidden">
 
       {/* Cinematic Background Glow */}
-      
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#38b6ff]/5 dark:bg-[#38b6ff]/10 rounded-full blur-[100px] pointer-events-none animate-pulse" />
 
       {/* Logo Container */}
       <div
@@ -62,18 +64,23 @@ const WelcomePage = () => {
           }`}
         style={{ willChange: 'transform' }}
       >
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          playsInline
-          onEnded={() => setShowContent(true)}
-          className="w-[280px] h-[280px] xs:w-[300px] xs:h-[300px] sm:w-[320px] sm:h-[320px] md:w-[340px] md:h-[340px] lg:w-[360px] lg:h-[360px] pointer-events-none select-none"
-          style={{ objectFit: 'contain', display: 'block' }}
-        >
-          <source src={logoVideo} type="video/webm" />
-          Your browser does not support the video tag.
-        </video>
+        <div className="w-[280px] h-[280px] xs:w-[300px] xs:h-[300px] sm:w-[320px] sm:h-[320px] md:w-[340px] md:h-[340px] lg:w-[360px] lg:h-[360px] flex items-center justify-center select-none pointer-events-none">
+          <video
+            ref={videoRef}
+            src={logoVideo}
+            autoPlay
+            muted
+            playsInline
+            onEnded={handleVideoComplete}
+            onTimeUpdate={(e) => {
+              if (e.target.currentTime >= 3.4 && !showContent) {
+                handleVideoComplete();
+              }
+            }}
+            className="w-full h-full object-contain filter drop-shadow-lg"
+            style={{ backgroundColor: 'transparent' }}
+          />
+        </div>
       </div>
 
       {/* Content */}
@@ -97,7 +104,7 @@ const WelcomePage = () => {
             <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
               <button
                 className="w-full max-w-[320px] py-4.5 rounded-2xl bg-[#38b6ff] text-white text-lg font-black uppercase tracking-[0.2em] shadow-2xl shadow-blue-500/20 hover:bg-[#2a9de6] hover:scale-[1.02] transition-all duration-300 active:scale-[0.98] mx-auto border-2 border-transparent"
-                onClick={() => navigate('/role-selection')}
+                onClick={() => navigate('/patient')}
               >
                 {t.getStarted}
               </button>

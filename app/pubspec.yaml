@@ -13,17 +13,29 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   go_router: ^14.6.2
-  provider: ^6.1.2
   http: ^1.2.2
   shared_preferences: ^2.3.3
   intl: ^0.20.1
-  lucide_icons_flutter: ^3.1.25
   cached_network_image: ^3.3.0
   shimmer: ^3.0.0
   fluttertoast: ^8.2.0
   url_launcher: ^6.3.1
   geolocator: ^13.0.2
   permission_handler: ^11.3.1
+  video_player: ^2.14.1
+  lucide_icons_flutter: ^3.1.25
+  dio: ^5.11.1
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  image_picker: ^1.2.4
+  socket_io_client: ^3.1.6
+  google_sign_in: ^7.2.0
+  google_sign_in_web: ^1.1.3
+  file_picker: ^13.3.3
+  record: ^7.2.0
+  audioplayers: ^6.8.1
+  sign_in_with_apple: ^8.2.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -38,3 +50,43 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/videos/
+
+  fonts:
+    # Same families/weights the web frontend loads from Google Fonts
+    # (index.html: Inter wght@400;500;600;700;800).
+    # Note: the web never loads 900, so `font-black` (900) renders as ExtraBold
+    # there — weight 900 maps to the same ExtraBold face so the app matches.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Inter-ExtraBold.ttf
+          weight: 900
+
+    # Same families the web loads for Urdu/Sindhi text
+    # (index.css: Scheherazade New / Noto Naskh Arabic / Noto Sans Sindhi)
+    - family: Scheherazade New
+      fonts:
+        - asset: assets/fonts/ScheherazadeNew.ttf
+          weight: 400
+        - asset: assets/fonts/ScheherazadeNew-Bold.ttf
+          weight: 700
+    - family: Noto Naskh Arabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
+          weight: 400
+        - asset: assets/fonts/NotoNaskhArabic-Bold.ttf
+          weight: 700
+    - family: Noto Sans Sindhi
+      fonts:
+        - asset: assets/fonts/NotoSansSindhi.ttf
+          weight: 400

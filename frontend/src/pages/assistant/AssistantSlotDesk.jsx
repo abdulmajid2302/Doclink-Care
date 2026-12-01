@@ -10,8 +10,10 @@ import { useAssistantProfile } from '../../contexts/AssistantProfileContext';
 import api from '../../utils/api';
 import toast from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
+import { useT } from '../../i18n/useT';
 
 const AssistantSlotDesk = () => {
+    const { t } = useT();
     const navigate = useNavigate();
     const { profile, profileLoading } = useAssistantProfile();
     const [schedule, setSchedule] = useState(null);
@@ -78,7 +80,7 @@ const AssistantSlotDesk = () => {
 
     const handleBookSlot = async () => {
         if (!selectedPatientId || !bookingSlot || !selectedDay) {
-            toast.error("Please select a patient and an appointment slot.");
+            toast.error(t("Please select a patient and an appointment slot."));
             return;
         }
         setSubmitting(true);
@@ -134,7 +136,7 @@ const AssistantSlotDesk = () => {
                     <div>
                         <div className="flex items-center gap-2 mb-1">
                             <LayoutGrid className="w-5 h-5 text-[#7ed957]" />
-                            <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">Fixed Slot Desk</h1>
+                            <h1 className="text-3xl font-black text-[#0f172a] dark:text-white uppercase tracking-tight">{t('Fixed Slot Desk')}</h1>
                         </div>
                         <p className="text-gray-400 text-sm">
                             Slots auto-computed from doctor's schedule · {schedule?.visitDuration || 10} min per patient
@@ -144,11 +146,11 @@ const AssistantSlotDesk = () => {
                         <div className="flex gap-3 shrink-0">
                             <div className="px-4 py-2.5 bg-[#7ed957]/10 border border-[#7ed957]/20 rounded-xl text-center">
                                 <p className="text-xl font-black text-[#7ed957]">{availableCount}</p>
-                                <p className="text-[9px] font-black text-[#7ed957] uppercase tracking-widest">Available</p>
+                                <p className="text-[9px] font-black text-[#7ed957] uppercase tracking-widest">{t('Available')}</p>
                             </div>
                             <div className="px-4 py-2.5 bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 rounded-xl text-center">
                                 <p className="text-xl font-black text-red-500">{bookedCount}</p>
-                                <p className="text-[9px] font-black text-red-400 uppercase tracking-widest">Booked</p>
+                                <p className="text-[9px] font-black text-red-400 uppercase tracking-widest">{t('Booked')}</p>
                             </div>
                         </div>
                     )}
@@ -205,7 +207,7 @@ const AssistantSlotDesk = () => {
                                             <p className="text-[8px] text-gray-400">{d.visitDuration}m each</p>
                                         </>
                                     ) : (
-                                        <p className="text-[9px] text-gray-400 mt-2">Closed</p>
+                                        <p className="text-[9px] text-gray-400 mt-2">{t('Closed')}</p>
                                     )}
                                 </div>
                             ))}
@@ -275,8 +277,8 @@ const AssistantSlotDesk = () => {
                         {!selectedDay.isAvailable || allSlots.length === 0 ? (
                             <div className="text-center py-16 text-gray-400">
                                 <AlertCircle className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                                <p className="font-black">No slots on this day</p>
-                                <p className="text-xs mt-1">Doctor is not available or all slots are in the past</p>
+                                <p className="font-black">{t('No slots on this day')}</p>
+                                <p className="text-xs mt-1">{t('Doctor is not available or all slots are in the past')}</p>
                             </div>
                         ) : (
                             <div className="space-y-4">
@@ -332,7 +334,7 @@ const AssistantSlotDesk = () => {
                                                         <span className="text-[8px] font-black text-red-400 uppercase tracking-widest">#{slotNumber}</span>
                                                         <Clock className="w-3.5 h-3.5 text-red-400 my-1" />
                                                         <p className="font-black text-xs text-red-500">{slot.displayTime}</p>
-                                                        <p className="text-[8px] text-red-400 font-bold mt-0.5">Booked</p>
+                                                        <p className="text-[8px] text-red-400 font-bold mt-0.5">{t('Booked')}</p>
                                                     </div>
                                                 );
                                             })}
@@ -353,7 +355,7 @@ const AssistantSlotDesk = () => {
                         {/* Modal Header */}
                         <div className="flex items-start justify-between mb-6">
                             <div>
-                                <span className="text-[9px] font-black text-[#7ed957] uppercase tracking-widest block mb-1">Book Fixed Slot</span>
+                                <span className="text-[9px] font-black text-[#7ed957] uppercase tracking-widest block mb-1">{t('Book Fixed Slot')}</span>
                                 <h3 className="text-xl font-black text-slate-900 dark:text-white">{bookingSlot.displayTime}</h3>
                                 <p className="text-xs text-gray-400 mt-0.5">
                                     Slot #{allSlots.findIndex(s => s.time === bookingSlot.time) + 1} ·{' '}
@@ -374,14 +376,14 @@ const AssistantSlotDesk = () => {
                         {/* Patient Search */}
                         <div className="mb-4">
                             <label className="text-xs font-black uppercase tracking-widest text-gray-500 ml-1 block mb-1.5">
-                                Select Patient *
+                                {t('Select Patient *')}
                             </label>
                             <div className="relative">
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                                 <input
                                     value={patientSearch}
                                     onChange={(e) => setPatientSearch(e.target.value)}
-                                    placeholder="Search by name or phone..."
+                                    placeholder={t('Search by name or phone...')}
                                     className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl outline-none focus:border-[#7ed957] dark:text-white text-sm"
                                     autoFocus
                                 />
@@ -393,8 +395,8 @@ const AssistantSlotDesk = () => {
                             {filteredPatients.length === 0 ? (
                                 <div className="text-center py-8">
                                     <User className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                                    <p className="text-gray-400 text-sm font-bold">No patients found</p>
-                                    <p className="text-xs text-gray-400 mt-1">Register a patient first via Walk-in Desk</p>
+                                    <p className="text-gray-400 text-sm font-bold">{t('No patients found')}</p>
+                                    <p className="text-xs text-gray-400 mt-1">{t('Register a patient first via Walk-in Desk')}</p>
                                 </div>
                             ) : filteredPatients.map(p => (
                                 <button
@@ -430,7 +432,7 @@ const AssistantSlotDesk = () => {
                                 onClick={() => setBookingSlot(null)}
                                 className="flex-1 py-3.5 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-black uppercase tracking-widest text-gray-500 hover:border-gray-400 transition-all"
                             >
-                                Cancel
+                                {t('Cancel')}
                             </button>
                             <button
                                 onClick={handleBookSlot}
@@ -438,8 +440,8 @@ const AssistantSlotDesk = () => {
                                 className="flex-1 py-3.5 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-xs font-black uppercase tracking-widest disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-[#7ed957]/20 transition-all"
                             >
                                 {submitting
-                                    ? <><Loader2 className="w-4 h-4 animate-spin" /> Booking...</>
-                                    : <><CheckCircle className="w-4 h-4" /> Confirm Slot</>
+                                    ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('Booking...')}</>
+                                    : <><CheckCircle className="w-4 h-4" /> {t('Confirm Slot')}</>
                                 }
                             </button>
                         </div>

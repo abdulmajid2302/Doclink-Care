@@ -83,12 +83,27 @@ const chatMessageSchema = new mongoose.Schema(
     readAt: {
       type: Date,
       default: null
+    },
+    // Set by the sender's device. Retrying a send with the same ID never
+    // creates a second copy (WhatsApp-style reliable delivery).
+    clientMessageId: {
+      type: String,
+      default: null
+    },
+    // When the recipient's device received the message (two grey ticks).
+    deliveredAt: {
+      type: Date,
+      default: null
     }
   },
   { timestamps: true }
 );
 
 chatMessageSchema.index({ threadId: 1, createdAt: 1 });
+chatMessageSchema.index(
+  { threadId: 1, senderId: 1, clientMessageId: 1 },
+  { unique: true, partialFilterExpression: { clientMessageId: { $type: "string" } } }
+);
 
 const ChatMessage = mongoose.model("ChatMessage", chatMessageSchema);
 

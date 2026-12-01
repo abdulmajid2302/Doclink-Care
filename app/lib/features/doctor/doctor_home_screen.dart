@@ -1,442 +1,599 @@
-import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_dimensions.dart';
+import 'dart:async';
 
-class DoctorHomeScreen extends StatelessWidget {
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/auth/session.dart';
+import '../../core/network/api_exception.dart';
+import '../../core/realtime/realtime.dart';
+import '../../shared/widgets/portal_ui.dart';
+import '../clinic/data/clinic_models.dart';
+import '../clinic/data/clinic_repository.dart';
+import 'data/doctor_models.dart';
+import 'data/doctor_repository.dart';
+import 'widgets/appointment_actions.dart';
+import 'widgets/doctor_bottom_nav_bar.dart';
+import 'widgets/doctor_page.dart';
+import '../../core/l10n/app_lang.dart';
+
+/// Doctor home — the day at a glance: duty switch, live queue, requests
+/// waiting for a decision, today's schedule, inbox and practice numbers.
+class DoctorHomeScreen extends ConsumerStatefulWidget {
   const DoctorHomeScreen({super.key});
 
   @override
+  ConsumerState<DoctorHomeScreen> createState() => _DoctorHomeScreenState();
+}
+
+class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
+  DoctorSelf? _self;
+  DoctorStats? _stats;
+  List<DoctorAppointment> _appointments = const [];
+  QueueSnapshot? _queue;
+  int _unreadChats = 0;
+  int _openQuestions = 0;
+
+  bool _loading = true;
+  String? _error;
+  bool _savingDuty = false;
+  final Set<String> _busy = {};
+  StreamSubscription<RealtimeEvent>? _sub;
+
+  DoctorRepository get _repo => ref.read(doctorRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    ref.listenManual<RealtimeClient?>(
+      realtimeProvider,
+      (_, client) {
+        _sub?.cancel();
+        _sub = client
+            ?.on({'queue:updated', 'chat:message', 'chat:threadUpdated'})
+            .listen((_) => _loadSide());
+      },
+      fireImmediately: true,
+    );
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = _stats == null;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        _repo.fetchProfile(),
+        _repo.fetchStats(),
+        _repo.fetchAppointments(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _self = results[0] as DoctorSelf;
+        _stats = results[1] as DoctorStats;
+        _appointments = results[2] as List<DoctorAppointment>;
+        _loading = false;
+      });
+      _loadSide();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    }
+  }
+
+  /// Queue and inbox numbers. A failure here only hides that card.
+  Future<void> _loadSide() async {
+    try {
+      final q = await ref.read(clinicRepositoryProvider).fetchQueue();
+      if (mounted) setState(() => _queue = q);
+    } on ApiException catch (_) {}
+    try {
+      final threads = await _repo.fetchThreads();
+      final questions = await _repo.fetchOpenQuestions();
+      if (!mounted) return;
+      setState(() {
+        _unreadChats = threads.fold(0, (s, t) => s + t.unreadCount);
+        _openQuestions = questions.length;
+      });
+    } on ApiException catch (_) {}
+  }
+
+  Future<void> _toggleDuty(bool on) async {
+    setState(() => _savingDuty = true);
+    try {
+      final now = await _repo.setEmergencyAvailable(on);
+      if (!mounted) return;
+      setState(() {
+        _self = _self == null
+            ? null
+            : DoctorSelf(
+                id: _self!.id,
+                name: _self!.name,
+                specialization: _self!.specialization,
+                profileImage: _self!.profileImage,
+                emergencyAvailableNow: now,
+                raw: _self!.raw,
+              );
+      });
+      portalToast(context, now ? 'You are now available for emergency bookings.' : 'Emergency availability turned off.');
+    } on ApiException catch (e) {
+      if (mounted) portalToast(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => _savingDuty = false);
+    }
+  }
+
+  Future<void> _act(DoctorAppointment a, AppointmentAction action) async {
+    setState(() => _busy.add(a.id));
+    final message = await runAppointmentAction(context, ref, a, action);
+    if (!mounted) return;
+    setState(() => _busy.remove(a.id));
+    if (message != null) {
+      portalToast(context, message);
+      _load();
+    }
+  }
+
+  String get _greeting {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening'.tr;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-      body: Column(
-        children: [
-          // Header
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.paddingLg,
-              vertical: AppDimensions.paddingLg,
-            ),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.cardDark : Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
+    final name = _self?.displayName ??
+        (ref.watch(sessionProvider).user['name']?.toString().isNotEmpty == true
+            ? 'Dr. ${ref.watch(sessionProvider).user['name'].toString().replaceFirst(RegExp(r'^(dr\.?\s*)+', caseSensitive: false), '')}'
+            : 'Doctor');
+    return DoctorPage(
+      title: 'Dashboard'.tr,
+      caption: _todayLabel(),
+      tab: DoctorNavTab.home,
+      actions: [
+        IconButton(
+          tooltip: 'Refresh'.tr,
+          icon: const Icon(LucideIcons.refreshCw, size: 18, color: PortalColors.body),
+          onPressed: _load,
+        ),
+      ],
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null && _stats == null
+              ? PortalError(message: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                    children: [
+                      _heroCard(name),
+                      const SizedBox(height: 14),
+                      _queueCard(),
+                      const SizedBox(height: 14),
+                      _statsGrid(),
+                      const SizedBox(height: 20),
+                      _pendingSection(),
+                      _todaySection(),
+                      _inboxCard(),
+                      const SizedBox(height: 20),
+                      _analytics(),
+                    ],
+                  ),
                 ),
+    );
+  }
+
+  static String _todayLabel() {
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final n = DateTime.now();
+    return '${days[n.weekday - 1]}, ${n.day} ${months[n.month - 1]}';
+  }
+
+  Widget _heroCard(String name) {
+    final on = _self?.emergencyAvailableNow ?? false;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_greeting.tr.toUpperCase(),
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: 1.5, color: PortalColors.green)),
+          const SizedBox(height: 4),
+          Text(name.tr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.4)),
+          if ((_self?.specialization ?? '').isNotEmpty)
+            Text(_self!.specialization,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF94A3B8))),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Icon(LucideIcons.siren, size: 18, color: on ? PortalColors.red : const Color(0xFF94A3B8)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(on ? 'On emergency duty' : 'Emergency duty off'.tr,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+                      Text(on ? 'Patients can book you urgently now.' : 'Turn on to accept urgent bookings.'.tr,
+                          style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                    ],
+                  ),
+                ),
+                _savingDuty
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                            width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                      )
+                    : Switch(
+                        key: const Key('duty-switch'),
+                        value: on,
+                        activeThumbColor: Colors.white,
+                        activeTrackColor: PortalColors.red,
+                        onChanged: _self == null ? null : _toggleDuty,
+                      ),
               ],
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.secondaryGradient,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          LucideIcons.stethoscope,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Dr. Ahmad Khan',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: isDark
-                                    ? AppColors.textDarkPrimary
-                                    : AppColors.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              'Cardiologist',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark
-                                    ? AppColors.textDarkSecondary
-                                    : AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _buildHeaderIcon(
-                        icon: LucideIcons.bell,
-                        isDark: isDark,
-                        badge: 3,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildHeaderIcon(
-                        icon: LucideIcons.settings,
-                        isDark: isDark,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Content
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppDimensions.paddingLg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Stats grid
-                  Row(
-                    children: [
-                      _buildStatCard(
-                        icon: LucideIcons.calendarCheck,
-                        value: '12',
-                        label: "Today's\nAppointments",
-                        color: AppColors.primary,
-                        isDark: isDark,
-                      ),
-                      const SizedBox(width: 12),
-                      _buildStatCard(
-                        icon: LucideIcons.users,
-                        value: '89',
-                        label: 'Total\nPatients',
-                        color: AppColors.secondary,
-                        isDark: isDark,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _buildStatCard(
-                        icon: LucideIcons.clock,
-                        value: '5',
-                        label: 'Pending\nConfirmations',
-                        color: AppColors.warning,
-                        isDark: isDark,
-                      ),
-                      const SizedBox(width: 12),
-                      _buildStatCard(
-                        icon: LucideIcons.star,
-                        value: '4.8',
-                        label: 'Average\nRating',
-                        color: AppColors.elite,
-                        isDark: isDark,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Today's schedule
-                  Text(
-                    "Today's Schedule".toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.5,
-                      color: isDark
-                          ? AppColors.textDarkSecondary
-                          : AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildScheduleItem(
-                    time: '09:00 AM',
-                    patient: 'Ali Hassan',
-                    type: 'Checkup',
-                    status: 'confirmed',
-                    isDark: isDark,
-                  ),
-                  _buildScheduleItem(
-                    time: '10:00 AM',
-                    patient: 'Sara Malik',
-                    type: 'Follow-up',
-                    status: 'pending',
-                    isDark: isDark,
-                  ),
-                  _buildScheduleItem(
-                    time: '11:30 AM',
-                    patient: 'Fatima Bibi',
-                    type: 'Consultation',
-                    status: 'confirmed',
-                    isDark: isDark,
-                  ),
-                  const SizedBox(height: 100),
-                ],
-              ),
             ),
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNavBar(isDark),
     );
   }
 
-  Widget _buildHeaderIcon({
-    required IconData icon,
-    required bool isDark,
-    int badge = 0,
-  }) {
-    return Stack(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
-          ),
-        ),
-        if (badge > 0)
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Container(
-              width: 16,
-              height: 16,
-              decoration: const BoxDecoration(
-                color: AppColors.error,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  '$badge',
-                  style: const TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildStatCard({
-    required IconData icon,
-    required String value,
-    required String label,
-    required Color color,
-    required bool isDark,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.cardDark : Colors.white,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 18),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-                color: isDark
-                    ? AppColors.textDarkPrimary
-                    : AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: isDark
-                    ? AppColors.textDarkSecondary
-                    : AppColors.textSecondary,
-                height: 1.3,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildScheduleItem({
-    required String time,
-    required String patient,
-    required String type,
-    required String status,
-    required bool isDark,
-  }) {
-    final statusColor = status == 'confirmed' ? AppColors.success : AppColors.warning;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-      ),
+  Widget _queueCard() {
+    final q = _queue;
+    return PortalCard(
+      onTap: () => context.go('/doctor/queue'),
       child: Row(
         children: [
-          // Time
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            width: 58,
+            height: 58,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              color: PortalColors.green.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(18),
             ),
-            child: Text(
-              time,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primary,
-              ),
-            ),
+            child: q?.nowServingToken == null
+                ? const Icon(LucideIcons.listOrdered, color: Color(0xFF4D7C0F))
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('NOW'.tr, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: Color(0xFF4D7C0F))),
+                      Text('#${q!.nowServingToken}',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF365314))),
+                    ],
+                  ),
           ),
-          const SizedBox(width: 12),
-
-          // Patient info
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('Live Queue'.tr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+                const SizedBox(height: 2),
                 Text(
-                  patient,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: isDark
-                        ? AppColors.textDarkPrimary
-                        : AppColors.textPrimary,
-                  ),
-                ),
-                Text(
-                  type,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: isDark
-                        ? AppColors.textDarkSecondary
-                        : AppColors.textSecondary,
-                  ),
+                  q == null
+                      ? 'Open to see who is waiting today'
+                      : q.waiting == 0 && q.inConsultation == 0
+                          ? (q.notArrived > 0 ? '{n} booked, not arrived yet'.trf({'n': q.notArrived}) : 'Nobody waiting right now'.tr)
+                          : '${'{n} waiting · {m} seen'.trf({'n': q.waiting, 'm': q.done})}'
+                              '${q.estimatedClearMinutes > 0 ? ' · ${'~{n} min left'.trf({'n': q.estimatedClearMinutes})}' : ''}',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: PortalColors.body),
                 ),
               ],
             ),
           ),
-
-          // Status
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              status.toUpperCase(),
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w900,
-                color: statusColor,
-                letterSpacing: 1,
-              ),
-            ),
-          ),
+          const Icon(LucideIcons.chevronRight, size: 18, color: PortalColors.muted),
         ],
       ),
     );
   }
 
-  Widget _buildBottomNavBar(bool isDark) {
-    final navItems = [
-      (LucideIcons.home, 'Home', true),
-      (LucideIcons.calendar, 'Appointments', false),
-      (LucideIcons.users, 'Patients', false),
-      (LucideIcons.messageCircle, 'Chats', false),
-      (LucideIcons.user, 'Profile', false),
+  Widget _statsGrid() {
+    final s = _stats!;
+    final today = _appointments.where((a) => a.isToday && a.status == 'Confirmed').length;
+    final tiles = [
+      PortalStat(
+          icon: LucideIcons.hourglass,
+          value: '${s.pending}',
+          label: 'Pending requests'.tr,
+          color: PortalColors.amber,
+          onTap: () => context.go('/doctor/appointments?status=pending')),
+      PortalStat(
+          icon: LucideIcons.calendarClock,
+          value: '$today',
+          label: 'Confirmed today'.tr,
+          color: PortalColors.blue,
+          onTap: () => context.go('/doctor/appointments?status=confirmed')),
+      PortalStat(
+          icon: LucideIcons.circleCheck,
+          value: '${s.completed}',
+          label: 'Completed'.tr,
+          color: PortalColors.emerald,
+          onTap: () => context.go('/doctor/appointments?status=completed')),
+      PortalStat(
+          icon: LucideIcons.users,
+          value: '${s.patients}',
+          label: 'Patients'.tr,
+          color: PortalColors.violet,
+          onTap: () => context.push('/doctor/patients')),
     ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
+    return Column(
+      children: [
+        Row(children: [Expanded(child: tiles[0]), const SizedBox(width: 10), Expanded(child: tiles[1])]),
+        const SizedBox(height: 10),
+        Row(children: [Expanded(child: tiles[2]), const SizedBox(width: 10), Expanded(child: tiles[3])]),
+        const SizedBox(height: 10),
+        PortalCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              const Icon(LucideIcons.wallet, size: 18, color: PortalColors.emerald),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Earnings from completed visits'.tr,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: PortalColors.body)),
+              ),
+              Text(formatRupees(s.earnings),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+            ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pendingSection() {
+    final pending = _appointments.where((a) => a.status == 'Pending').toList();
+    if (pending.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PortalLabel(
+            'Waiting for your decision ({n})'.trf({'n': pending.length}),
+            trailing: pending.length > 3
+                ? GestureDetector(
+                    onTap: () => context.go('/doctor/appointments?status=pending'),
+                    child: Text('VIEW ALL'.tr,
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: PortalColors.blue)),
+                  )
+                : null,
+          ),
+          for (final a in pending.take(3))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AppointmentCard(
+                appointment: a,
+                busy: _busy.contains(a.id),
+                onAction: (action) => _act(a, action),
+              ),
+            ),
         ],
       ),
-      child: SafeArea(
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: navItems.map((item) {
-              final isActive = item.$3;
-              return Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      item.$1,
-                      size: 20,
-                      color: isActive
-                          ? AppColors.secondary
-                          : AppColors.textMuted,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.$2.toUpperCase(),
+    );
+  }
+
+  Widget _todaySection() {
+    final today = _appointments.where((a) => a.isToday && a.status == 'Confirmed').toList()
+      ..sort((a, b) => minutesOfDay(a.appointment.timeSlot).compareTo(minutesOfDay(b.appointment.timeSlot)));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PortalLabel("Today's schedule ({n})".trf({'n': today.length})),
+          if (today.isEmpty)
+            PortalCard(
+              child: PortalNotice(
+                icon: LucideIcons.calendar,
+                title: 'No confirmed visits today'.tr,
+                message: 'Confirmed appointments for today appear here in time order.'.tr,
+                compact: true,
+              ),
+            )
+          else
+            PortalCard(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
+                  for (var i = 0; i < today.length; i++) ...[
+                    if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: PortalColors.line),
+                    _scheduleRow(today[i]),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _scheduleRow(DoctorAppointment a) {
+    return ListTile(
+      dense: true,
+      onTap: () => showAppointmentDetails(context, ref, a, onChanged: _load),
+      leading: Container(
+        width: 62,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: PortalColors.line, borderRadius: BorderRadius.circular(10)),
+        child: Text(a.appointment.displayTime.isEmpty ? '—' : a.appointment.displayTime,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+      ),
+      title: Text(a.patientName.tr,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: PortalColors.ink)),
+      subtitle: Text(
+        [
+          if (a.appointment.isUrgent) 'Urgent',
+          if (a.appointment.bookedAtClinic) 'Clinic booking',
+          if (a.appointment.clinicName.isNotEmpty) a.appointment.clinicName,
+        ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11.5,
+          color: a.appointment.isUrgent ? PortalColors.red : PortalColors.body,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      trailing: const Icon(LucideIcons.chevronRight, size: 16, color: PortalColors.muted),
+    );
+  }
+
+  Widget _inboxCard() {
+    Widget item(IconData icon, String label, int count, Color color, String tab) => Expanded(
+          child: PortalCard(
+            onTap: () => context.go('/doctor/inbox?tab=$tab'),
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(label.tr,
+                      maxLines: 2,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: PortalColors.ink)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: count > 0 ? color : PortalColors.line,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text('$count',
                       style: TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                        color: isActive
-                            ? AppColors.secondary
-                            : AppColors.textMuted,
+                          fontSize: 11, fontWeight: FontWeight.w900, color: count > 0 ? Colors.white : PortalColors.muted)),
+                ),
+              ],
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PortalLabel('Inbox'.tr),
+        Row(children: [
+          item(LucideIcons.messageCircle, 'Unread chat messages'.tr, _unreadChats, PortalColors.blue, 'chats'.tr),
+          const SizedBox(width: 10),
+          item(LucideIcons.circleHelp, 'Open patient questions'.tr, _openQuestions, PortalColors.violet, 'questions'.tr),
+        ]),
+      ],
+    );
+  }
+
+  Widget _analytics() {
+    final s = _stats!;
+    final maxVisits = s.monthly.fold<int>(0, (m, p) => p.visits > m ? p.visits : m);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PortalLabel('Completed visits · last 6 months'.tr),
+        PortalCard(
+          child: Column(
+            children: [
+              SizedBox(
+                height: 130,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final p in s.monthly)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text('${p.visits}',
+                                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: PortalColors.body)),
+                              const SizedBox(height: 4),
+                              Container(
+                                height: maxVisits == 0 ? 4 : 4 + 86 * p.visits / maxVisits,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [PortalColors.blue, PortalColors.green],
+                                    begin: Alignment.bottomCenter,
+                                    end: Alignment.topCenter,
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(p.month.tr,
+                                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: PortalColors.muted)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (s.popularSlots.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: PortalColors.line),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text('Busiest times'.tr,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: PortalColors.body)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final (slot, count) in s.popularSlots.take(3))
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(color: PortalColors.line, borderRadius: BorderRadius.circular(8)),
+                              child: Text('$slot · $count',
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: PortalColors.ink)),
+                            ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              );
-            }).toList(),
+              ],
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
 }

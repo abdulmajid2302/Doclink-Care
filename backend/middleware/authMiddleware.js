@@ -3,9 +3,9 @@ import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import Admin from '../Models/Admin.js';
 import ClinicAssistant from '../Models/ClinicAssistant.js';
-import { findActiveSessionByJti, touchSession, getClientIp } from '../utils/sessionService.js';
+import { findActiveSessionByJti, touchSession, getClientIp, isSessionIdle, rotateSessionToken, revokeSessionByJti } from '../utils/sessionService.js';
 import AuthSession from '../Models/AuthSession.js';
-import { getTokenFromRequest, clearAuthCookies } from '../utils/authCookies.js';
+import { getTokenFromRequest, clearAuthCookies, setTokenCookie } from '../utils/authCookies.js';
 
 export const requireAuth = async (req, res, next) => {
     const token = getTokenFromRequest(req);
@@ -57,9 +57,31 @@ export const requireAuth = async (req, res, next) => {
                     code: 'SESSION_REVOKED'
                 });
             }
+            // Server-side idle timeout: no request for too long ends the session.
+            if (isSessionIdle(session)) {
+                await revokeSessionByJti(decoded.jti);
+                clearAuthCookies(res);
+                return res.status(401).json({
+                    success: false,
+                    message: 'You were signed out after 1 hour of inactivity. Please sign in again.',
+                    code: 'SESSION_IDLE'
+                });
+            }
             req.tokenJti = decoded.jti;
             req.authSessionId = session._id;
             touchSession(decoded.jti);
+
+            // Rolling session: swap an older token for a fresh one.
+            try {
+                const fresh = await rotateSessionToken(req, decoded, session);
+                if (fresh) {
+                    res.setHeader('X-Auth-Token', fresh);
+                    setTokenCookie(res, fresh);
+                    req.tokenJti = jwt.decode(fresh)?.jti || req.tokenJti;
+                }
+            } catch (rotationError) {
+                console.error('[requireAuth] token rotation failed:', rotationError.message);
+            }
         }
 
         // Determine model based on role attached to token
@@ -134,6 +156,16 @@ export const requirePatient = async (req, res, next) => {
         next();
     } else {
         res.status(403).json({ success: false, message: 'Access denied. Patient privileges required.' });
+    }
+};
+
+/** Clinic staff: the doctor or one of the doctor's clinic assistants. */
+export const requireClinicStaff = async (req, res, next) => {
+    const role = req.userRole || req.user?.role;
+    if (req.user && (role === 'doctor' || role === 'assistant')) {
+        next();
+    } else {
+        res.status(403).json({ success: false, message: 'Access denied. Clinic staff privileges required.' });
     }
 };
 
