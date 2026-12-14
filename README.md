@@ -520,3 +520,5 @@ For questions, bugs, or partnership inquiries:
 <p align="center">
   <strong>DocLink</strong> — Intelligent healthcare discovery, verified professionals, instant care.
 </p>
+#   D o c l i n k - C a r e  
+ 

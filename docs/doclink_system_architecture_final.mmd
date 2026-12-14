@@ -1,0 +1,60 @@
+flowchart TB
+    classDef client fill:#E0F2FE,stroke:#38B6FF,stroke-width:1.5px,color:#0F172A
+    classDef service fill:#FFFFFF,stroke:#1E88E5,stroke-width:1.5px,color:#0F172A
+    classDef ai fill:#ECFDF5,stroke:#10B981,stroke-width:1.5px,color:#065F46
+    classDef db fill:#0F172A,stroke:#334155,stroke-width:1.5px,color:#FFFFFF
+    classDef ext fill:#F1F5F9,stroke:#64748B,stroke-width:1.5px,stroke-dasharray:4 2,color:#0F172A
+
+    subgraph L1["Layer 1: Presentation Layer"]
+        direction LR
+        PWeb["Patient Portal<br/>(React 19)"]:::client
+        DWeb["Doctor Portal<br/>(React 19)"]:::client
+        AWeb["Clinic Assistant Portal<br/>(React 19)"]:::client
+        AdWeb["Admin Dashboard<br/>(React 19)"]:::client
+        FApp["Flutter Mobile App<br/>(iOS / Android / Web)"]:::client
+    end
+
+    subgraph L2["Layer 2: Application / Backend Layer (Node.js + Express 5)"]
+        direction LR
+        API["REST API &amp; Socket.IO"]:::service
+        Auth["Authentication &amp; Authorization"]:::service
+        Users["Patient, Doctor &amp; Assistant<br/>Management"]:::service
+        Consult["Consultation &amp; Notification<br/>Management"]:::service
+        Match["Doctor Recommendation /<br/>Matching"]:::service
+        Media["Medical Image<br/>Management"]:::service
+        API --> Auth & Users & Consult & Match & Media
+    end
+
+    subgraph L3["Layer 3: AI Integration Layer (Decision-Support Only)"]
+        direction LR
+        OAI_Int["OpenAI API Integration<br/>(Symptom &amp; Follow-up)"]:::ai
+        SpecID["Medical Specialty<br/>Identification"]:::ai
+        Safety["AI Safety / Triage Support<br/>(Emergency Flagging)"]:::ai
+        OAI_Int --> SpecID --> Safety
+    end
+
+    subgraph L4["Layer 4: Data Layer (MongoDB)"]
+        direction LR
+        DB_ID[("Identity and Security Data")]:::db
+        DB_CL[("Clinical and Booking Data")]:::db
+        DB_CM[("Communication Data")]:::db
+    end
+
+    subgraph L5["Layer 5: External Services Layer"]
+        direction LR
+        Ext_OAI["OpenAI API"]:::ext
+        Ext_CLD["Cloudinary"]:::ext
+        Ext_GM["Google Maps"]:::ext
+        Ext_MSG["Nodemailer &amp; Twilio"]:::ext
+    end
+
+    PWeb & DWeb & AWeb & AdWeb & FApp -->|"HTTP / REST &amp; Socket.IO"| API
+    Consult -->|"Symptom Payload"| OAI_Int
+    SpecID -->|"Specialty Recommendation"| Match
+    Auth -->|"Mongoose ODM"| DB_ID
+    Users & Consult & Match -->|"Mongoose ODM"| DB_CL
+    Media -->|"Mongoose ODM"| DB_CM
+    OAI_Int -->|"HTTPS / JSON"| Ext_OAI
+    Media -->|"Image Upload / URL"| Ext_CLD
+    Consult -->|"Email / SMS"| Ext_MSG
+    PWeb & FApp -->|"Geolocation"| Ext_GM

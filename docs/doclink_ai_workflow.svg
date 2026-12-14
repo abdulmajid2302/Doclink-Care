@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="Inter, Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E88E5"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="#F8FAFC"/>
+
+  <!-- Header -->
+  <rect x="0" y="0" width="1920" height="76" fill="#0F172A"/>
+  <text x="48" y="48" fill="#FFFFFF" font-size="26" font-weight="800">DocLink: AI-Assisted Symptom Understanding &amp; Specialty Identification Workflow</text>
+
+  <!-- Container 1: DocLink Interface -->
+  <rect x="50" y="130" width="350" height="780" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="50" y="130" width="350" height="44" rx="16" fill="#E0F2FE"/>
+  <rect x="50" y="158" width="350" height="16" fill="#E0F2FE"/>
+  <text x="225" y="158" fill="#0F172A" font-size="16" font-weight="800" text-anchor="middle">DocLink Interface (Client)</text>
+
+  <g transform="translate(80, 260)">
+    <rect width="290" height="150" rx="12" fill="#F0F9FF" stroke="#38B6FF" stroke-width="2"/>
+    <text x="145" y="42" fill="#0F172A" font-size="16" font-weight="700" text-anchor="middle">Patient Symptom Input</text>
+    <text x="145" y="72" fill="#475569" font-size="13" text-anchor="middle">Web (AIRecordModal.jsx)</text>
+    <text x="145" y="94" fill="#475569" font-size="13" text-anchor="middle">Mobile (ai_assistant_modal.dart)</text>
+    <text x="145" y="126" fill="#0369A1" font-size="12" font-weight="700" text-anchor="middle">Implemented</text>
+  </g>
+
+  <g transform="translate(80, 620)">
+    <rect width="290" height="140" rx="12" fill="#F0F9FF" stroke="#38B6FF" stroke-width="2"/>
+    <text x="145" y="42" fill="#0F172A" font-size="16" font-weight="700" text-anchor="middle">Results &amp; Follow-Up UI</text>
+    <text x="145" y="72" fill="#475569" font-size="13" text-anchor="middle">Displays follow-up questions &amp;</text>
+    <text x="145" y="92" fill="#475569" font-size="13" text-anchor="middle">recommended doctors</text>
+    <text x="145" y="120" fill="#0369A1" font-size="12" font-weight="700" text-anchor="middle">Implemented</text>
+  </g>
+
+  <!-- Container 2: DocLink Backend -->
+  <rect x="470" y="130" width="440" height="780" rx="16" fill="#FFFFFF" stroke="#1E88E5" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="470" y="130" width="440" height="44" rx="16" fill="#DBEAFE"/>
+  <rect x="470" y="158" width="440" height="16" fill="#DBEAFE"/>
+  <text x="690" y="158" fill="#0F172A" font-size="16" font-weight="800" text-anchor="middle">DocLink Backend (Node.js / Express)</text>
+
+  <g transform="translate(505, 260)">
+    <rect width="370" height="150" rx="12" fill="#F8FAFC" stroke="#1E88E5" stroke-width="2"/>
+    <text x="185" y="40" fill="#0F172A" font-size="16" font-weight="700" text-anchor="middle">1. Input Validation &amp; Prep</text>
+    <text x="185" y="70" fill="#475569" font-size="13" text-anchor="middle">Validates symptom payload &amp;</text>
+    <text x="185" y="90" fill="#475569" font-size="13" text-anchor="middle">prepares prompt (aiController.js)</text>
+    <text x="185" y="126" fill="#1E88E5" font-size="12" font-weight="700" text-anchor="middle">Implemented</text>
+  </g>
+
+  <g transform="translate(505, 480)">
+    <rect width="370" height="140" rx="12" fill="#F8FAFC" stroke="#1E88E5" stroke-width="2"/>
+    <text x="185" y="40" fill="#0F172A" font-size="16" font-weight="700" text-anchor="middle">2. AI Response Handling</text>
+    <text x="185" y="70" fill="#475569" font-size="13" text-anchor="middle">Parses OpenAI response &amp; extracts</text>
+    <text x="185" y="90" fill="#475569" font-size="13" text-anchor="middle">potentially relevant specialty</text>
+    <text x="185" y="120" fill="#1E88E5" font-size="12" font-weight="700" text-anchor="middle">Implemented</text>
+  </g>
+
+  <g transform="translate(505, 690)">
+    <rect width="370" height="150" rx="12" fill="#0F172A"/>
+    <text x="185" y="42" fill="#38B6FF" font-size="16" font-weight="800" text-anchor="middle">3. Doctor-Matching Process</text>
+    <text x="185" y="72" fill="#E2E8F0" font-size="13" text-anchor="middle">Separate Backend Responsibility</text>
+    <text x="185" y="94" fill="#94A3B8" font-size="13" text-anchor="middle">Filters verified doctors by specialty,</text>
+    <text x="185" y="114" fill="#94A3B8" font-size="13" text-anchor="middle">city &amp; availability (Not AI)</text>
+    <text x="185" y="136" fill="#7ED957" font-size="12" font-weight="700" text-anchor="middle">Implemented</text>
+  </g>
+
+  <!-- Container 3: External AI Service (OpenAI API) -->
+  <rect x="980" y="130" width="890" height="780" rx="16" fill="#FFFFFF" stroke="#10B981" stroke-width="2" stroke-dasharray="8 4" filter="url(#shadow)"/>
+  <rect x="980" y="130" width="890" height="44" rx="16" fill="#ECFDF5"/>
+  <rect x="980" y="158" width="890" height="16" fill="#ECFDF5"/>
+  <text x="1425" y="158" fill="#065F46" font-size="16" font-weight="800" text-anchor="middle">External AI Service: OpenAI API (Decision-Support Only — Not a Diagnosis)</text>
+
+  <g transform="translate(1030, 260)">
+    <rect width="360" height="160" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+    <text x="180" y="44" fill="#065F46" font-size="16" font-weight="700" text-anchor="middle">Symptom Understanding</text>
+    <text x="180" y="74" fill="#047857" font-size="13" text-anchor="middle">Processes &amp; interprets</text>
+    <text x="180" y="94" fill="#047857" font-size="13" text-anchor="middle">patient-provided symptoms</text>
+    <text x="180" y="132" fill="#065F46" font-size="12" font-weight="700" text-anchor="middle">Implemented (openaiClient.js)</text>
+  </g>
+
+  <g transform="translate(1460, 260)">
+    <rect width="360" height="160" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+    <text x="180" y="44" fill="#065F46" font-size="16" font-weight="700" text-anchor="middle">Follow-Up Questions</text>
+    <text x="180" y="74" fill="#047857" font-size="13" text-anchor="middle">Generates clarifying questions</text>
+    <text x="180" y="94" fill="#047857" font-size="13" text-anchor="middle">when details are incomplete</text>
+    <text x="180" y="132" fill="#065F46" font-size="12" font-weight="700" text-anchor="middle">Implemented (isClarificationNeeded)</text>
+  </g>
+
+  <g transform="translate(1180, 500)">
+    <rect width="490" height="160" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+    <text x="245" y="44" fill="#065F46" font-size="17" font-weight="800" text-anchor="middle">Potentially Relevant Medical Specialty</text>
+    <text x="245" y="76" fill="#047857" font-size="14" text-anchor="middle">Identifies a potentially relevant medical specialty</text>
+    <text x="245" y="98" fill="#047857" font-size="14" text-anchor="middle">and returns structured result to DocLink Backend</text>
+    <text x="245" y="134" fill="#065F46" font-size="12" font-weight="700" text-anchor="middle">Implemented (Does NOT perform doctor matching)</text>
+  </g>
+
+  <!-- Arrows -->
+  <!-- UI -> Backend Validation -->
+  <line x1="370" y1="335" x2="500" y2="335" stroke="#1E88E5" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+  <text x="435" y="320" fill="#0369A1" font-size="12" font-weight="700" text-anchor="middle">HTTPS POST</text>
+
+  <!-- Backend Validation -> OpenAI Symptom Understanding -->
+  <line x1="875" y1="335" x2="1025" y2="335" stroke="#10B981" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <text x="950" y="320" fill="#065F46" font-size="12" font-weight="700" text-anchor="middle">OpenAI API</text>
+
+  <!-- OpenAI Symptom -> Follow-Up -->
+  <line x1="1390" y1="340" x2="1455" y2="340" stroke="#10B981" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+
+  <!-- OpenAI Symptom -> Specialty Identification -->
+  <line x1="1210" y1="420" x2="1320" y2="495" stroke="#10B981" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+
+  <!-- Specialty Identification -> Backend AI Response Handling -->
+  <line x1="1180" y1="560" x2="880" y2="560" stroke="#10B981" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <text x="1030" y="545" fill="#065F46" font-size="12" font-weight="700" text-anchor="middle">Suggested Specialty</text>
+
+  <!-- Backend AI Response Handling -> Doctor Matching -->
+  <line x1="690" y1="620" x2="690" y2="685" stroke="#0F172A" stroke-width="2.5" marker-end="url(#arrow-dark)"/>
+  <text x="775" y="658" fill="#0F172A" font-size="12" font-weight="700" text-anchor="middle">Pass Specialty</text>
+
+  <!-- Doctor Matching -> UI Results -->
+  <line x1="505" y1="740" x2="375" y2="700" stroke="#1E88E5" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+  <text x="438" y="750" fill="#0369A1" font-size="12" font-weight="700" text-anchor="middle">Doctors &amp; Guidance</text>
+
+  <!-- Footer -->
+  <rect x="50" y="950" width="1820" height="72" rx="12" fill="#0F172A"/>
+  <text x="960" y="992" fill="#E2E8F0" font-size="15" font-weight="600" text-anchor="middle">Responsibility Boundary: AI provides symptom understanding, follow-up questions, and potentially relevant specialty identification only. Doctor matching is executed by the DocLink Backend.</text>
+</svg>

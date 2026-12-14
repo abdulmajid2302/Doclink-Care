@@ -1,0 +1,33 @@
+flowchart LR
+    classDef ui fill:#E0F2FE,stroke:#38B6FF,stroke-width:1.5px,color:#0F172A
+    classDef backend fill:#FFFFFF,stroke:#1E88E5,stroke-width:1.5px,color:#0F172A
+    classDef ai fill:#ECFDF5,stroke:#10B981,stroke-width:1.5px,color:#065F46
+    classDef match fill:#0F172A,stroke:#334155,stroke-width:1.5px,color:#FFFFFF
+
+    subgraph Client["DocLink Interface (Implemented)"]
+        UI["Patient Symptom Input &amp;<br/>Follow-Up UI"]:::ui
+    end
+
+    subgraph Backend["DocLink Backend (Node.js / Express)"]
+        Val["1. Input Validation &amp;<br/>Prompt Preparation"]:::backend
+        Resp["2. AI Response Handling &amp;<br/>Specialty Extraction"]:::backend
+    end
+
+    subgraph ExternalAI["External AI Service: OpenAI API (Implemented)"]
+        OAI["Symptom Understanding &amp;<br/>Interpretation"]:::ai
+        FU["Follow-Up Question<br/>Generation"]:::ai
+        Spec["Potentially Relevant Medical<br/>Specialty Identification"]:::ai
+        OAI --> FU
+        OAI --> Spec
+    end
+
+    subgraph Separate["Separate Backend Process"]
+        Match["Doctor-Matching Process<br/>(Specialty, City &amp; Availability)"]:::match
+    end
+
+    UI -->|"1. Symptom Description (HTTPS POST)"| Val
+    Val -->|"2. Prepared Payload (HTTPS JSON)"| OAI
+    FU -.->|"3. Follow-Up Question (if needed)"| UI
+    Spec -->|"4. Suggested Specialty"| Resp
+    Resp -->|"5. Pass Suggested Specialty"| Match
+    Match -->|"6. Recommended Doctors"| UI
