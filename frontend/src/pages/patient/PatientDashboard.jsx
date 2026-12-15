@@ -3,31 +3,20 @@ import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
 import { getStoredAuth } from "../../utils/authStorage";
 import {
-  User,
   Search,
-  Calendar,
   Activity,
   ChevronDown,
   Navigation,
   ArrowUp,
   LayoutGrid,
   ArrowRight,
-  Home,
   Bot,
   Stethoscope,
   Star,
   Sparkles,
-  FileText,
-  ChevronRight,
-  Globe,
-  FileUp,
-  Zap,
-  Image as ImageIcon,
   AlertTriangle
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
-import PatientNavbar from "../../components/patient/PatientNavbar";
-import PatientMobileTabBar from "../../components/patient/PatientMobileTabBar";
 import BookingModal from "../../components/patient/BookingModal";
 import FeedbackModal from "../../components/patient/FeedbackModal";
 import DoctorPublicProfile from "../../components/patient/DoctorPublicProfile";
@@ -590,7 +579,7 @@ const PatientDashboard = () => {
   useEffect(() => {
     const applyHashView = () => {
       const hash = window.location.hash.replace('#', '');
-      if (hash === 'profile' || hash === 'appointments' || hash === 'doctors' || hash === 'top-rated' || hash === 'home') {
+      if (hash === 'profile' || hash === 'appointments' || hash === 'doctors' || hash === 'top-rated' || hash === 'home' || hash === 'passport' || hash === 'journey') {
         setCurrentView(hash);
       }
     };
@@ -663,10 +652,6 @@ const PatientDashboard = () => {
       setMyAppointmentsLoading(false);
     }
   };
-  const handleLogout = () => {
-    setIsLoggedIn(false);
-  };
-
   const handleViewProfile = async (doc, initialTab = 'overview') => {
     setProfileInitialTab(initialTab);
     const doctorId = typeof doc === 'object' ? (doc.id || doc._id) : doc;
@@ -757,11 +742,6 @@ const PatientDashboard = () => {
   const handleSwitchToDoctors = () => {
     setCurrentView('doctors');
     setDoctorsLimit(15); // Reset limit when switching to doctors view
-  };
-
-  const navigateToView = (view) => {
-    setCurrentView(view);
-    window.location.hash = view;
   };
 
   const handleLoadMoreDoctors = () => {
@@ -960,22 +940,12 @@ const PatientDashboard = () => {
   return (
     <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col page-shell ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex-1 flex flex-col">
-        {/* STICKY GLOBAL HEADER CONTAINER */}
-        <div className={`header-sticky-shell sticky top-0 z-50 border-b ${isHeaderScrolled
+        {/* STICKY GLOBAL HEADER CONTAINER (mobile navbar now lives in PatientShell) */}
+        <div className={`header-sticky-shell sticky top-14 sm:top-16 lg:top-0 z-50 border-b ${isHeaderScrolled
           ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg border-slate-200/50 dark:border-slate-800'
           : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 shadow-sm'}`}>
 
-          {/* 1. Global Navbar - Always visible */}
-          <div className="transition-all duration-800 ease-out">
-            <PatientNavbar
-              isLoggedIn={isLoggedIn}
-              patientName={patientData?.name}
-              profileImage={patient.profileImage}
-              onLogout={handleLogout}
-            />
-          </div>
-
-          {/* 2. Interactive Discovery Console */}
+          {/* Interactive Discovery Console */}
           <div className={`header-console-padding max-w-[1920px] mx-auto px-3 sm:px-4 md:px-8 border-t border-slate-100/80 dark:border-slate-800/80 ${isHeaderScrolled ? 'py-1.5 pt-2' : 'py-2 sm:py-3 lg:py-4'}`}>
 
             {/* TOP BAR: GREETING & NAV — large screens only; collapses on scroll */}
@@ -1020,69 +990,7 @@ const PatientDashboard = () => {
                 </div>
               </div>
 
-              {/* Right: Premium Nav Menu - STRICTLY CORNERED ON DESKTOP */}
-              <div className={`hidden lg:flex p-1 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 items-stretch gap-1 h-9 shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
-                <button
-                  onClick={() => navigateToView('home')}
-                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'home'
-                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                    }`}
-                >
-                  <Home className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.home}</span>
-                </button>
-
-                <button
-                  onClick={() => navigateToView('doctors')}
-                  className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'doctors'
-                    ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                    }`}
-                >
-                  <Search className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.doctors}</span>
-                </button>
-
-                {!isLoggedIn && (
-                  <button
-                    onClick={() => navigateToView('top-rated')}
-                    className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'top-rated'
-                      ? 'bg-white dark:bg-slate-700 text-amber-500 shadow-sm border border-slate-100 dark:border-slate-600'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                      }`}
-                  >
-                    <Star className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                    <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.elite}</span>
-                  </button>
-                )}
-
-                {isLoggedIn && (
-                  <>
-                    <button
-                      onClick={() => navigateToView('appointments')}
-                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'appointments'
-                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
-                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                        }`}
-                    >
-                      <Calendar className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest whitespace-nowrap leading-none">{t.appointments}</span>
-                    </button>
-
-                    <button
-                      onClick={() => navigateToView('profile')}
-                      className={`flex-none flex items-center gap-2 px-3 md:px-5 rounded-lg transition-all duration-300 ${isRTL ? 'flex-row-reverse' : ''} ${currentView === 'profile'
-                        ? 'bg-white dark:bg-slate-700 text-[#38b6ff] shadow-sm border border-slate-100 dark:border-slate-600'
-                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
-                        }`}
-                    >
-                      <User className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                      <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-none">{t.profile}</span>
-                    </button>
-                  </>
-                )}
-              </div>
+              {/* Desktop navigation moved to the PatientShell sidebar */}
             </div>
               </div>
             </div>
@@ -1724,13 +1632,6 @@ const PatientDashboard = () => {
             />
           </Suspense>
         )}
-        <PatientMobileTabBar
-          currentView={currentView}
-          onNavigate={navigateToView}
-          isLoggedIn={isLoggedIn}
-          isRTL={isRTL}
-          t={t}
-        />
       </div >
       <div className="lg:mb-0 mb-[calc(4.25rem+env(safe-area-inset-bottom,0px))]">
         <Footer role="patient" />

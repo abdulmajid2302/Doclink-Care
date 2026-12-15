@@ -627,6 +627,43 @@ html {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
 
+/* PatientShell — app-shell content area (sidebar layout + persistent tab bar) */
+.patient-shell-main {
+  min-width: 0;
+}
+
+/* On mobile the sticky PatientNavbar sits above page content — shrink
+   min-h-screen children so they fit exactly in the remaining viewport. */
+@media (max-width: 1023px) {
+  .patient-shell-main > * {
+    min-height: calc(100dvh - 3.5rem);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .patient-shell-main > * {
+    min-height: calc(100dvh - 4rem);
+  }
+}
+
+/* Pages rendered inside the shell that don't carry their own bottom padding
+   need room for the fixed mobile tab bar. */
+.patient-shell-main--tabbed {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1024px) {
+  .patient-shell-main--tabbed {
+    padding-bottom: 2rem;
+  }
+}
+
+/* Sidebar nav scrollbar — hidden until hovered */
+.patient-shell-side-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
 /* Patient dashboard — mobile bottom tab bar (app-style navigation) */
 .patient-bottom-tab-bar {
   position: fixed;

@@ -1,0 +1,490 @@
+import React, { useEffect, useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Home,
+  Search,
+  Star,
+  Calendar,
+  HeartPulse,
+  Route as RouteIcon,
+  MessageSquare,
+  Sparkles,
+  User,
+  LogOut,
+  LogIn,
+  Stethoscope,
+} from 'lucide-react';
+import PatientNavbar from './PatientNavbar';
+import PatientMobileTabBar from './PatientMobileTabBar';
+import LanguageSelector from '../common/LanguageSelector';
+import { getStoredAuth, clearAuthStorage } from '../../utils/authStorage';
+import { useTranslation } from '../../contexts/TranslationContext';
+import api from '../../utils/api';
+import toast from 'react-hot-toast';
+import {
+  beginLogoutOnce,
+  showLogoutConfirmToast,
+  showLogoutSuccessToast,
+} from '../../utils/toastMessages';
+import { getProfileImageUrl } from '../../utils/imageUrl';
+import logo from '../../assets/logo.png';
+
+/**
+ * PatientShell — persistent app-shell layout for every patient page.
+ *
+ * Desktop (lg+): fixed left sidebar (brand, sections, account) + content area.
+ * Mobile: sticky top navbar (PatientNavbar) + fixed bottom tab bar.
+ * All patient routes render inside <Outlet />.
+ */
+
+const translations = {
+  en: {
+    workspace: 'Patient Workspace',
+    discover: 'Discover',
+    myHealth: 'My Health',
+    consult: 'Consult',
+    account: 'Account',
+    home: 'Home',
+    doctors: 'Find Doctors',
+    elite: 'Elite Doctors',
+    eliteMobile: 'Elite',
+    appointments: 'Appointments',
+    passport: 'Health Passport',
+    journey: 'Health Journey',
+    chat: 'Doctor Chat',
+    ask: 'Ask Doctors',
+    profile: 'Profile',
+    signIn: 'Sign In',
+    signUp: 'Sign Up',
+    joinDoctor: 'Join as Doctor',
+    patient: 'Patient',
+    verifiedAccount: 'Verified Account',
+    logout: 'Logout',
+    logoutConfirm: 'Do you really want to logout,',
+    cancel: 'Cancel',
+    sessionTerminated: 'Logged out successfully',
+    navigation: 'Navigation',
+  },
+  ur: {
+    workspace: 'مریض ورک اسپیس',
+    discover: 'دریافت',
+    myHealth: 'میری صحت',
+    consult: 'مشورہ',
+    account: 'اکاؤنٹ',
+    home: 'ہوم',
+    doctors: 'ڈاکٹرز تلاش کریں',
+    elite: 'بہترین ڈاکٹرز',
+    eliteMobile: 'بہترین',
+    appointments: 'اپوائنٹمنٹس',
+    passport: 'طبی پاسپورٹ',
+    journey: 'صحت کا سفر',
+    chat: 'ڈاکٹر چیٹ',
+    ask: 'ڈاکٹر سے پوچھیں',
+    profile: 'پروفائل',
+    signIn: 'سائن ان',
+    signUp: 'سائن اپ',
+    joinDoctor: 'ڈاکٹر کے طور پر شامل ہوں',
+    patient: 'مریض',
+    verifiedAccount: 'تصدیق شدہ اکاؤنٹ',
+    logout: 'لاگ آؤٹ',
+    logoutConfirm: 'کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں،',
+    cancel: 'منسوخ',
+    sessionTerminated: 'کامیابی سے لاگ آؤٹ ہو گیا',
+    navigation: 'نیویگیشن',
+  },
+  sd: {
+    workspace: 'مريض ورڪ اسپيس',
+    discover: 'درسيو',
+    myHealth: 'منهنجي صحت',
+    consult: 'مشورو',
+    account: 'اڪائونٽ',
+    home: 'هوم',
+    doctors: 'ڊاڪٽر ڳوليو',
+    elite: 'بهترين ڊاڪٽر',
+    eliteMobile: 'بهترين',
+    appointments: 'اپائنٽمينٽس',
+    passport: 'طبي پاسپورٽ',
+    journey: 'صحت جو سفر',
+    chat: 'ڊاڪٽر چيٽ',
+    ask: 'ڊاڪٽر کان پڇو',
+    profile: 'پروفائل',
+    signIn: 'سائن ان',
+    signUp: 'سائن اپ',
+    joinDoctor: 'ڊاڪٽر طور شامل ٿيو',
+    patient: 'مريض',
+    verifiedAccount: 'تصديق ٿيل اڪائونٽ',
+    logout: 'لاگ آئوٽ',
+    logoutConfirm: 'ڇا توهان واقعي لاگ آئوٽ ڪرڻ چاهيو ٿا،',
+    cancel: 'رد ڪريو',
+    sessionTerminated: 'ڪاميابيءَ سان لاگ آئوٽ ٿي ويو',
+    navigation: 'نيويگيشن',
+  },
+};
+
+const readAuthState = () => {
+  const { token, role, user } = getStoredAuth();
+  const isLoggedIn = !!token && role === 'patient' && !!user?.isAuthenticated;
+  let profile = null;
+  try {
+    profile = JSON.parse(localStorage.getItem('patientData') || 'null');
+  } catch {
+    profile = null;
+  }
+  return {
+    isLoggedIn,
+    name: user?.name || profile?.name || '',
+    profileImage: user?.profileImage || profile?.profileImage || null,
+  };
+};
+
+const PatientShell = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const { language: lang } = useTranslation();
+  const activeLang = lang === 'ur' || lang === 'sd' ? lang : 'en';
+  const t = translations[activeLang];
+  const isRTL = activeLang === 'ur' || lang === 'sd';
+
+  const [authState, setAuthState] = useState(readAuthState);
+
+  useEffect(() => {
+    const refresh = () => setAuthState(readAuthState());
+    const onStorage = (e) => {
+      if (e.key === 'patientData' || e.key === 'authRole' || e.key === 'token') refresh();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('patientProfileUpdated', refresh);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('patientProfileUpdated', refresh);
+    };
+  }, []);
+
+  // Which view is active (hash views live inside PatientDashboard).
+  const hashView = location.hash.replace(/^#/, '');
+  const onDashboard =
+    location.pathname === '/patient' || location.pathname === '/patient/';
+  let activeView = 'home';
+  if (location.pathname.startsWith('/patient/chat')) activeView = 'chat';
+  else if (location.pathname.startsWith('/patient/ask')) activeView = 'ask';
+  else if (onDashboard) activeView = hashView || 'home';
+
+  const tabView = activeView.startsWith('disease') ? 'doctors' : activeView;
+
+  const itemActive = (item) => {
+    if (item.path) return location.pathname.startsWith(item.path);
+    if (!onDashboard) return false;
+    return (
+      activeView === item.view ||
+      (item.view === 'doctors' && activeView.startsWith('disease'))
+    );
+  };
+
+  const go = (item) => {
+    if (item.path) navigate(item.path);
+    else navigate(`/patient#${item.view}`);
+  };
+
+  const sections = [
+    {
+      label: t.discover,
+      items: [
+        { view: 'home', label: t.home, Icon: Home },
+        { view: 'doctors', label: t.doctors, Icon: Search },
+        { view: 'top-rated', label: t.elite, Icon: Star, iconClass: 'text-amber-500' },
+      ],
+    },
+    {
+      label: t.myHealth,
+      items: [
+        { view: 'appointments', label: t.appointments, Icon: Calendar, authOnly: true },
+        { view: 'passport', label: t.passport, Icon: HeartPulse, authOnly: true, iconClass: 'text-[#7ed957]' },
+        { view: 'journey', label: t.journey, Icon: RouteIcon, authOnly: true, iconClass: 'text-[#7ed957]' },
+      ],
+    },
+    {
+      label: t.consult,
+      items: [
+        { path: '/patient/chat', label: t.chat, Icon: MessageSquare, authOnly: true },
+        { path: '/patient/ask', label: t.ask, Icon: Sparkles, authOnly: true, iconClass: 'text-[#7ed957]' },
+      ],
+    },
+    {
+      label: t.account,
+      items: [{ view: 'profile', label: t.profile, Icon: User, authOnly: true }],
+    },
+  ];
+
+  const handleLogout = () => {
+    showLogoutConfirmToast((toastInstance) => (
+      <div className="flex flex-col gap-3 p-1 text-left" dir="ltr">
+        <p className="font-semibold text-gray-800 text-sm">
+          {t.logoutConfirm}{' '}
+          <span className="text-blue-600 font-black">{authState.name || 'Patient'}</span>?
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => toast.dismiss(toastInstance.id)}
+            className="px-3 py-1.5 text-[10px] font-black text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors"
+          >
+            {t.cancel}
+          </button>
+          <button
+            onClick={async () => {
+              if (!beginLogoutOnce()) return;
+              toast.dismiss(toastInstance.id);
+              try {
+                await api('/api/patient/logout', { method: 'POST' });
+              } catch {
+                // ignore — local session is cleared regardless
+              }
+              clearAuthStorage();
+              setAuthState((prev) => ({ ...prev, isLoggedIn: false }));
+              showLogoutSuccessToast(t.sessionTerminated);
+              navigate('/role-selection');
+            }}
+            className="px-4 py-2 text-[10px] font-black bg-red-500 text-white hover:bg-red-600 rounded-xl transition-all shadow-lg shadow-red-200 uppercase tracking-widest active:scale-95"
+          >
+            {t.logout}
+          </button>
+        </div>
+      </div>
+    ));
+  };
+
+  const profileThumb = (img) => getProfileImageUrl(img, { width: 80 });
+
+  const NavItem = ({ item }) => {
+    const active = itemActive(item);
+    const Icon = item.Icon;
+    return (
+      <button
+        type="button"
+        onClick={() => go(item)}
+        aria-current={active ? 'page' : undefined}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all duration-200 ${
+          isRTL ? 'flex-row-reverse text-right' : ''
+        } ${
+          active
+            ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-500/25'
+            : 'text-slate-500 hover:bg-[#e6f5ff] hover:text-[#1a8fd4]'
+        }`}
+      >
+        <Icon
+          className={`w-4 h-4 shrink-0 ${active ? 'text-white' : item.iconClass || ''}`}
+          strokeWidth={active ? 2.5 : 2}
+        />
+        <span className="truncate">{item.label}</span>
+        {active && (
+          <span
+            className={`w-1.5 h-1.5 rounded-full bg-[#7ed957] shrink-0 ${isRTL ? 'mr-auto' : 'ml-auto'}`}
+          />
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {/* ── Desktop sidebar ─────────────────────────────── */}
+      <aside
+        className={`hidden lg:flex fixed inset-y-0 z-40 w-60 flex-col bg-white border-slate-200 ${
+          isRTL ? 'right-0 border-l' : 'left-0 border-r'
+        }`}
+      >
+        {/* Brand */}
+        <button
+          type="button"
+          onClick={() => navigate('/patient')}
+          className={`flex items-center gap-2.5 px-4 pt-5 pb-4 shrink-0 ${isRTL ? 'flex-row-reverse text-right' : ''}`}
+        >
+          <img
+            src={logo}
+            alt="DocLink"
+            width={36}
+            height={36}
+            className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0"
+          />
+          <div className={isRTL ? 'text-right' : 'text-left'} dir="ltr">
+            <span className="text-xl font-black tracking-tight leading-none">
+              <span className="text-[#7ed957]">Doc</span>
+              <span className="text-[#38b6ff]">Link</span>
+            </span>
+            <p
+              className={`text-[8px] font-black uppercase tracking-[0.18em] text-slate-400 mt-1 ${isRTL ? 'text-right' : 'text-left'}`}
+              dir={isRTL ? 'rtl' : 'ltr'}
+            >
+              {t.workspace}
+            </p>
+          </div>
+        </button>
+
+        {/* Navigation */}
+        <nav
+          className={`flex-1 overflow-y-auto no-scrollbar px-3 pb-3 space-y-5 min-h-0 ${
+            isRTL ? 'text-right' : ''
+          }`}
+        >
+          {sections.map((section) => {
+            const items = section.items.filter((i) => !i.authOnly || authState.isLoggedIn);
+            if (items.length === 0) return null;
+            return (
+              <div key={section.label}>
+                <p
+                  className={`text-[9px] font-black text-slate-400 uppercase tracking-[0.18em] px-3 mb-2 ${
+                    isRTL ? 'text-right' : 'text-left'
+                  }`}
+                >
+                  {section.label}
+                </p>
+                <div className="space-y-1">
+                  {items.map((item) => (
+                    <NavItem key={item.view || item.path} item={item} />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Footer: account / guest actions */}
+        <div className="shrink-0 border-t border-slate-100 p-3 space-y-2">
+          {authState.isLoggedIn ? (
+            <>
+              <button
+                type="button"
+                onClick={() => go({ view: 'profile' })}
+                className={`w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-all ${
+                  isRTL ? 'flex-row-reverse text-right' : ''
+                }`}
+              >
+                <div className="relative shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-[#38b6ff]/10 flex items-center justify-center text-[#38b6ff] font-black text-sm border-2 border-white shadow overflow-hidden">
+                    {authState.profileImage && !authState.profileImage.includes('dicebear') ? (
+                      <img
+                        src={profileThumb(authState.profileImage)}
+                        alt={authState.name || 'Patient'}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <User className="w-4 h-4" />
+                    )}
+                  </div>
+                  <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-[#7ed957] rounded-full border-2 border-white flex items-center justify-center">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="7"
+                      height="7"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-white"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </span>
+                </div>
+                <div className={`min-w-0 flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
+                  <p className="text-xs font-black text-slate-800 truncate">
+                    {authState.name || t.patient}
+                  </p>
+                  <p className="text-[8px] font-black text-[#7ed957] uppercase tracking-widest truncate">
+                    {t.verifiedAccount}
+                  </p>
+                </div>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0 [&_button]:w-full">
+                  <LanguageSelector />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title={t.logout}
+                  className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50 transition-all"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate('/patient/signup')}
+                className="w-full py-2.5 bg-[#38b6ff] text-white text-[11px] font-black uppercase tracking-widest rounded-xl hover:bg-[#2a9de6] transition-all shadow-lg shadow-blue-500/20 active:scale-95"
+              >
+                {t.signUp}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/patient/login')}
+                className={`w-full py-2.5 text-[11px] font-black uppercase tracking-widest rounded-xl border border-slate-200 text-slate-600 hover:border-[#38b6ff] hover:text-[#38b6ff] transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
+                  isRTL ? 'flex-row-reverse' : ''
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                {t.signIn}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/doctor/login')}
+                className={`w-full py-2.5 text-[11px] font-black uppercase tracking-widest rounded-xl border-2 border-[#7ed957]/30 text-[#7ed957] hover:bg-[#7ed957]/5 hover:border-[#7ed957] transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
+                  isRTL ? 'flex-row-reverse' : ''
+                }`}
+              >
+                <Stethoscope className="w-3.5 h-3.5" />
+                {t.joinDoctor}
+              </button>
+              <div className="pt-1">
+                <LanguageSelector />
+              </div>
+            </>
+          )}
+        </div>
+      </aside>
+
+      {/* ── Content column ──────────────────────────────── */}
+      <div
+        className={`flex-1 min-w-0 flex flex-col ${isRTL ? 'lg:pr-60' : 'lg:pl-60'}`}
+      >
+        {/* Mobile top navbar (desktop uses the sidebar instead) */}
+        <div className="lg:hidden sticky top-0 z-40">
+          <PatientNavbar
+            isLoggedIn={authState.isLoggedIn}
+            patientName={authState.name}
+            profileImage={authState.profileImage}
+            onLogout={() => setAuthState((prev) => ({ ...prev, isLoggedIn: false }))}
+          />
+        </div>
+
+        <main
+          className={`flex-1 min-w-0 patient-shell-main ${
+            location.pathname.startsWith('/patient/chat')
+              ? 'patient-shell-main--tabbed'
+              : ''
+          }`}
+        >
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Mobile bottom tab bar */}
+      <PatientMobileTabBar
+        currentView={tabView}
+        onNavigate={(view) => navigate(`/patient#${view}`)}
+        isLoggedIn={authState.isLoggedIn}
+        isRTL={isRTL}
+        t={t}
+      />
+    </div>
+  );
+};
+
+export default PatientShell;

@@ -70,6 +70,12 @@ import {
   answerQuestion,
   listMyBoardAnswers
 } from '../Controller/questionBoardController.js';
+import {
+  requestRecordAccess,
+  listDoctorAccessRequests,
+  getPatientRecords,
+  getPatientRecord
+} from '../Controller/medicalRecordController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 import chatUpload from '../config/chatUpload.js';
@@ -173,6 +179,12 @@ router.get('/emergency/my-cases', requireAuth, requireDoctor, getMyPostedCases);
 router.get('/emergency/my-assigned', requireAuth, requireDoctor, getMyAssignedCases);
 router.get('/emergency/my-resolutions', requireAuth, requireDoctor, getMyResolutions);
 router.get('/emergency/my-bids', requireAuth, requireDoctor, getMyBids);
+
+// Medical Data Passport — patient-controlled record sharing (consent-gated)
+router.post('/access-requests', requireAuth, requireDoctor, requestRecordAccess);
+router.get('/access-requests', requireAuth, requireDoctor, listDoctorAccessRequests);
+router.get('/patients/:patientId/records', requireAuth, requireDoctor, getPatientRecords);
+router.get('/patients/:patientId/records/:recordId', requireAuth, requireDoctor, getPatientRecord);
 
 // Protected verification document download endpoint (IDOR protected)
 router.get('/:id/license', requireAuth, downloadLicense);

@@ -49,6 +49,19 @@ import {
   markAnswerHelpful,
   closeQuestion
 } from '../Controller/questionBoardController.js';
+import {
+  listMedicalRecords,
+  createMedicalRecord,
+  getMedicalRecord,
+  updateMedicalRecord,
+  deleteMedicalRecord,
+  listAccessRequests,
+  decideAccessRequest,
+  revokeAccessRequest,
+  getAccessAudit,
+  getHealthJourney
+} from '../Controller/medicalRecordController.js';
+import recordUpload from '../config/recordUpload.js';
 
 import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
 
@@ -119,5 +132,21 @@ router.post('/questions', requireAuth, requirePatient, askQuestion);
 router.get('/questions/:id', requireAuth, requirePatient, getMyQuestionDetail);
 router.put('/questions/:id/answers/:answerId/helpful', requireAuth, requirePatient, markAnswerHelpful);
 router.put('/questions/:id/close', requireAuth, requirePatient, closeQuestion);
+
+// Personal Medical Data Passport (records + document intelligence)
+router.get('/records', requireAuth, requirePatient, listMedicalRecords);
+router.post('/records', requireAuth, requirePatient, recordUpload.single('file'), createMedicalRecord);
+router.get('/records/:id', requireAuth, requirePatient, getMedicalRecord);
+router.put('/records/:id', requireAuth, requirePatient, updateMedicalRecord);
+router.delete('/records/:id', requireAuth, requirePatient, deleteMedicalRecord);
+
+// Patient-controlled sharing permissions + medical access audit
+router.get('/access-requests', requireAuth, requirePatient, listAccessRequests);
+router.put('/access-requests/:id', requireAuth, requirePatient, decideAccessRequest);
+router.delete('/access-requests/:id', requireAuth, requirePatient, revokeAccessRequest);
+router.get('/access-audit', requireAuth, requirePatient, getAccessAudit);
+
+// Personal Healthcare Journey (timeline + unfinished activity detection)
+router.get('/journey', requireAuth, requirePatient, getHealthJourney);
 
 export default router;

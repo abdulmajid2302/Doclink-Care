@@ -24,6 +24,7 @@ const PageLoader = () => (
   </div>
 );
 // Lazy Loaded Components
+const PatientShell = lazy(() => import('./components/patient/PatientShell'));
 const PatientDashboard = lazy(() => import('./pages/patient/PatientDashboard'));
 const PatientSignup = lazy(() => import('./pages/patient/PatientSignup'));
 const PatientLogin = lazy(() => import('./pages/patient/PatientLogin'));
@@ -145,11 +146,27 @@ function AppContent() {
           <Route path="/welcome" element={<Navigate to="/patient" replace />} />
           <Route path="/role-selection" element={<Navigate to="/patient" replace />} />
 
-          {/* Patient Routes */}
-          <Route path="/patient" element={<PatientDashboard />} />
+          {/* Patient Routes — everything lives inside the PatientShell app layout */}
+          <Route path="/patient" element={<PatientShell />}>
+            <Route index element={<PatientDashboard />} />
+            <Route
+              path="chat"
+              element={
+                <ProtectedRoute allowedRoles={['patient']}>
+                  <PatientChatPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="ask"
+              element={
+                <ProtectedRoute allowedRoles={['patient']}>
+                  <PatientAskDoctorsPage />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
           <Route path="/patient/signup" element={<PatientSignup />} />
-          <Route path="/patient/chat" element={<ProtectedRoute allowedRoles={['patient']}><PatientChatPage /></ProtectedRoute>} />
-          <Route path="/patient/ask" element={<ProtectedRoute allowedRoles={['patient']}><PatientAskDoctorsPage /></ProtectedRoute>} />
           {/* Direct link to "My Appointments" (same as the app's /patient/appointments). */}
           <Route path="/patient/appointments" element={<Navigate to="/patient#appointments" replace />} />
           <Route path="/patient/login" element={<PatientLogin />} />
