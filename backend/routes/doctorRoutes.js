@@ -76,6 +76,7 @@ import {
   getPatientRecords,
   getPatientRecord
 } from '../Controller/medicalRecordController.js';
+import { getDoctorInbox } from '../Controller/doctorInboxController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 import chatUpload from '../config/chatUpload.js';
@@ -185,6 +186,9 @@ router.post('/access-requests', requireAuth, requireDoctor, requestRecordAccess)
 router.get('/access-requests', requireAuth, requireDoctor, listDoctorAccessRequests);
 router.get('/patients/:patientId/records', requireAuth, requireDoctor, getPatientRecords);
 router.get('/patients/:patientId/records/:recordId', requireAuth, requireDoctor, getPatientRecord);
+
+// Intelligent Inbox — one prioritized feed (chats, questions, appointments, access requests)
+router.get('/inbox', requireAuth, requireDoctor, getDoctorInbox);
 
 // Protected verification document download endpoint (IDOR protected)
 router.get('/:id/license', requireAuth, downloadLicense);

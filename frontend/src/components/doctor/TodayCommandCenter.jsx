@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-    AlertTriangle, Check, ChevronRight, CircleHelp, Clock, ListOrdered, Loader2, MessageCircle, X
+    AlertTriangle, Check, ChevronRight, CircleHelp, Clock, Inbox, ListOrdered, Loader2, MessageCircle, X
 } from 'lucide-react';
 import api from '../../utils/api';
 import { socket } from '../../utils/socket';
@@ -32,6 +32,7 @@ const translations = {
         inbox: "Inbox",
         unreadChats: "Unread chat messages",
         openQuestions: "Open patient questions",
+        openInbox: "Open full inbox",
         viewAll: "View all",
         accepted: "Appointment confirmed",
         declined: "Request declined",
@@ -60,6 +61,7 @@ const translations = {
         inbox: "ان باکس",
         unreadChats: "نہ پڑھے گئے پیغامات",
         openQuestions: "مریضوں کے کھلے سوالات",
+        openInbox: "مکمل ان باکس کھولیں",
         viewAll: "سب دیکھیں",
         accepted: "ملاقات کی تصدیق ہو گئی",
         declined: "درخواست مسترد کر دی گئی",
@@ -88,6 +90,7 @@ const translations = {
         inbox: "ان باڪس",
         unreadChats: "اڻ پڙهيل پيغام",
         openQuestions: "مريضن جا کليل سوال",
+        openInbox: "مڪمل ان باڪس کوليو",
         viewAll: "سڀ ڏسو",
         accepted: "ملاقات جي تصديق ٿي وئي",
         declined: "درخواست رد ڪئي وئي",
@@ -377,6 +380,12 @@ const TodayCommandCenter = ({ language = 'en', isLocal = false, onChanged }) => 
                                 </span>
                             </button>
                         ))}
+                        <button
+                            onClick={() => navigate('/doctor/inbox')}
+                            className="w-full flex items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 p-3 text-xs font-black uppercase tracking-widest text-[#1a8fd4] hover:bg-[#38b6ff]/5 transition-colors"
+                        >
+                            <Inbox className="w-4 h-4" /> {t.openInbox || 'Open full inbox'}
+                        </button>
                     </div>
                 </Card>
             </div>
