@@ -30,6 +30,7 @@ import {
     registerWalkInAndBook
 } from '../Controller/clinicController.js';
 import { getMySessions, revokeMySession, revokeMyOtherSessions, logoutCurrentSession } from '../Controller/sessionController.js';
+import { listMyTasks, updateMyTaskStatus } from '../Controller/taskController.js';
 
 const router = express.Router();
 
@@ -62,6 +63,10 @@ router.get('/assistant/patients', requireAuth, requireAssistant, getClinicPatien
 router.post('/assistant/patients/register', requireAuth, requireAssistant, registerClinicPatient);
 router.put('/assistant/change-password', requireAuth, requireAssistant, changeAssistantPassword);
 router.post('/assistant/change-password/send-otp', requireAuth, requireAssistant, sendAssistantChangePasswordOTP);
+
+// Smart Task Delegation — tasks the doctor delegated to this assistant
+router.get('/assistant/tasks', requireAuth, requireAssistant, listMyTasks);
+router.put('/assistant/tasks/:id/status', requireAuth, requireAssistant, updateMyTaskStatus);
 
 // Live clinic queue — shared by the doctor and the doctor's assistants
 router.get('/queue', requireAuth, requireClinicStaff, getQueue);

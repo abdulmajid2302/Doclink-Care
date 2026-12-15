@@ -50,6 +50,7 @@ const DoctorEmergency = lazy(() => import('./pages/doctor/DoctorEmergency'));
 const DoctorQuestions = lazy(() => import('./pages/doctor/DoctorQuestions'));
 const DoctorQueue = lazy(() => import('./pages/doctor/DoctorQueue'));
 const DoctorInbox = lazy(() => import('./pages/doctor/DoctorInbox'));
+const DoctorTasks = lazy(() => import('./pages/doctor/DoctorTasks'));
 import AssistantLogin from './pages/assistant/AssistantLogin';
 import AssistantForgotPassword from './pages/assistant/AssistantForgotPassword';
 const AssistantDashboardLayout = lazy(() => import('./components/assistant/AssistantDashboardLayout'));
@@ -59,6 +60,7 @@ const AssistantAppointments = lazy(() => import('./pages/assistant/AssistantAppo
 const AssistantSlotDesk = lazy(() => import('./pages/assistant/AssistantSlotDesk'));
 const AssistantWalkIn = lazy(() => import('./pages/assistant/AssistantWalkIn'));
 const AssistantPatients = lazy(() => import('./pages/assistant/AssistantPatients'));
+const AssistantTasks = lazy(() => import('./pages/assistant/AssistantTasks'));
 const AssistantSettings = lazy(() => import('./pages/assistant/AssistantSettings'));
 
 const AdminSignup = lazy(() => import('./pages/admin/AdminSignup'));
@@ -193,6 +195,7 @@ function AppContent() {
           <Route path="/doctor/questions" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorQuestions /></ProtectedRoute>} />
           <Route path="/doctor/queue" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorQueue /></ProtectedRoute>} />
           <Route path="/doctor/inbox" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorInbox /></ProtectedRoute>} />
+          <Route path="/doctor/tasks" element={<ProtectedRoute allowedRoles={['doctor']}><DoctorTasks /></ProtectedRoute>} />
           <Route path="/doctor/forgot-password" element={<DoctorForgotPassword />} />
 
           {/* Assistant / Clinic Desk Routes */}
@@ -215,6 +218,7 @@ function AppContent() {
             <Route path="slots" element={<AssistantSlotDesk />} />
             <Route path="appointments" element={<AssistantAppointments />} />
             <Route path="patients" element={<AssistantPatients />} />
+            <Route path="tasks" element={<AssistantTasks />} />
             <Route path="settings" element={<AssistantSettings />} />
           </Route>
 

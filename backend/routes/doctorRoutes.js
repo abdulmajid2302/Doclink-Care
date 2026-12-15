@@ -77,6 +77,7 @@ import {
   getPatientRecord
 } from '../Controller/medicalRecordController.js';
 import { getDoctorInbox } from '../Controller/doctorInboxController.js';
+import { listTasks, createTask, updateTask, deleteTask } from '../Controller/taskController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 import chatUpload from '../config/chatUpload.js';
@@ -189,6 +190,12 @@ router.get('/patients/:patientId/records/:recordId', requireAuth, requireDoctor,
 
 // Intelligent Inbox — one prioritized feed (chats, questions, appointments, access requests)
 router.get('/inbox', requireAuth, requireDoctor, getDoctorInbox);
+
+// Smart Task Delegation — doctor creates, delegates to own clinic assistants
+router.get('/tasks', requireAuth, requireDoctor, listTasks);
+router.post('/tasks', requireAuth, requireDoctor, createTask);
+router.put('/tasks/:id', requireAuth, requireDoctor, updateTask);
+router.delete('/tasks/:id', requireAuth, requireDoctor, deleteTask);
 
 // Protected verification document download endpoint (IDOR protected)
 router.get('/:id/license', requireAuth, downloadLicense);

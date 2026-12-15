@@ -2,7 +2,7 @@ import {
     Calendar, LogOut, Menu, Building2,
     LayoutGrid, Sparkles, X, Clock, Home, ChevronRight, Loader2,
     ChevronDown, User, Users, Settings,
-    ListOrdered,
+    ListOrdered, ClipboardCheck,
 } from 'lucide-react';
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -22,6 +22,7 @@ export const NAV_ITEMS = [
     { key: 'walkin', label: 'Walk-in Desk', shortLabel: 'Walk-in', icon: Sparkles, route: '/assistant/walk-in', breadcrumb: 'Walk-in Desk', accent: true },
     { key: 'slots', label: 'Fixed Slots', shortLabel: 'Slots', icon: LayoutGrid, route: '/assistant/slots', breadcrumb: 'Fixed Slots' },
     { key: 'appointments', label: 'Appointments', shortLabel: 'Appts', icon: Calendar, route: '/assistant/appointments', breadcrumb: 'Appointments' },
+    { key: 'tasks', label: 'My Tasks', shortLabel: 'Tasks', icon: ClipboardCheck, route: '/assistant/tasks', breadcrumb: 'My Tasks' },
     { key: 'patients', label: 'Patients', shortLabel: 'Patients', icon: Users, route: '/assistant/patients', breadcrumb: 'Patients' },
     { key: 'settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, route: '/assistant/settings', breadcrumb: 'Settings' },
 ];
