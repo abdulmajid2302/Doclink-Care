@@ -8,6 +8,7 @@ import Review from '../Models/Review.js';
 import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
 import { getOpenAIClient, OPENAI_FAST_MODEL } from '../utils/openaiClient.js';
+import { formatDoctorName } from '../utils/doctorName.js';
 
 /**
  * Medical Data Passport + patient-controlled permissions + Healthcare Journey.
@@ -653,7 +654,7 @@ export const getHealthJourney = async (req, res) => {
         id: String(appt._id),
         kind: 'appointment',
         date,
-        title: appt.doctorName ? `Appointment with Dr. ${appt.doctorName}` : 'Doctor appointment',
+        title: appt.doctorName ? `Appointment with ${formatDoctorName(appt.doctorName)}` : 'Doctor appointment',
         status: appt.status,
         meta: {
           specialization: appt.specialization,
@@ -668,7 +669,7 @@ export const getHealthJourney = async (req, res) => {
           refId: String(appt._id),
           date,
           title: 'Appointment awaiting confirmation',
-          detail: appt.doctorName ? `Dr. ${appt.doctorName} has not confirmed this appointment yet.` : 'The doctor has not confirmed this appointment yet.'
+          detail: appt.doctorName ? `${formatDoctorName(appt.doctorName)} has not confirmed this appointment yet.` : 'The doctor has not confirmed this appointment yet.'
         });
       }
 
@@ -685,7 +686,7 @@ export const getHealthJourney = async (req, res) => {
           date,
           title: 'Upcoming appointment',
           detail: appt.doctorName
-            ? `Visit with Dr. ${appt.doctorName} is coming up.`
+            ? `Visit with ${formatDoctorName(appt.doctorName)} is coming up.`
             : 'Your confirmed visit is coming up.'
         });
       }
@@ -697,7 +698,7 @@ export const getHealthJourney = async (req, res) => {
           date,
           title: 'Feedback pending',
           detail: appt.doctorName
-            ? `Share feedback for your consultation with Dr. ${appt.doctorName}.`
+            ? `Share feedback for your consultation with ${formatDoctorName(appt.doctorName)}.`
             : 'Share feedback for your completed consultation.'
         });
       }
@@ -719,7 +720,7 @@ export const getHealthJourney = async (req, res) => {
         id: String(thread._id),
         kind: 'chat',
         date: thread.lastMessageAt || thread.createdAt,
-        title: thread.doctorId?.name ? `Chat with Dr. ${thread.doctorId.name}` : 'Doctor chat',
+        title: thread.doctorId?.name ? `Chat with ${formatDoctorName(thread.doctorId.name)}` : 'Doctor chat',
         status: thread.status,
         meta: { preview: thread.lastMessagePreview, doctorId: String(thread.doctorId?._id || thread.doctorId) }
       });
@@ -744,7 +745,7 @@ export const getHealthJourney = async (req, res) => {
         date: consent.createdAt,
         title: 'Record access request',
         detail: consent.doctorId?.name
-          ? `Dr. ${consent.doctorId.name} requested access to your medical records.`
+          ? `${formatDoctorName(consent.doctorId.name)} requested access to your medical records.`
           : 'A doctor requested access to your medical records.'
       });
     }

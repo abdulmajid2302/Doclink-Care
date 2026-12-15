@@ -26,6 +26,7 @@ import {
   Activity,
 } from 'lucide-react';
 import api, { API_URL } from '../../../utils/api';
+import { formatDoctorName } from '../../../utils/doctorName';
 import { useT } from '../../../i18n/useT';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/toastMessages';
@@ -746,7 +747,7 @@ const MedicalPassportTab = () => {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-black text-slate-800 truncate">
-                          Dr. {req.doctor?.name || t('Unknown doctor')}
+                          {formatDoctorName(req.doctor?.name) || t('Unknown doctor')}
                         </p>
                         <p className="text-[10px] font-black uppercase tracking-widest text-[#1a8fd4] truncate">
                           {req.doctor?.specialization || ''}
@@ -808,7 +809,7 @@ const MedicalPassportTab = () => {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-black text-slate-800 truncate">
-                          Dr. {req.doctor?.name || t('Unknown doctor')}
+                          {formatDoctorName(req.doctor?.name) || t('Unknown doctor')}
                         </p>
                         <p className="text-[10px] font-black uppercase tracking-widest text-[#4e9e2f] truncate">
                           {req.doctor?.specialization || ''}
@@ -855,7 +856,7 @@ const MedicalPassportTab = () => {
                       {(req.doctor?.name || 'D').charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-black text-slate-600 truncate">Dr. {req.doctor?.name || ''}</p>
+                      <p className="text-xs font-black text-slate-600 truncate">{formatDoctorName(req.doctor?.name) || t('Unknown doctor')}</p>
                       <p className="text-[10px] font-bold text-slate-400">{formatDate(req.updatedAt, lang)}</p>
                     </div>
                     <span
@@ -912,7 +913,7 @@ const MedicalPassportTab = () => {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-black text-slate-700 truncate">
-                      Dr. {log.doctor?.name || t('Unknown doctor')}{' '}
+                      {formatDoctorName(log.doctor?.name) || t('Unknown doctor')}{' '}
                       <span className="font-bold text-slate-400">
                         {log.action === 'list' ? t('opened your record list') : t('viewed a record')}
                       </span>
