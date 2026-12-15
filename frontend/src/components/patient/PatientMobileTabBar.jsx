@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Search, Star, Calendar, User } from 'lucide-react';
+import { Home, Search, Star, Calendar, User, IdCard } from 'lucide-react';
 
 const PatientMobileTabBar = ({ currentView, onNavigate, isLoggedIn, isRTL, t }) => {
   const tabClass = (view, accent = 'blue') => {
@@ -63,6 +63,16 @@ const PatientMobileTabBar = ({ currentView, onNavigate, isLoggedIn, isRTL, t }) 
               >
                 <Calendar className="patient-bottom-tab-bar__icon" strokeWidth={currentView === 'appointments' ? 2.5 : 2} />
                 <span className="patient-bottom-tab-bar__label">{t.appointments}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('passport')}
+                className={tabClass('passport')}
+                aria-current={currentView === 'passport' ? 'page' : undefined}
+              >
+                <IdCard className="patient-bottom-tab-bar__icon" strokeWidth={currentView === 'passport' ? 2.5 : 2} />
+                <span className="patient-bottom-tab-bar__label">{t.passport}</span>
               </button>
 
               <button

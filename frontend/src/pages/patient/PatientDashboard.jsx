@@ -43,6 +43,8 @@ const PatientChatDrawer = lazy(() => import("../../components/patient/PatientCha
 const PatientQuestionBoard = lazy(() => import("../../components/patient/PatientQuestionBoard"));
 const MyAppointments = lazy(() => import("../../components/patient/dashboard/MyAppointments"));
 const PatientProfileTab = lazy(() => import("../../components/patient/dashboard/PatientProfileTab"));
+const MedicalPassportTab = lazy(() => import("../../components/patient/dashboard/MedicalPassportTab"));
+const HealthcareJourneyTab = lazy(() => import("../../components/patient/dashboard/HealthcareJourneyTab"));
 const LocationPinPickerModal = lazy(() => import("../../components/patient/LocationPinPickerModal"));
 
 const TabLoader = () => (
@@ -58,6 +60,7 @@ const translations = {
     elite: "Professional Elite",
     eliteMobile: "Elite",
     appointments: "Appointments",
+    passport: "Passport",
     profile: "Profile",
     searchPlaceholderMobile: "Search doctors...",
     healthVault: "Health Vault",
@@ -117,6 +120,7 @@ const translations = {
     elite: "بہترین ڈاکٹرز",
     eliteMobile: "بہترین",
     appointments: "اپوائنٹمنٹس",
+    passport: "پاسپورٹ",
     profile: "پروفائل",
     searchPlaceholderMobile: "ڈاکٹر تلاش کریں...",
     healthVault: "صحت والٹ",
@@ -176,6 +180,7 @@ const translations = {
     elite: "بهترين ڊاڪٽر",
     eliteMobile: "بهترين",
     appointments: "اپائنٽمينٽس",
+    passport: "پاسپورٽ",
     profile: "پروفائل",
     searchPlaceholderMobile: "ڊاڪٽر ڳوليو...",
     healthVault: "صحت والٽ",
@@ -1404,6 +1409,20 @@ const PatientDashboard = () => {
                 setPatient={setPatient}
                 patientData={patientData}
               />
+            </Suspense>
+          )}
+
+          {/* VIEW 4: MEDICAL DATA PASSPORT */}
+          {currentView === 'passport' && (
+            <Suspense fallback={<TabLoader />}>
+              <MedicalPassportTab />
+            </Suspense>
+          )}
+
+          {/* VIEW 5: HEALTHCARE JOURNEY */}
+          {currentView === 'journey' && (
+            <Suspense fallback={<TabLoader />}>
+              <HealthcareJourneyTab />
             </Suspense>
           )}
         </main>

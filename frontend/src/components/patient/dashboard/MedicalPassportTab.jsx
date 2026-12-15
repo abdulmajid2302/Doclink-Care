@@ -195,6 +195,20 @@ const MedicalPassportTab = () => {
     return () => window.removeEventListener('openPassportSharing', openSharing);
   }, []);
 
+  // Same jump, but for when the passport view was not mounted yet when the
+  // journey page requested it (event would have been missed).
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('passport:openTab') === 'sharing') {
+        sessionStorage.removeItem('passport:openTab');
+        userChoseTab.current = true;
+        setTab('sharing');
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   useEffect(() => {
     if (tab === 'audit') fetchAudit();
   }, [tab, fetchAudit]);
