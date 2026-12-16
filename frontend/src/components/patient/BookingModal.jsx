@@ -394,7 +394,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
     const fee = doctor.fees || doctor.consultationFee || (doctor.clinics?.[0]?.consultationFee) || 0;
 
     return (
-        <div className={`fixed inset-0 z-[110] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden ${isRTL ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className={`fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-hidden ${isRTL ? 'local-font' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
             <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
             <div className="absolute inset-0 bg-[#0f172a]/60 backdrop-blur-md animate-in fade-in duration-500" onClick={onClose} />
             <div className={`bg-white dark:bg-slate-950 opacity-100 rounded-[2.5rem] shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden flex flex-col border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 slide-in-from-bottom-6 duration-400 ${isLocal ? 'text-right local-font' : 'text-left'}`}>
@@ -660,7 +660,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
 
             {
                 showErrorModal && ReactDOM.createPortal(
-                    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
                         <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setShowErrorModal(false)}></div>
                         <div className={`bg-white dark:bg-slate-900 w-full max-w-sm rounded-[3rem] p-8 shadow-2xl relative border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-500 ${isLocal ? 'local-font text-right' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
                             <div className="flex flex-col items-center text-center gap-6">
@@ -686,7 +686,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
 
             {
                 showSuccessModal && ReactDOM.createPortal(
-                    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
                         <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"></div>
                         <div className={`bg-white dark:bg-slate-900 w-full max-w-sm rounded-[3rem] p-8 shadow-[0_30px_70px_-10px_rgba(0,0,0,0.4)] relative border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-500 ${isLocal ? 'local-font text-right' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
                             <div className="flex flex-col items-center text-center gap-6">

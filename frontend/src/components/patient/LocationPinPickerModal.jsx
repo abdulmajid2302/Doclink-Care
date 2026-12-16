@@ -207,7 +207,7 @@ const LocationPinPickerModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100001] flex flex-col bg-white dark:bg-slate-950">
+    <div className="fixed inset-0 z-[120] flex flex-col bg-white dark:bg-slate-950">
       {/* Header */}
       <div className={`shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 ${isRTL ? 'flex-row-reverse' : ''}`}>
         <div className={`min-w-0 ${isRTL ? 'text-right' : 'text-left'}`}>

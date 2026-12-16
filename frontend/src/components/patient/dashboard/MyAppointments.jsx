@@ -616,7 +616,7 @@ const MyAppointments = ({ appointments: allAppointments, loading, onSwitchToDoct
 
             {detailApp && !viewingReceipt && !viewingPrescription && (
                 <div
-                    className="fixed inset-0 z-[7000] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4"
+                    className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4"
                     onClick={() => setDetailId(null)}
                     role="dialog"
                     aria-modal="true"

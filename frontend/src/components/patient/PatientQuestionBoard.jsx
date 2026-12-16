@@ -278,7 +278,7 @@ const PatientQuestionBoard = ({ isOpen, onClose, embedded = false }) => {
     if (!isOpen) return null;
 
     return (
-        <div className={embedded ? 'h-full' : 'fixed inset-0 z-[90] flex justify-end'}>
+        <div className={embedded ? 'h-full' : 'fixed inset-0 z-[100] flex justify-end'}>
             {!embedded && <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />}
 
             <div className={`relative w-full h-full bg-white dark:bg-slate-950 flex flex-col z-10 ${embedded

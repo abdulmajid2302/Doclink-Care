@@ -517,7 +517,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
             {/* MODALS */}
             {showPreviewModal && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[9999] p-6" dir={isRTL ? 'rtl' : 'ltr'}>
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-[100] p-6" dir={isRTL ? 'rtl' : 'ltr'}>
                     <div className="bg-white rounded-[4rem] shadow-2xl max-w-lg w-full overflow-hidden p-12 space-y-12">
                         <div className="text-center space-y-4">
                             <h2 className="text-4xl font-black text-slate-900 tracking-tighter italic uppercase">{t.photoPreview}</h2>
@@ -562,7 +562,7 @@ const PatientProfileTab = ({ patient, setPatient, patientData }) => {
 
             {/* Verification Modal */}
             {showVerificationModal && (
-                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in" dir={isRTL ? 'rtl' : 'ltr'}>
                     <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-[3rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden animate-scale-up">
                         <div className="p-8 bg-gradient-to-r from-blue-500 to-blue-600 text-white">
                             <div className="flex items-center justify-between">

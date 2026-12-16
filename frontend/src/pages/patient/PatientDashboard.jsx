@@ -948,7 +948,7 @@ const PatientDashboard = () => {
     <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 font-sans selection:bg-blue-100 dark:selection:bg-blue-900 transition-colors duration-300 flex flex-col page-shell ${isRTL ? 'local-font text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex-1 flex flex-col">
         {/* STICKY GLOBAL HEADER CONTAINER (mobile navbar now lives in PatientShell) */}
-        <div className={`header-sticky-shell sticky top-14 sm:top-16 lg:top-0 z-50 border-b ${isHeaderScrolled
+        <div className={`header-sticky-shell sticky top-14 sm:top-16 lg:top-0 z-20 border-b ${isHeaderScrolled
           ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg border-slate-200/50 dark:border-slate-800'
           : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 shadow-sm'}`}>
 
@@ -1440,7 +1440,7 @@ const PatientDashboard = () => {
 
 
         {/* FLOATING ACTION GROUP (Scroll + Emergency + AI) */}
-        <div className={`fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-3 sm:right-6 md:right-8 z-[100] transition-all duration-700 flex flex-col-reverse items-center gap-2 md:gap-3 ${showScrollTop ? 'translate-x-0 opacity-100' : 'translate-x-32 opacity-0'}`}>
+        <div className={`fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-3 sm:right-6 md:right-8 z-30 transition-all duration-700 flex flex-col-reverse items-center gap-2 md:gap-3 ${showScrollTop ? 'translate-x-0 opacity-100' : 'translate-x-32 opacity-0'}`}>
           {/* SCROLL TO TOP BUTTON */}
           <button
             onClick={scrollToTop}

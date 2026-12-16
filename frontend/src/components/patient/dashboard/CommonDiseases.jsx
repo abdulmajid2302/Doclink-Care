@@ -147,7 +147,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
             )}
 
             {open && (
-                <div className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4" onClick={() => setOpen(null)} role="dialog" aria-modal="true" aria-labelledby="disease-dialog-title">
+                <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4" onClick={() => setOpen(null)} role="dialog" aria-modal="true" aria-labelledby="disease-dialog-title">
                     <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl" onClick={(e) => e.stopPropagation()}>
                         <div className="relative h-40 sm:h-52 bg-slate-100">
                             <img src={diseaseImage(open)} alt={open.name} className="w-full h-full object-cover" />

@@ -14,7 +14,7 @@ const PatientAskDoctorsPage = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-            <header className="sticky top-14 sm:top-16 lg:top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur border-b border-slate-100 dark:border-slate-800">
+            <header className="sticky top-14 sm:top-16 lg:top-0 z-20 bg-white/95 dark:bg-slate-950/95 backdrop-blur border-b border-slate-100 dark:border-slate-800">
                 <div className="max-w-4xl mx-auto px-4 h-16 flex items-center gap-3">
                     <button
                         onClick={() => navigate('/patient')}

@@ -334,7 +334,7 @@ const PatientDoctors = () => {
             />
 
             {/* STICKY SEARCH HEADER */}
-            <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-30 shadow-sm">
+            <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-16 z-20 shadow-sm">
                 <div className="max-w-[1920px] mx-auto px-4 md:px-8 py-3 md:py-4">
 
                     {/* Page Title Row */}

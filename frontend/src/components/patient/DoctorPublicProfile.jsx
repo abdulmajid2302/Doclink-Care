@@ -269,7 +269,7 @@ const DoctorPublicProfile = ({ isOpen, onClose, doctor: initialDoctor, onBook, o
     const doctorDisplayName = (doctor.name || '').replace(/^(Dr\.|Dr)\s*/i, '').trim();
 
     return (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[9999] flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[100] flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-300">
             <div className={`bg-white dark:bg-slate-950 opacity-100 rounded-3xl md:rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-300 border border-slate-200/50 dark:border-slate-800 relative ${isRTL ? 'text-right local-font' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
                 <style dangerouslySetInnerHTML={{ __html: `.local-font { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Sindhi', Tahoma, sans-serif; }` }} />
 

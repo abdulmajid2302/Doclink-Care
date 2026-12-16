@@ -467,7 +467,7 @@ const DoctorDiscovery = ({
                 </div>
             )}
             {showHowItWorks && (
-                <div className="fixed inset-0 z-[100000] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4" onClick={() => setShowHowItWorks(false)} role="dialog" aria-modal="true" aria-labelledby="how-it-works-title">
+                <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4" onClick={() => setShowHowItWorks(false)} role="dialog" aria-modal="true" aria-labelledby="how-it-works-title">
                     <div className="w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-[2rem] p-6" onClick={(e) => e.stopPropagation()} dir={isRTL ? 'rtl' : 'ltr'}>
                         <h4 id="how-it-works-title" className="text-xl font-black text-slate-900 dark:text-white mb-4">How DocLink works</h4>
                         <ol className="space-y-4">

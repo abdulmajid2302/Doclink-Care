@@ -284,7 +284,7 @@ const AppointmentReceipt = ({ isOpen, onClose, appointment }) => {
     };
 
     return ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4" dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" dir={isRTL ? 'rtl' : 'ltr'}>
             <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300" onClick={onClose} />
 
             <div className={`bg-white dark:bg-slate-950 w-full max-w-md rounded-[2.5rem] shadow-2xl relative overflow-hidden border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-500 flex flex-col max-h-[92vh] ${isUrdu ? 'urdu-text' : isSindhi ? 'sindhi-text' : ''}`}>

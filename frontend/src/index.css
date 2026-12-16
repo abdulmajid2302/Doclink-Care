@@ -664,13 +664,19 @@ html {
   scrollbar-color: #cbd5e1 transparent;
 }
 
+/* ── Z-INDEX SCALE (patient app — put every new layer on this scale) ──
+   10   page content decoration           40   shell chrome (sidebar, top navbar, tab bar)
+   20   in-page sticky headers            50/60 mobile drawer backdrop / panel
+   30   page floating utilities           100 modals · 120 modal-in-modal · 200 system overlays
+   (chrome always sits above page headers; toasts stay at 9999)          */
+
 /* Patient dashboard — mobile bottom tab bar (app-style navigation) */
 .patient-bottom-tab-bar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 60;
+  z-index: 40;
   padding:
     0.3rem 0.5rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
   padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
@@ -783,7 +789,7 @@ html {
 .patient-mobile-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9000;
+  z-index: 50;
   background: rgba(15, 23, 42, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -802,7 +808,7 @@ html {
   top: 0;
   bottom: 0;
   left: 0;
-  z-index: 9001;
+  z-index: 60;
   width: min(18rem, 88vw);
   max-width: 24rem;
   display: flex;
