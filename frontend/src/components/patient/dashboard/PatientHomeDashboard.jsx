@@ -1,0 +1,674 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    Activity,
+    AlertCircle,
+    Calendar,
+    CalendarPlus,
+    CheckCircle2,
+    ChevronRight,
+    Clock,
+    FileText,
+    HeartPulse,
+    Loader2,
+    MessageCircle,
+    MessagesSquare,
+    Route as RouteIcon,
+    Search,
+    ShieldCheck,
+    Sparkles,
+    Star,
+    Stethoscope,
+    UserPlus,
+} from 'lucide-react';
+import DoctorListCard, { useNextSlots } from './DoctorListCard';
+import TopRatedDoctors from './TopRatedDoctors';
+import CommonDiseases from './CommonDiseases';
+import api from '../../../utils/api';
+import { useT } from '../../../i18n/useT';
+import { translateName, translateSpecialty } from '../../../utils/doctorL10n';
+
+/**
+ * PatientHomeDashboard — the patient's desktop-first dashboard.
+ *
+ * Instead of a long mobile-style feed, the home view is organised as a
+ * dashboard: a KPI row (next visit, records, attention, shares), a main
+ * column (quick actions, upcoming appointments, doctor discovery) and a
+ * right rail (health snapshot, needs attention, recent activity).
+ * Everything links straight into the relevant section of the workspace.
+ */
+
+const TONE = {
+    blue: { chip: 'bg-[#38b6ff]/10 text-[#1a8fd4]', bar: 'bg-[#38b6ff]' },
+    green: { chip: 'bg-[#7ed957]/15 text-[#4e9e2f]', bar: 'bg-[#7ed957]' },
+    amber: { chip: 'bg-amber-50 text-amber-600', bar: 'bg-amber-400' },
+    violet: { chip: 'bg-violet-50 text-violet-600', bar: 'bg-violet-400' },
+    red: { chip: 'bg-red-50 text-red-500', bar: 'bg-red-400' },
+    slate: { chip: 'bg-slate-100 text-slate-500', bar: 'bg-slate-300' },
+};
+
+const STATUS_PILL = {
+    pending: 'bg-amber-50 text-amber-600 ring-amber-200',
+    confirmed: 'bg-emerald-50 text-emerald-600 ring-emerald-200',
+    completed: 'bg-blue-50 text-blue-600 ring-blue-200',
+    cancelled: 'bg-red-50 text-red-600 ring-red-200',
+};
+
+const OPEN_ITEM_META = {
+    appointment_pending: { Icon: Clock, tone: 'amber', target: 'appointments' },
+    upcoming_appointment: { Icon: Calendar, tone: 'blue', target: 'appointments' },
+    feedback_due: { Icon: Star, tone: 'green', target: 'appointments' },
+    unread_reply: { Icon: MessageCircle, tone: 'blue', target: 'chat' },
+    access_request: { Icon: ShieldCheck, tone: 'green', target: 'passport-sharing' },
+};
+
+const TIMELINE_META = {
+    appointment: { Icon: Calendar, tone: 'blue' },
+    record: { Icon: FileText, tone: 'green' },
+    chat: { Icon: MessageCircle, tone: 'violet' },
+};
+
+const RECORD_TYPE_LABEL = {
+    lab: 'Lab',
+    radiology: 'Radiology',
+    prescription: 'Prescription',
+    discharge: 'Discharge',
+    vaccination: 'Vaccination',
+    vitals: 'Vitals',
+    other: 'Other',
+};
+
+const formatDate = (value, lang) => {
+    if (!value) return '';
+    try {
+        return new Date(value).toLocaleDateString(
+            lang === 'ur' ? 'ur-PK' : lang === 'sd' ? 'sd-PK' : 'en-GB',
+            { weekday: 'short', day: 'numeric', month: 'short' }
+        );
+    } catch {
+        return String(value).slice(0, 10);
+    }
+};
+
+const formatShortDate = (value, lang) => {
+    if (!value) return '';
+    try {
+        return new Date(value).toLocaleDateString(
+            lang === 'ur' ? 'ur-PK' : lang === 'sd' ? 'sd-PK' : 'en-GB',
+            { day: 'numeric', month: 'short' }
+        );
+    } catch {
+        return String(value).slice(0, 10);
+    }
+};
+
+const formatTime = (value) => {
+    const m = String(value || '').match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
+    if (!m) return value || '';
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    const ap = m[3] ? m[3].toUpperCase() : h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${min} ${ap}`;
+};
+
+const Panel = ({ Icon, title, action, onAction, tone = 'blue', children, className = '' }) => (
+    <section className={`bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden ${className}`}>
+        <header className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
+            {Icon && (
+                <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
+                    <Icon className="w-4 h-4" />
+                </span>
+            )}
+            <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-600">{title}</h2>
+            {action && (
+                <button
+                    type="button"
+                    onClick={onAction}
+                    className="ml-auto inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-[#1a8fd4] hover:underline shrink-0"
+                >
+                    {action} <ChevronRight className="w-3 h-3" />
+                </button>
+            )}
+        </header>
+        {children}
+    </section>
+);
+
+const KpiCard = ({ Icon, tone, label, value, sub, onClick, loading }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className="group text-left bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-start gap-3.5 hover:shadow-md hover:border-slate-300 active:scale-[0.99] transition-all"
+    >
+        <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
+            <Icon className="w-5 h-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+            <span className="block text-[9px] font-black uppercase tracking-widest text-slate-400">{label}</span>
+            {loading ? (
+                <span className="block h-6 w-20 rounded bg-slate-100 animate-pulse mt-1.5" />
+            ) : (
+                <span className="block text-xl font-black text-slate-800 mt-1 truncate leading-none">{value}</span>
+            )}
+            <span className="block text-[10px] font-bold text-slate-400 truncate mt-1.5">{sub}</span>
+        </span>
+        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
+    </button>
+);
+
+const QuickAction = ({ Icon, tone, label, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className="group flex flex-col items-center gap-2 px-2 py-3 rounded-xl hover:bg-slate-50 active:scale-95 transition-all"
+    >
+        <span className={`w-11 h-11 rounded-xl flex items-center justify-center transition-transform group-hover:-translate-y-0.5 ${TONE[tone].chip}`}>
+            <Icon className="w-5 h-5" />
+        </span>
+        <span className="text-[10px] font-black text-slate-600 text-center leading-tight">{label}</span>
+    </button>
+);
+
+const PatientHomeDashboard = ({
+    isLoggedIn,
+    appointments = [],
+    appointmentsLoading = false,
+    doctors = [],
+    loading = false,
+    eliteDoctors = [],
+    onBookAppointment,
+    onViewProfile,
+    onOpenAI,
+    onNavigate,
+    onDiseaseClick,
+}) => {
+    const { t, lang, isRTL } = useT();
+
+    const [journey, setJourney] = useState(null);
+    const [recordStats, setRecordStats] = useState(null);
+    const [healthLoading, setHealthLoading] = useState(false);
+
+    const loadHealth = useCallback(async () => {
+        if (!isLoggedIn) return;
+        setHealthLoading(true);
+        try {
+            const [j, r] = await Promise.all([
+                api('/api/patient/journey'),
+                api('/api/patient/records'),
+            ]);
+            if (j?.success) setJourney(j.data);
+            if (r?.success) setRecordStats(r.data?.stats || null);
+        } catch {
+            // Dashboard still works without the health widgets.
+        } finally {
+            setHealthLoading(false);
+        }
+    }, [isLoggedIn]);
+
+    useEffect(() => {
+        loadHealth();
+    }, [loadHealth]);
+
+    const upcoming = useMemo(
+        () =>
+            (appointments || [])
+                .filter((a) => a.status === 'pending' || a.status === 'confirmed')
+                .map((a) => ({ ...a, _d: new Date(a.appointmentDate || a.preferredDate || 0) }))
+                .filter((a) => !Number.isNaN(a._d.getTime()) && a._d.getTime() > Date.now() - 12 * 3600 * 1000)
+                .sort((a, b) => a._d - b._d),
+        [appointments]
+    );
+
+    const nextAppt = upcoming[0] || null;
+    const stats = journey?.stats || null;
+    const openItems = journey?.openItems || [];
+    const timeline = journey?.timeline || [];
+
+    const byType = useMemo(
+        () =>
+            Object.entries(recordStats?.byType || {})
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 4),
+        [recordStats]
+    );
+    const maxType = byType.length ? Math.max(...byType.map(([, n]) => n)) : 1;
+
+    const featured = useMemo(() => (doctors || []).slice(0, 3), [doctors]);
+
+    const eliteList = useMemo(() => {
+        if (eliteDoctors?.length) return eliteDoctors.slice(0, 12);
+        return (doctors || []).filter((d) => Number(d.rating) >= 4).slice(0, 12);
+    }, [eliteDoctors, doctors]);
+
+    const { slots: nextSlots, loading: slotsLoading } = useNextSlots([...eliteList, ...featured]);
+
+    const doctorName = (doc) =>
+        `${t('Dr.')} ${translateName(String(doc.name || '').replace(/^(Dr\.|Dr)\s*/i, ''), lang)}`;
+
+    const openItem = (item) => {
+        const meta = OPEN_ITEM_META[item.type] || OPEN_ITEM_META.appointment_pending;
+        if (meta.target === 'passport-sharing') {
+            try {
+                sessionStorage.setItem('passport:openTab', 'sharing');
+            } catch {
+                // ignore storage failures
+            }
+            onNavigate?.('passport');
+            window.dispatchEvent(new Event('openPassportSharing'));
+            return;
+        }
+        onNavigate?.(meta.target);
+    };
+
+    const quickActions = isLoggedIn
+        ? [
+            { Icon: Sparkles, tone: 'green', label: t('Ask AI'), onClick: onOpenAI },
+            { Icon: MessageCircle, tone: 'blue', label: t('Private chat'), onClick: () => onNavigate?.('chat') },
+            { Icon: MessagesSquare, tone: 'violet', label: t('Ask all doctors'), onClick: () => onNavigate?.('ask') },
+            { Icon: Stethoscope, tone: 'blue', label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
+            { Icon: HeartPulse, tone: 'green', label: t('Health passport'), onClick: () => onNavigate?.('passport') },
+            { Icon: RouteIcon, tone: 'amber', label: t('Health journey'), onClick: () => onNavigate?.('journey') },
+        ]
+        : [
+            { Icon: Sparkles, tone: 'green', label: t('Ask AI'), onClick: onOpenAI },
+            { Icon: Stethoscope, tone: 'blue', label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
+            { Icon: MessagesSquare, tone: 'violet', label: t('Ask all doctors'), onClick: () => onNavigate?.('ask') },
+            { Icon: Star, tone: 'amber', label: t('Top rated'), onClick: () => onNavigate?.('top-rated') },
+        ];
+
+    return (
+        <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+            {/* ── KPI row ─────────────────────────────────────── */}
+            {isLoggedIn && (
+                <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+                    <KpiCard
+                        Icon={Calendar}
+                        tone="blue"
+                        label={t('Next appointment')}
+                        loading={appointmentsLoading && !nextAppt}
+                        value={nextAppt ? formatShortDate(nextAppt.appointmentDate || nextAppt.preferredDate, lang) : t('None booked')}
+                        sub={
+                            nextAppt
+                                ? [formatTime(nextAppt.appointmentTime || nextAppt.preferredTime), nextAppt.doctorName || nextAppt.doctorId?.name]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                                : t('Book a visit with a doctor')
+                        }
+                        onClick={() => onNavigate?.('appointments')}
+                    />
+                    <KpiCard
+                        Icon={HeartPulse}
+                        tone="green"
+                        label={t('Health records')}
+                        loading={healthLoading && !stats}
+                        value={stats?.records ?? 0}
+                        sub={byType.length ? byType.map(([type]) => t(RECORD_TYPE_LABEL[type] || type)).join(' · ') : t('Add your first record')}
+                        onClick={() => onNavigate?.('passport')}
+                    />
+                    <KpiCard
+                        Icon={AlertCircle}
+                        tone="amber"
+                        label={t('Needs attention')}
+                        loading={healthLoading && !stats}
+                        value={stats?.openActions ?? 0}
+                        sub={openItems[0]?.title || t('Nothing waiting for you')}
+                        onClick={() => onNavigate?.('journey')}
+                    />
+                    <KpiCard
+                        Icon={ShieldCheck}
+                        tone="violet"
+                        label={t('Shared with doctors')}
+                        loading={healthLoading && !stats}
+                        value={stats?.activeShares ?? 0}
+                        sub={stats?.activeShares ? t('Doctors can view shared records') : t('You control who sees records')}
+                        onClick={() => onNavigate?.('passport')}
+                    />
+                </div>
+            )}
+
+            {/* ── Main grid ───────────────────────────────────── */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
+                {/* Left / main column */}
+                <div className="lg:col-span-2 space-y-4 sm:space-y-5 min-w-0">
+                    {/* Quick actions */}
+                    <Panel Icon={Sparkles} title={t('Quick actions')} tone="green">
+                        <div className={`grid grid-cols-3 ${isLoggedIn ? 'sm:grid-cols-6' : 'sm:grid-cols-4'} gap-1 p-2`}>
+                            {quickActions.map((a) => (
+                                <QuickAction key={a.label} {...a} />
+                            ))}
+                        </div>
+                    </Panel>
+
+                    {/* Upcoming appointments */}
+                    <Panel
+                        Icon={Calendar}
+                        title={t('Upcoming appointments')}
+                        action={t('View all')}
+                        onAction={() => onNavigate?.('appointments')}
+                    >
+                        {appointmentsLoading && upcoming.length === 0 ? (
+                            <div className="p-4 space-y-2">
+                                {[1, 2].map((i) => (
+                                    <div key={i} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+                                ))}
+                            </div>
+                        ) : upcoming.length === 0 ? (
+                            <div className="px-5 py-8 text-center">
+                                <span className="w-12 h-12 rounded-2xl bg-[#38b6ff]/10 text-[#1a8fd4] flex items-center justify-center mx-auto mb-3">
+                                    <CalendarPlus className="w-6 h-6" />
+                                </span>
+                                <p className="text-sm font-black text-slate-700">{t('No upcoming visits')}</p>
+                                <p className="text-xs font-bold text-slate-400 mt-1 max-w-xs mx-auto">
+                                    {t('Find a verified doctor and book a time that suits you.')}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => onNavigate?.('doctors')}
+                                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-green-500/25 active:scale-95 transition-all"
+                                >
+                                    <Search className="w-3.5 h-3.5" /> {t('Find a doctor')}
+                                </button>
+                            </div>
+                        ) : (
+                            <ul className="divide-y divide-slate-100">
+                                {upcoming.slice(0, 3).map((appt) => {
+                                    const date = new Date(appt.appointmentDate || appt.preferredDate);
+                                    const name = appt.doctorName || appt.doctorId?.name || t('Doctor');
+                                    return (
+                                        <li key={appt._id || `${name}-${appt.appointmentDate}`}>
+                                            <button
+                                                type="button"
+                                                onClick={() => onNavigate?.('appointments')}
+                                                className="w-full text-left px-4 sm:px-5 py-3.5 flex items-center gap-3.5 hover:bg-slate-50 transition-colors group"
+                                            >
+                                                <span className="w-12 shrink-0 text-center rounded-xl bg-slate-50 border border-slate-200 py-1.5 group-hover:border-[#38b6ff]/40 transition-colors">
+                                                    <span className="block text-lg font-black text-slate-800 leading-none">
+                                                        {date.getDate()}
+                                                    </span>
+                                                    <span className="block text-[8px] font-black uppercase tracking-widest text-slate-400 mt-0.5">
+                                                        {date.toLocaleDateString('en-GB', { month: 'short' })}
+                                                    </span>
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-sm font-black text-slate-800 truncate">
+                                                        {t('Dr.')} {translateName(String(name).replace(/^(Dr\.|Dr)\s*/i, ''), lang)}
+                                                    </span>
+                                                    <span className="block text-[10px] font-bold text-slate-400 truncate mt-0.5">
+                                                        {[
+                                                            formatTime(appt.appointmentTime || appt.preferredTime),
+                                                            translateSpecialty(appt.specialization || appt.doctorId?.specialty, lang),
+                                                            appt.clinicName,
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' · ')}
+                                                    </span>
+                                                </span>
+                                                <span
+                                                    className={`shrink-0 px-2.5 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest ring-1 ring-inset ${
+                                                        STATUS_PILL[appt.status] || STATUS_PILL.pending
+                                                    }`}
+                                                >
+                                                    {t(appt.status === 'confirmed' ? 'Confirmed' : appt.status === 'pending' ? 'Requested' : appt.status)}
+                                                </span>
+                                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] transition-colors shrink-0" />
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </Panel>
+
+                    {/* Find a doctor */}
+                    <Panel
+                        Icon={Stethoscope}
+                        title={t('Find a doctor')}
+                        action={t('View all')}
+                        onAction={() => onNavigate?.('doctors')}
+                    >
+                        <div className="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                            {loading && featured.length === 0
+                                ? [1, 2, 3].map((i) => (
+                                    <div key={i} className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
+                                ))
+                                : featured.map((doc) => (
+                                    <DoctorListCard
+                                        key={doc.id || doc._id}
+                                        doc={doc}
+                                        name={doctorName(doc)}
+                                        specialty={translateSpecialty(doc.specialty || doc.specialization, lang)}
+                                        next={nextSlots[doc.id || doc._id]}
+                                        slotsLoading={slotsLoading}
+                                        lang={lang}
+                                        isRTL={isRTL}
+                                        onViewProfile={onViewProfile}
+                                        onBook={() => onBookAppointment?.(doc)}
+                                        onBookAt={(date, time) => onBookAppointment?.(doc, false, { date, time })}
+                                        onUrgentBook={() => onBookAppointment?.(doc, true)}
+                                    />
+                                ))}
+                        </div>
+                    </Panel>
+                </div>
+
+                {/* Right rail */}
+                <div className="space-y-4 sm:space-y-5 min-w-0">
+                    {/* Health snapshot */}
+                    <Panel
+                        Icon={HeartPulse}
+                        title={t('Health snapshot')}
+                        tone="green"
+                        action={isLoggedIn ? t('Open') : undefined}
+                        onAction={isLoggedIn ? () => onNavigate?.('passport') : undefined}
+                    >
+                        {!isLoggedIn ? (
+                            <div className="px-5 py-6 text-center">
+                                <span className="w-12 h-12 rounded-2xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center mx-auto mb-3">
+                                    <HeartPulse className="w-6 h-6" />
+                                </span>
+                                <p className="text-sm font-black text-slate-700">{t('Your medical data passport')}</p>
+                                <p className="text-xs font-bold text-slate-400 mt-1">
+                                    {t('Keep every report in one place and decide which doctor can see it.')}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => onNavigate?.('signup')}
+                                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#38b6ff] hover:bg-[#2a9de6] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-blue-500/25 active:scale-95 transition-all"
+                                >
+                                    <UserPlus className="w-3.5 h-3.5" /> {t('Create account')}
+                                </button>
+                            </div>
+                        ) : healthLoading && !recordStats ? (
+                            <div className="p-4 space-y-2">
+                                <div className="h-14 rounded-xl bg-slate-100 animate-pulse" />
+                                <div className="h-24 rounded-xl bg-slate-100 animate-pulse" />
+                            </div>
+                        ) : (
+                            <>
+                                <div className="px-5 pt-4 pb-3 flex items-end gap-2">
+                                    <span className="text-3xl font-black text-slate-800 leading-none">
+                                        {recordStats?.total ?? stats?.records ?? 0}
+                                    </span>
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 pb-0.5">
+                                        {t('records stored')}
+                                    </span>
+                                </div>
+                                {byType.length > 0 ? (
+                                    <div className="px-5 pb-4 space-y-2.5">
+                                        {byType.map(([type, count]) => (
+                                            <div key={type}>
+                                                <div className="flex items-center justify-between text-[10px] font-black mb-1">
+                                                    <span className="text-slate-500 uppercase tracking-widest">
+                                                        {t(RECORD_TYPE_LABEL[type] || type)}
+                                                    </span>
+                                                    <span className="text-slate-400">{count}</span>
+                                                </div>
+                                                <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                                    <div
+                                                        className={`h-full rounded-full ${TONE.green.bar}`}
+                                                        style={{ width: `${Math.max(8, Math.round((count / maxType) * 100))}%` }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="px-5 pb-4 text-xs font-bold text-slate-400">
+                                        {t('No records yet — upload a report or let a doctor add one.')}
+                                    </p>
+                                )}
+                                <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#4e9e2f]">
+                                        <CheckCircle2 className="w-3.5 h-3.5" /> {t('Patient controlled')}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => onNavigate?.('passport')}
+                                        className="text-[9px] font-black uppercase tracking-widest text-[#1a8fd4] hover:underline"
+                                    >
+                                        {t('Open passport')}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </Panel>
+
+                    {/* Needs attention */}
+                    {isLoggedIn && (
+                        <Panel
+                            Icon={AlertCircle}
+                            title={t('Needs attention')}
+                            tone="amber"
+                            action={t('Journey')}
+                            onAction={() => onNavigate?.('journey')}
+                        >
+                            {healthLoading && openItems.length === 0 ? (
+                                <div className="p-4 space-y-2">
+                                    <div className="h-12 rounded-xl bg-slate-100 animate-pulse" />
+                                    <div className="h-12 rounded-xl bg-slate-100 animate-pulse" />
+                                </div>
+                            ) : openItems.length === 0 ? (
+                                <div className="px-5 py-6 text-center">
+                                    <span className="w-10 h-10 rounded-xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center mx-auto mb-2">
+                                        <CheckCircle2 className="w-5 h-5" />
+                                    </span>
+                                    <p className="text-xs font-black text-slate-600">{t('All clear')}</p>
+                                    <p className="text-[10px] font-bold text-slate-400 mt-0.5">
+                                        {t('Nothing needs your attention right now.')}
+                                    </p>
+                                </div>
+                            ) : (
+                                <ul className="divide-y divide-slate-100">
+                                    {openItems.slice(0, 4).map((item) => {
+                                        const meta = OPEN_ITEM_META[item.type] || OPEN_ITEM_META.appointment_pending;
+                                        const Icon = meta.Icon;
+                                        return (
+                                            <li key={item.refId || `${item.type}-${item.title}`}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openItem(item)}
+                                                    className="w-full text-left px-4 py-3 flex items-start gap-3 hover:bg-slate-50 transition-colors group"
+                                                >
+                                                    <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${TONE[meta.tone].chip}`}>
+                                                        <Icon className="w-4 h-4" />
+                                                    </span>
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block text-xs font-black text-slate-700 truncate">{item.title}</span>
+                                                        <span className="block text-[10px] font-bold text-slate-400 line-clamp-2 mt-0.5">
+                                                            {item.detail}
+                                                        </span>
+                                                    </span>
+                                                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] transition-colors shrink-0 mt-1" />
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </Panel>
+                    )}
+
+                    {/* Recent activity */}
+                    {isLoggedIn && (
+                        <Panel
+                            Icon={Activity}
+                            title={t('Recent activity')}
+                            action={t('View journey')}
+                            onAction={() => onNavigate?.('journey')}
+                        >
+                            {healthLoading && timeline.length === 0 ? (
+                                <div className="p-4 space-y-2">
+                                    <div className="h-10 rounded-xl bg-slate-100 animate-pulse" />
+                                    <div className="h-10 rounded-xl bg-slate-100 animate-pulse" />
+                                </div>
+                            ) : timeline.length === 0 ? (
+                                <p className="px-5 py-6 text-center text-xs font-bold text-slate-400">
+                                    {t('Your appointments, records and chats will appear here.')}
+                                </p>
+                            ) : (
+                                <ul className="divide-y divide-slate-100">
+                                    {timeline.slice(0, 4).map((item) => {
+                                        const meta = TIMELINE_META[item.kind] || TIMELINE_META.record;
+                                        const Icon = meta.Icon;
+                                        return (
+                                            <li key={`${item.kind}-${item.id}`} className="px-4 py-2.5 flex items-center gap-3">
+                                                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${TONE[meta.tone].chip}`}>
+                                                    <Icon className="w-3.5 h-3.5" />
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-[11px] font-black text-slate-700 truncate">{item.title}</span>
+                                                    <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                                                        {formatDate(item.date, lang)}
+                                                    </span>
+                                                </span>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </Panel>
+                    )}
+
+                    {/* Loader for the rail while health data arrives (logged in only) */}
+                    {isLoggedIn && healthLoading && !journey && (
+                        <div className="flex items-center justify-center gap-2 py-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Loading your health summary')}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* ── Bottom strip: top rated + conditions ────────── */}
+            {eliteList.length > 0 && (
+                <div className="pt-1">
+                    <TopRatedDoctors
+                        doctors={eliteList}
+                        title={t('Top-rated doctors')}
+                        subtitle={t('Rated highest by patients on DocLink')}
+                        getName={doctorName}
+                        getSpecialty={(doc) => translateSpecialty(doc.specialty || doc.specialization, lang)}
+                        nextSlots={nextSlots}
+                        slotsLoading={slotsLoading}
+                        lang={lang}
+                        isRTL={isRTL}
+                        onViewProfile={onViewProfile}
+                        onBook={(doc) => onBookAppointment?.(doc)}
+                        onBookAt={(doc, date, time) => onBookAppointment?.(doc, false, { date, time })}
+                        onUrgentBook={(doc) => onBookAppointment?.(doc, true)}
+                    />
+                </div>
+            )}
+
+            {onDiseaseClick && (
+                <div className="pt-2">
+                    <CommonDiseases
+                        isRTL={isRTL}
+                        onFindDoctors={(d) => onDiseaseClick({ name: d.name, searchTerm: d.specialty, id: d.id })}
+                    />
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default PatientHomeDashboard;

@@ -27,6 +27,7 @@ import { resolveUserLocation, saveLocation, getCityCoords } from "../../utils/lo
 import { matchPakistaniCity } from "../../utils/pakistaniCities";
 import { doctorMatchesSearch, isLikelySpecialtySearch, getMatchingSpecialtyLabel } from "../../utils/doctorSearch";
 import DoctorDiscovery from "../../components/patient/dashboard/DoctorDiscovery";
+import PatientHomeDashboard from "../../components/patient/dashboard/PatientHomeDashboard";
 import AppointmentReceipt from "../../components/patient/AppointmentReceipt";
 import logo from '../../assets/logo.png';
 import toast from 'react-hot-toast';
@@ -1199,57 +1200,57 @@ const PatientDashboard = () => {
 
           {/* VIEW-SPECIFIC CONTENT starts here */}
           {currentView === 'home' && (
-            <div className="space-y-6">
-              {/* COMPREHENSIVE HUB (AI -> INSTANT DOCTOR -> CARE JOURNEY -> SEARCH/GRID) */}
-              <DoctorDiscovery
-                doctors={doctors}
-                loading={loading}
-                onBookAppointment={handleBookAppointment}
-                onShowAIModal={openAIModal}
-                onViewProfile={handleViewProfile}
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                selectedSpecialty={selectedSpecialty}
-                setSelectedSpecialty={setSelectedSpecialty}
-                showNearbyOnly={showNearbyOnly}
-                setShowNearbyOnly={setShowNearbyOnly}
-                userCoords={userCoords}
-                setUserCoords={setUserCoords}
-                hideHero={false} // RESTORED HERO BANNER
-                showInstantDoctorCard={true}
-                onAskDoctorClick={() => {
+            <PatientHomeDashboard
+              isLoggedIn={isLoggedIn}
+              appointments={myAppointments}
+              appointmentsLoading={myAppointmentsLoading}
+              doctors={doctors}
+              loading={loading}
+              eliteDoctors={eliteDoctors}
+              onBookAppointment={handleBookAppointment}
+              onViewProfile={handleViewProfile}
+              onOpenAI={openAIModal}
+              onNavigate={(target) => {
+                if (target === 'chat') {
                   if (!isLoggedIn) {
                     toast.error('Please login or register to chat with a doctor.');
                     navigate('/patient/login');
                     return;
                   }
-                  // Its own page: pick any doctor from the list, then chat.
                   navigate('/patient/chat');
-                }}
-                onAskAllDoctorsClick={() => {
+                  return;
+                }
+                if (target === 'ask') {
                   if (!isLoggedIn) {
                     toast.error('Please login or register to ask doctors.');
                     navigate('/patient/login');
                     return;
                   }
                   navigate('/patient/ask');
-                }}
-                onInstantDoctorClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
-                onDiseaseClick={(disease) => {
-                  setSearchTerm(disease.searchTerm);
-                  setActiveDisease(disease);
-                  setCurrentView('disease');
-                  window.location.hash = `disease/${disease.searchTerm.toLowerCase()}`;
-                }}
-                showCareJourneyCard={true}
-                showLabAnalyzerCard={false}
-                onShowLabModal={() => setShowLabModal(true)}
-                limitCount={3}
-                onShowMoreDoctors={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
-                eliteDoctors={eliteDoctors}
-                eliteLoading={eliteLoading}
-              />
-            </div>
+                  return;
+                }
+                if (target === 'signup') {
+                  navigate('/patient/signup');
+                  return;
+                }
+                if (
+                  target === 'doctors' ||
+                  target === 'top-rated' ||
+                  target === 'appointments' ||
+                  target === 'passport' ||
+                  target === 'journey'
+                ) {
+                  setCurrentView(target);
+                  window.location.hash = target;
+                }
+              }}
+              onDiseaseClick={(disease) => {
+                setSearchTerm(disease.searchTerm);
+                setActiveDisease(disease);
+                setCurrentView('disease');
+                window.location.hash = `disease/${disease.searchTerm.toLowerCase()}`;
+              }}
+            />
           )}
 
           {/* VIEW 1: DISCOVERY (FIND DOCTOR) */}
