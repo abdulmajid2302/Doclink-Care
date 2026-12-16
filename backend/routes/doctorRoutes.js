@@ -78,6 +78,7 @@ import {
 } from '../Controller/medicalRecordController.js';
 import { getDoctorInbox } from '../Controller/doctorInboxController.js';
 import { listTasks, createTask, updateTask, deleteTask } from '../Controller/taskController.js';
+import { searchCaseHistory } from '../Controller/clinicalMemoryController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 import chatUpload from '../config/chatUpload.js';
@@ -196,6 +197,9 @@ router.get('/tasks', requireAuth, requireDoctor, listTasks);
 router.post('/tasks', requireAuth, requireDoctor, createTask);
 router.put('/tasks/:id', requireAuth, requireDoctor, updateTask);
 router.delete('/tasks/:id', requireAuth, requireDoctor, deleteTask);
+
+// Clinical Memory — natural-language search over this doctor's case history
+router.get('/case-search', requireAuth, requireDoctor, searchCaseHistory);
 
 // Protected verification document download endpoint (IDOR protected)
 router.get('/:id/license', requireAuth, downloadLicense);
