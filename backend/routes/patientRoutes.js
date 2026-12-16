@@ -62,6 +62,7 @@ import {
   getHealthJourney
 } from '../Controller/medicalRecordController.js';
 import recordUpload from '../config/recordUpload.js';
+import { getPatientSummary } from '../Controller/patientSummaryController.js';
 
 import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
 
@@ -148,5 +149,8 @@ router.get('/access-audit', requireAuth, requirePatient, getAccessAudit);
 
 // Personal Healthcare Journey (timeline + unfinished activity detection)
 router.get('/journey', requireAuth, requirePatient, getHealthJourney);
+
+// Shell summary (sidebar badges + next-visit card; polled by the frontend)
+router.get('/summary', requireAuth, requirePatient, getPatientSummary);
 
 export default router;

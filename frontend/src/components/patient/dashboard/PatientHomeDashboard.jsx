@@ -3,6 +3,7 @@ import {
     Activity,
     AlertCircle,
     Calendar,
+    CalendarDays,
     CalendarPlus,
     CheckCircle2,
     ChevronRight,
@@ -23,6 +24,7 @@ import {
 import DoctorListCard, { useNextSlots } from './DoctorListCard';
 import TopRatedDoctors from './TopRatedDoctors';
 import CommonDiseases from './CommonDiseases';
+import QueueStatusCard from '../QueueStatusCard';
 import api from '../../../utils/api';
 import { useT } from '../../../i18n/useT';
 import { translateName, translateSpecialty } from '../../../utils/doctorL10n';
@@ -109,6 +111,13 @@ const formatTime = (value) => {
     const ap = m[3] ? m[3].toUpperCase() : h >= 12 ? 'PM' : 'AM';
     h = h % 12 || 12;
     return `${h}:${min} ${ap}`;
+};
+
+/** 'YYYY-MM-DD' for a date value, or '' when invalid. */
+const dayKey = (value) => {
+    const d = new Date(value);
+    if (value == null || value === '' || Number.isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 const Panel = ({ Icon, title, action, onAction, tone = 'blue', children, className = '' }) => (
@@ -220,6 +229,46 @@ const PatientHomeDashboard = ({
     );
 
     const nextAppt = upcoming[0] || null;
+
+    // ── Week agenda strip (derived locally, no extra API) ────
+    const weekDays = useMemo(() => {
+        const days = [];
+        const base = new Date();
+        base.setHours(0, 0, 0, 0);
+        for (let i = 0; i < 7; i += 1) {
+            const d = new Date(base.getTime() + i * 24 * 60 * 60 * 1000);
+            days.push({
+                key: dayKey(d),
+                weekday: d.toLocaleDateString('en-GB', { weekday: 'short' }),
+                dayNum: d.getDate(),
+                isToday: i === 0,
+            });
+        }
+        return days;
+    }, []);
+
+    const apptsByDay = useMemo(() => {
+        const map = new Map();
+        (appointments || []).forEach((a) => {
+            if (a.status !== 'pending' && a.status !== 'confirmed') return;
+            const key = dayKey(a.appointmentDate || a.preferredDate);
+            if (!key) return;
+            map.set(key, [...(map.get(key) || []), a]);
+        });
+        return map;
+    }, [appointments]);
+
+    // Confirmed visit happening today → show the live clinic queue.
+    const todayConfirmed = useMemo(
+        () =>
+            upcoming.find(
+                (a) =>
+                    a.status === 'confirmed' &&
+                    dayKey(a.appointmentDate || a.preferredDate) === weekDays[0]?.key
+            ) || null,
+        [upcoming, weekDays]
+    );
+
     const stats = journey?.stats || null;
     const openItems = journey?.openItems || [];
     const timeline = journey?.timeline || [];
@@ -323,6 +372,64 @@ const PatientHomeDashboard = ({
                         sub={stats?.activeShares ? t('Doctors can view shared records') : t('You control who sees records')}
                         onClick={() => onNavigate?.('passport')}
                     />
+                </div>
+            )}
+
+            {/* ── Week agenda strip ────────────────────────────── */}
+            {isLoggedIn && (
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3.5">
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
+                            <CalendarDays className="w-4 h-4 text-[#1a8fd4]" />
+                            {t('Your week')}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => onNavigate?.('appointments')}
+                            className="text-[9px] font-black uppercase tracking-widest text-[#1a8fd4] hover:underline inline-flex items-center gap-1"
+                        >
+                            {t('Calendar')} <ChevronRight className="w-3 h-3" />
+                        </button>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                        {weekDays.map((day) => {
+                            const dayAppts = apptsByDay.get(day.key) || [];
+                            const has = dayAppts.length > 0;
+                            return (
+                                <button
+                                    key={day.key}
+                                    type="button"
+                                    disabled={!has}
+                                    onClick={() => onNavigate?.('appointments')}
+                                    className={`rounded-xl border p-1.5 sm:p-2 text-center transition-all ${
+                                        has
+                                            ? 'border-[#38b6ff]/40 bg-[#38b6ff]/5 hover:bg-[#38b6ff]/10 hover:-translate-y-0.5 shadow-sm'
+                                            : 'border-slate-100 bg-slate-50/60 cursor-default'
+                                    } ${day.isToday ? 'ring-2 ring-[#7ed957] ring-offset-1' : ''}`}
+                                >
+                                    <span
+                                        className={`block text-[8px] font-black uppercase tracking-widest truncate ${
+                                            has ? 'text-[#1a8fd4]' : 'text-slate-400'
+                                        }`}
+                                    >
+                                        {day.isToday ? t('Today') : day.weekday}
+                                    </span>
+                                    <span
+                                        className={`block text-base font-black leading-none mt-0.5 ${
+                                            has ? 'text-slate-800' : 'text-slate-400'
+                                        }`}
+                                    >
+                                        {day.dayNum}
+                                    </span>
+                                    <span className="flex items-center justify-center gap-0.5 h-3 mt-1">
+                                        {dayAppts.slice(0, 3).map((a) => (
+                                            <i key={a._id} className="w-1.5 h-1.5 rounded-full bg-[#7ed957]" />
+                                        ))}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
             )}
 
@@ -453,6 +560,11 @@ const PatientHomeDashboard = ({
 
                 {/* Right rail */}
                 <div className="space-y-4 sm:space-y-5 min-w-0">
+                    {/* Live clinic queue — only renders once checked in today */}
+                    {isLoggedIn && todayConfirmed && (
+                        <QueueStatusCard appointmentId={todayConfirmed._id} />
+                    )}
+
                     {/* Health snapshot */}
                     <Panel
                         Icon={HeartPulse}

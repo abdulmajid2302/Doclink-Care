@@ -1,13 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   Search,
   Star,
   Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
   HeartPulse,
-  Route as RouteIcon,
   MessageSquare,
+  Phone,
+  Route as RouteIcon,
   Sparkles,
   User,
   LogOut,
@@ -64,6 +69,19 @@ const translations = {
     cancel: 'Cancel',
     sessionTerminated: 'Logged out successfully',
     navigation: 'Navigation',
+    bookVisit: 'Book appointment',
+    nextVisit: 'Next visit',
+    noVisit: 'No visit booked',
+    findDoctor: 'Find a doctor',
+    doctorVisit: 'Doctor visit',
+    confirmed: 'Confirmed',
+    requested: 'Requested',
+    emergency: 'Emergency?',
+    callRescue: 'Call Rescue 1122',
+    promoTitle: 'Your health in one place',
+    promo1: 'AI triage & instant guidance',
+    promo2: 'Personal medical data passport',
+    promo3: 'Chat with verified doctors',
   },
   ur: {
     workspace: 'مریض ورک اسپیس',
@@ -91,6 +109,19 @@ const translations = {
     cancel: 'منسوخ',
     sessionTerminated: 'کامیابی سے لاگ آؤٹ ہو گیا',
     navigation: 'نیویگیشن',
+    bookVisit: 'اپائنٹمنٹ بک کریں',
+    nextVisit: 'اگلی وزٹ',
+    noVisit: 'کوئی وزٹ بک نہیں',
+    findDoctor: 'ڈاکٹر تلاش کریں',
+    doctorVisit: 'ڈاکٹر کی وزٹ',
+    confirmed: 'تصدیق شدہ',
+    requested: 'درخواست',
+    emergency: 'ایمرجنسی؟',
+    callRescue: 'ریسکیو 1122 کو کال کریں',
+    promoTitle: 'آپ کی صحت ایک جگہ',
+    promo1: 'AI ٹرائیج اور فوری رہنمائی',
+    promo2: 'ذاتی طبی ڈیٹا پاسپورٹ',
+    promo3: 'تصدیق شدہ ڈاکٹروں سے چیٹ',
   },
   sd: {
     workspace: 'مريض ورڪ اسپيس',
@@ -118,6 +149,19 @@ const translations = {
     cancel: 'رد ڪريو',
     sessionTerminated: 'ڪاميابيءَ سان لاگ آئوٽ ٿي ويو',
     navigation: 'نيويگيشن',
+    bookVisit: 'اپائينٽمنٽ بڪ ڪريو',
+    nextVisit: 'اڳيون وزٽ',
+    noVisit: 'ڪنهن وزٽ جو بڪ ناهي',
+    findDoctor: 'ڊاڪٽر ڳوليو',
+    doctorVisit: 'ڊاڪٽر جي وزٽ',
+    confirmed: 'تصديق ٿيل',
+    requested: 'درخواست',
+    emergency: 'ايمرجنسي؟',
+    callRescue: 'ريسڪيو 1122 کي فون ڪريو',
+    promoTitle: 'توهانجي صحت هڪ ٿڌي',
+    promo1: 'AI ٽرائيج ۽ فوري رهنمائي',
+    promo2: 'ذاتي طبي ڊيٽا پاسپورٽ',
+    promo3: 'تصديق ٿيل ڊاڪٽرن سان چيٽ',
   },
 };
 
@@ -136,6 +180,33 @@ const readAuthState = () => {
     profileImage: user?.profileImage || profile?.profileImage || null,
   };
 };
+
+const fmtDay = (value, lang) => {
+  if (!value) return '';
+  try {
+    return new Date(value).toLocaleDateString(
+      lang === 'ur' ? 'ur-PK' : lang === 'sd' ? 'sd-PK' : 'en-GB',
+      { day: 'numeric', month: 'short' }
+    );
+  } catch {
+    return '';
+  }
+};
+
+const fmtClock = (value) => {
+  if (!value) return '';
+  const m = String(value).match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);
+  if (!m) return String(value);
+  let h = parseInt(m[1], 10);
+  const ap = m[3] ? m[3].toUpperCase() : h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${m[2]} ${ap}`;
+};
+
+const statusPillClass = (status) =>
+  status === 'confirmed'
+    ? 'bg-emerald-50 text-emerald-600 ring-emerald-200'
+    : 'bg-amber-50 text-amber-600 ring-amber-200';
 
 const PatientShell = () => {
   const navigate = useNavigate();
@@ -160,6 +231,37 @@ const PatientShell = () => {
       window.removeEventListener('patientProfileUpdated', refresh);
     };
   }, []);
+
+  // ── Live console summary (badges + next-visit card) ────────
+  const [summary, setSummary] = useState(null);
+
+  const loadSummary = useCallback(async () => {
+    try {
+      const res = await api('/api/patient/summary');
+      if (res?.success) setSummary(res.data);
+    } catch {
+      // The shell stays fully usable without live badges.
+    }
+  }, []);
+
+  // Refresh on navigation, on window focus, every minute, and whenever a
+  // page explicitly asks for fresh counts (booking, chat, approvals).
+  useEffect(() => {
+    if (!authState.isLoggedIn) {
+      setSummary(null);
+      return undefined;
+    }
+    loadSummary();
+    const id = setInterval(loadSummary, 60000);
+    const onFocus = () => loadSummary();
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('doclink:refresh-summary', loadSummary);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('doclink:refresh-summary', loadSummary);
+    };
+  }, [authState.isLoggedIn, location.pathname, location.hash, loadSummary]);
 
   // Which view is active (hash views live inside PatientDashboard).
   const hashView = location.hash.replace(/^#/, '');
@@ -198,15 +300,15 @@ const PatientShell = () => {
     {
       label: t.myHealth,
       items: [
-        { view: 'appointments', label: t.appointments, Icon: Calendar, authOnly: true },
-        { view: 'passport', label: t.passport, Icon: HeartPulse, authOnly: true, iconClass: 'text-[#7ed957]' },
-        { view: 'journey', label: t.journey, Icon: RouteIcon, authOnly: true, iconClass: 'text-[#7ed957]' },
+        { view: 'appointments', label: t.appointments, Icon: Calendar, authOnly: true, badge: summary?.upcomingCount },
+        { view: 'passport', label: t.passport, Icon: HeartPulse, authOnly: true, iconClass: 'text-[#7ed957]', badge: summary?.totalRecords },
+        { view: 'journey', label: t.journey, Icon: RouteIcon, authOnly: true, iconClass: 'text-[#7ed957]', badge: summary?.openActions },
       ],
     },
     {
       label: t.consult,
       items: [
-        { path: '/patient/chat', label: t.chat, Icon: MessageSquare, authOnly: true },
+        { path: '/patient/chat', label: t.chat, Icon: MessageSquare, authOnly: true, badge: summary?.unreadMessages },
         { path: '/patient/ask', label: t.ask, Icon: Sparkles, authOnly: true, iconClass: 'text-[#7ed957]' },
       ],
     },
@@ -258,6 +360,8 @@ const PatientShell = () => {
   const NavItem = ({ item }) => {
     const active = itemActive(item);
     const Icon = item.Icon;
+    const badge =
+      item.badge > 0 ? (item.badge > 99 ? '99+' : item.badge) : null;
     return (
       <button
         type="button"
@@ -276,7 +380,16 @@ const PatientShell = () => {
           strokeWidth={active ? 2.5 : 2}
         />
         <span className="truncate">{item.label}</span>
-        {active && (
+        {badge !== null && (
+          <span
+            className={`ml-auto shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-[9px] font-black flex items-center justify-center tabular-nums ${
+              active ? 'bg-white/25 text-white' : 'bg-[#38b6ff]/15 text-[#1a8fd4]'
+            }`}
+          >
+            {badge}
+          </span>
+        )}
+        {badge === null && active && (
           <span
             className={`w-1.5 h-1.5 rounded-full bg-[#7ed957] shrink-0 ${isRTL ? 'mr-auto' : 'ml-auto'}`}
           />
@@ -320,6 +433,79 @@ const PatientShell = () => {
           </div>
         </button>
 
+        {/* Quick actions + live next-visit card (logged-in users) */}
+        {authState.isLoggedIn && (
+          <div className="px-3 pb-3 shrink-0 space-y-2">
+            <button
+              type="button"
+              onClick={() => go({ view: 'doctors' })}
+              className={`w-full flex items-center justify-center gap-2 py-2.5 bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest rounded-xl shadow-lg shadow-green-500/25 active:scale-95 transition-all ${
+                isRTL ? 'flex-row-reverse' : ''
+              }`}
+            >
+              <CalendarPlus className="w-4 h-4" />
+              {t.bookVisit}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => go({ view: 'appointments' })}
+              className="w-full text-left rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-[#38b6ff]/40 p-3 transition-all group"
+            >
+              <span
+                className={`flex items-center gap-1.5 mb-1.5 ${isRTL ? 'flex-row-reverse' : ''}`}
+              >
+                <Clock className="w-3 h-3 text-[#1a8fd4]" />
+                <span className="text-[8px] font-black uppercase tracking-[0.18em] text-slate-400">
+                  {t.nextVisit}
+                </span>
+                <ChevronRight
+                  className={`w-3 h-3 shrink-0 text-slate-300 group-hover:text-[#38b6ff] ${
+                    isRTL ? 'mr-auto rotate-180' : 'ml-auto'
+                  }`}
+                />
+              </span>
+              {summary?.nextAppointment ? (
+                <>
+                  <span className="block text-xs font-black text-slate-800 truncate">
+                    {summary.nextAppointment.doctorName || t.doctorVisit}
+                  </span>
+                  <span className="block text-[10px] font-bold text-slate-500 truncate mt-0.5">
+                    {[
+                      fmtDay(summary.nextAppointment.date, activeLang),
+                      fmtClock(summary.nextAppointment.time),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <span
+                    className={`mt-1.5 inline-block px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider ring-1 ring-inset ${statusPillClass(
+                      summary.nextAppointment.status
+                    )}`}
+                  >
+                    {summary.nextAppointment.status === 'confirmed'
+                      ? t.confirmed
+                      : t.requested}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="block text-xs font-black text-slate-600">
+                    {t.noVisit}
+                  </span>
+                  <span
+                    className={`block text-[10px] font-bold text-[#1a8fd4] mt-0.5 ${
+                      isRTL ? 'text-right' : 'text-left'
+                    }`}
+                  >
+                    {t.findDoctor} →
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
         {/* Navigation */}
         <nav
           className={`flex-1 overflow-y-auto no-scrollbar px-3 pb-3 space-y-5 min-h-0 ${
@@ -346,10 +532,56 @@ const PatientShell = () => {
               </div>
             );
           })}
+
+          {/* Guest promo — fills the sidebar and explains the product */}
+          {!authState.isLoggedIn && (
+            <div className="mt-4 rounded-2xl border border-[#7ed957]/30 bg-[#7ed957]/10 p-3.5">
+              <p
+                className={`text-[9px] font-black uppercase tracking-[0.18em] text-[#4e9e2f] ${
+                  isRTL ? 'text-right' : 'text-left'
+                }`}
+              >
+                {t.promoTitle}
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {[t.promo1, t.promo2, t.promo3].map((line) => (
+                  <li
+                    key={line}
+                    className={`flex items-start gap-1.5 text-[10px] font-bold text-slate-600 ${
+                      isRTL ? 'flex-row-reverse text-right' : ''
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#7ed957] shrink-0 mt-px" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </nav>
 
-        {/* Footer: account / guest actions */}
+        {/* Footer: emergency line / account / guest actions */}
         <div className="shrink-0 border-t border-slate-100 p-3 space-y-2">
+          {/* Emergency — always visible, one tap from any page */}
+          <a
+            href="tel:1122"
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-red-50 border border-red-100 hover:bg-red-100 transition-all ${
+              isRTL ? 'flex-row-reverse text-right' : ''
+            }`}
+          >
+            <span className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-red-200">
+              <Phone className="w-4 h-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[8px] font-black uppercase tracking-[0.18em] text-red-400">
+                {t.emergency}
+              </span>
+              <span className="block text-[11px] font-black text-red-600 truncate">
+                {t.callRescue}
+              </span>
+            </span>
+          </a>
+
           {authState.isLoggedIn ? (
             <>
               <button

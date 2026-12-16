@@ -741,6 +741,7 @@ const PatientDashboard = () => {
     // instead of closing it immediately and showing a generic toast.
 
     fetchAppointments(); // Refresh the appointments list in background
+    window.dispatchEvent(new Event('doclink:refresh-summary')); // Shell badges (next visit, counts)
     setCurrentView('appointments'); // Switch the underlying view
     window.location.hash = 'appointments';
   };
@@ -1203,6 +1204,7 @@ const PatientDashboard = () => {
         </div >
 
         <main className="w-full max-w-[1920px] mx-auto px-4 md:px-8 py-4 md:py-8 patient-main-with-tab-bar">
+          <AnnouncementBanner role="patients" />
 
 
           {/* VIEW-SPECIFIC CONTENT starts here */}
