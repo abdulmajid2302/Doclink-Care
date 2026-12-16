@@ -165,16 +165,24 @@ const KpiCard = ({ Icon, tone, label, value, sub, onClick, loading }) => (
     </button>
 );
 
-const QuickAction = ({ Icon, tone, label, onClick }) => (
+const QuickAction = ({ Icon, tone, title, desc, onClick }) => (
     <button
         type="button"
         onClick={onClick}
-        className="group flex flex-col items-center gap-2 px-2 py-3 rounded-xl hover:bg-slate-50 active:scale-95 transition-all"
+        className="group flex items-center gap-3 w-full rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#38b6ff]/50 hover:bg-[#f4faff] hover:shadow-sm active:scale-[0.99] transition-all"
     >
-        <span className={`w-11 h-11 rounded-xl flex items-center justify-center transition-transform group-hover:-translate-y-0.5 ${TONE[tone].chip}`}>
+        <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
             <Icon className="w-5 h-5" />
         </span>
-        <span className="text-[10px] font-black text-slate-600 text-center leading-tight">{label}</span>
+        <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-bold text-slate-800 leading-tight truncate">
+                {title}
+            </span>
+            <span className="block text-[11px] font-medium text-slate-400 truncate mt-0.5">
+                {desc}
+            </span>
+        </span>
+        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] group-hover:translate-x-0.5 transition-all shrink-0" />
     </button>
 );
 
@@ -311,18 +319,18 @@ const PatientHomeDashboard = ({
 
     const quickActions = isLoggedIn
         ? [
-            { Icon: Sparkles, tone: 'green', label: t('Ask AI'), onClick: onOpenAI },
-            { Icon: MessageCircle, tone: 'blue', label: t('Private chat'), onClick: () => onNavigate?.('chat') },
-            { Icon: MessagesSquare, tone: 'violet', label: t('Ask all doctors'), onClick: () => onNavigate?.('ask') },
-            { Icon: Stethoscope, tone: 'blue', label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
-            { Icon: HeartPulse, tone: 'green', label: t('Health passport'), onClick: () => onNavigate?.('passport') },
-            { Icon: RouteIcon, tone: 'amber', label: t('Health journey'), onClick: () => onNavigate?.('journey') },
+            { Icon: Sparkles, tone: 'green', title: t('Ask AI'), desc: t('Symptoms, medicines & guidance'), onClick: onOpenAI },
+            { Icon: MessageCircle, tone: 'blue', title: t('Private chat'), desc: t('1-on-1 with your doctor'), onClick: () => onNavigate?.('chat') },
+            { Icon: MessagesSquare, tone: 'violet', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
+            { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
+            { Icon: HeartPulse, tone: 'green', title: t('Health passport'), desc: t('Your records, your rules'), onClick: () => onNavigate?.('passport') },
+            { Icon: RouteIcon, tone: 'amber', title: t('Health journey'), desc: t('Timeline & open tasks'), onClick: () => onNavigate?.('journey') },
         ]
         : [
-            { Icon: Sparkles, tone: 'green', label: t('Ask AI'), onClick: onOpenAI },
-            { Icon: Stethoscope, tone: 'blue', label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
-            { Icon: MessagesSquare, tone: 'violet', label: t('Ask all doctors'), onClick: () => onNavigate?.('ask') },
-            { Icon: Star, tone: 'amber', label: t('Top rated'), onClick: () => onNavigate?.('top-rated') },
+            { Icon: Sparkles, tone: 'green', title: t('Ask AI'), desc: t('Symptoms, medicines & guidance'), onClick: onOpenAI },
+            { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
+            { Icon: MessagesSquare, tone: 'violet', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
+            { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
         ];
 
     return (
@@ -439,9 +447,9 @@ const PatientHomeDashboard = ({
                 <div className="lg:col-span-2 space-y-4 sm:space-y-5 min-w-0">
                     {/* Quick actions */}
                     <Panel Icon={Sparkles} title={t('Quick actions')} tone="green">
-                        <div className={`grid grid-cols-3 ${isLoggedIn ? 'sm:grid-cols-6' : 'sm:grid-cols-4'} gap-1 p-2`}>
+                        <div className={`grid gap-2.5 p-4 sm:grid-cols-2 ${isLoggedIn ? 'xl:grid-cols-3' : ''}`}>
                             {quickActions.map((a) => (
-                                <QuickAction key={a.label} {...a} />
+                                <QuickAction key={a.title} {...a} />
                             ))}
                         </div>
                     </Panel>
