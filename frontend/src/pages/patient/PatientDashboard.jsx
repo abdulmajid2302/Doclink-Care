@@ -1021,6 +1021,13 @@ const PatientDashboard = () => {
                           setSearchTerm(e.target.value);
                           setShowSuggestions(true);
                         }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && searchTerm.trim()) {
+                            setShowSuggestions(false);
+                            setCurrentView('doctors');
+                            window.location.hash = 'doctors';
+                          }
+                        }}
                       />
                     </div>
 
