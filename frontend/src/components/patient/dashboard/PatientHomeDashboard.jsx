@@ -32,20 +32,18 @@ import { translateName, translateSpecialty } from '../../../utils/doctorL10n';
 /**
  * PatientHomeDashboard — the patient's desktop-first dashboard.
  *
- * Instead of a long mobile-style feed, the home view is organised as a
- * dashboard: a KPI row (next visit, records, attention, shares), a main
- * column (quick actions, upcoming appointments, doctor discovery) and a
- * right rail (health snapshot, needs attention, recent activity).
- * Everything links straight into the relevant section of the workspace.
+ * Large-screen layout: a hero "next visit" card with a grouped stats stack
+ * (one focal point instead of four stretched KPI boxes), a week agenda
+ * strip, then a main column (quick actions, upcoming visits, doctor
+ * discovery) and a right rail (health snapshot, needs attention, recent
+ * activity). Palette is deliberately limited to blue + green with amber
+ * reserved for things that need attention.
  */
 
 const TONE = {
     blue: { chip: 'bg-[#38b6ff]/10 text-[#1a8fd4]', bar: 'bg-[#38b6ff]' },
     green: { chip: 'bg-[#7ed957]/15 text-[#4e9e2f]', bar: 'bg-[#7ed957]' },
     amber: { chip: 'bg-amber-50 text-amber-600', bar: 'bg-amber-400' },
-    violet: { chip: 'bg-violet-50 text-violet-600', bar: 'bg-violet-400' },
-    red: { chip: 'bg-red-50 text-red-500', bar: 'bg-red-400' },
-    slate: { chip: 'bg-slate-100 text-slate-500', bar: 'bg-slate-300' },
 };
 
 const STATUS_PILL = {
@@ -66,7 +64,7 @@ const OPEN_ITEM_META = {
 const TIMELINE_META = {
     appointment: { Icon: Calendar, tone: 'blue' },
     record: { Icon: FileText, tone: 'green' },
-    chat: { Icon: MessageCircle, tone: 'violet' },
+    chat: { Icon: MessageCircle, tone: 'blue' },
 };
 
 const RECORD_TYPE_LABEL = {
@@ -85,18 +83,6 @@ const formatDate = (value, lang) => {
         return new Date(value).toLocaleDateString(
             lang === 'ur' ? 'ur-PK' : lang === 'sd' ? 'sd-PK' : 'en-GB',
             { weekday: 'short', day: 'numeric', month: 'short' }
-        );
-    } catch {
-        return String(value).slice(0, 10);
-    }
-};
-
-const formatShortDate = (value, lang) => {
-    if (!value) return '';
-    try {
-        return new Date(value).toLocaleDateString(
-            lang === 'ur' ? 'ur-PK' : lang === 'sd' ? 'sd-PK' : 'en-GB',
-            { day: 'numeric', month: 'short' }
         );
     } catch {
         return String(value).slice(0, 10);
@@ -143,25 +129,26 @@ const Panel = ({ Icon, title, action, onAction, tone = 'blue', children, classNa
     </section>
 );
 
-const KpiCard = ({ Icon, tone, label, value, sub, onClick, loading }) => (
+/** One row of the grouped stats stack that sits beside the hero card. */
+const StatRow = ({ Icon, tone, label, value, sub, onClick, loading }) => (
     <button
         type="button"
         onClick={onClick}
-        className="group text-left bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-start gap-3.5 hover:shadow-md hover:border-slate-300 active:scale-[0.99] transition-all"
+        className="w-full flex items-center gap-3.5 p-4 sm:px-5 text-left hover:bg-slate-50 transition-colors group"
     >
-        <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
+        <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
             <Icon className="w-5 h-5" />
         </span>
         <span className="min-w-0 flex-1">
             <span className="block text-[9px] font-black uppercase tracking-widest text-slate-400">{label}</span>
-            {loading ? (
-                <span className="block h-6 w-20 rounded bg-slate-100 animate-pulse mt-1.5" />
-            ) : (
-                <span className="block text-xl font-black text-slate-800 mt-1 truncate leading-none">{value}</span>
-            )}
-            <span className="block text-[10px] font-bold text-slate-400 truncate mt-1.5">{sub}</span>
+            <span className="block text-xs font-bold text-slate-500 truncate mt-1">{sub}</span>
         </span>
-        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
+        {loading ? (
+            <span className="h-7 w-12 rounded bg-slate-100 animate-pulse shrink-0" />
+        ) : (
+            <span className="text-2xl font-black text-slate-800 tabular-nums leading-none shrink-0">{value}</span>
+        )}
+        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] transition-all shrink-0" />
     </button>
 );
 
@@ -321,67 +308,161 @@ const PatientHomeDashboard = ({
         ? [
             { Icon: Sparkles, tone: 'green', title: t('Ask AI'), desc: t('Symptoms, medicines & guidance'), onClick: onOpenAI },
             { Icon: MessageCircle, tone: 'blue', title: t('Private chat'), desc: t('1-on-1 with your doctor'), onClick: () => onNavigate?.('chat') },
-            { Icon: MessagesSquare, tone: 'violet', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
+            { Icon: MessagesSquare, tone: 'blue', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
             { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
             { Icon: HeartPulse, tone: 'green', title: t('Health passport'), desc: t('Your records, your rules'), onClick: () => onNavigate?.('passport') },
-            { Icon: RouteIcon, tone: 'amber', title: t('Health journey'), desc: t('Timeline & open tasks'), onClick: () => onNavigate?.('journey') },
+            { Icon: RouteIcon, tone: 'green', title: t('Health journey'), desc: t('Timeline & open tasks'), onClick: () => onNavigate?.('journey') },
         ]
         : [
             { Icon: Sparkles, tone: 'green', title: t('Ask AI'), desc: t('Symptoms, medicines & guidance'), onClick: onOpenAI },
             { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
-            { Icon: MessagesSquare, tone: 'violet', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
+            { Icon: MessagesSquare, tone: 'blue', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
             { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
         ];
 
     return (
         <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
-            {/* ── KPI row ─────────────────────────────────────── */}
-            {isLoggedIn && (
-                <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-                    <KpiCard
-                        Icon={Calendar}
-                        tone="blue"
-                        label={t('Next appointment')}
-                        loading={appointmentsLoading && !nextAppt}
-                        value={nextAppt ? formatShortDate(nextAppt.appointmentDate || nextAppt.preferredDate, lang) : t('None booked')}
-                        sub={
-                            nextAppt
-                                ? [formatTime(nextAppt.appointmentTime || nextAppt.preferredTime), nextAppt.doctorName || nextAppt.doctorId?.name]
-                                    .filter(Boolean)
-                                    .join(' · ')
-                                : t('Book a visit with a doctor')
-                        }
-                        onClick={() => onNavigate?.('appointments')}
-                    />
-                    <KpiCard
-                        Icon={HeartPulse}
-                        tone="green"
-                        label={t('Health records')}
-                        loading={healthLoading && !stats}
-                        value={stats?.records ?? 0}
-                        sub={byType.length ? byType.map(([type]) => t(RECORD_TYPE_LABEL[type] || type)).join(' · ') : t('Add your first record')}
-                        onClick={() => onNavigate?.('passport')}
-                    />
-                    <KpiCard
-                        Icon={AlertCircle}
-                        tone="amber"
-                        label={t('Needs attention')}
-                        loading={healthLoading && !stats}
-                        value={stats?.openActions ?? 0}
-                        sub={openItems[0]?.title || t('Nothing waiting for you')}
-                        onClick={() => onNavigate?.('journey')}
-                    />
-                    <KpiCard
-                        Icon={ShieldCheck}
-                        tone="violet"
-                        label={t('Shared with doctors')}
-                        loading={healthLoading && !stats}
-                        value={stats?.activeShares ?? 0}
-                        sub={stats?.activeShares ? t('Doctors can view shared records') : t('You control who sees records')}
-                        onClick={() => onNavigate?.('passport')}
-                    />
-                </div>
-            )}
+            {/* ── Hero: next visit + grouped stats ─────────────── */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 xl:gap-5">
+                {/* Hero card — the visual anchor of the dashboard */}
+                <section
+                    className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#12233c] to-[#16345a] text-white shadow-lg shadow-slate-900/10 ${
+                        isLoggedIn ? 'lg:col-span-2' : 'lg:col-span-3'
+                    }`}
+                >
+                    <span className="absolute -right-16 -top-20 w-64 h-64 rounded-full bg-[#38b6ff]/20 blur-3xl pointer-events-none" />
+                    <span className="absolute -right-10 -bottom-24 w-56 h-56 rounded-full bg-[#7ed957]/15 blur-3xl pointer-events-none" />
+                    <div className="relative p-5 sm:p-6 lg:p-7 flex flex-col md:flex-row md:items-center gap-5">
+                        <div className="min-w-0 flex-1">
+                            <span className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-[#7ed957]">
+                                <Calendar className="w-3.5 h-3.5" />
+                                {isLoggedIn ? t('Next appointment') : t('Welcome to DocLink')}
+                            </span>
+                            {nextAppt ? (
+                                <>
+                                    <h2 className="mt-2.5 text-xl sm:text-2xl font-black leading-tight truncate">
+                                        {t('Dr.')}{' '}
+                                        {translateName(
+                                            String(nextAppt.doctorName || '').replace(/^(Dr\.|Dr)\s*/i, ''),
+                                            lang
+                                        )}
+                                    </h2>
+                                    <p className="text-sm font-medium text-slate-300 mt-1 truncate">
+                                        {[
+                                            translateSpecialty(nextAppt.specialization, lang),
+                                            nextAppt.clinicName,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </p>
+                                    <div className="mt-3.5 flex items-center gap-3 flex-wrap">
+                                        <span className="text-sm font-black">
+                                            {formatDate(nextAppt.appointmentDate || nextAppt.preferredDate, lang)}
+                                        </span>
+                                        <span className="text-sm font-bold text-slate-300">
+                                            {formatTime(nextAppt.appointmentTime || nextAppt.preferredTime)}
+                                        </span>
+                                        <span
+                                            className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest ring-1 ring-inset ${
+                                                nextAppt.status === 'confirmed'
+                                                    ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
+                                                    : 'bg-amber-400/15 text-amber-300 ring-amber-400/30'
+                                            }`}
+                                        >
+                                            {t(nextAppt.status === 'confirmed' ? 'Confirmed' : 'Requested')}
+                                        </span>
+                                    </div>
+                                </>
+                            ) : appointmentsLoading ? (
+                                <div className="mt-3 space-y-2">
+                                    <div className="h-7 w-56 rounded bg-white/10 animate-pulse" />
+                                    <div className="h-4 w-40 rounded bg-white/10 animate-pulse" />
+                                </div>
+                            ) : (
+                                <>
+                                    <h2 className="mt-2.5 text-xl sm:text-2xl font-black leading-tight">
+                                        {isLoggedIn ? t('No visit booked') : t('See a doctor today')}
+                                    </h2>
+                                    <p className="text-sm font-medium text-slate-300 mt-1 max-w-lg">
+                                        {isLoggedIn
+                                            ? t('Find a verified doctor and book a time that suits you.')
+                                            : t('AI guidance, verified doctors and your records — all in one account.')}
+                                    </p>
+                                </>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap gap-2.5 shrink-0">
+                            {nextAppt ? (
+                                <button
+                                    type="button"
+                                    onClick={() => onNavigate?.('appointments')}
+                                    className="px-5 py-3 rounded-xl bg-white text-slate-900 text-[10px] font-black uppercase tracking-widest hover:bg-slate-100 active:scale-95 transition-all shadow-lg shadow-black/10"
+                                >
+                                    {t('View booking')}
+                                </button>
+                            ) : (
+                                !isLoggedIn && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onNavigate?.('doctors')}
+                                        className="px-5 py-3 rounded-xl bg-white text-slate-900 text-[10px] font-black uppercase tracking-widest hover:bg-slate-100 active:scale-95 transition-all shadow-lg shadow-black/10"
+                                    >
+                                        {t('Find a doctor')}
+                                    </button>
+                                )
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => onNavigate?.(isLoggedIn ? 'doctors' : 'signup')}
+                                className="px-5 py-3 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest active:scale-95 transition-all shadow-lg shadow-green-500/25"
+                            >
+                                {isLoggedIn ? t('Book a visit') : t('Get started')}
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Stats stack — grouped rows keep wide screens dense */}
+                {isLoggedIn && (
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden divide-y divide-slate-100 flex flex-col justify-center">
+                        <StatRow
+                            Icon={HeartPulse}
+                            tone="green"
+                            label={t('Health records')}
+                            loading={healthLoading && !stats}
+                            value={stats?.records ?? 0}
+                            sub={
+                                byType.length
+                                    ? byType.map(([type]) => t(RECORD_TYPE_LABEL[type] || type)).join(' · ')
+                                    : t('Add your first record')
+                            }
+                            onClick={() => onNavigate?.('passport')}
+                        />
+                        <StatRow
+                            Icon={AlertCircle}
+                            tone="amber"
+                            label={t('Needs attention')}
+                            loading={healthLoading && !stats}
+                            value={stats?.openActions ?? 0}
+                            sub={openItems[0]?.title || t('Nothing waiting for you')}
+                            onClick={() => onNavigate?.('journey')}
+                        />
+                        <StatRow
+                            Icon={ShieldCheck}
+                            tone="blue"
+                            label={t('Shared with doctors')}
+                            loading={healthLoading && !stats}
+                            value={stats?.activeShares ?? 0}
+                            sub={
+                                stats?.activeShares
+                                    ? t('Doctors can view shared records')
+                                    : t('You control who sees records')
+                            }
+                            onClick={() => onNavigate?.('passport')}
+                        />
+                    </div>
+                )}
+            </div>
 
             {/* ── Week agenda strip ────────────────────────────── */}
             {isLoggedIn && (
@@ -442,7 +523,7 @@ const PatientHomeDashboard = ({
             )}
 
             {/* ── Main grid ───────────────────────────────────── */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 xl:gap-6 items-start">
                 {/* Left / main column */}
                 <div className="lg:col-span-2 space-y-4 sm:space-y-5 min-w-0">
                     {/* Quick actions */}
