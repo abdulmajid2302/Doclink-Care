@@ -3,6 +3,9 @@ import { CheckCircle2, Search, Stethoscope, X } from 'lucide-react';
 import { COMMON_DISEASES, diseaseImage } from '../../../data/commonDiseases';
 import { useT } from '../../../i18n/useT';
 
+// One-tap searches for the most common reasons people look things up.
+const POPULAR_SEARCHES = ['fever', 'cough', 'headache', 'blood pressure'];
+
 /**
  * "Common Diseases" — on the patient home, right above the top-rated
  * doctors strip. Big picture cards for common conditions; a card opens the
@@ -29,6 +32,14 @@ const DiseaseCard = ({ d, L, t, onOpen, className = '' }) => (
         <div className="p-3">
             <p className="font-black text-sm text-slate-900 dark:text-white leading-tight line-clamp-2">{L(d).name}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5" dir="auto">{L(d).sub}</p>
+            {L(d).symptoms?.[0] && (
+                <p className="mt-1.5 text-[11px] font-bold text-slate-400 truncate" dir="auto">
+                    {L(d).symptoms[0]}
+                    {L(d).symptoms.length > 1 && (
+                        <span className="text-[#38b6ff]"> · {t('{n} more', { n: L(d).symptoms.length - 1 })}</span>
+                    )}
+                </p>
+            )}
             <span className="mt-2 inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-900/30 text-[10px] font-black text-[#38b6ff]">
                 {t(d.specialty)}
             </span>
@@ -52,7 +63,9 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
         (system === 'All' || d.system === system) &&
         (!q || [d.name, d.urdu, d.specialty, ...d.symptoms, d.ur.name, d.sd.name, ...d.ur.symptoms, ...d.sd.symptoms]
             .some((s) => String(s).toLowerCase().includes(q))));
-    const visible = filtered;
+    // First view: a generous 24-condition grid. Searching or "See all" shows every match.
+    const isFiltering = Boolean(query.trim()) || system !== 'All';
+    const visible = isFiltering || showAll ? filtered : filtered.slice(0, 24);
 
     useEffect(() => {
         if (!open) return undefined;
@@ -72,75 +85,90 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                         {t('Tap a condition to see its signs and find the right specialist.')}
                     </p>
                 </div>
-                <button
-                    onClick={() => setShowAll((v) => !v)}
-                    className="self-start sm:self-auto px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#38b6ff] text-white text-xs font-black uppercase tracking-widest hover:opacity-90"
-                >
-                    {showAll ? t('Show fewer') : t('See all {n}', { n: COMMON_DISEASES.length })}
-                </button>
+                {!isFiltering && (
+                    <button
+                        onClick={() => setShowAll((v) => !v)}
+                        className="self-start sm:self-auto px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#38b6ff] text-white text-xs font-black uppercase tracking-widest hover:opacity-90"
+                    >
+                        {showAll ? t('Show fewer') : t('See all {n}', { n: COMMON_DISEASES.length })}
+                    </button>
+                )}
             </div>
 
-            {showAll && (
-                <div className="space-y-3">
-                    <div className="relative max-w-xl">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-                        <input
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder={t('Search a disease or symptom (e.g. fever, cough)')}
-                            aria-label={t('Search diseases')}
-                            className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:border-[#38b6ff]"
-                        />
-                    </div>
-                    <div className="flex gap-2 overflow-x-auto pb-1">
-                        {systems.map((s) => (
-                            <button
-                                key={s}
-                                onClick={() => setSystem(s)}
-                                className={`shrink-0 px-4 py-2 rounded-full text-xs font-black ${system === s ? 'bg-slate-900 text-white dark:bg-[#38b6ff]' : 'bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-700'}`}
-                            >
-                                {systemLabel(s)}
-                            </button>
-                        ))}
-                    </div>
+            {/* Search + filters are always visible — finding a condition is one keystroke away */}
+            <div className="space-y-3">
+                <div className="relative max-w-xl">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                    <input
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder={t('Search a disease or symptom (e.g. fever, cough)')}
+                        aria-label={t('Search diseases')}
+                        className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:border-[#38b6ff]"
+                    />
                 </div>
-            )}
-
-            {!showAll ? (
-                /* Easy to see: swipe on phones, a full grid on larger screens */
-                <>
-                    <div className="sm:hidden relative -mx-4 px-4">
-                        <div
-                            className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:thin]"
-                            aria-label={t('Common diseases')}
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                    {systems.map((s) => (
+                        <button
+                            key={s}
+                            onClick={() => setSystem(s)}
+                            className={`shrink-0 px-4 py-2 rounded-full text-xs font-black ${system === s ? 'bg-slate-900 text-white dark:bg-[#38b6ff]' : 'bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-700'}`}
                         >
-                            {COMMON_DISEASES.map((d) => (
-                                <DiseaseCard
-                                    key={d.id}
-                                    d={d}
-                                    L={L}
-                                    t={t}
-                                    onOpen={setOpen}
-                                    className="snap-start shrink-0 w-48"
-                                />
-                            ))}
+                            {systemLabel(s)}
+                        </button>
+                    ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('Popular')}</span>
+                    {POPULAR_SEARCHES.map((s) => (
+                        <button
+                            key={s}
+                            type="button"
+                            onClick={() => { setQuery(s); setSystem('All'); }}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-black transition-colors ${
+                                query === s
+                                    ? 'bg-[#38b6ff] text-white'
+                                    : 'bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-700 hover:border-[#38b6ff]/50 hover:text-[#38b6ff]'
+                            }`}
+                        >
+                            {t(s)}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {filtered.length === 0 ? (
+                <p className="py-10 text-center text-sm font-bold text-slate-400">{t('No condition matches. Try another word.')}</p>
+            ) : (
+                <>
+                    {/* Phone browsing: one swipe through every condition */}
+                    {!showAll && !isFiltering && (
+                        <div className="sm:hidden relative -mx-4 px-4">
+                            <div
+                                className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:thin]"
+                                aria-label={t('Common diseases')}
+                            >
+                                {filtered.map((d) => (
+                                    <DiseaseCard
+                                        key={d.id}
+                                        d={d}
+                                        L={L}
+                                        t={t}
+                                        onOpen={setOpen}
+                                        className="snap-start shrink-0 w-48"
+                                    />
+                                ))}
+                            </div>
+                            <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-950 to-transparent" />
                         </div>
-                        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-950 to-transparent" />
-                    </div>
-                    <div className="hidden sm:grid sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4">
-                        {COMMON_DISEASES.slice(0, 12).map((d) => (
+                    )}
+                    {/* Larger screens: a full grid — 24 in the first view, every match when searching */}
+                    <div className={`${!showAll && !isFiltering ? 'hidden sm:grid' : 'grid'} grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4`}>
+                        {visible.map((d) => (
                             <DiseaseCard key={d.id} d={d} L={L} t={t} onOpen={setOpen} />
                         ))}
                     </div>
                 </>
-            ) : visible.length === 0 ? (
-                <p className="py-10 text-center text-sm font-bold text-slate-400">{t('No condition matches. Try another word.')}</p>
-            ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4">
-                    {visible.map((d) => (
-                        <DiseaseCard key={d.id} d={d} L={L} t={t} onOpen={setOpen} />
-                    ))}
-                </div>
             )}
 
             {open && (
