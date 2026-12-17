@@ -307,14 +307,14 @@ const DoctorClinicDesk = () => {
                         {/* Quick Actions */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             {[
-                                { label: 'Add Assistant', desc: 'Create clinic staff login', icon: UserPlus, color: '#7ed957', action: openAddAssistant },
+                                { label: 'Add Assistant', desc: 'Create clinic staff login', icon: UserPlus, color: '#7ed957', isAdd: true },
                                 { label: 'View All Appointments', desc: 'Manage your full appointment list', icon: Calendar, color: '#38b6ff', route: '/doctor/appointments' },
                                 { label: 'Patient Records', desc: 'Browse your clinic patients', icon: Users, color: '#7ed957', route: '/doctor/patients' },
                                 { label: 'Manage Clinics & Slots', desc: 'Set schedule, times, and locations', icon: LayoutGrid, color: '#8b5cf6', route: '/doctor/clinics' },
-                            ].map(({ label, desc, icon: Icon, color, route, action }) => (
+                            ].map(({ label, desc, icon: Icon, color, route, isAdd }) => (
                                 <button
                                     key={label}
-                                    onClick={() => action ? action() : navigate(route)}
+                                    onClick={() => isAdd ? openAddAssistant() : navigate(route)}
                                     className="group flex items-center gap-4 p-5 bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 rounded-2xl hover:shadow-md hover:border-current transition-all text-left"
                                     style={{ '--hover-color': color }}
                                 >

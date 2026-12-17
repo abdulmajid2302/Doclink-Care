@@ -1228,6 +1228,7 @@ const DoctorSignup = () => {
     });
     return filteredErrors;
   };
+  // eslint-disable-next-line react-hooks/refs
   const currentStepErrors = getCurrentStepErrors();
 
   return (

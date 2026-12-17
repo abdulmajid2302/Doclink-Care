@@ -10,6 +10,19 @@ import { getErrorMessage } from '../../../utils/toastMessages';
 import AppointmentReceipt from '../AppointmentReceipt';
 import { translateName, translateSpecialty, translateCity } from '../../../utils/doctorL10n';
 
+const formatDisplayTime = (time) => {
+    if (!time) return '';
+    if (/am|pm/i.test(time)) return time;
+    const parts = time.split(':');
+    if (parts.length < 2) return time;
+    const hour = parseInt(parts[0], 10);
+    const minute = parts[1];
+    if (Number.isNaN(hour)) return time;
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const h12 = hour % 12 || 12;
+    return `${h12}:${minute} ${ampm}`;
+};
+
 const translations = {
     en: {
         title: "My ",
