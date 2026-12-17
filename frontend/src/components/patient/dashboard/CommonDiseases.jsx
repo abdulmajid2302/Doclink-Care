@@ -63,9 +63,10 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
         (system === 'All' || d.system === system) &&
         (!q || [d.name, d.urdu, d.specialty, ...d.symptoms, d.ur.name, d.sd.name, ...d.ur.symptoms, ...d.sd.symptoms]
             .some((s) => String(s).toLowerCase().includes(q))));
-    // First view: a generous 24-condition grid. Searching or "See all" shows every match.
+    // First view: exactly two lines of conditions (6 across on lg+ screens);
+    // searching or "See all" shows every match.
     const isFiltering = Boolean(query.trim()) || system !== 'All';
-    const visible = isFiltering || showAll ? filtered : filtered.slice(0, 24);
+    const visible = isFiltering || showAll ? filtered : filtered.slice(0, 12);
 
     useEffect(() => {
         if (!open) return undefined;
@@ -78,7 +79,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
         <section className="space-y-6" dir={isRTL ? 'rtl' : 'ltr'} aria-labelledby="common-diseases-title">
             <div className={`flex flex-col sm:flex-row sm:items-end justify-between gap-3 ${isRTL ? 'text-right' : ''}`}>
                 <div>
-                    <h3 id="common-diseases-title" className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tighter leading-none uppercase">
+                    <h3 id="common-diseases-title" className="scroll-mt-32 text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tighter leading-none uppercase">
                         {t('Common')} <span className="text-[#38b6ff]">{t('Diseases')}</span>
                     </h3>
                     <p className="mt-2 text-sm md:text-base text-slate-500 dark:text-slate-400 font-medium">
@@ -163,7 +164,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                         </div>
                     )}
                     {/* Larger screens: a full grid — 24 in the first view, every match when searching */}
-                    <div className={`${!showAll && !isFiltering ? 'hidden sm:grid' : 'grid'} grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4`}>
+                    <div className={`${!showAll && !isFiltering ? 'hidden sm:grid' : 'grid'} grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4`}>
                         {visible.map((d) => (
                             <DiseaseCard key={d.id} d={d} L={L} t={t} onOpen={setOpen} />
                         ))}

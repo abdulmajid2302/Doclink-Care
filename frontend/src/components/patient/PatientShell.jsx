@@ -14,6 +14,7 @@ import {
   Phone,
   Route as RouteIcon,
   Sparkles,
+  Bot,
   User,
   LogOut,
   LogIn,
@@ -58,6 +59,8 @@ const translations = {
     journey: 'Health Journey',
     chat: 'Doctor Chat',
     ask: 'Ask Doctors',
+    askAI: 'Ask AI',
+    commonDiseases: 'Common Diseases',
     profile: 'Profile',
     signIn: 'Sign In',
     signUp: 'Sign Up',
@@ -98,6 +101,8 @@ const translations = {
     journey: 'صحت کا سفر',
     chat: 'ڈاکٹر چیٹ',
     ask: 'ڈاکٹر سے پوچھیں',
+    askAI: 'AI سے پوچھیں',
+    commonDiseases: 'عام بیماریاں',
     profile: 'پروفائل',
     signIn: 'سائن ان',
     signUp: 'سائن اپ',
@@ -138,6 +143,8 @@ const translations = {
     journey: 'صحت جو سفر',
     chat: 'ڊاڪٽر چيٽ',
     ask: 'ڊاڪٽر کان پڇو',
+    askAI: 'AI کان پڇو',
+    commonDiseases: 'عام بيماريون',
     profile: 'پروفائل',
     signIn: 'سائن ان',
     signUp: 'سائن اپ',
@@ -284,6 +291,25 @@ const PatientShell = () => {
   };
 
   const go = (item) => {
+    // "Ask AI" opens the AI guidance modal (PatientDashboard listens for this).
+    if (item.action === 'ai') {
+      if (!onDashboard) {
+        navigate('/patient');
+        window.setTimeout(() => window.dispatchEvent(new Event('doclink:open-ai')), 400);
+      } else {
+        window.dispatchEvent(new Event('doclink:open-ai'));
+      }
+      return;
+    }
+    // "Common diseases" goes home and scrolls to the section.
+    if (item.action === 'diseases') {
+      const alreadyHome = onDashboard && activeView === 'home';
+      if (!alreadyHome) navigate('/patient#home');
+      window.setTimeout(() => {
+        document.getElementById('common-diseases-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, alreadyHome ? 0 : 400);
+      return;
+    }
     if (item.path) navigate(item.path);
     else navigate(`/patient#${item.view}`);
   };
@@ -295,6 +321,7 @@ const PatientShell = () => {
         { view: 'home', label: t.home, Icon: Home },
         { view: 'doctors', label: t.doctors, Icon: Search },
         { view: 'top-rated', label: t.elite, Icon: Star, iconClass: 'text-amber-500' },
+        { action: 'diseases', label: t.commonDiseases, Icon: Stethoscope },
       ],
     },
     {
@@ -308,6 +335,7 @@ const PatientShell = () => {
     {
       label: t.consult,
       items: [
+        { action: 'ai', label: t.askAI, Icon: Bot, iconClass: 'text-[#38b6ff]' },
         { path: '/patient/chat', label: t.chat, Icon: MessageSquare, authOnly: true, badge: summary?.unreadMessages },
         { path: '/patient/ask', label: t.ask, Icon: Sparkles, authOnly: true, iconClass: 'text-[#7ed957]' },
       ],
