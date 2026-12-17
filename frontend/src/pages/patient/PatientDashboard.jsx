@@ -940,8 +940,9 @@ const PatientDashboard = () => {
 
 
   useEffect(() => {
-    // AUTO-SCROLL TO TOP ON VIEW CHANGE
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // AUTO-SCROLL TO TOP ON VIEW CHANGE — instant, so a quick-action tap
+    // lands the user at the top of the new view with no delay.
+    window.scrollTo(0, 0);
   }, [currentView]);
 
   return (

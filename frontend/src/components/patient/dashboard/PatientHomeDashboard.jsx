@@ -106,7 +106,7 @@ const dayKey = (value) => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const Panel = ({ Icon, title, action, onAction, tone = 'blue', children, className = '' }) => (
+const Panel = ({ Icon, title, hint, action, onAction, tone = 'blue', children, className = '' }) => (
     <section className={`bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden ${className}`}>
         <header className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
             {Icon && (
@@ -114,7 +114,12 @@ const Panel = ({ Icon, title, action, onAction, tone = 'blue', children, classNa
                     <Icon className="w-4 h-4" />
                 </span>
             )}
-            <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-600">{title}</h2>
+            <div className="min-w-0">
+                <h2 className="text-[10px] font-black uppercase tracking-widest text-slate-600">{title}</h2>
+                {hint && (
+                    <p className="text-[10px] font-medium text-slate-400 mt-0.5 truncate">{hint}</p>
+                )}
+            </div>
             {action && (
                 <button
                     type="button"
@@ -152,24 +157,47 @@ const StatRow = ({ Icon, tone, label, value, sub, onClick, loading }) => (
     </button>
 );
 
-const QuickAction = ({ Icon, tone, title, desc, onClick }) => (
+/**
+ * Dominant first choice — the one action most patients came here for.
+ * A single obvious entry point beats six equal options (choice overload).
+ */
+const PrimaryAction = ({ Icon, title, desc, cta, onClick }) => (
     <button
         type="button"
         onClick={onClick}
-        className="group flex items-center gap-3 w-full rounded-xl border border-slate-200 bg-white p-3 text-left hover:border-[#38b6ff]/50 hover:bg-[#f4faff] hover:shadow-sm active:scale-[0.99] transition-all"
+        className="w-full flex items-center gap-3.5 rounded-xl bg-[#7ed957] hover:bg-[#75d24e] p-4 text-left shadow-md shadow-green-500/20 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4e9e2f] focus-visible:ring-offset-2"
     >
-        <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
-            <Icon className="w-5 h-5" />
+        <span className="w-11 h-11 rounded-xl bg-white/45 flex items-center justify-center shrink-0 text-[#173d0e]">
+            <Icon className="w-6 h-6" />
         </span>
         <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-bold text-slate-800 leading-tight truncate">
-                {title}
-            </span>
-            <span className="block text-[11px] font-medium text-slate-400 truncate mt-0.5">
-                {desc}
-            </span>
+            <span className="block text-[15px] font-black text-[#123008] leading-tight">{title}</span>
+            <span className="block text-xs font-bold text-[#123008]/75 mt-0.5">{desc}</span>
         </span>
-        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] group-hover:translate-x-0.5 transition-all shrink-0" />
+        <span className="hidden sm:inline-block shrink-0 px-3 py-1.5 rounded-lg bg-[#123008] text-[#7ed957] text-[9px] font-black uppercase tracking-widest">
+            {cta}
+        </span>
+    </button>
+);
+
+/**
+ * One action per row — a vertical list scans faster than a grid of cards
+ * and each row states plainly what will happen when you tap it.
+ */
+const ActionRow = ({ Icon, tone, title, desc, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className="w-full flex items-center gap-3.5 px-4 py-3.5 text-left hover:bg-[#f4faff] transition-colors group focus-visible:outline-none focus-visible:bg-[#f4faff]"
+    >
+        <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
+            <Icon className="w-4 h-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-bold text-slate-800 truncate">{title}</span>
+            <span className="block text-[11px] font-medium text-slate-400 truncate mt-0.5">{desc}</span>
+        </span>
+        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#1a8fd4] group-hover:translate-x-0.5 transition-all shrink-0" />
     </button>
 );
 
@@ -304,19 +332,27 @@ const PatientHomeDashboard = ({
         onNavigate?.(meta.target);
     };
 
-    const quickActions = isLoggedIn
+    // One obvious primary + a short list of plainly-named actions.
+    // Labels say what the PATIENT wants to do, not what the system feature is.
+    const primaryAction = {
+        Icon: Sparkles,
+        title: t('Ask about symptoms'),
+        desc: t('Instant guidance, any time'),
+        cta: t('Start'),
+        onClick: onOpenAI,
+    };
+
+    const actionRows = isLoggedIn
         ? [
-            { Icon: Sparkles, tone: 'green', title: t('Ask AI'), desc: t('Symptoms, medicines & guidance'), onClick: onOpenAI },
-            { Icon: MessageCircle, tone: 'blue', title: t('Private chat'), desc: t('1-on-1 with your doctor'), onClick: () => onNavigate?.('chat') },
-            { Icon: MessagesSquare, tone: 'blue', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
+            { Icon: MessageCircle, tone: 'blue', title: t('Doctor chat'), desc: t('Private 1-on-1 messaging'), onClick: () => onNavigate?.('chat') },
+            { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
             { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
-            { Icon: HeartPulse, tone: 'green', title: t('Health passport'), desc: t('Your records, your rules'), onClick: () => onNavigate?.('passport') },
-            { Icon: RouteIcon, tone: 'green', title: t('Health journey'), desc: t('Timeline & open tasks'), onClick: () => onNavigate?.('journey') },
+            { Icon: HeartPulse, tone: 'green', title: t('Health passport'), desc: t('Your reports — you control access'), onClick: () => onNavigate?.('passport') },
+            { Icon: RouteIcon, tone: 'green', title: t('Health journey'), desc: t('Appointments, chats & records'), onClick: () => onNavigate?.('journey') },
         ]
         : [
-            { Icon: Sparkles, tone: 'green', title: t('Ask AI'), desc: t('Symptoms, medicines & guidance'), onClick: onOpenAI },
             { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
-            { Icon: MessagesSquare, tone: 'blue', title: t('Ask all doctors'), desc: t('Community Q&A board'), onClick: () => onNavigate?.('ask') },
+            { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
             { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
         ];
 
@@ -526,12 +562,20 @@ const PatientHomeDashboard = ({
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 xl:gap-6 items-start">
                 {/* Left / main column */}
                 <div className="lg:col-span-2 space-y-4 sm:space-y-5 min-w-0">
-                    {/* Quick actions */}
-                    <Panel Icon={Sparkles} title={t('Quick actions')} tone="green">
-                        <div className={`grid gap-2.5 p-4 sm:grid-cols-2 ${isLoggedIn ? 'xl:grid-cols-3' : ''}`}>
-                            {quickActions.map((a) => (
-                                <QuickAction key={a.title} {...a} />
-                            ))}
+                    {/* Quick actions — one clear first choice, then a simple list */}
+                    <Panel
+                        Icon={Sparkles}
+                        title={t('Quick actions')}
+                        tone="green"
+                        hint={t('Everything is one tap away')}
+                    >
+                        <div className="p-3 sm:p-4 space-y-3">
+                            <PrimaryAction {...primaryAction} />
+                            <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+                                {actionRows.map((a) => (
+                                    <ActionRow key={a.title} {...a} />
+                                ))}
+                            </div>
                         </div>
                     </Panel>
 
