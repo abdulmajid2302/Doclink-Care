@@ -13,12 +13,15 @@ import {
     Loader2,
     MessageCircle,
     MessagesSquare,
+    PhoneCall,
     Route as RouteIcon,
     Search,
+    Share2,
     ShieldCheck,
     Sparkles,
     Star,
     Stethoscope,
+    Upload,
     UserPlus,
 } from 'lucide-react';
 import DoctorListCard, { useNextSlots } from './DoctorListCard';
@@ -332,7 +335,7 @@ const PatientHomeDashboard = ({
         onNavigate?.(meta.target);
     };
 
-    // One obvious primary + a short list of plainly-named actions.
+    // One obvious primary + grouped, plainly-named actions.
     // Labels say what the PATIENT wants to do, not what the system feature is.
     const primaryAction = {
         Icon: Sparkles,
@@ -342,18 +345,62 @@ const PatientHomeDashboard = ({
         onClick: onOpenAI,
     };
 
-    const actionRows = isLoggedIn
+    // Straight into the passport's upload panel — same jump pattern the
+    // journey page uses for sharing: sessionStorage covers the not-mounted
+    // case, the event covers the already-mounted case.
+    const uploadReport = () => {
+        try {
+            sessionStorage.setItem('passport:openTab', 'upload');
+        } catch {
+            // ignore storage failures
+        }
+        onNavigate?.('passport');
+        window.dispatchEvent(new Event('openPassportUpload'));
+    };
+
+    const shareRecords = () => {
+        try {
+            sessionStorage.setItem('passport:openTab', 'sharing');
+        } catch {
+            // ignore storage failures
+        }
+        onNavigate?.('passport');
+        window.dispatchEvent(new Event('openPassportSharing'));
+    };
+
+    // Two labelled groups so the eye picks a group first, then a row —
+    // chunking keeps a longer list from feeling like a wall of choices.
+    const actionGroups = isLoggedIn
         ? [
-            { Icon: MessageCircle, tone: 'blue', title: t('Doctor chat'), desc: t('Private 1-on-1 messaging'), onClick: () => onNavigate?.('chat') },
-            { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
-            { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
-            { Icon: HeartPulse, tone: 'green', title: t('Health passport'), desc: t('Your reports — you control access'), onClick: () => onNavigate?.('passport') },
-            { Icon: RouteIcon, tone: 'green', title: t('Health journey'), desc: t('Appointments, chats & records'), onClick: () => onNavigate?.('journey') },
+            {
+                label: t('Get care'),
+                actions: [
+                    { Icon: MessageCircle, tone: 'blue', title: t('Doctor chat'), desc: t('Private 1-on-1 messaging'), onClick: () => onNavigate?.('chat') },
+                    { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
+                    { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
+                    { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
+                ],
+            },
+            {
+                label: t('My health'),
+                actions: [
+                    { Icon: Calendar, tone: 'blue', title: t('My appointments'), desc: t('View upcoming & past visits'), onClick: () => onNavigate?.('appointments') },
+                    { Icon: Upload, tone: 'green', title: t('Upload a report'), desc: t('Add lab results & prescriptions'), onClick: uploadReport },
+                    { Icon: Share2, tone: 'green', title: t('Share records'), desc: t('Grant or revoke doctor access'), onClick: shareRecords },
+                    { Icon: HeartPulse, tone: 'green', title: t('Health passport'), desc: t('Your reports — you control access'), onClick: () => onNavigate?.('passport') },
+                    { Icon: RouteIcon, tone: 'green', title: t('Health journey'), desc: t('Appointments, chats & records'), onClick: () => onNavigate?.('journey') },
+                ],
+            },
         ]
         : [
-            { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
-            { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
-            { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
+            {
+                label: t('Get care'),
+                actions: [
+                    { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
+                    { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
+                    { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
+                ],
+            },
         ];
 
     return (
@@ -562,7 +609,7 @@ const PatientHomeDashboard = ({
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 xl:gap-6 items-start">
                 {/* Left / main column */}
                 <div className="lg:col-span-2 space-y-4 sm:space-y-5 min-w-0">
-                    {/* Quick actions — one clear first choice, then a simple list */}
+                    {/* Quick actions — one clear first choice, grouped lists, emergency always in reach */}
                     <Panel
                         Icon={Sparkles}
                         title={t('Quick actions')}
@@ -571,11 +618,41 @@ const PatientHomeDashboard = ({
                     >
                         <div className="p-3 sm:p-4 space-y-3">
                             <PrimaryAction {...primaryAction} />
-                            <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-                                {actionRows.map((a) => (
-                                    <ActionRow key={a.title} {...a} />
+
+                            {/* Labelled groups: pick a group first, then a row */}
+                            <div className={`grid gap-3 ${isLoggedIn ? 'sm:grid-cols-2' : ''}`}>
+                                {actionGroups.map((group) => (
+                                    <div key={group.label}>
+                                        <p className="px-1 mb-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
+                                            {group.label}
+                                        </p>
+                                        <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+                                            {group.actions.map((a) => (
+                                                <ActionRow key={a.title} {...a} />
+                                            ))}
+                                        </div>
+                                    </div>
                                 ))}
                             </div>
+
+                            {/* Emergency — one tap to dial, never buried in a menu */}
+                            <a
+                                href="tel:1122"
+                                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/30 active:scale-[0.99] transition-all group"
+                            >
+                                <span className="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+                                    <PhoneCall className="w-4 h-4" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-[13px] font-black text-amber-800 dark:text-amber-300">
+                                        {t('Emergency — call 1122')}
+                                    </span>
+                                    <span className="block text-[11px] font-bold text-amber-700 dark:text-amber-200/80 mt-0.5">
+                                        {t('Ambulance & emergency, any time')}
+                                    </span>
+                                </span>
+                                <ChevronRight className="w-4 h-4 text-amber-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                            </a>
                         </div>
                     </Panel>
 

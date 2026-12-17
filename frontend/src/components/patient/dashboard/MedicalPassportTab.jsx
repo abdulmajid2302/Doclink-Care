@@ -196,14 +196,25 @@ const MedicalPassportTab = () => {
     return () => window.removeEventListener('openPassportSharing', openSharing);
   }, []);
 
+  // The home dashboard can jump straight into the upload panel.
+  useEffect(() => {
+    const openUpload = () => setShowUpload(true);
+    window.addEventListener('openPassportUpload', openUpload);
+    return () => window.removeEventListener('openPassportUpload', openUpload);
+  }, []);
+
   // Same jump, but for when the passport view was not mounted yet when the
-  // journey page requested it (event would have been missed).
+  // journey (or home quick action) requested it — the event would have been missed.
   useEffect(() => {
     try {
-      if (sessionStorage.getItem('passport:openTab') === 'sharing') {
+      const open = sessionStorage.getItem('passport:openTab');
+      if (open === 'sharing') {
         sessionStorage.removeItem('passport:openTab');
         userChoseTab.current = true;
         setTab('sharing');
+      } else if (open === 'upload') {
+        sessionStorage.removeItem('passport:openTab');
+        setShowUpload(true);
       }
     } catch {
       /* ignore */
