@@ -4,11 +4,38 @@ import { COMMON_DISEASES, diseaseImage } from '../../../data/commonDiseases';
 import { useT } from '../../../i18n/useT';
 
 /**
- * "Common Diseases" — shown on the patient home right after Elite
- * Specialists. Picture cards for common conditions; a card opens the usual
- * signs, when to see a doctor, and a button to find the right specialist.
- * General information only, never a diagnosis.
+ * "Common Diseases" — on the patient home, right above the top-rated
+ * doctors strip. Big picture cards for common conditions; a card opens the
+ * usual signs, when to see a doctor, and a button to find the right
+ * specialist. General information only, never a diagnosis.
  */
+const DiseaseCard = ({ d, L, t, onOpen, className = '' }) => (
+    <button
+        type="button"
+        onClick={() => onOpen(d)}
+        className={`group text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 hover:border-sky-300 dark:hover:border-sky-700 transition-all ${className}`}
+    >
+        <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+            <img
+                src={diseaseImage(d)}
+                alt={d.name}
+                loading="lazy"
+                decoding="async"
+                width={400}
+                height={300}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+        </div>
+        <div className="p-3">
+            <p className="font-black text-sm text-slate-900 dark:text-white leading-tight line-clamp-2">{L(d).name}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5" dir="auto">{L(d).sub}</p>
+            <span className="mt-2 inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-900/30 text-[10px] font-black text-[#38b6ff]">
+                {t(d.specialty)}
+            </span>
+        </div>
+    </button>
+);
+
 const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
     const { t, lang } = useT();
     const [showAll, setShowAll] = useState(false);
@@ -49,7 +76,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
                     onClick={() => setShowAll((v) => !v)}
                     className="self-start sm:self-auto px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-[#38b6ff] text-white text-xs font-black uppercase tracking-widest hover:opacity-90"
                 >
-                    {showAll ? 'Show fewer' : `See all ${COMMON_DISEASES.length}`}
+                    {showAll ? t('Show fewer') : t('See all {n}', { n: COMMON_DISEASES.length })}
                 </button>
             </div>
 
@@ -80,68 +107,38 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
             )}
 
             {!showAll ? (
-                /* Swipe sideways through every condition */
-                <div className="relative">
-                    <div className="flex gap-3 md:gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:thin]" aria-label={t('Common diseases')} role="list">
-                        {COMMON_DISEASES.map((d) => (
-                        <button
-                            role="listitem"
-                            key={d.id}
-                            onClick={() => setOpen(d)}
-                            className="snap-start shrink-0 w-40 sm:w-48 group text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                /* Easy to see: swipe on phones, a full grid on larger screens */
+                <>
+                    <div className="sm:hidden relative -mx-4 px-4">
+                        <div
+                            className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:thin]"
+                            aria-label={t('Common diseases')}
                         >
-                            <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
-                                <img
-                                    src={diseaseImage(d)}
-                                    alt={d.name}
-                                    loading="lazy"
-                                    decoding="async"
-                                    width={320}
-                                    height={240}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            {COMMON_DISEASES.map((d) => (
+                                <DiseaseCard
+                                    key={d.id}
+                                    d={d}
+                                    L={L}
+                                    t={t}
+                                    onOpen={setOpen}
+                                    className="snap-start shrink-0 w-48"
                                 />
-                            </div>
-                            <div className="p-3">
-                                <p className="font-black text-sm text-slate-900 dark:text-white leading-tight truncate">{L(d).name}</p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate" dir="auto">{L(d).sub}</p>
-                                <span className="mt-2 inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-900/30 text-[10px] font-black text-[#38b6ff]">
-                                    {t(d.specialty)}
-                                </span>
-                            </div>
-                        </button>
+                            ))}
+                        </div>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-950 to-transparent" />
+                    </div>
+                    <div className="hidden sm:grid sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4">
+                        {COMMON_DISEASES.slice(0, 12).map((d) => (
+                            <DiseaseCard key={d.id} d={d} L={L} t={t} onOpen={setOpen} />
                         ))}
                     </div>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 dark:from-slate-950 to-transparent hidden md:block" />
-                </div>
+                </>
             ) : visible.length === 0 ? (
                 <p className="py-10 text-center text-sm font-bold text-slate-400">{t('No condition matches. Try another word.')}</p>
             ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3 md:gap-4">
                     {visible.map((d) => (
-                        <button
-                            key={d.id}
-                            onClick={() => setOpen(d)}
-                            className="group text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all"
-                        >
-                            <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
-                                <img
-                                    src={diseaseImage(d)}
-                                    alt={d.name}
-                                    loading="lazy"
-                                    decoding="async"
-                                    width={320}
-                                    height={240}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                />
-                            </div>
-                            <div className="p-3">
-                                <p className="font-black text-sm text-slate-900 dark:text-white leading-tight truncate">{L(d).name}</p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate" dir="auto">{L(d).sub}</p>
-                                <span className="mt-2 inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-900/30 text-[10px] font-black text-[#38b6ff]">
-                                    {t(d.specialty)}
-                                </span>
-                            </div>
-                        </button>
+                        <DiseaseCard key={d.id} d={d} L={L} t={t} onOpen={setOpen} />
                     ))}
                 </div>
             )}
@@ -149,7 +146,7 @@ const CommonDiseases = ({ onFindDoctors, isRTL = false }) => {
             {open && (
                 <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4" onClick={() => setOpen(null)} role="dialog" aria-modal="true" aria-labelledby="disease-dialog-title">
                     <div className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-                        <div className="relative h-40 sm:h-52 bg-slate-100">
+                        <div className="relative h-48 sm:h-64 bg-slate-100">
                             <img src={diseaseImage(open)} alt={open.name} className="w-full h-full object-cover" />
                             <button onClick={() => setOpen(null)} aria-label={t('Close')} className="absolute top-3 right-3 p-2 rounded-full bg-white/90 text-slate-700 shadow">
                                 <X className="w-5 h-5" />

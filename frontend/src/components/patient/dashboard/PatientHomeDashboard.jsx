@@ -883,7 +883,16 @@ const PatientHomeDashboard = ({
                 </div>
             </div>
 
-            {/* ── Bottom strip: top rated + conditions ────────── */}
+            {/* ── Discovery: conditions first, then top-rated ──── */}
+            {onDiseaseClick && (
+                <div className="pt-1">
+                    <CommonDiseases
+                        isRTL={isRTL}
+                        onFindDoctors={(d) => onDiseaseClick({ name: d.name, searchTerm: d.specialty, id: d.id })}
+                    />
+                </div>
+            )}
+
             {eliteList.length > 0 && (
                 <div className="pt-1">
                     <TopRatedDoctors
@@ -900,15 +909,6 @@ const PatientHomeDashboard = ({
                         onBook={(doc) => onBookAppointment?.(doc)}
                         onBookAt={(doc, date, time) => onBookAppointment?.(doc, false, { date, time })}
                         onUrgentBook={(doc) => onBookAppointment?.(doc, true)}
-                    />
-                </div>
-            )}
-
-            {onDiseaseClick && (
-                <div className="pt-2">
-                    <CommonDiseases
-                        isRTL={isRTL}
-                        onFindDoctors={(d) => onDiseaseClick({ name: d.name, searchTerm: d.specialty, id: d.id })}
                     />
                 </div>
             )}
