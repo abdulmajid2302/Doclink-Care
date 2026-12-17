@@ -9,6 +9,7 @@ import { socket } from '../../utils/socket';
 import { getErrorMessage } from '../../utils/toastMessages';
 import DoctorAvatar from '../../components/doctor/DoctorAvatar';
 import PatientChatDrawer from '../../components/patient/PatientChatDrawer';
+import LanguageSelector from '../../components/common/LanguageSelector';
 import { useT } from '../../i18n/useT';
 
 const doctorName = (name = '') => `Dr. ${String(name).replace(/^(Dr\.?\s*|Doctor\s+)+/i, '').trim()}`;
@@ -141,6 +142,9 @@ const PatientChatPage = () => {
                         <p className="text-[10px] font-black uppercase tracking-widest text-[#38b6ff] flex items-center gap-1">
                             <ShieldCheck className="w-3 h-3" /> {t("Identity hidden · only age & gender shared")}
                         </p>
+                    </div>
+                    <div className="ml-auto shrink-0">
+                        <LanguageSelector />
                     </div>
                 </div>
             </header>

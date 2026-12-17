@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
 import { COMMON_DISEASES } from "../../data/commonDiseases";
+import LanguageSelector from "../../components/common/LanguageSelector";
 import { getStoredAuth } from "../../utils/authStorage";
 import {
   Search,
@@ -1037,7 +1038,10 @@ const PatientDashboard = () => {
                 </div>
               </div>
 
-              {/* Desktop navigation moved to the PatientShell sidebar */}
+              {/* Right: language switch — pinned at the top of the discovery console */}
+              <div className="hidden lg:flex items-center shrink-0">
+                <LanguageSelector />
+              </div>
             </div>
               </div>
             </div>

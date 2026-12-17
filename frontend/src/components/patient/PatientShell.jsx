@@ -22,7 +22,6 @@ import {
 } from 'lucide-react';
 import PatientNavbar from './PatientNavbar';
 import PatientMobileTabBar from './PatientMobileTabBar';
-import LanguageSelector from '../common/LanguageSelector';
 import { getStoredAuth, clearAuthStorage } from '../../utils/authStorage';
 import { useTranslation } from '../../contexts/TranslationContext';
 import api from '../../utils/api';
@@ -660,9 +659,6 @@ const PatientShell = () => {
               </button>
 
               <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0 [&_button]:w-full">
-                  <LanguageSelector />
-                </div>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -702,9 +698,6 @@ const PatientShell = () => {
                 <Stethoscope className="w-3.5 h-3.5" />
                 {t.joinDoctor}
               </button>
-              <div className="pt-1">
-                <LanguageSelector />
-              </div>
             </>
           )}
         </div>
