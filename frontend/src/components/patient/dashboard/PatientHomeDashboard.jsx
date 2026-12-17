@@ -25,7 +25,6 @@ import {
     UserPlus,
 } from 'lucide-react';
 import DoctorListCard, { useNextSlots } from './DoctorListCard';
-import TopRatedDoctors from './TopRatedDoctors';
 import CommonDiseases from './CommonDiseases';
 import QueueStatusCard from '../QueueStatusCard';
 import api from '../../../utils/api';
@@ -37,10 +36,13 @@ import { translateName, translateSpecialty } from '../../../utils/doctorL10n';
  *
  * Large-screen layout: a hero "next visit" card with a grouped stats stack
  * (one focal point instead of four stretched KPI boxes), a week agenda
- * strip, then a main column (quick actions, upcoming visits, doctor
- * discovery) and a right rail (health snapshot, needs attention, recent
- * activity). Palette is deliberately limited to blue + green with amber
- * reserved for things that need attention.
+ * strip, then a main column (quick actions, doctor discovery) and a right
+ * rail (needs attention, recent activity), followed by the common-disease
+ * finder. Deliberately one section per idea — appointments live in the
+ * hero + week strip, records in the stats + passport, doctors in the
+ * discovery panel — so the page stays short and scannable. Palette is
+ * limited to blue + green with amber reserved for things that need
+ * attention.
  */
 
 const TONE = {
@@ -522,15 +524,6 @@ const PatientHomeDashboard = ({
                             onClick={() => onNavigate?.('passport')}
                         />
                         <StatRow
-                            Icon={AlertCircle}
-                            tone="amber"
-                            label={t('Needs attention')}
-                            loading={healthLoading && !stats}
-                            value={stats?.openActions ?? 0}
-                            sub={openItems[0]?.title || t('Nothing waiting for you')}
-                            onClick={() => onNavigate?.('journey')}
-                        />
-                        <StatRow
                             Icon={ShieldCheck}
                             tone="blue"
                             label={t('Shared with doctors')}
@@ -656,86 +649,6 @@ const PatientHomeDashboard = ({
                         </div>
                     </Panel>
 
-                    {/* Upcoming appointments */}
-                    <Panel
-                        Icon={Calendar}
-                        title={t('Upcoming appointments')}
-                        action={t('View all')}
-                        onAction={() => onNavigate?.('appointments')}
-                    >
-                        {appointmentsLoading && upcoming.length === 0 ? (
-                            <div className="p-4 space-y-2">
-                                {[1, 2].map((i) => (
-                                    <div key={i} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
-                                ))}
-                            </div>
-                        ) : upcoming.length === 0 ? (
-                            <div className="px-5 py-8 text-center">
-                                <span className="w-12 h-12 rounded-2xl bg-[#38b6ff]/10 text-[#1a8fd4] flex items-center justify-center mx-auto mb-3">
-                                    <CalendarPlus className="w-6 h-6" />
-                                </span>
-                                <p className="text-sm font-black text-slate-700">{t('No upcoming visits')}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1 max-w-xs mx-auto">
-                                    {t('Find a verified doctor and book a time that suits you.')}
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={() => onNavigate?.('doctors')}
-                                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-green-500/25 active:scale-95 transition-all"
-                                >
-                                    <Search className="w-3.5 h-3.5" /> {t('Find a doctor')}
-                                </button>
-                            </div>
-                        ) : (
-                            <ul className="divide-y divide-slate-100">
-                                {upcoming.slice(0, 3).map((appt) => {
-                                    const date = new Date(appt.appointmentDate || appt.preferredDate);
-                                    const name = appt.doctorName || appt.doctorId?.name || t('Doctor');
-                                    return (
-                                        <li key={appt._id || `${name}-${appt.appointmentDate}`}>
-                                            <button
-                                                type="button"
-                                                onClick={() => onNavigate?.('appointments')}
-                                                className="w-full text-left px-4 sm:px-5 py-3.5 flex items-center gap-3.5 hover:bg-slate-50 transition-colors group"
-                                            >
-                                                <span className="w-12 shrink-0 text-center rounded-xl bg-slate-50 border border-slate-200 py-1.5 group-hover:border-[#38b6ff]/40 transition-colors">
-                                                    <span className="block text-lg font-black text-slate-800 leading-none">
-                                                        {date.getDate()}
-                                                    </span>
-                                                    <span className="block text-[8px] font-black uppercase tracking-widest text-slate-400 mt-0.5">
-                                                        {date.toLocaleDateString('en-GB', { month: 'short' })}
-                                                    </span>
-                                                </span>
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="block text-sm font-black text-slate-800 truncate">
-                                                        {t('Dr.')} {translateName(String(name).replace(/^(Dr\.|Dr)\s*/i, ''), lang)}
-                                                    </span>
-                                                    <span className="block text-[10px] font-bold text-slate-400 truncate mt-0.5">
-                                                        {[
-                                                            formatTime(appt.appointmentTime || appt.preferredTime),
-                                                            translateSpecialty(appt.specialization || appt.doctorId?.specialty, lang),
-                                                            appt.clinicName,
-                                                        ]
-                                                            .filter(Boolean)
-                                                            .join(' · ')}
-                                                    </span>
-                                                </span>
-                                                <span
-                                                    className={`shrink-0 px-2.5 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest ring-1 ring-inset ${
-                                                        STATUS_PILL[appt.status] || STATUS_PILL.pending
-                                                    }`}
-                                                >
-                                                    {t(appt.status === 'confirmed' ? 'Confirmed' : appt.status === 'pending' ? 'Requested' : appt.status)}
-                                                </span>
-                                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#38b6ff] transition-colors shrink-0" />
-                                            </button>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </Panel>
-
                     {/* Find a doctor */}
                     <Panel
                         Icon={Stethoscope}
@@ -774,86 +687,6 @@ const PatientHomeDashboard = ({
                     {isLoggedIn && todayConfirmed && (
                         <QueueStatusCard appointmentId={todayConfirmed._id} />
                     )}
-
-                    {/* Health snapshot */}
-                    <Panel
-                        Icon={HeartPulse}
-                        title={t('Health snapshot')}
-                        tone="green"
-                        action={isLoggedIn ? t('Open') : undefined}
-                        onAction={isLoggedIn ? () => onNavigate?.('passport') : undefined}
-                    >
-                        {!isLoggedIn ? (
-                            <div className="px-5 py-6 text-center">
-                                <span className="w-12 h-12 rounded-2xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center mx-auto mb-3">
-                                    <HeartPulse className="w-6 h-6" />
-                                </span>
-                                <p className="text-sm font-black text-slate-700">{t('Your medical data passport')}</p>
-                                <p className="text-xs font-bold text-slate-400 mt-1">
-                                    {t('Keep every report in one place and decide which doctor can see it.')}
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={() => onNavigate?.('signup')}
-                                    className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#38b6ff] hover:bg-[#2a9de6] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-blue-500/25 active:scale-95 transition-all"
-                                >
-                                    <UserPlus className="w-3.5 h-3.5" /> {t('Create account')}
-                                </button>
-                            </div>
-                        ) : healthLoading && !recordStats ? (
-                            <div className="p-4 space-y-2">
-                                <div className="h-14 rounded-xl bg-slate-100 animate-pulse" />
-                                <div className="h-24 rounded-xl bg-slate-100 animate-pulse" />
-                            </div>
-                        ) : (
-                            <>
-                                <div className="px-5 pt-4 pb-3 flex items-end gap-2">
-                                    <span className="text-3xl font-black text-slate-800 leading-none">
-                                        {recordStats?.total ?? stats?.records ?? 0}
-                                    </span>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 pb-0.5">
-                                        {t('records stored')}
-                                    </span>
-                                </div>
-                                {byType.length > 0 ? (
-                                    <div className="px-5 pb-4 space-y-2.5">
-                                        {byType.map(([type, count]) => (
-                                            <div key={type}>
-                                                <div className="flex items-center justify-between text-[10px] font-black mb-1">
-                                                    <span className="text-slate-500 uppercase tracking-widest">
-                                                        {t(RECORD_TYPE_LABEL[type] || type)}
-                                                    </span>
-                                                    <span className="text-slate-400">{count}</span>
-                                                </div>
-                                                <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                                                    <div
-                                                        className={`h-full rounded-full ${TONE.green.bar}`}
-                                                        style={{ width: `${Math.max(8, Math.round((count / maxType) * 100))}%` }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <p className="px-5 pb-4 text-xs font-bold text-slate-400">
-                                        {t('No records yet — upload a report or let a doctor add one.')}
-                                    </p>
-                                )}
-                                <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#4e9e2f]">
-                                        <CheckCircle2 className="w-3.5 h-3.5" /> {t('Patient controlled')}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => onNavigate?.('passport')}
-                                        className="text-[9px] font-black uppercase tracking-widest text-[#1a8fd4] hover:underline"
-                                    >
-                                        {t('Open passport')}
-                                    </button>
-                                </div>
-                            </>
-                        )}
-                    </Panel>
 
                     {/* Needs attention */}
                     {isLoggedIn && (
@@ -966,26 +799,6 @@ const PatientHomeDashboard = ({
                     <CommonDiseases
                         isRTL={isRTL}
                         onFindDoctors={(d) => onDiseaseClick({ name: d.name, searchTerm: d.specialty, id: d.id })}
-                    />
-                </div>
-            )}
-
-            {eliteList.length > 0 && (
-                <div className="pt-1">
-                    <TopRatedDoctors
-                        doctors={eliteList}
-                        title={t('Top-rated doctors')}
-                        subtitle={t('Rated highest by patients on DocLink')}
-                        getName={doctorName}
-                        getSpecialty={(doc) => translateSpecialty(doc.specialty || doc.specialization, lang)}
-                        nextSlots={nextSlots}
-                        slotsLoading={slotsLoading}
-                        lang={lang}
-                        isRTL={isRTL}
-                        onViewProfile={onViewProfile}
-                        onBook={(doc) => onBookAppointment?.(doc)}
-                        onBookAt={(doc, date, time) => onBookAppointment?.(doc, false, { date, time })}
-                        onUrgentBook={(doc) => onBookAppointment?.(doc, true)}
                     />
                 </div>
             )}
