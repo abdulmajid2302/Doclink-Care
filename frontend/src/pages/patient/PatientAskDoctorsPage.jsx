@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck, Users } from 'lucide-react';
 import PatientQuestionBoard from '../../components/patient/PatientQuestionBoard';
 import { useT } from '../../i18n/useT';
+import LanguageSelector from '../../components/common/LanguageSelector';
 
 /**
  * Ask All Doctors — a page of its own. One question goes to every verified
@@ -29,6 +30,9 @@ const PatientAskDoctorsPage = () => {
                             <Users className="w-3 h-3" /> {t('One question · every verified doctor')}
                             <ShieldCheck className="w-3 h-3 ml-1" /> {t('Identity hidden')}
                         </p>
+                    </div>
+                    <div className="ml-auto shrink-0">
+                        <LanguageSelector />
                     </div>
                 </div>
             </header>

@@ -1,6 +1,8 @@
 import React, { Suspense, lazy, useEffect, useState, useRef } from 'react';
 import { useNavigate, useLocation } from "react-router-dom";
 import api, { API_URL } from "../../utils/api";
+import { COMMON_DISEASES } from "../../data/commonDiseases";
+import LanguageSelector from "../../components/common/LanguageSelector";
 import { getStoredAuth } from "../../utils/authStorage";
 import {
   Search,
@@ -79,6 +81,10 @@ const translations = {
     nearMe: "Near Me",
     dismiss: "Dismiss",
     noExperts: "No matching experts located",
+    popularSearches: "Popular searches",
+    searchHint: "Try a symptom or condition",
+    conditions: "Conditions",
+    seeAllResults: "See all results for",
     noDoctorsForSpecialty: "No doctors found for \"{specialty}\"",
     category: "Category",
     eliteSpecialists: "Elite {search} Specialists",
@@ -139,6 +145,10 @@ const translations = {
     nearMe: "میرے قریب",
     dismiss: "خارج کریں",
     noExperts: "کوئی ڈاکٹر نہیں ملا",
+    popularSearches: "مقبول تلاشیں",
+    searchHint: "کوئی علامت یا بیماری لکھیں",
+    conditions: "بیماریاں",
+    seeAllResults: "تمام نتائج دیکھیں",
     noDoctorsForSpecialty: "\"{specialty}\" کے لیے کوئی ڈاکٹر نہیں ملا",
     category: "زمرہ",
     eliteSpecialists: "بہترین {search} ڈاکٹرز",
@@ -199,6 +209,10 @@ const translations = {
     nearMe: "منهنجي ويجهو",
     dismiss: "رد ڪريو",
     noExperts: "ڪو به ڊاڪٽر نه مليو",
+    popularSearches: "مقبول ڳوليون",
+    searchHint: "ڪا علامت يا بيماري لکو",
+    conditions: "بيماريون",
+    seeAllResults: "سڄا نتيجا ويهتو",
     noDoctorsForSpecialty: "\"{specialty}\" لاءِ ڪو به ڊاڪٽر نه مليو",
     category: "زمرو",
     eliteSpecialists: "بهترين {search} ڊاڪٽر",
@@ -355,6 +369,9 @@ const PatientDashboard = () => {
   const [showNearbyOnly, setShowNearbyOnly] = useState(false);
   const [userCoords, setUserCoords] = useState(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  // What to offer when the search bar is focused but still empty —
+  // so the panel never opens blank.
+  const SEARCH_IDEAS = ['fever', 'cough', 'headache', 'diabetes', 'blood pressure'];
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isSpecialtyOpen, setIsSpecialtyOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -365,6 +382,8 @@ const PatientDashboard = () => {
   const [activeDisease, setActiveDisease] = useState(null);
   const specialtyRef = useRef(null);
   const specialtyRefMobile = useRef(null);
+  const searchBarRef = useRef(null);
+  const openAIRef = useRef(null);
   const specialtyDropdownRef = useRef(null);
   const profileDropdownRef = useRef(null);
   // isUpdating acts as a re-entry lock so layout-triggered scroll events are ignored
@@ -423,6 +442,23 @@ const PatientDashboard = () => {
     if (!hasConfirmedLocation || !userCity || locationStatus === 'fallback') {
       await refreshLocation(!hasConfirmedLocation);
     }
+  };
+
+  // Keep the latest openAIModal available to the sidebar's "Ask AI" action.
+  openAIRef.current = openAIModal;
+  useEffect(() => {
+    const onOpenAI = () => openAIRef.current?.();
+    window.addEventListener('doclink:open-ai', onOpenAI);
+    return () => window.removeEventListener('doclink:open-ai', onOpenAI);
+  }, []);
+
+  // Open the dedicated disease page from search suggestions (and home cards).
+  const openDiseaseView = (disease) => {
+    const term = disease.searchTerm || disease.name || '';
+    setSearchTerm(term);
+    setActiveDisease(disease);
+    setCurrentView('disease');
+    window.location.hash = `disease/${String(term).toLowerCase()}`;
   };
 
   useEffect(() => {
@@ -501,6 +537,10 @@ const PatientDashboard = () => {
 
       if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target)) {
         setIsProfileOpen(false);
+      }
+
+      if (searchBarRef.current && !searchBarRef.current.contains(event.target)) {
+        setShowSuggestions(false);
       }
     };
 
@@ -998,7 +1038,10 @@ const PatientDashboard = () => {
                 </div>
               </div>
 
-              {/* Desktop navigation moved to the PatientShell sidebar */}
+              {/* Right: language switch — pinned at the top of the discovery console */}
+              <div className="hidden lg:flex items-center shrink-0">
+                <LanguageSelector />
+              </div>
             </div>
               </div>
             </div>
@@ -1009,7 +1052,7 @@ const PatientDashboard = () => {
                 <div className={`max-w-4xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col ${isHeaderScrolled ? 'gap-1.5' : 'gap-2.5 sm:gap-3 lg:gap-4'}`}>
 
                   {/* SEARCH BAR */}
-                  <div className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
+                  <div ref={searchBarRef} className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
                     <div className="flex-1 flex items-center px-3 sm:px-4 md:px-7 min-w-0">
                       <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#38b6ff] shrink-0" />
                       <input
@@ -1088,56 +1131,128 @@ const PatientDashboard = () => {
                       </button>
                     </div>
 
-                    {/* SUGGESTIONS PANEL */}
-                    {showSuggestions && searchTerm.length >= 2 && (
+                    {/* SUGGESTIONS PANEL — popular ideas when the bar is empty,
+                        condition matches + doctors while typing */}
+                    {showSuggestions && (
                       <div className="absolute top-full left-0 right-0 mt-4 bg-white dark:bg-slate-950 rounded-[2rem] shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden z-[90] animate-in fade-in slide-in-from-top-4 duration-500">
                         <div className="p-4 px-8 border-b border-slate-50 dark:border-slate-800 bg-slate-50/30 flex justify-between items-center">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{t.clinicalMatches}</p>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+                            {searchTerm.trim().length >= 2 ? t.clinicalMatches : t.popularSearches}
+                          </p>
                           <button onClick={() => setShowSuggestions(false)} className="text-[10px] font-black text-[#38b6ff] hover:underline uppercase tracking-widest">{t.dismiss}</button>
                         </div>
                         <div className="p-3 max-h-[400px] overflow-y-auto">
                           {(() => {
                             const query = searchTerm.trim();
-                            const knownSpecialties = [...new Set(doctors.map(d => d.specialty || d.specialization).filter(Boolean))];
-                            const results = doctors
-                              .filter(d => doctorMatchesSearch(d, query).match)
-                              .slice(0, 6);
+                            const qLower = query.toLowerCase();
 
-                            if (results.length === 0) {
-                              const specialtyLabel = isLikelySpecialtySearch(query, knownSpecialties)
-                                ? getMatchingSpecialtyLabel(query, knownSpecialties)
-                                : null;
+                            // Empty bar: show what people usually search for.
+                            if (query.length < 2) {
                               return (
-                                <div className="p-10 text-center text-slate-400 font-bold text-[10px] tracking-widest">
-                                  {specialtyLabel
-                                    ? t.noDoctorsForSpecialty.replace('{specialty}', specialtyLabel)
-                                    : t.noExperts}
+                                <div className="p-4">
+                                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-2 mb-3">{t.searchHint}</p>
+                                  <div className="flex flex-wrap gap-2 px-2">
+                                    {SEARCH_IDEAS.map((s) => (
+                                      <button
+                                        key={s}
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => setSearchTerm(s)}
+                                        className="px-4 py-2 rounded-full bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-xs font-black text-slate-600 dark:text-slate-300 hover:border-[#38b6ff]/50 hover:text-[#38b6ff] transition-colors capitalize"
+                                      >
+                                        {s}
+                                      </button>
+                                    ))}
+                                  </div>
                                 </div>
                               );
                             }
 
-                            return results.map((doc, idx) => (
-                              <button
-                                key={doc._id || idx}
-                                onMouseDown={(e) => e.preventDefault()}
-                                onClick={() => {
-                                  setShowSuggestions(false);
-                                  setSearchTerm(query);
-                                  setCurrentView('doctors');
-                                  window.location.hash = 'doctors';
-                                }}
-                                className="w-full flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all text-left group"
-                              >
-                                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#38b6ff] font-bold">
-                                  {doc.name.charAt(0)}
-                                </div>
-                                <div className="flex-1">
-                                  <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight">{t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}</p>
-                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{getSimplifiedName(doc.specialty)}</p>
-                                </div>
-                                <ArrowRight className="w-4 h-4 text-[#38b6ff] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
-                              </button>
-                            ));
+                            const knownSpecialties = [...new Set(doctors.map(d => d.specialty || d.specialization).filter(Boolean))];
+                            const diseaseResults = COMMON_DISEASES
+                              .filter((d) => [d.name, d.search, d.specialty, ...d.symptoms]
+                                .some((s) => String(s || '').toLowerCase().includes(qLower)))
+                              .slice(0, 4);
+                            const results = doctors
+                              .filter(d => doctorMatchesSearch(d, query).match)
+                              .slice(0, 6);
+
+                            return (
+                              <>
+                                {diseaseResults.length > 0 && (
+                                  <div>
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-6 pt-2 pb-1">{t.conditions}</p>
+                                    {diseaseResults.map((d) => (
+                                      <button
+                                        key={d.id}
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => {
+                                          setShowSuggestions(false);
+                                          openDiseaseView({ name: d.name, searchTerm: d.search || d.name, id: d.id });
+                                        }}
+                                        className="w-full flex items-center gap-4 px-6 py-3 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all text-left group"
+                                      >
+                                        <div className="w-10 h-10 rounded-xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center shrink-0">
+                                          <Stethoscope className="w-5 h-5" />
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight truncate">{d.name}</p>
+                                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{d.specialty}</p>
+                                        </div>
+                                        <ArrowRight className="w-4 h-4 text-[#38b6ff] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0 shrink-0" />
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {results.length > 0 && (
+                                  <div>
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-6 pt-2 pb-1">{t.doctors}</p>
+                                    {results.map((doc, idx) => (
+                                      <button
+                                        key={doc._id || idx}
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => {
+                                          setShowSuggestions(false);
+                                          setSearchTerm(query);
+                                          setCurrentView('doctors');
+                                          window.location.hash = 'doctors';
+                                        }}
+                                        className="w-full flex items-center gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-2xl transition-all text-left group"
+                                      >
+                                        <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/10 flex items-center justify-center text-[#38b6ff] font-bold">
+                                          {doc.name.charAt(0)}
+                                        </div>
+                                        <div className="flex-1">
+                                          <p className="text-sm font-black text-slate-900 dark:text-slate-100 leading-tight">{t.dr} {translateName(doc.name.replace(/^(Dr\.|Dr)\s*/i, ''), activeLang)}</p>
+                                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{getSimplifiedName(doc.specialty)}</p>
+                                        </div>
+                                        <ArrowRight className="w-4 h-4 text-[#38b6ff] opacity-0 group-hover:opacity-100 transition-all -translate-x-2 group-hover:translate-x-0" />
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {diseaseResults.length === 0 && results.length === 0 && (
+                                  <div className="p-10 text-center text-slate-400 font-bold text-[10px] tracking-widest">
+                                    {isLikelySpecialtySearch(query, knownSpecialties)
+                                      ? t.noDoctorsForSpecialty.replace('{specialty}', getMatchingSpecialtyLabel(query, knownSpecialties))
+                                      : t.noExperts}
+                                  </div>
+                                )}
+
+                                <button
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    setShowSuggestions(false);
+                                    setCurrentView('doctors');
+                                    window.location.hash = 'doctors';
+                                  }}
+                                  className="w-full px-6 py-3.5 text-left text-[11px] font-black uppercase tracking-widest text-[#38b6ff] hover:bg-slate-50 dark:hover:bg-slate-900 border-t border-slate-50 dark:border-slate-800 transition-colors"
+                                >
+                                  {t.seeAllResults} “{query}”
+                                </button>
+                              </>
+                            );
                           })()}
                         </div>
                       </div>
@@ -1254,12 +1369,7 @@ const PatientDashboard = () => {
                   window.location.hash = target;
                 }
               }}
-              onDiseaseClick={(disease) => {
-                setSearchTerm(disease.searchTerm);
-                setActiveDisease(disease);
-                setCurrentView('disease');
-                window.location.hash = `disease/${disease.searchTerm.toLowerCase()}`;
-              }}
+              onDiseaseClick={openDiseaseView}
             />
           )}
 
