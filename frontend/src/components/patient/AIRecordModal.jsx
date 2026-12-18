@@ -3,11 +3,13 @@ import {
     X, Bot, Sparkles, User, MapPin, Navigation,
     ArrowRight, Mic, ImagePlus, Loader2, Trash2,
     ShieldCheck, Calendar, Globe, Info, Stethoscope,
-    Volume2, VolumeX, Headphones
+    Volume2, VolumeX, Headphones, History,
+    Thermometer, Brain, Activity, Wind, Baby, Bandage
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api, { API_URL } from '../../utils/api';
+import { loadChats, saveSession, deleteSession, clearAllChats, newSessionId } from '../../utils/aiChatStore';
 import { useTranslation } from '../../contexts/TranslationContext';
 import CitySelect from '../common/CitySelect';
 import OptimizedImage from '../common/OptimizedImage';
@@ -15,11 +17,12 @@ import { getProfileImageUrl as resolveProfileImage } from '../../utils/imageUrl'
 import { translateText } from '../../i18n/useT';
 import AIAnswerCard from './AIAnswerCard';
 
-// Common problems a patient can tap instead of typing.
+// Common problems a patient can tap instead of typing. Icons, not emojis —
+// a medical chat must look professional, not playful.
 const STARTERS = {
-    en: [['🤒', 'Fever', 'I have a fever'], ['🤕', 'Headache', 'I have a headache'], ['🤢', 'Stomach pain', 'I have stomach pain'], ['😷', 'Cough & cold', 'I have a cough and cold'], ['👶', 'Child is sick', 'My child is not well'], ['🩹', 'Skin problem', 'I have a skin problem']],
-    ur: [['🤒', 'بخار', 'مجھے بخار ہے'], ['🤕', 'سر درد', 'میرے سر میں درد ہے'], ['🤢', 'پیٹ درد', 'میرے پیٹ میں درد ہے'], ['😷', 'کھانسی نزلہ', 'مجھے کھانسی اور نزلہ ہے'], ['👶', 'بچہ بیمار ہے', 'میرا بچہ بیمار ہے'], ['🩹', 'جلد کا مسئلہ', 'میری جلد پر مسئلہ ہے']],
-    sd: [['🤒', 'بخار', 'مونکي بخار آهي'], ['🤕', 'مٿي جو سور', 'منهنجي مٿي ۾ سور آهي'], ['🤢', 'پيٽ جو سور', 'منهنجي پيٽ ۾ سور آهي'], ['😷', 'کنگهه زڪام', 'مونکي کنگهه ۽ زڪام آهي'], ['👶', 'ٻار بيمار آهي', 'منهنجو ٻار بيمار آهي'], ['🩹', 'چمڙي جو مسئلو', 'منهنجي چمڙي تي مسئلو آهي']],
+    en: [[Thermometer, 'Fever', 'I have a fever'], [Brain, 'Headache', 'I have a headache'], [Activity, 'Stomach pain', 'I have stomach pain'], [Wind, 'Cough & cold', 'I have a cough and cold'], [Baby, 'Child is sick', 'My child is not well'], [Bandage, 'Skin problem', 'I have a skin problem']],
+    ur: [[Thermometer, 'بخار', 'مجھے بخار ہے'], [Brain, 'سر درد', 'میرے سر میں درد ہے'], [Activity, 'پیٹ درد', 'میرے پیٹ میں درد ہے'], [Wind, 'کھانسی نزلہ', 'مجھے کھانسی اور نزلہ ہے'], [Baby, 'بچہ بیمار ہے', 'میرا بچہ بیمار ہے'], [Bandage, 'جلد کا مسئلہ', 'میری جلد پر مسئلہ ہے']],
+    sd: [[Thermometer, 'بخار', 'مونکي بخار آهي'], [Brain, 'مٿي جو سور', 'منهنجي مٿي ۾ سور آهي'], [Activity, 'پيٽ جو سور', 'منهنجي پيٽ ۾ سور آهي'], [Wind, 'کنگهه زڪام', 'مونکي کنگهه ۽ زڪام آهي'], [Baby, 'ٻار بيمار آهي', 'منهنجو ٻار بيمار آهي'], [Bandage, 'چمڙي جو مسئلو', 'منهنجي چمڙي تي مسئلو آهي']],
 };
 
 /** Age and sex of the signed-in patient, so the assistant asks less. */
@@ -76,7 +79,13 @@ const translations = {
         analyzingHealth: "Analyzing...",
         bookAppointment: "Book Appointment",
         restartSession: "Restart Session?",
-        requiredSpecialist: "Required Specialist"
+        requiredSpecialist: "Required Specialist",
+        chatHistory: "Chat History",
+        historyEmpty: "No chats saved yet. Ask a question — it will be saved here.",
+        clearAll: "Clear all chats",
+        clearAllSure: "Tap again to delete all chats",
+        deleteOne: "Delete",
+        msgs: "messages"
     },
     ur: {
         aiAssistant: "اے آئی ہیلتھ اسسٹنٹ",
@@ -115,7 +124,13 @@ const translations = {
         analyzingHealth: "تجزیہ کیا جا رہا ہے...",
         bookAppointment: "بکنگ کریں",
         restartSession: "نیا سیشن شروع کریں؟",
-        requiredSpecialist: "تجویز کردہ ماہرِ امراض"
+        requiredSpecialist: "تجویز کردہ ماہرِ امراض",
+        chatHistory: "چیٹ ہسٹری",
+        historyEmpty: "ابھی کوئی چیٹ محفوظ نہیں۔ سوال پوچھیں — یہاں محفوظ ہو جائے گی۔",
+        clearAll: "تمام چیٹیں صاف کریں",
+        clearAllSure: "تمام چیٹیں حذف کرنے کے لیے دوبارہ دبائیں",
+        deleteOne: "حذف کریں",
+        msgs: "پیغامات"
     },
     sd: {
         aiAssistant: "اي آئي هيلٿ اسسٽنٽ",
@@ -154,7 +169,13 @@ const translations = {
         analyzingHealth: "تجزيي ٿي رهيو آهي...",
         bookAppointment: "بڪنگ ڪريو",
         restartSession: "نئون سيشن شروع ڪريون؟",
-        requiredSpecialist: "تجويز ڪيل ماهرِ امراض"
+        requiredSpecialist: "تجويز ڪيل ماهرِ امراض",
+        chatHistory: "چيٽ هسٽري",
+        historyEmpty: "هاڻيڪا به چيٽ محفوظ ناهي. سوال پڇو — هتي محفوظ ٿي ويندو.",
+        clearAll: "سڀ چيٽ صاف ڪريو",
+        clearAllSure: "سڀ چيٽ ڊٺڻ لاء وري ٻاڻ ٻڌايو",
+        deleteOne: "ڊٺو",
+        msgs: "پيغام"
     }
 };
 
@@ -229,6 +250,7 @@ const AIRecordModal = ({
     onClose,
     t: propT = {},
     isRTL: propIsRTL,
+    initialPanel = 'chat',
     userCity,
     locationStatus,
     hasConfirmedLocation = false,
@@ -245,9 +267,34 @@ const AIRecordModal = ({
 
     const [description, setDescription] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [chatHistory, setChatHistory] = useState([
-        { role: 'assistant', content: translations[activeLang]?.aiInitial || 'Assalam-o-Alaikum! How can I help you today?' }
-    ]);
+
+    // Reopening the modal continues the last saved chat; "Restart session"
+    // starts a fresh one (the old conversation stays in the history list).
+    const [boot] = useState(() => ({ last: lastChat() }));
+    const [chatHistory, setChatHistory] = useState(() => (
+        boot.last?.messages?.length
+            ? boot.last.messages.map((m) => ({ role: m.role, content: m.content }))
+            : [{ role: 'assistant', content: translations[activeLang]?.aiInitial || 'Assalam-o-Alaikum! How can I help you today?' }]
+    ));
+    const sessionIdRef = useRef(boot.last?.id || newSessionId());
+    const [showHistory, setShowHistory] = useState(initialPanel === 'history');
+    const [historyChats, setHistoryChats] = useState(() => (initialPanel === 'history' ? loadChats() : []));
+    const [confirmClear, setConfirmClear] = useState(false);
+
+    // Persist every real conversation so the sidebar's "AI history" can list it.
+    useEffect(() => {
+        if (!chatHistory.some((m) => m.role === 'user')) return;
+        const plain = (m) => {
+            if (m.role === 'user') return m.content;
+            const parts = [m.content, m.analysis?.explanation].filter(Boolean);
+            return [...new Set(parts)].join(' ');
+        };
+        const messages = chatHistory
+            .map((m) => ({ role: m.role, content: plain(m) }))
+            .filter((m) => m.content && String(m.content).trim());
+        const firstUser = messages.find((m) => m.role === 'user');
+        saveSession({ id: sessionIdRef.current, title: firstUser?.content, messages });
+    }, [chatHistory]);
 
     // Update greeting message whenever the language changes
     useEffect(() => {
@@ -558,12 +605,15 @@ const AIRecordModal = ({
 
 
     const resetChat = () => {
+        // The old conversation stays saved in history; this one starts fresh.
+        sessionIdRef.current = newSessionId();
         setChatHistory([{ role: 'assistant', content: t?.aiInitial || 'Ready for a new session.' }]);
         setRecommendations(null);
         setDescription('');
         setUploadedImage(null);
         setVoiceDraftReady(false);
         setShowConfirmReset(false);
+        setShowHistory(false);
     };
 
     const writeToInput = (spoken) => {
@@ -982,6 +1032,14 @@ const AIRecordModal = ({
                     </div>
                     <div className="flex items-center gap-2">
                         <button
+                            data-testid="ai-history"
+                            onClick={() => { setHistoryChats(loadChats()); setShowHistory(true); }}
+                            title={t?.chatHistory || 'Chat History'}
+                            className="p-2 text-slate-500 hover:text-[#38b6ff] transition-all"
+                        >
+                            <History className="w-5 h-5" />
+                        </button>
+                        <button
                             data-testid="ai-autoread"
                             onClick={toggleAutoRead}
                             title={t?.autoRead || 'Read answers aloud'}
@@ -994,6 +1052,84 @@ const AIRecordModal = ({
                         <button onClick={onClose} className="p-2 text-slate-500 hover:text-red-500 transition-all"><X className="w-5 h-5 sm:w-6 sm:h-6" /></button>
                     </div>
                 </div>
+
+                {/* Chat history — saved on this device, one tap to reopen */}
+                {showHistory && (
+                    <div data-testid="ai-history-panel" className={`absolute inset-0 z-40 bg-white dark:bg-slate-950 flex flex-col animate-in fade-in duration-200 ${isRTL ? 'text-right' : 'text-left'}`}>
+                        <div className={`px-5 py-4 sm:px-8 sm:py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <h3 className="text-sm font-black uppercase tracking-widest text-slate-800 dark:text-white">{t?.chatHistory || 'Chat History'}</h3>
+                            <button
+                                onClick={() => setShowHistory(false)}
+                                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-all"
+                                aria-label="Close history"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-2.5 no-scrollbar">
+                            {historyChats.length === 0 ? (
+                                <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-6">
+                                    <div className="w-14 h-14 rounded-2xl bg-sky-50 dark:bg-sky-500/10 flex items-center justify-center">
+                                        <History className="w-7 h-7 text-[#38b6ff]" />
+                                    </div>
+                                    <p className="text-sm font-bold text-slate-500 leading-relaxed">
+                                        {t?.historyEmpty || 'No chats saved yet. Ask a question — it will be saved here.'}
+                                    </p>
+                                    <button
+                                        onClick={() => setShowHistory(false)}
+                                        className="px-5 py-2.5 rounded-xl bg-[#38b6ff] text-white text-[10px] font-black uppercase tracking-widest"
+                                    >
+                                        {t?.askMore || 'Ask more...'}
+                                    </button>
+                                </div>
+                            ) : historyChats.map((c) => (
+                                <div key={c.id} className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                                    <button
+                                        onClick={() => {
+                                            setChatHistory((c.messages || []).map((m) => ({ role: m.role, content: m.content })));
+                                            setRecommendations(null);
+                                            sessionIdRef.current = c.id;
+                                            setShowHistory(false);
+                                        }}
+                                        className={`flex-1 min-w-0 px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-[#38b6ff]/50 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-all ${isRTL ? 'text-right' : 'text-left'}`}
+                                    >
+                                        <p className="text-[13px] font-black text-slate-800 dark:text-slate-100 truncate">{c.title}</p>
+                                        <p className="text-[10px] font-bold text-slate-400 mt-1">
+                                            {new Date(c.updatedAt || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                                            {' · '}{(c.messages || []).length} {t?.msgs || 'messages'}
+                                        </p>
+                                    </button>
+                                    <button
+                                        onClick={() => { deleteSession(c.id); setHistoryChats(loadChats()); }}
+                                        title={t?.deleteOne || 'Delete'}
+                                        className="shrink-0 p-2.5 text-slate-400 hover:text-red-500 transition-all"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                        {historyChats.length > 0 && (
+                            <div className="p-4 border-t border-slate-100 dark:border-slate-800">
+                                <button
+                                    onClick={() => {
+                                        if (confirmClear) {
+                                            clearAllChats();
+                                            setHistoryChats([]);
+                                            setConfirmClear(false);
+                                        } else {
+                                            setConfirmClear(true);
+                                            window.setTimeout(() => setConfirmClear(false), 3000);
+                                        }
+                                    }}
+                                    className={`w-full py-3 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${confirmClear ? 'border-red-500 bg-red-500 text-white' : 'border-red-200 text-red-500 hover:bg-red-50'}`}
+                                >
+                                    {confirmClear ? (t?.clearAllSure || 'Tap again to delete all chats') : (t?.clearAll || 'Clear all chats')}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Body Content */}
                 <div className="flex-1 overflow-y-auto p-5 sm:p-8 no-scrollbar pb-10 sm:pb-8">
@@ -1066,13 +1202,13 @@ const AIRecordModal = ({
                             <div data-testid="ai-starters" className="space-y-3">
                                 <p className={`text-xs font-bold text-slate-500 ${isRTL ? 'text-right' : ''}`}>{t?.commonProblems || 'Tap a problem or type / speak'}</p>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5" dir={isRTL ? 'rtl' : 'ltr'}>
-                                    {(STARTERS[activeLang] || STARTERS.en).map(([icon, label, text]) => (
+                                    {(STARTERS[activeLang] || STARTERS.en).map(([Icon, label, text]) => (
                                         <button
                                             key={label}
                                             onClick={() => handleFindDoctor(undefined, text)}
                                             className="flex items-center gap-2.5 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-start hover:border-[#38b6ff] hover:bg-sky-50 dark:hover:bg-sky-500/10 active:scale-95 transition-all"
                                         >
-                                            <span className="text-2xl leading-none" aria-hidden="true">{icon}</span>
+                                            <span className="text-sky-500 shrink-0" aria-hidden="true"><Icon className="w-5 h-5" /></span>
                                             <span className="text-sm font-bold text-slate-800 dark:text-slate-100">{label}</span>
                                         </button>
                                     ))}

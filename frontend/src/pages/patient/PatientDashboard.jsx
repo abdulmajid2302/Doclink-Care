@@ -359,6 +359,7 @@ const PatientDashboard = () => {
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
+  const [aiInitialPanel, setAiInitialPanel] = useState('chat');
   const [showChatDrawer, setShowChatDrawer] = useState(false);
   const [chatDoctorId, setChatDoctorId] = useState(null);
   const [chatInitialThread, setChatInitialThread] = useState(null);
@@ -451,7 +452,8 @@ const PatientDashboard = () => {
     return result;
   };
 
-  const openAIModal = async () => {
+  const openAIModal = async (panel) => {
+    setAiInitialPanel(panel === 'history' ? 'history' : 'chat');
     setShowAIModal(true);
     if (!hasConfirmedLocation || !userCity || locationStatus === 'fallback') {
       await refreshLocation(!hasConfirmedLocation);
@@ -461,9 +463,14 @@ const PatientDashboard = () => {
   // Keep the latest openAIModal available to the sidebar's "Ask AI" action.
   openAIRef.current = openAIModal;
   useEffect(() => {
-    const onOpenAI = () => openAIRef.current?.();
+    const onOpenAI = () => openAIRef.current?.('chat');
+    const onOpenAIHistory = () => openAIRef.current?.('history');
     window.addEventListener('doclink:open-ai', onOpenAI);
-    return () => window.removeEventListener('doclink:open-ai', onOpenAI);
+    window.addEventListener('doclink:open-ai-history', onOpenAIHistory);
+    return () => {
+      window.removeEventListener('doclink:open-ai', onOpenAI);
+      window.removeEventListener('doclink:open-ai-history', onOpenAIHistory);
+    };
   }, []);
 
   // Open the dedicated disease page from search suggestions (and home cards).
@@ -1677,7 +1684,7 @@ const PatientDashboard = () => {
                   <button
                     onClick={() => {
                       setShowEmergencyPanel(false);
-                      setShowAIModal(true);
+                      openAIModal('chat');
                     }}
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors text-left group/item"
                   >
@@ -1723,6 +1730,7 @@ const PatientDashboard = () => {
             <AIRecordModal
               isOpen={showAIModal}
               onClose={() => setShowAIModal(false)}
+              initialPanel={aiInitialPanel}
               t={t}
               isRTL={isRTL}
               userCity={userCity}

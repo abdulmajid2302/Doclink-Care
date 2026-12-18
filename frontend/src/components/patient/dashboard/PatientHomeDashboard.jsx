@@ -286,6 +286,14 @@ const PatientHomeDashboard = ({
 
     const featured = useMemo(() => (doctors || []).slice(0, 3), [doctors]);
 
+    // One row of the highest-rated doctors, right on the home page.
+    const ratedRow = useMemo(() => {
+        const rated = (doctors || [])
+            .filter((d) => Number(d.rating) > 0)
+            .sort((a, b) => (Number(b.rating) - Number(a.rating)) || (Number(b.numReviews || 0) - Number(a.numReviews || 0)));
+        return (rated.length ? rated : featured).slice(0, 3);
+    }, [doctors, featured]);
+
     const eliteList = useMemo(() => {
         if (eliteDoctors?.length) return eliteDoctors.slice(0, 12);
         return (doctors || []).filter((d) => Number(d.rating) >= 4).slice(0, 12);
@@ -620,33 +628,34 @@ const PatientHomeDashboard = ({
                         </div>
                     </Panel>
 
-                    {/* Find a doctor */}
+                    {/* Best doctors — one row, highest rated first */}
                     <Panel
-                        Icon={Stethoscope}
-                        title={t('Find a doctor')}
+                        Icon={Star}
+                        title={t('Best doctors')}
                         action={t('See all')}
-                        onAction={() => onNavigate?.('doctors')}
+                        onAction={() => onNavigate?.('top-rated')}
                     >
-                        <div className="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                            {loading && featured.length === 0
+                        <div className="p-3 sm:p-4 flex gap-3 overflow-x-auto no-scrollbar">
+                            {loading && ratedRow.length === 0
                                 ? [1, 2, 3].map((i) => (
-                                    <div key={i} className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
+                                    <div key={i} className="h-44 w-[240px] sm:w-[260px] shrink-0 rounded-2xl bg-slate-100 animate-pulse" />
                                 ))
-                                : featured.map((doc) => (
-                                    <DoctorListCard
-                                        key={doc.id || doc._id}
-                                        doc={doc}
-                                        name={doctorName(doc)}
-                                        specialty={translateSpecialty(doc.specialty || doc.specialization, lang)}
-                                        next={nextSlots[doc.id || doc._id]}
-                                        slotsLoading={slotsLoading}
-                                        lang={lang}
-                                        isRTL={isRTL}
-                                        onViewProfile={onViewProfile}
-                                        onBook={() => onBookAppointment?.(doc)}
-                                        onBookAt={(date, time) => onBookAppointment?.(doc, false, { date, time })}
-                                        onUrgentBook={() => onBookAppointment?.(doc, true)}
-                                    />
+                                : ratedRow.map((doc) => (
+                                    <div key={doc.id || doc._id} className="w-[240px] sm:w-[260px] shrink-0">
+                                        <DoctorListCard
+                                            doc={doc}
+                                            name={doctorName(doc)}
+                                            specialty={translateSpecialty(doc.specialty || doc.specialization, lang)}
+                                            next={nextSlots[doc.id || doc._id]}
+                                            slotsLoading={slotsLoading}
+                                            lang={lang}
+                                            isRTL={isRTL}
+                                            onViewProfile={onViewProfile}
+                                            onBook={() => onBookAppointment?.(doc)}
+                                            onBookAt={(date, time) => onBookAppointment?.(doc, false, { date, time })}
+                                            onUrgentBook={() => onBookAppointment?.(doc, true)}
+                                        />
+                                    </div>
                                 ))}
                         </div>
                     </Panel>

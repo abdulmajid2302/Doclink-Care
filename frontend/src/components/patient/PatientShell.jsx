@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  History,
   HeartPulse,
   MessageSquare,
   Phone,
@@ -59,6 +60,7 @@ const translations = {
     chat: 'Doctor Chat',
     ask: 'Ask Doctors',
     askAI: 'Ask AI',
+    aiHistory: 'AI History',
     commonDiseases: 'Common Diseases',
     profile: 'Profile',
     signIn: 'Sign In',
@@ -101,6 +103,7 @@ const translations = {
     chat: 'ڈاکٹر چیٹ',
     ask: 'ڈاکٹر سے پوچھیں',
     askAI: 'AI سے پوچھیں',
+    aiHistory: 'AI ہسٹری',
     commonDiseases: 'عام بیماریاں',
     profile: 'پروفائل',
     signIn: 'سائن ان',
@@ -143,6 +146,7 @@ const translations = {
     chat: 'ڊاڪٽر چيٽ',
     ask: 'ڊاڪٽر کان پڇو',
     askAI: 'AI کان پڇو',
+    aiHistory: 'AI هسٽري',
     commonDiseases: 'عام بيماريون',
     profile: 'پروفائل',
     signIn: 'سائن ان',
@@ -300,6 +304,16 @@ const PatientShell = () => {
       }
       return;
     }
+    // "AI History" opens the same modal straight on the saved-chats list.
+    if (item.action === 'ai-history') {
+      if (!onDashboard) {
+        navigate('/patient');
+        window.setTimeout(() => window.dispatchEvent(new Event('doclink:open-ai-history')), 400);
+      } else {
+        window.dispatchEvent(new Event('doclink:open-ai-history'));
+      }
+      return;
+    }
     // "Common diseases" goes home and scrolls to the section.
     if (item.action === 'diseases') {
       const alreadyHome = onDashboard && activeView === 'home';
@@ -335,6 +349,7 @@ const PatientShell = () => {
       label: t.consult,
       items: [
         { action: 'ai', label: t.askAI, Icon: Bot, iconClass: 'text-[#38b6ff]' },
+        { action: 'ai-history', label: t.aiHistory, Icon: History, iconClass: 'text-[#7ed957]' },
         { path: '/patient/chat', label: t.chat, Icon: MessageSquare, authOnly: true, badge: summary?.unreadMessages },
         { path: '/patient/ask', label: t.ask, Icon: Sparkles, authOnly: true, iconClass: 'text-[#7ed957]' },
       ],
