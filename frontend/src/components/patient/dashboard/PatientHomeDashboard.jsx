@@ -599,9 +599,12 @@ const PatientHomeDashboard = ({
             )}
 
             {/* ── Main grid ───────────────────────────────────── */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 xl:gap-6 items-start">
+            {/* The right rail (queue / attention / activity) only exists for
+                signed-in patients — without it the row must not reserve a
+                dead empty column beside Quick actions. */}
+            <div className={`grid grid-cols-1 gap-4 sm:gap-5 xl:gap-6 items-start ${isLoggedIn ? 'lg:grid-cols-3' : ''}`}>
                 {/* Left / main column */}
-                <div className="lg:col-span-2 space-y-4 sm:space-y-5 min-w-0">
+                <div className={`space-y-4 sm:space-y-5 min-w-0 ${isLoggedIn ? 'lg:col-span-2' : ''}`}>
                     {/* Quick actions — one clear first choice, grouped lists, emergency always in reach */}
                     <Panel
                         Icon={Sparkles}
@@ -681,7 +684,8 @@ const PatientHomeDashboard = ({
                     </Panel>
                 </div>
 
-                {/* Right rail */}
+                {/* Right rail — signed-in only; never render an empty column */}
+                {isLoggedIn && (
                 <div className="space-y-4 sm:space-y-5 min-w-0">
                     {/* Live clinic queue — only renders once checked in today */}
                     {isLoggedIn && todayConfirmed && (
@@ -791,6 +795,7 @@ const PatientHomeDashboard = ({
                         </div>
                     )}
                 </div>
+                )}
             </div>
 
             {/* ── Discovery: conditions first, then top-rated ──── */}
