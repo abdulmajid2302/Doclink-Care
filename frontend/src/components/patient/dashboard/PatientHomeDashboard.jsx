@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     Activity,
     AlertCircle,
+    Bot,
     Calendar,
     CalendarDays,
     CalendarPlus,
@@ -14,7 +15,6 @@ import {
     MessageCircle,
     MessagesSquare,
     PhoneCall,
-    Route as RouteIcon,
     Search,
     Share2,
     ShieldCheck,
@@ -163,46 +163,20 @@ const StatRow = ({ Icon, tone, label, value, sub, onClick, loading }) => (
 );
 
 /**
- * Dominant first choice — the one action most patients came here for.
- * A single obvious entry point beats six equal options (choice overload).
+ * Big tap tile — the app-grid pattern every phone user already knows:
+ * one icon, one short line of plain words, one tap. Built for thumbs:
+ * big target, no jargon, nothing to decode.
  */
-const PrimaryAction = ({ Icon, title, desc, cta, onClick }) => (
+const QuickTile = ({ Icon, label, onClick }) => (
     <button
         type="button"
         onClick={onClick}
-        className="w-full flex items-center gap-3.5 rounded-xl bg-[#7ed957] hover:bg-[#75d24e] p-4 text-left shadow-md shadow-green-500/20 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4e9e2f] focus-visible:ring-offset-2"
+        className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-4 sm:py-5 min-h-[104px] text-center hover:border-[#7ed957] hover:bg-[#7ed957]/5 hover:shadow-lg hover:shadow-[#7ed957]/15 hover:-translate-y-0.5 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7ed957] focus-visible:ring-offset-2"
     >
-        <span className="w-11 h-11 rounded-xl bg-white/45 flex items-center justify-center shrink-0 text-[#173d0e]">
-            <Icon className="w-6 h-6" />
+        <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center transition-all group-hover:bg-[#7ed957] group-hover:text-[#123008] group-hover:scale-105">
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
         </span>
-        <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-black text-[#123008] leading-tight">{title}</span>
-            <span className="block text-xs font-bold text-[#123008]/75 mt-0.5">{desc}</span>
-        </span>
-        <span className="hidden sm:inline-block shrink-0 px-3 py-1.5 rounded-lg bg-[#123008] text-[#7ed957] text-[9px] font-black uppercase tracking-widest">
-            {cta}
-        </span>
-    </button>
-);
-
-/**
- * One action per row — a vertical list scans faster than a grid of cards
- * and each row states plainly what will happen when you tap it.
- */
-const ActionRow = ({ Icon, tone, title, desc, onClick }) => (
-    <button
-        type="button"
-        onClick={onClick}
-        className="w-full flex items-center gap-3.5 px-4 py-3.5 text-left hover:bg-[#f4faff] transition-colors group focus-visible:outline-none focus-visible:bg-[#f4faff]"
-    >
-        <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${TONE[tone].chip}`}>
-            <Icon className="w-4 h-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-bold text-slate-800 truncate">{title}</span>
-            <span className="block text-[11px] font-medium text-slate-400 truncate mt-0.5">{desc}</span>
-        </span>
-        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#1a8fd4] group-hover:translate-x-0.5 transition-all shrink-0" />
+        <span className="text-[12px] sm:text-[13px] font-black text-slate-800 leading-tight">{label}</span>
     </button>
 );
 
@@ -337,16 +311,6 @@ const PatientHomeDashboard = ({
         onNavigate?.(meta.target);
     };
 
-    // One obvious primary + grouped, plainly-named actions.
-    // Labels say what the PATIENT wants to do, not what the system feature is.
-    const primaryAction = {
-        Icon: Sparkles,
-        title: t('Ask about symptoms'),
-        desc: t('Instant guidance, any time'),
-        cta: t('Start'),
-        onClick: onOpenAI,
-    };
-
     // Straight into the passport's upload panel — same jump pattern the
     // journey page uses for sharing: sessionStorage covers the not-mounted
     // case, the event covers the already-mounted case.
@@ -370,39 +334,24 @@ const PatientHomeDashboard = ({
         window.dispatchEvent(new Event('openPassportSharing'));
     };
 
-    // Two labelled groups so the eye picks a group first, then a row —
-    // chunking keeps a longer list from feeling like a wall of choices.
-    const actionGroups = isLoggedIn
+    // The menu every phone user already knows: a grid of big, one-tap
+    // tiles with two or three plain words — no groups, no jargon.
+    const quickTiles = isLoggedIn
         ? [
-            {
-                label: t('Get care'),
-                actions: [
-                    { Icon: MessageCircle, tone: 'blue', title: t('Doctor chat'), desc: t('Private 1-on-1 messaging'), onClick: () => onNavigate?.('chat') },
-                    { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
-                    { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
-                    { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
-                ],
-            },
-            {
-                label: t('My health'),
-                actions: [
-                    { Icon: Calendar, tone: 'blue', title: t('My appointments'), desc: t('View upcoming & past visits'), onClick: () => onNavigate?.('appointments') },
-                    { Icon: Upload, tone: 'green', title: t('Upload a report'), desc: t('Add lab results & prescriptions'), onClick: uploadReport },
-                    { Icon: Share2, tone: 'green', title: t('Share records'), desc: t('Grant or revoke doctor access'), onClick: shareRecords },
-                    { Icon: HeartPulse, tone: 'green', title: t('Health passport'), desc: t('Your reports — you control access'), onClick: () => onNavigate?.('passport') },
-                    { Icon: RouteIcon, tone: 'green', title: t('Health journey'), desc: t('Appointments, chats & records'), onClick: () => onNavigate?.('journey') },
-                ],
-            },
+            { Icon: Stethoscope, label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
+            { Icon: Bot, label: t('Ask about sickness'), onClick: onOpenAI },
+            { Icon: MessageCircle, label: t('Doctor chat'), onClick: () => onNavigate?.('chat') },
+            { Icon: Calendar, label: t('My appointments'), onClick: () => onNavigate?.('appointments') },
+            { Icon: HeartPulse, label: t('My reports'), onClick: () => onNavigate?.('passport') },
+            { Icon: Upload, label: t('Add report'), onClick: uploadReport },
+            { Icon: Share2, label: t('Share reports'), onClick: shareRecords },
+            { Icon: Star, label: t('Best doctors'), onClick: () => onNavigate?.('top-rated') },
         ]
         : [
-            {
-                label: t('Get care'),
-                actions: [
-                    { Icon: Stethoscope, tone: 'blue', title: t('Find a doctor'), desc: t('Search by specialty & city'), onClick: () => onNavigate?.('doctors') },
-                    { Icon: MessagesSquare, tone: 'blue', title: t('Ask doctors'), desc: t('Post a question, doctors answer'), onClick: () => onNavigate?.('ask') },
-                    { Icon: Star, tone: 'amber', title: t('Top rated'), desc: t('Highest rated on DocLink'), onClick: () => onNavigate?.('top-rated') },
-                ],
-            },
+            { Icon: Stethoscope, label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
+            { Icon: Bot, label: t('Ask about sickness'), onClick: onOpenAI },
+            { Icon: MessagesSquare, label: t('Ask doctors'), onClick: () => onNavigate?.('ask') },
+            { Icon: Star, label: t('Best doctors'), onClick: () => onNavigate?.('top-rated') },
         ];
 
     return (
@@ -470,8 +419,8 @@ const PatientHomeDashboard = ({
                                     </h2>
                                     <p className="text-sm font-medium text-slate-300 mt-1 max-w-lg">
                                         {isLoggedIn
-                                            ? t('Find a verified doctor and book a time that suits you.')
-                                            : t('AI guidance, verified doctors and your records — all in one account.')}
+                                            ? t('Find a doctor and book a time you like.')
+                                            : t('Find a doctor, ask questions and keep your reports in one place.')}
                                     </p>
                                 </>
                             )}
@@ -513,13 +462,13 @@ const PatientHomeDashboard = ({
                         <StatRow
                             Icon={HeartPulse}
                             tone="green"
-                            label={t('Health records')}
+                            label={t('My reports')}
                             loading={healthLoading && !stats}
                             value={stats?.records ?? 0}
                             sub={
                                 byType.length
                                     ? byType.map(([type]) => t(RECORD_TYPE_LABEL[type] || type)).join(' · ')
-                                    : t('Add your first record')
+                                    : t('Add your first report')
                             }
                             onClick={() => onNavigate?.('passport')}
                         />
@@ -531,8 +480,8 @@ const PatientHomeDashboard = ({
                             value={stats?.activeShares ?? 0}
                             sub={
                                 stats?.activeShares
-                                    ? t('Doctors can view shared records')
-                                    : t('You control who sees records')
+                                    ? t('Doctors you chose can see them')
+                                    : t('You choose who sees them')
                             }
                             onClick={() => onNavigate?.('passport')}
                         />
@@ -545,13 +494,13 @@ const PatientHomeDashboard = ({
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3.5">
                     <div className="flex items-center justify-between mb-3">
                         <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
-                            <CalendarDays className="w-4 h-4 text-[#1a8fd4]" />
-                            {t('Your week')}
+                            <CalendarDays className="w-4 h-4 text-[#4e9e2f]" />
+                            {t('This week')}
                         </span>
                         <button
                             type="button"
                             onClick={() => onNavigate?.('appointments')}
-                            className="text-[9px] font-black uppercase tracking-widest text-[#1a8fd4] hover:underline inline-flex items-center gap-1"
+                            className="text-[9px] font-black uppercase tracking-widest text-[#4e9e2f] hover:underline inline-flex items-center gap-1"
                         >
                             {t('Calendar')} <ChevronRight className="w-3 h-3" />
                         </button>
@@ -608,26 +557,16 @@ const PatientHomeDashboard = ({
                     {/* Quick actions — one clear first choice, grouped lists, emergency always in reach */}
                     <Panel
                         Icon={Sparkles}
-                        title={t('Quick actions')}
+                        title={t('What do you need?')}
                         tone="green"
-                        hint={t('Everything is one tap away')}
+                        hint={t('Tap once to start')}
                     >
                         <div className="p-3 sm:p-4 space-y-3">
-                            <PrimaryAction {...primaryAction} />
-
-                            {/* Labelled groups: pick a group first, then a row */}
-                            <div className={`grid gap-3 ${isLoggedIn ? 'sm:grid-cols-2' : ''}`}>
-                                {actionGroups.map((group) => (
-                                    <div key={group.label}>
-                                        <p className="px-1 mb-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400">
-                                            {group.label}
-                                        </p>
-                                        <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-                                            {group.actions.map((a) => (
-                                                <ActionRow key={a.title} {...a} />
-                                            ))}
-                                        </div>
-                                    </div>
+                            {/* Big tap tiles — the grid every phone user knows:
+                                one icon, one short label, one tap */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                                {quickTiles.map((tile) => (
+                                    <QuickTile key={tile.label} {...tile} />
                                 ))}
                             </div>
 
@@ -644,7 +583,7 @@ const PatientHomeDashboard = ({
                                         {t('Emergency — call 1122')}
                                     </span>
                                     <span className="block text-[11px] font-bold text-amber-700 dark:text-amber-200/80 mt-0.5">
-                                        {t('Ambulance & emergency, any time')}
+                                        {t('Call for ambulance, any time')}
                                     </span>
                                 </span>
                                 <ChevronRight className="w-4 h-4 text-amber-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
@@ -656,7 +595,8 @@ const PatientHomeDashboard = ({
                     <Panel
                         Icon={Stethoscope}
                         title={t('Find a doctor')}
-                        action={t('View all')}
+                        tone="green"
+                        action={t('See all')}
                         onAction={() => onNavigate?.('doctors')}
                     >
                         <div className="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -696,9 +636,9 @@ const PatientHomeDashboard = ({
                     {isLoggedIn && (
                         <Panel
                             Icon={AlertCircle}
-                            title={t('Needs attention')}
+                            title={t('To do')}
                             tone="amber"
-                            action={t('Journey')}
+                            action={t('Open')}
                             onAction={() => onNavigate?.('journey')}
                         >
                             {healthLoading && openItems.length === 0 ? (
@@ -713,7 +653,7 @@ const PatientHomeDashboard = ({
                                     </span>
                                     <p className="text-xs font-black text-slate-600">{t('All clear')}</p>
                                     <p className="text-[10px] font-bold text-slate-400 mt-0.5">
-                                        {t('Nothing needs your attention right now.')}
+                                        {t('Nothing to do right now.')}
                                     </p>
                                 </div>
                             ) : (
@@ -751,8 +691,8 @@ const PatientHomeDashboard = ({
                     {isLoggedIn && (
                         <Panel
                             Icon={Activity}
-                            title={t('Recent activity')}
-                            action={t('View journey')}
+                            title={t('Recent updates')}
+                            action={t('See all')}
                             onAction={() => onNavigate?.('journey')}
                         >
                             {healthLoading && timeline.length === 0 ? (
@@ -762,7 +702,7 @@ const PatientHomeDashboard = ({
                                 </div>
                             ) : timeline.length === 0 ? (
                                 <p className="px-5 py-6 text-center text-xs font-bold text-slate-400">
-                                    {t('Your appointments, records and chats will appear here.')}
+                                    {t('Your visits, reports and chats will appear here.')}
                                 </p>
                             ) : (
                                 <ul className="divide-y divide-slate-100">
@@ -791,7 +731,7 @@ const PatientHomeDashboard = ({
                     {/* Loader for the rail while health data arrives (logged in only) */}
                     {isLoggedIn && healthLoading && !journey && (
                         <div className="flex items-center justify-center gap-2 py-2 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Loading your health summary')}
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t('Loading your reports')}
                         </div>
                     )}
                 </div>
