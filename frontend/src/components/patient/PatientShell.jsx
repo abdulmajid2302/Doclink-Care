@@ -399,7 +399,7 @@ const PatientShell = () => {
         } ${
           active
             ? 'bg-[#7ed957] text-[#123008] shadow-lg shadow-green-500/25'
-            : 'text-slate-500 hover:bg-[#f0fddf] hover:text-[#4e9e2f]'
+            : 'text-slate-500 hover:bg-[#e6f5ff] hover:text-[#1a8fd4]'
         }`}
       >
         <Icon
@@ -410,7 +410,7 @@ const PatientShell = () => {
         {badge !== null && (
           <span
             className={`ml-auto shrink-0 min-w-[20px] h-5 px-1.5 rounded-full text-[9px] font-black flex items-center justify-center tabular-nums ${
-              active ? 'bg-white/55 text-[#123008]' : 'bg-[#7ed957]/20 text-[#4e9e2f]'
+              active ? 'bg-white/25 text-white' : 'bg-[#38b6ff]/15 text-[#1a8fd4]'
             }`}
           >
             {badge}
@@ -674,14 +674,14 @@ const PatientShell = () => {
               <button
                 type="button"
                 onClick={() => navigate('/patient/signup')}
-                className="w-full py-2.5 bg-[#7ed957] text-white text-[11px] font-black uppercase tracking-widest rounded-xl hover:bg-[#6bc84a] transition-all shadow-lg shadow-green-500/25 active:scale-95"
+                className="w-full py-2.5 bg-[#38b6ff] text-white text-[11px] font-black uppercase tracking-widest rounded-xl hover:bg-[#2a9de6] transition-all shadow-lg shadow-blue-500/20 active:scale-95"
               >
                 {t.signUp}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/patient/login')}
-                className={`w-full py-2.5 text-[11px] font-black uppercase tracking-widest rounded-xl border border-slate-200 text-slate-600 hover:border-[#7ed957] hover:text-[#4e9e2f] transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
+                className={`w-full py-2.5 text-[11px] font-black uppercase tracking-widest rounded-xl border border-slate-200 text-slate-600 hover:border-[#38b6ff] hover:text-[#38b6ff] transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
                   isRTL ? 'flex-row-reverse' : ''
                 }`}
               >

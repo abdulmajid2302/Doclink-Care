@@ -167,13 +167,13 @@ const StatRow = ({ Icon, tone, label, value, sub, onClick, loading }) => (
  * one icon, one short line of plain words, one tap. Built for thumbs:
  * big target, no jargon, nothing to decode.
  */
-const QuickTile = ({ Icon, label, onClick }) => (
+const QuickTile = ({ Icon, label, tone = 'green', onClick }) => (
     <button
         type="button"
         onClick={onClick}
         className="group flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-2 py-4 sm:py-5 min-h-[104px] text-center hover:border-[#7ed957] hover:bg-[#7ed957]/5 hover:shadow-lg hover:shadow-[#7ed957]/15 hover:-translate-y-0.5 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7ed957] focus-visible:ring-offset-2"
     >
-        <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center transition-all group-hover:bg-[#7ed957] group-hover:text-[#123008] group-hover:scale-105">
+        <span className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center transition-all group-hover:scale-105 group-hover:bg-[#7ed957] group-hover:text-[#123008] ${TONE[tone].chip}`}>
             <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
         </span>
         <span className="text-[12px] sm:text-[13px] font-black text-slate-800 leading-tight">{label}</span>
@@ -334,24 +334,32 @@ const PatientHomeDashboard = ({
         window.dispatchEvent(new Event('openPassportSharing'));
     };
 
+    // First thing on the menu: the AI symptom check, described in plain
+    // words (it ASKS about how you feel) so a first-time user knows what
+    // the box does before tapping it.
+    const aiAction = {
+        title: t('Ask about sickness'),
+        desc: t('Answer a few questions about how you feel'),
+        onClick: onOpenAI,
+    };
+
     // The menu every phone user already knows: a grid of big, one-tap
     // tiles with two or three plain words — no groups, no jargon.
     const quickTiles = isLoggedIn
         ? [
-            { Icon: Stethoscope, label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
-            { Icon: Bot, label: t('Ask about sickness'), onClick: onOpenAI },
-            { Icon: MessageCircle, label: t('Doctor chat'), onClick: () => onNavigate?.('chat') },
-            { Icon: Calendar, label: t('My appointments'), onClick: () => onNavigate?.('appointments') },
-            { Icon: HeartPulse, label: t('My reports'), onClick: () => onNavigate?.('passport') },
-            { Icon: Upload, label: t('Add report'), onClick: uploadReport },
-            { Icon: Share2, label: t('Share reports'), onClick: shareRecords },
-            { Icon: Star, label: t('Best doctors'), onClick: () => onNavigate?.('top-rated') },
+            { Icon: Stethoscope, tone: 'blue', label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
+            { Icon: MessageCircle, tone: 'blue', label: t('Doctor chat'), onClick: () => onNavigate?.('chat') },
+            { Icon: Calendar, tone: 'blue', label: t('My appointments'), onClick: () => onNavigate?.('appointments') },
+            { Icon: HeartPulse, tone: 'green', label: t('My reports'), onClick: () => onNavigate?.('passport') },
+            { Icon: Upload, tone: 'green', label: t('Add report'), onClick: uploadReport },
+            { Icon: Share2, tone: 'green', label: t('Share reports'), onClick: shareRecords },
+            { Icon: MessagesSquare, tone: 'blue', label: t('Ask doctors'), onClick: () => onNavigate?.('ask') },
+            { Icon: Star, tone: 'blue', label: t('Best doctors'), onClick: () => onNavigate?.('top-rated') },
         ]
         : [
-            { Icon: Stethoscope, label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
-            { Icon: Bot, label: t('Ask about sickness'), onClick: onOpenAI },
-            { Icon: MessagesSquare, label: t('Ask doctors'), onClick: () => onNavigate?.('ask') },
-            { Icon: Star, label: t('Best doctors'), onClick: () => onNavigate?.('top-rated') },
+            { Icon: Stethoscope, tone: 'blue', label: t('Find a doctor'), onClick: () => onNavigate?.('doctors') },
+            { Icon: MessagesSquare, tone: 'blue', label: t('Ask doctors'), onClick: () => onNavigate?.('ask') },
+            { Icon: Star, tone: 'blue', label: t('Best doctors'), onClick: () => onNavigate?.('top-rated') },
         ];
 
     return (
@@ -494,13 +502,13 @@ const PatientHomeDashboard = ({
                 <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3.5">
                     <div className="flex items-center justify-between mb-3">
                         <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-600">
-                            <CalendarDays className="w-4 h-4 text-[#4e9e2f]" />
+                            <CalendarDays className="w-4 h-4 text-[#1a8fd4]" />
                             {t('This week')}
                         </span>
                         <button
                             type="button"
                             onClick={() => onNavigate?.('appointments')}
-                            className="text-[9px] font-black uppercase tracking-widest text-[#4e9e2f] hover:underline inline-flex items-center gap-1"
+                            className="text-[9px] font-black uppercase tracking-widest text-[#1a8fd4] hover:underline inline-flex items-center gap-1"
                         >
                             {t('Calendar')} <ChevronRight className="w-3 h-3" />
                         </button>
@@ -562,9 +570,30 @@ const PatientHomeDashboard = ({
                         hint={t('Tap once to start')}
                     >
                         <div className="p-3 sm:p-4 space-y-3">
+                            {/* AI symptom check first — robot icon, "AI" badge and
+                                a plain line saying what happens, so anyone
+                                understands it before they tap */}
+                            <button
+                                type="button"
+                                onClick={aiAction.onClick}
+                                className="w-full flex items-center gap-3 sm:gap-4 rounded-2xl bg-[#7ed957] hover:bg-[#75d24e] px-4 py-3.5 text-left shadow-md shadow-green-500/25 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4e9e2f] focus-visible:ring-offset-2"
+                            >
+                                <span className="w-12 h-12 rounded-xl bg-white/50 flex items-center justify-center shrink-0">
+                                    <Bot className="w-7 h-7 text-[#123008]" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex items-center gap-2">
+                                        <span className="text-[15px] font-black text-[#123008] leading-tight">{aiAction.title}</span>
+                                        <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-[#123008] text-[#7ed957] text-[9px] font-black uppercase tracking-widest">AI</span>
+                                    </span>
+                                    <span className="block text-xs font-bold text-[#123008]/80 mt-0.5">{aiAction.desc}</span>
+                                </span>
+                                <ChevronRight className="w-5 h-5 text-[#123008] shrink-0" />
+                            </button>
+
                             {/* Big tap tiles — the grid every phone user knows:
                                 one icon, one short label, one tap */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                            <div className={`grid gap-2.5 sm:gap-3 ${isLoggedIn ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' : 'grid-cols-3'}`}>
                                 {quickTiles.map((tile) => (
                                     <QuickTile key={tile.label} {...tile} />
                                 ))}
@@ -595,7 +624,6 @@ const PatientHomeDashboard = ({
                     <Panel
                         Icon={Stethoscope}
                         title={t('Find a doctor')}
-                        tone="green"
                         action={t('See all')}
                         onAction={() => onNavigate?.('doctors')}
                     >
