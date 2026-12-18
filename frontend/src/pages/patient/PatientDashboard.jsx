@@ -16,7 +16,8 @@ import {
   Stethoscope,
   Star,
   Sparkles,
-  AlertTriangle
+  AlertTriangle,
+  CalendarDays
 } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import BookingModal from "../../components/patient/BookingModal";
@@ -70,6 +71,8 @@ const translations = {
     hi: "Hi",
     friend: "Friend",
     secureAccess: "Secure Access",
+    bookVisit: "Book a visit",
+    signIn: "Sign in",
     searchPlaceholder: "Search for doctors, clinic or specialty...",
     allCategories: "All Categories",
     selectSpecialty: "Select Specialty",
@@ -134,6 +137,8 @@ const translations = {
     hi: "خوش آمدید",
     friend: "دوست",
     secureAccess: "محفوظ رسائی",
+    bookVisit: "ویزٹ بک کریں",
+    signIn: "لاگ ان",
     searchPlaceholder: "ڈاکٹرز یا بیماری کا نام لکھیں...",
     allCategories: "تمام شعبہ جات",
     selectSpecialty: "شعبہ منتخب کریں",
@@ -198,6 +203,8 @@ const translations = {
     hi: "ڀلي ڪري آيا",
     friend: "دوست",
     secureAccess: "محفوظ رسائي",
+    bookVisit: "ویزٹ بڪ ڪريو",
+    signIn: "لاگ ان",
     searchPlaceholder: "ڊاڪٽر يا بيماري جو نالو لکو...",
     allCategories: "تمام شعبا",
     selectSpecialty: "شعبو چونڊيو",
@@ -266,6 +273,13 @@ const PatientDashboard = () => {
 
   const { language: lang } = useTranslation();
   const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
+
+  // Today's date in the active language — the title bar's calm right-hand
+  // anchor. Intl formats it (en-GB / ur-PK / sd-PK), no translation keys.
+  const todayLabel = new Date().toLocaleDateString(
+    activeLang === 'ur' ? 'ur-PK' : activeLang === 'sd' ? 'sd-PK' : 'en-GB',
+    { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
+  );
   const t = translations[activeLang];
   const isRTL = activeLang === 'ur' || activeLang === 'sd';
 
@@ -1038,18 +1052,56 @@ const PatientDashboard = () => {
                 </div>
               </div>
 
-              {/* Right: language switch — pinned at the top of the discovery console */}
-              <div className="hidden lg:flex items-center shrink-0">
-                <LanguageSelector />
+              {/* Right: professional utility cluster — date, primary action, account */}
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                  <CalendarDays className="w-3.5 h-3.5 text-[#1a8fd4]" />
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {todayLabel}
+                  </span>
+                </div>
+
+                {isLoggedIn ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => { setCurrentView('doctors'); window.location.hash = 'doctors'; }}
+                      className="px-4 py-2 rounded-xl bg-[#7ed957] hover:bg-[#6bc84a] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-green-500/20 active:scale-95 transition-all whitespace-nowrap"
+                    >
+                      {t.bookVisit}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setCurrentView('profile'); window.location.hash = 'profile'; }}
+                      className="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:border-[#38b6ff]/50 hover:shadow-md transition-all group"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-[#38b6ff] text-white flex items-center justify-center text-[11px] font-black uppercase shrink-0">
+                        {(patient.name || t.friend).trim().charAt(0)}
+                      </span>
+                      <span className="hidden xl:inline text-xs font-bold text-slate-600 dark:text-slate-300 max-w-28 truncate">
+                        {patient.name || t.friend}
+                      </span>
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#38b6ff] transition-colors" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/patient/login')}
+                    className="px-4 py-2 rounded-xl bg-[#38b6ff] hover:bg-[#1a8fd4] text-white text-[10px] font-black uppercase tracking-widest shadow-md shadow-blue-500/20 active:scale-95 transition-all"
+                  >
+                    {t.signIn}
+                  </button>
+                )}
               </div>
             </div>
               </div>
             </div>
 
-            {/* Premium Discovery Hub - search + filters; slow glide on scroll */}
-            {(currentView === 'doctors' || currentView === 'home' || currentView === 'top-rated') && (
-              <div className={`header-search-glide z-10 ${isHeaderScrolled ? 'is-compact pt-0 pb-0 mt-0' : 'pt-1 pb-1 sm:pt-2 sm:pb-2 lg:pt-3 lg:pb-3 mt-1 lg:mt-2'}`}>
-                <div className={`max-w-4xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col ${isHeaderScrolled ? 'gap-1.5' : 'gap-2.5 sm:gap-3 lg:gap-4'}`}>
+            {/* Premium Discovery Hub — search + filters; renders on every view
+                so the toolbar (and the language switch) is always reachable */}
+            <div className={`header-search-glide z-10 ${isHeaderScrolled ? 'is-compact pt-0 pb-0 mt-0' : 'pt-1 pb-1 sm:pt-2 sm:pb-2 lg:pt-3 lg:pb-3 mt-1 lg:mt-2'}`}>
+                <div className={`max-w-6xl mx-auto px-0 sm:px-1 md:px-0 flex flex-col ${isHeaderScrolled ? 'gap-1.5' : 'gap-2.5 sm:gap-3 lg:gap-4'}`}>
 
                   {/* SEARCH BAR */}
                   <div ref={searchBarRef} className={`header-search-bar relative group flex items-center bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl md:rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none border border-slate-200 dark:border-slate-800 p-1 md:p-1 focus-within:ring-4 focus-within:ring-[#38b6ff]/10 ${isHeaderScrolled ? 'shadow-md dark:shadow-none' : ''}`} dir="ltr">
@@ -1129,6 +1181,12 @@ const PatientDashboard = () => {
                           {showNearbyOnly ? t.nearbyMode : t.nearMe}
                         </span>
                       </button>
+
+                      {/* Language — lives in the always-visible console bar, so
+                          the collapsing title bar can never clip or hide it */}
+                      <div className="flex items-center pl-2 ml-0.5 h-6 border-l border-slate-200 dark:border-slate-700">
+                        <LanguageSelector compact />
+                      </div>
                     </div>
 
                     {/* SUGGESTIONS PANEL — popular ideas when the bar is empty,
@@ -1315,7 +1373,6 @@ const PatientDashboard = () => {
 
                 </div>
               </div>
-            )}
           </div>
         </div >
 
