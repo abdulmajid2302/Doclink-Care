@@ -9,7 +9,7 @@ import {
 import { toast } from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api, { API_URL } from '../../utils/api';
-import { loadChats, saveSession, deleteSession, clearAllChats, newSessionId } from '../../utils/aiChatStore';
+import { loadChats, lastChat, saveSession, deleteSession, clearAllChats, newSessionId } from '../../utils/aiChatStore';
 import { useTranslation } from '../../contexts/TranslationContext';
 import CitySelect from '../common/CitySelect';
 import OptimizedImage from '../common/OptimizedImage';
