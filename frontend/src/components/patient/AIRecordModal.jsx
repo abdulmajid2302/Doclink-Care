@@ -41,6 +41,11 @@ const getPatientContext = () => {
 
 const AUTO_READ_KEY = 'doclink_ai_autoread';
 
+// Guests (not signed in) may ask a few questions for free; after that the
+// input turns into a sign-in gate. Counted per device so it survives reloads.
+const GUEST_MSG_KEY = 'doclink:ai-guest-msgs';
+const GUEST_MSG_LIMIT = 3;
+
 const translations = {
     en: {
         aiAssistant: "AI Health Assistant",
@@ -85,7 +90,11 @@ const translations = {
         clearAll: "Clear all chats",
         clearAllSure: "Tap again to delete all chats",
         deleteOne: "Delete",
-        msgs: "messages"
+        msgs: "messages",
+        guestLimitTitle: "You used your 3 free questions",
+        guestLimitBody: "Sign in free to keep asking the AI — your chats stay saved.",
+        guestSignIn: "Sign in",
+        guestLimitToast: "Guests can ask 3 questions. Please sign in to continue."
     },
     ur: {
         aiAssistant: "اے آئی ہیلتھ اسسٹنٹ",
@@ -130,7 +139,11 @@ const translations = {
         clearAll: "تمام چیٹیں صاف کریں",
         clearAllSure: "تمام چیٹیں حذف کرنے کے لیے دوبارہ دبائیں",
         deleteOne: "حذف کریں",
-        msgs: "پیغامات"
+        msgs: "پیغامات",
+        guestLimitTitle: "آپ نے اپنے 3 مفت سوال استعمال کر لیے",
+        guestLimitBody: "AI سے پوچھنا جاری رکھنے کے لیے مفت میں سائن اِن کریں — آپ کی چیٹیں محفوظ رہیں گی۔",
+        guestSignIn: "سائن اِن",
+        guestLimitToast: "مہمان 3 سوال پوچھ سکتے ہیں۔ جاری رکھنے کے لیے سائن اِن کریں۔"
     },
     sd: {
         aiAssistant: "اي آئي هيلٿ اسسٽنٽ",
@@ -175,7 +188,11 @@ const translations = {
         clearAll: "سڀ چيٽ صاف ڪريو",
         clearAllSure: "سڀ چيٽ ڊٺڻ لاء وري ٻاڻ ٻڌايو",
         deleteOne: "ڊٺو",
-        msgs: "پيغام"
+        msgs: "پيغام",
+        guestLimitTitle: "توهڻا پنهنجا 3 مفت سوال استعمال ڪريڇڏيا",
+        guestLimitBody: "AI کان پڇو جاريرکڻ لاء مفت ۾ سائن ان ڪريو — تنهنجا چيٽ محفوظ رهيندا.",
+        guestSignIn: "سائن ان",
+        guestLimitToast: "مھمان 3 سوال پڇي سگهن ٿا. جاري رکڻ لاء سائن ان ڪريو."
     }
 };
 
@@ -280,6 +297,16 @@ const AIRecordModal = ({
     const [showHistory, setShowHistory] = useState(initialPanel === 'history');
     const [historyChats, setHistoryChats] = useState(() => (initialPanel === 'history' ? loadChats() : []));
     const [confirmClear, setConfirmClear] = useState(false);
+
+    // Free questions for guests: after GUEST_MSG_LIMIT sends the input is
+    // replaced by a sign-in gate (signed-in patients are never limited).
+    const [isGuestUser] = useState(() => {
+        try { return !localStorage.getItem('authRole') && !sessionStorage.getItem('token'); } catch { return true; }
+    });
+    const [guestSent, setGuestSent] = useState(() => {
+        try { return Number(localStorage.getItem(GUEST_MSG_KEY) || 0); } catch { return 0; }
+    });
+    const guestLimitReached = isGuestUser && guestSent >= GUEST_MSG_LIMIT;
 
     // Persist every real conversation so the sidebar's "AI history" can list it.
     useEffect(() => {
@@ -533,6 +560,15 @@ const AIRecordModal = ({
         // voiceText: passed directly from voice transcription (bypasses description state)
         const textToSend = voiceText || description;
         if (isLoading || (!textToSend.trim() && !uploadedImage)) return;
+        if (guestLimitReached) {
+            toast.error(t?.guestLimitToast || 'Guests can ask 3 questions. Please sign in to continue.');
+            return;
+        }
+        if (isGuestUser) {
+            const next = guestSent + 1;
+            setGuestSent(next);
+            try { localStorage.setItem(GUEST_MSG_KEY, String(next)); } catch { /* ignore */ }
+        }
 
         const filter = filterOverride || activeFilter;
         setIsLoading(true);
@@ -1245,6 +1281,23 @@ const AIRecordModal = ({
 
                 {/* Footer Input Area */}
                 <div className="p-4 sm:p-8 pt-5 sm:pt-6 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-950 sticky bottom-0 z-30">
+                    {guestLimitReached ? (
+                        /* Guests get 3 free questions, then a simple sign-in gate */
+                        <div data-testid="ai-guest-limit" className="rounded-[1.8rem] border-2 border-[#7ed957] bg-[#7ed957]/10 p-4 sm:p-6 text-center">
+                            <span className="w-10 h-10 rounded-xl bg-[#7ed957] text-[#123008] flex items-center justify-center mx-auto mb-2.5">
+                                <Bot className="w-5 h-5" />
+                            </span>
+                            <p className="text-sm font-black text-slate-800 dark:text-white">{t?.guestLimitTitle || 'You used your 3 free questions'}</p>
+                            <p className="text-xs font-bold text-slate-500 mt-1.5 leading-relaxed max-w-sm mx-auto">{t?.guestLimitBody || 'Sign in free to keep asking the AI — your chats stay saved.'}</p>
+                            <button
+                                onClick={() => window.location.assign('/patient/login')}
+                                className="mt-4 px-8 py-3 rounded-xl bg-[#7ed957] text-[#123008] text-[11px] font-black uppercase tracking-widest hover:brightness-95 active:scale-95 transition-all"
+                            >
+                                {t?.guestSignIn || 'Sign in'}
+                            </button>
+                        </div>
+                    ) : (
+                        <>
                     <div className={`relative flex flex-col gap-2 bg-slate-50 dark:bg-slate-900 border-2 ${isRecording ? 'border-red-400 dark:border-red-500' : 'border-slate-200 dark:border-slate-700 focus-within:border-[#38b6ff]'} rounded-[1.8rem] p-2.5 sm:p-3 transition-all shadow-inner`}>
                         <>
                                 {/* Text row: optional image preview + textarea (stays visible while dictating) */}
@@ -1395,6 +1448,8 @@ const AIRecordModal = ({
                                 </button>
                             ))}
                         </div>
+                    )}
+                        </>
                     )}
                 </div>
             </div>

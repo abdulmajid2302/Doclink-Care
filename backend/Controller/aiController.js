@@ -6,6 +6,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { platformKnowledge } from "../utils/aiKnowledge.js";
 import { searchKnowledge } from "../utils/ragSearch.js";
 import { extractSymptoms, searchMedicalData } from "../utils/medicalRag.js";
+import { getTokenFromRequest } from "../utils/authCookies.js";
 import { escapeRegex } from '../utils/escapeRegex.js';
 
 // Deterministic, model-independent emergency red-flag detection. This runs BEFORE
@@ -558,6 +559,19 @@ export const getAIRecommendation = async (req, res) => {
                     userCity: userCity || null
                 }
             }));
+        }
+
+        // Free tier: guests (no signed-in session) may ask 3 questions; every
+        // later turn needs an account. The emergency reply above is never blocked.
+        // history includes the message being sent, so >3 means a 4th question.
+        const hasSession = Boolean(getTokenFromRequest(req));
+        const guestTurns = history.filter((m) => m.role === "user").length;
+        if (!hasSession && guestTurns > 3) {
+            return res.status(403).json({
+                success: false,
+                code: "GUEST_LIMIT",
+                message: "You can ask 3 questions as a guest. Please sign in to keep chatting.",
+            });
         }
 
         const cleanCity = userCity ? userCity.split(',')[0].trim() : null;
