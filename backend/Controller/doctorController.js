@@ -2718,7 +2718,7 @@ export const getMyPatients = async (req, res) => {
 
     // Fetch user profiles with explicit ObjectId
     const userProfiles = await Patient.find({ _id: { $in: patientObjectIds } })
-      .select('name email phone profileImage profilePicture gender dateOfBirth bloodGroup')
+      .select('name email phone profileImage profilePicture gender dateOfBirth bloodGroup heightCm weightKg medicalConditions basicsCompleted')
       .lean();
 
     console.log(`GetMyPatients [DEBUG]: Found ${userProfiles.length} patient profiles`);
@@ -2741,7 +2741,13 @@ export const getMyPatients = async (req, res) => {
         profileImage: profile?.profileImage || (profile?.profilePicture && profile.profilePicture.path) || null,
         gender: profile?.gender || null, // Let frontend handle 'N/A'
         dateOfBirth: profile?.dateOfBirth || null,
-        bloodGroup: profile?.bloodGroup || null
+        bloodGroup: profile?.bloodGroup || null,
+        // Sign-in questionnaire answers — the health facts the doctor sees
+        // with every appointment (height/weight/conditions can be estimates).
+        heightCm: profile?.heightCm ?? null,
+        weightKg: profile?.weightKg ?? null,
+        medicalConditions: profile?.medicalConditions || [],
+        basicsCompleted: Boolean(profile?.basicsCompleted)
       };
     });
 

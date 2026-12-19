@@ -38,6 +38,14 @@ const patientSchema = new mongoose.Schema({
         type: String,
         enum: ["male", "female", "other"]
     },
+    // Basic health facts collected by the short sign-in questionnaire.
+    // Values can be estimates — patients are told a guess is fine.
+    heightCm: { type: Number },
+    weightKg: { type: Number },
+    medicalConditions: { type: [String], default: [] },
+    // True once the patient finished (or explicitly skipped) the questionnaire,
+    // so it only asks once per account.
+    basicsCompleted: { type: Boolean, default: false },
     bloodGroup: {
         type: String,
         enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]

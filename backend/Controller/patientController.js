@@ -1007,7 +1007,7 @@ export const updatePatientProfile = async (req, res) => {
       });
     }
 
-    const { name, phone, city, age, gender, bloodGroup } = req.body;
+    const { name, phone, city, age, gender, bloodGroup, heightCm, weightKg, medicalConditions, basicsCompleted } = req.body;
 
     // Find and update the patient
     const patient = await Patient.findById(req.user._id);
@@ -1034,6 +1034,25 @@ export const updatePatientProfile = async (req, res) => {
       const dob = new Date();
       dob.setFullYear(dob.getFullYear() - parseInt(age));
       patient.dateOfBirth = dob;
+    }
+
+    // Sign-in questionnaire answers (estimates are allowed).
+    if (heightCm !== undefined && heightCm !== null && heightCm !== '') {
+      const h = Number(heightCm);
+      patient.heightCm = Number.isFinite(h) && h > 0 ? h : null;
+    }
+    if (weightKg !== undefined && weightKg !== null && weightKg !== '') {
+      const w = Number(weightKg);
+      patient.weightKg = Number.isFinite(w) && w > 0 ? w : null;
+    }
+    if (Array.isArray(medicalConditions)) {
+      patient.medicalConditions = medicalConditions
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+    if (basicsCompleted !== undefined) {
+      patient.basicsCompleted = Boolean(basicsCompleted);
     }
 
     await patient.save();

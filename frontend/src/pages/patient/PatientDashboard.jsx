@@ -42,6 +42,7 @@ import { translateName as trName, translateSpecialty as trSpecialty } from '../.
 const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"));
+const PatientBasicsModal = lazy(() => import("../../components/patient/PatientBasicsModal"));
 const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
 const PatientChatDrawer = lazy(() => import("../../components/patient/PatientChatDrawer"));
 const PatientQuestionBoard = lazy(() => import("../../components/patient/PatientQuestionBoard"));
@@ -359,6 +360,9 @@ const PatientDashboard = () => {
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
+  // Short basics questionnaire (gender, age, height, illness) shown once
+  // right after sign-in until the patient finishes it.
+  const [showBasics, setShowBasics] = useState(false);
   const [aiInitialPanel, setAiInitialPanel] = useState('chat');
   const [showChatDrawer, setShowChatDrawer] = useState(false);
   const [chatDoctorId, setChatDoctorId] = useState(null);
@@ -615,6 +619,10 @@ const PatientDashboard = () => {
             role: 'patient',
             isAuthenticated: true
           }));
+
+          // First sign-in: ask the basic questions (gender, age, height,
+          // illness) once per account — never again after it's finished.
+          setShowBasics(!p.basicsCompleted);
         }
     } catch (err) {
       console.error('Profile Load Fail:', err);
@@ -1743,6 +1751,26 @@ const PatientDashboard = () => {
               onBookDoctor={(doc) => {
                 setShowAIModal(false);
                 handleBookAppointment(doc);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {showBasics && (
+          <Suspense fallback={null}>
+            <PatientBasicsModal
+              initial={{
+                name: patient.name || patientData?.name,
+                gender: patient.gender,
+                age: patient.age,
+                bloodGroup: patient.bloodGroup || patientData?.bloodGroup,
+                weightKg: patientData?.weightKg,
+                medicalConditions: patientData?.medicalConditions,
+              }}
+              onClose={() => setShowBasics(false)}
+              onSaved={() => {
+                setShowBasics(false);
+                syncProfileData();
               }}
             />
           </Suspense>

@@ -78,6 +78,10 @@ export const toSafePatientPayload = (patient, extras = {}) => {
         dateOfBirth: patient.dateOfBirth || null,
         gender: patient.gender || '',
         bloodGroup: patient.bloodGroup || '',
+        heightCm: patient.heightCm ?? null,
+        weightKg: patient.weightKg ?? null,
+        medicalConditions: patient.medicalConditions || [],
+        basicsCompleted: Boolean(patient.basicsCompleted),
         profileImage: patient.profileImage || null,
         createdVia: patient.createdVia || 'self',
         // True when the account signs in with Google (no password to confirm with).

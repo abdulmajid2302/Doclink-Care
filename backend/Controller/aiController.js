@@ -7,6 +7,7 @@ import { platformKnowledge } from "../utils/aiKnowledge.js";
 import { searchKnowledge } from "../utils/ragSearch.js";
 import { extractSymptoms, searchMedicalData } from "../utils/medicalRag.js";
 import { getTokenFromRequest } from "../utils/authCookies.js";
+import GuestAiUsage from "../Models/GuestAiUsage.js";
 import { escapeRegex } from '../utils/escapeRegex.js';
 
 // Deterministic, model-independent emergency red-flag detection. This runs BEFORE
@@ -561,17 +562,38 @@ export const getAIRecommendation = async (req, res) => {
             }));
         }
 
-        // Free tier: guests (no signed-in session) may ask 3 questions; every
-        // later turn needs an account. The emergency reply above is never blocked.
-        // history includes the message being sent, so >3 means a 4th question.
+        // Free tier: guests (no signed-in session) get 3 questions per device.
+        // The emergency reply above is never blocked.
         const hasSession = Boolean(getTokenFromRequest(req));
-        const guestTurns = history.filter((m) => m.role === "user").length;
-        if (!hasSession && guestTurns > 3) {
-            return res.status(403).json({
-                success: false,
-                code: "GUEST_LIMIT",
-                message: "You can ask 3 questions as a guest. Please sign in to keep chatting.",
-            });
+        if (!hasSession) {
+            // Server-side device counter: closing the tab, clearing local
+            // storage or going incognito cannot reset the free questions.
+            const deviceKey = crypto.createHash("sha256")
+                .update(`${req.ip || ""}|${req.headers["user-agent"] || ""}`)
+                .digest("hex");
+            const usage = await GuestAiUsage.findOneAndUpdate(
+                { deviceKey },
+                { $inc: { count: 1 }, $setOnInsert: { firstAt: new Date() } },
+                { new: true, upsert: true }
+            );
+            if (usage.count > 3) {
+                return res.status(403).json({
+                    success: false,
+                    code: "GUEST_LIMIT",
+                    message: "This device has used its 3 free AI questions. Please sign in to keep chatting.",
+                });
+            }
+
+            // Backstop for tampered clients that empty their history: history
+            // includes the message being sent, so >3 user turns means a 4th.
+            const guestTurns = history.filter((m) => m.role === "user").length;
+            if (guestTurns > 3) {
+                return res.status(403).json({
+                    success: false,
+                    code: "GUEST_LIMIT",
+                    message: "You can ask 3 questions as a guest. Please sign in to keep chatting.",
+                });
+            }
         }
 
         const cleanCity = userCity ? userCity.split(',')[0].trim() : null;

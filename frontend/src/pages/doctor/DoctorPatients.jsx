@@ -18,7 +18,8 @@ import {
     ClipboardList,
     Droplet,
     Clock,
-    Printer
+    Printer,
+    HeartPulse
 } from 'lucide-react';
 import api from '../../utils/api';
 import Skeleton from '../../components/common/Skeleton';
@@ -46,7 +47,12 @@ const translations = {
         viewDetailedPDF: "View Detailed PDF",
         directPrint: "Direct Print",
         completed: "Completed",
-        na: "N/A"
+        na: "N/A",
+        passport: "Health Passport",
+        height: "Height",
+        weight: "Weight",
+        conditions: "Conditions",
+        noConditions: "None reported"
     },
     ur: {
         title: "میرے مریض",
@@ -69,7 +75,12 @@ const translations = {
         viewDetailedPDF: "تفصیلی پی ڈی ایف دیکھیں",
         directPrint: "براہ راست پرنٹ",
         completed: "مکمل",
-        na: "دستیاب نہیں"
+        na: "دستیاب نہیں",
+        passport: "ہیلتھ پاسپورٹ",
+        height: "قد",
+        weight: "وزن",
+        conditions: "بیماریاں",
+        noConditions: "کوئی نہیں بتایا"
     },
     sd: {
         title: "منهنجا مريض",
@@ -92,7 +103,12 @@ const translations = {
         viewDetailedPDF: "تفصيلي پي ڊي ايف ڏسو",
         directPrint: "سڌو پرنٽ",
         completed: "مڪمل",
-        na: "موجود ناهي"
+        na: "موجود ناهي",
+        passport: "هيلٿ پاسپورٽ",
+        height: "قد",
+        weight: "وزن",
+        conditions: "بيماريون",
+        noConditions: "ڪو نه ٻڌايو"
     }
 };
 
@@ -407,6 +423,39 @@ const DoctorPatients = () => {
                                                     <p className="font-black text-slate-900 dark:text-slate-200">
                                                         {selectedPatient.gender?.toUpperCase()} {selectedPatient.dateOfBirth ? `/ ${calculateAge(selectedPatient.dateOfBirth)}Y` : ''}
                                                     </p>
+                                                </div>
+                                            </div>
+
+                                            {/* Health facts the patient filled in at sign-in — the doctor
+                                                sees them with every appointment. */}
+                                            <div className="mt-4 p-5 bg-[#7ed957]/10 border-2 border-[#7ed957]/40 rounded-3xl text-left w-full" data-testid="patient-health-facts">
+                                                <p className="text-[9px] font-black text-[#3aa93f] dark:text-[#7ed957] uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                                                    <HeartPulse className="w-3.5 h-3.5" />
+                                                    {t.passport}
+                                                </p>
+                                                <div className="grid grid-cols-2 gap-3 text-sm font-black text-slate-800 dark:text-slate-200">
+                                                    <div>
+                                                        <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-0.5">{t.height}</span>
+                                                        {selectedPatient.heightCm ? `${selectedPatient.heightCm} cm` : t.na}
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-0.5">{t.weight}</span>
+                                                        {selectedPatient.weightKg ? `${selectedPatient.weightKg} kg` : t.na}
+                                                    </div>
+                                                </div>
+                                                <div className="mt-3">
+                                                    <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-1.5">{t.conditions}</span>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {(selectedPatient.medicalConditions || []).length ? (
+                                                            selectedPatient.medicalConditions.map((c) => (
+                                                                <span key={c} className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#7ed957]/50 text-[10px] font-black uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                                                                    {c}
+                                                                </span>
+                                                            ))
+                                                        ) : (
+                                                            <span className="text-xs font-bold text-slate-500">{t.noConditions}</span>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </div>
 

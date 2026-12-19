@@ -124,6 +124,14 @@ app.use(cors({
   exposedHeaders: ["X-Auth-Token"]
 }));
 
+// API responses must never be cached: a stored X-Auth-Token from an old
+// response would be swapped in later and sign the user out (SESSION_REVOKED),
+// and cached bodies would show stale data. Affects /api only, not /uploads.
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Rate limiting configurations (Hardened for Anti-Scraping & AI API Protection)
