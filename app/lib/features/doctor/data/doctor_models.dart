@@ -155,6 +155,12 @@ class DoctorPatient {
     required this.lastVisit,
     required this.totalVisits,
     required this.visits,
+    this.heightCm,
+    this.weightKg,
+    this.medicalConditions = const [],
+    this.allergies = const [],
+    this.currentMedicines = const [],
+    this.basicsCompleted = false,
   });
 
   final String id;
@@ -170,6 +176,15 @@ class DoctorPatient {
   /// Completed visits, newest first.
   final List<DoctorAppointment> visits;
 
+  // Health Passport facts the patient saved in their questionnaire — the
+  // web's "Health Passport" block on the patient detail sheet.
+  final double? heightCm;
+  final double? weightKg;
+  final List<String> medicalConditions;
+  final List<String> allergies;
+  final List<String> currentMedicines;
+  final bool basicsCompleted;
+
   int? get age => ageFrom(dateOfBirth);
 
   factory DoctorPatient.fromJson(Map<String, dynamic> j) {
@@ -178,6 +193,11 @@ class DoctorPatient {
         for (final a in j['appointments'] as List)
           if (a is Map) DoctorAppointment.fromJson(Map<String, dynamic>.from(a)),
     ]..sort((a, b) => b.appointment.date.compareTo(a.appointment.date));
+    List<String> strings(Object? v) => v is List
+        ? v.map((e) => e.toString()).where((s) => s.isNotEmpty).toList()
+        : <String>[];
+    double? numOrNull(Object? v) =>
+        v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
     return DoctorPatient(
       id: _s(j['patientId']),
       name: _s(j['patientName']).isEmpty ? 'Patient' : _s(j['patientName']),
@@ -189,6 +209,12 @@ class DoctorPatient {
       lastVisit: _d(j['lastVisit']),
       totalVisits: _i(j['totalVisits']),
       visits: visits,
+      heightCm: numOrNull(j['heightCm']),
+      weightKg: numOrNull(j['weightKg']),
+      medicalConditions: strings(j['medicalConditions']),
+      allergies: strings(j['allergies']),
+      currentMedicines: strings(j['currentMedicines']),
+      basicsCompleted: j['basicsCompleted'] == true,
     );
   }
 }

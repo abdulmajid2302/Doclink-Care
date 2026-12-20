@@ -135,6 +135,16 @@ class PatientRepository {
 
   // ------------------------------------------------------- appointments
 
+  /// Health Passport answers from the sign-in questionnaire.
+  ///
+  /// Each step PUTs only the fields it has (partial body), so nothing that
+  /// was not answered is overwritten. `''` for `bloodGroup` clears it.
+  Future<Map<String, dynamic>> saveBasics(Map<String, Object> body) async {
+    final res = await _api.put('/patient/profile', body: body);
+    final data = res['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
   /// GET /patient/appointments.
   Future<List<AppointmentModel>> fetchAppointments() async {
     final res = await _api.get('/patient/appointments');

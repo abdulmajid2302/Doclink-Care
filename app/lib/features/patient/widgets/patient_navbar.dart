@@ -456,6 +456,16 @@ class PatientDrawerMenu extends ConsumerWidget {
                       onNavigateTab(4);
                     },
                   ),
+                  if (authService.isSignedIn)
+                    _buildDrawerItem(
+                      icon: LucideIcons.heartPulse,
+                      label: 'Health Passport'.tr,
+                      iconColor: AppColors.secondary,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        onNavigateTab(5);
+                      },
+                    ),
 
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),

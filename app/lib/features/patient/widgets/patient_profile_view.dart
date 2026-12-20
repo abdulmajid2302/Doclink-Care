@@ -14,6 +14,8 @@ import '../data/patient_repository.dart';
 import '../../../shared/widgets/legal_links.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/auth/apple/apple_auth.dart';
+import 'health_passport_card.dart';
+import 'health_passport_questionnaire.dart';
 
 /// The patient's Profile tab.
 ///
@@ -547,6 +549,10 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
 
                       _buildSaveButton(),
 
+                      // Health Record — the classic passport document, as on
+                      // the web's My Health page.
+                      _buildHealthRecord(isDark),
+
                       // Appearance — `mt-12 pt-10 border-t-2 border-slate-100`
                       Container(
                         margin: const EdgeInsets.only(top: 40.8 + 27.2),
@@ -882,6 +888,101 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
 
   /// web: `ActiveSessionsPanel` — "Active devices".
   /// Legal pages and "Delete my account" (required by the app stores).
+  // -------------------------------------------------------- health record
+
+  /// The classic Health Passport document with status + Edit details —
+  /// the web's My Health content, right inside the profile.
+  Widget _buildHealthRecord(bool isDark) {
+    final user = _user;
+    final completed = user['basicsCompleted'] == true;
+    final chip = completed ? AppColors.success : const Color(0xFFF59E0B);
+    return Container(
+      margin: const EdgeInsets.only(top: 40.8),
+      padding: const EdgeInsets.only(top: 34),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: isDark ? AppColors.slate800 : AppColors.slate100, width: 2),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.heartPulse, size: 20.4, color: AppColors.secondary),
+              const SizedBox(width: 20.4),
+              Expanded(
+                child: Text(
+                  'HEALTH RECORD'.tr,
+                  style: WebType.heading(
+                    size: 17,
+                    letterSpacing: -0.425,
+                    color: isDark ? AppColors.slate100 : AppColors.slate900,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: chip.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: chip.withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  (completed ? 'Complete' : 'Incomplete').tr.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                    color: chip,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'The basic facts your doctor sees at every visit'.tr,
+            style: const TextStyle(fontSize: 12.5, height: 1.45, color: AppColors.slate500),
+          ),
+          const SizedBox(height: 18),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: HealthPassportCard(
+              name: user['name']?.toString(),
+              patientId: user['_id']?.toString() ?? user['id']?.toString(),
+              rows: healthPassportRows(user),
+              sealed: completed,
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: isDark ? AppColors.secondary : const Color(0xFF3F7D23),
+              side: BorderSide(color: AppColors.secondary.withValues(alpha: 0.6)),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: _editHealthRecord,
+            icon: const Icon(LucideIcons.pencil, size: 15),
+            label: Text(
+              'Edit details'.tr,
+              style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 0.8, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editHealthRecord() async {
+    final saved = await HealthPassportQuestionnaire.show(context, initial: _user);
+    if (saved == true && mounted) {
+      await ref.read(sessionProvider.notifier).refreshProfile();
+      if (mounted) setState(() => _fillFrom(_user));
+    }
+  }
+
   Widget _buildDangerZone() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
@@ -895,6 +996,34 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Full-width labeled logout — visible on the page itself, like the
+          // web's row under the account card.
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('logout'),
+              icon: const Icon(LucideIcons.logOut, size: 17, color: AppColors.red600),
+              label: Text(
+                'LOGOUT'.tr,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                  color: AppColors.red600,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: AppColors.red600.withValues(alpha: 0.06),
+                side: const BorderSide(color: Color(0xFFFECACA)),
+                padding: const EdgeInsets.symmetric(vertical: 13.6),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                await ref.read(sessionProvider.notifier).logout();
+              },
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
             'Privacy and account'.tr,
             style: TextStyle(

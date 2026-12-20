@@ -32,6 +32,8 @@ import 'widgets/doctor_profile_modal.dart';
 import 'widgets/emergency_sheet.dart';
 import 'widgets/appointment_receipt_modal.dart';
 import 'widgets/feedback_modal.dart';
+import 'widgets/health_passport_questionnaire.dart';
+import 'widgets/health_passport_view.dart';
 import '../../core/l10n/app_lang.dart';
 import '../../shared/widgets/language_switcher.dart';
 import '../../shared/widgets/legal_links.dart';
@@ -87,6 +89,10 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   String? _cancellingAppointmentId;
   bool _reviewPromptShown = false;
 
+  /// The Health Passport questionnaire is offered once per dashboard session,
+  /// exactly like the web's `basicsPromptedRef` guard.
+  bool _basicsPromptShown = false;
+
   final List<String> _specialties = kSpecialtyDescriptors.map((d) => d.key).toList();
 
   @override
@@ -106,9 +112,12 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         if (!isPatient) {
           _appointments = [];
           _appointmentsError = null;
+          // A new sign-in may prompt again.
+          _basicsPromptShown = false;
         }
       });
       if (isPatient && !wasPatient) _loadAppointments();
+      if (isPatient) _maybePromptBasics(next);
       // Say why the session ended (inactivity, expiry, suspension), like the
       // web's toast, when the patient is left on the public dashboard.
       if (next.notice != null) {
@@ -118,6 +127,10 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     });
 
     _loadLiveDataFromBackend();
+
+    // The profile may already be restored by the time this screen mounts —
+    // offer the questionnaire right away in that case.
+    _maybePromptBasics(ref.read(sessionProvider));
   }
 
   void _onSearchChanged() {
@@ -1103,6 +1116,17 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           isDarkMode: isDark,
           onToggleTheme: () => setState(() => _isDarkModeOverride = !isDark),
         );
+      case 5:
+        if (_isGuest) {
+          return _buildSignInPrompt(
+            isDark,
+            title: 'Sign in to see your Health Passport'.tr,
+            message:
+                    'Log in or sign up and answer a few quick questions — your doctor reads them before every visit.'
+                        .tr,
+          );
+        }
+        return HealthPassportView(isDarkMode: isDark);
       default:
         return _buildHomeView(isDark);
     }
@@ -1752,6 +1776,29 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     } catch (_) {}
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _openFeedbackModal(next);
+    });
+  }
+
+  /// Offers the Health Passport questionnaire once per session while the
+  /// signed-in patient still has `basicsCompleted` false — the web's
+  /// first-login prompt, after the profile has actually loaded.
+  void _maybePromptBasics(SessionState state) {
+    if (_basicsPromptShown || !mounted) return;
+    if (state.user.isEmpty) return;
+    // Only prompt when the server has told us the record is unfinished
+    // (the key exists only in a fresh profile payload).
+    if (!state.user.containsKey('basicsCompleted')) return;
+    if (state.user['basicsCompleted'] == true) return;
+    _basicsPromptShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final saved = await HealthPassportQuestionnaire.show(
+        context,
+        initial: ref.read(sessionProvider).user,
+      );
+      if (saved == true && mounted) {
+        await ref.read(sessionProvider.notifier).refreshProfile();
+      }
     });
   }
 
