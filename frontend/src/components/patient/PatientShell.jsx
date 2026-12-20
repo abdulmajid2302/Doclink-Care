@@ -673,16 +673,24 @@ const PatientShell = () => {
                 </div>
               </button>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title={t.logout}
-                  className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50 transition-all"
-                >
+              {/* Logout — a clear labeled row right under the account card,
+                  never a tiny icon hidden at the edge of the sidebar */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-red-100 bg-red-50/70 text-red-600 hover:bg-red-50 hover:border-red-200 transition-all ${
+                  isRTL ? 'flex-row-reverse text-right' : ''
+                }`}
+              >
+                <span className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-red-200">
                   <LogOut className="w-4 h-4" />
-                </button>
-              </div>
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-black uppercase tracking-[0.18em]">
+                    {t.logout}
+                  </span>
+                </span>
+              </button>
             </>
           ) : (
             <>

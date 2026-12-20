@@ -410,7 +410,8 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                         <div className="w-20 h-20 rounded-full bg-[#7ed957] mx-auto flex items-center justify-center mb-5 animate-[dl-check-pop_0.55s_ease-out] shadow-lg shadow-[#7ed957]/40">
                             <Check className="w-10 h-10 text-[#123008]" strokeWidth={4} />
                         </div>
-                        <h2 className="text-xl font-black text-slate-800 dark:text-white">{t.celebrateTitle}</h2>
+                        <h2 className="text-xl font-serif font-black tracking-wide text-slate-800 dark:text-white">{t.celebrateTitle}</h2>
+                        <div className="mx-auto mt-3 h-px w-24 bg-[#b8945f]/60" />
                         <p className="mt-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm mx-auto">
                             {t.celebrateSub}
                         </p>
@@ -463,15 +464,19 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
             <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" onClick={saving ? undefined : onClose} />
             <div className="relative w-full max-w-4xl bg-white dark:bg-slate-950 rounded-[2rem] border-2 border-slate-100 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
                 {/* Header */}
-                <div className="px-6 pt-6 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="px-6 pt-6 pb-4">
                     <div className={`flex items-start justify-between gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                         <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
                             <span className="w-11 h-11 rounded-2xl bg-[#7ed957] text-[#123008] flex items-center justify-center shrink-0">
                                 <HeartPulse className="w-6 h-6" />
                             </span>
                             <div className={isRTL ? 'text-right' : 'text-left'}>
-                                <p className="text-[11px] font-black uppercase tracking-widest text-[#38b6ff]">{stepOf}</p>
-                                <h2 className="text-lg font-black text-slate-800 dark:text-white leading-tight">{t.title}</h2>
+                                <p className="text-[11px] font-black uppercase tracking-widest text-[#38b6ff]">
+                                    {stepOf}
+                                    <span className="mx-1.5 text-[#b8945f]">·</span>
+                                    <span className="text-[#a08b62] dark:text-[#b8945f]">DL-HP-01</span>
+                                </p>
+                                <h2 className="text-lg font-serif font-black tracking-wide text-slate-800 dark:text-white leading-tight">{t.title}</h2>
                             </div>
                         </div>
                         <button
@@ -496,6 +501,10 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                         </span>
                     </div>
                 </div>
+
+                {/* Classic gold double rule */}
+                <div className="h-[3px] bg-[#b8945f]" />
+                <div className="h-px bg-[#b8945f]/45" />
 
                 {/* Body: questions + live passport */}
                 <div className={`flex flex-col lg:flex-row flex-1 min-h-0 ${isRTL ? 'lg:flex-row-reverse' : ''}`}>
@@ -708,7 +717,7 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                     </div>
 
                     {/* Live passport */}
-                    <div className={`lg:w-[45%] bg-slate-50 dark:bg-slate-900/40 border-slate-100 dark:border-slate-800 p-6 flex items-start justify-center lg:overflow-y-auto ${isRTL ? 'lg:border-r' : 'lg:border-l'} border-t lg:border-t-0`}>
+                    <div className={`lg:w-[45%] bg-[#f6f2e9] dark:bg-slate-900/40 border-slate-100 dark:border-slate-800 p-6 flex items-start justify-center lg:overflow-y-auto ${isRTL ? 'lg:border-r' : 'lg:border-l'} border-t lg:border-t-0`}>
                         <div className="w-full max-w-sm lg:sticky lg:top-0">
                             {passportCard}
                         </div>
