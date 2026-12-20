@@ -1007,7 +1007,7 @@ export const updatePatientProfile = async (req, res) => {
       });
     }
 
-    const { name, phone, city, age, gender, bloodGroup, heightCm, weightKg, medicalConditions, basicsCompleted } = req.body;
+    const { name, phone, city, age, gender, bloodGroup, heightCm, weightKg, medicalConditions, allergies, currentMedicines, basicsCompleted } = req.body;
 
     // Find and update the patient
     const patient = await Patient.findById(req.user._id);
@@ -1024,7 +1024,11 @@ export const updatePatientProfile = async (req, res) => {
     if (phone) patient.phone = phone.trim();
     if (city) patient.city = city.trim();
     if (gender) patient.gender = gender;
-    if (bloodGroup) patient.bloodGroup = bloodGroup;
+    // '' or null explicitly clears the blood group (the questionnaire's
+    // "I don't know" and the profile editor both rely on that).
+    if (bloodGroup !== undefined) {
+        patient.bloodGroup = bloodGroup ? String(bloodGroup).trim() : null;
+    }
 
     // Convert age to DOB if needed, or just store age if you add it to schema
     // For now we'll assume the schema handles what we send or we map purposefully.
@@ -1047,6 +1051,18 @@ export const updatePatientProfile = async (req, res) => {
     }
     if (Array.isArray(medicalConditions)) {
       patient.medicalConditions = medicalConditions
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+    if (Array.isArray(allergies)) {
+      patient.allergies = allergies
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+    if (Array.isArray(currentMedicines)) {
+      patient.currentMedicines = currentMedicines
         .map((c) => String(c || '').trim())
         .filter(Boolean)
         .slice(0, 20);

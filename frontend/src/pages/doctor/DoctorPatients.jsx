@@ -52,7 +52,11 @@ const translations = {
         height: "Height",
         weight: "Weight",
         conditions: "Conditions",
-        noConditions: "None reported"
+        noConditions: "None reported",
+        allergies: "Allergies",
+        noAllergies: "None reported",
+        medicines: "Daily Medicines",
+        noMedicines: "None"
     },
     ur: {
         title: "میرے مریض",
@@ -80,7 +84,11 @@ const translations = {
         height: "قد",
         weight: "وزن",
         conditions: "بیماریاں",
-        noConditions: "کوئی نہیں بتایا"
+        noConditions: "کوئی نہیں بتایا",
+        allergies: "الرجی",
+        noAllergies: "کوئی نہیں بتایا",
+        medicines: "روزانہ کی ادویات",
+        noMedicines: "کوئی نہیں"
     },
     sd: {
         title: "منهنجا مريض",
@@ -108,7 +116,11 @@ const translations = {
         height: "قد",
         weight: "وزن",
         conditions: "بيماريون",
-        noConditions: "ڪو نه ٻڌايو"
+        noConditions: "ڪو نه ٻڌايو",
+        allergies: "الرجي",
+        noAllergies: "ڪو نه ٻڌايو",
+        medicines: "روزان جا ادويا",
+        noMedicines: "ڪا ناهي"
     }
 };
 
@@ -454,6 +466,34 @@ const DoctorPatients = () => {
                                                             ))
                                                         ) : (
                                                             <span className="text-xs font-bold text-slate-500">{t.noConditions}</span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="mt-3">
+                                                    <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-1.5">{t.allergies}</span>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {(selectedPatient.allergies || []).length ? (
+                                                            selectedPatient.allergies.map((c) => (
+                                                                <span key={c} className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-amber-300/70 text-[10px] font-black uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                                                                    {c}
+                                                                </span>
+                                                            ))
+                                                        ) : (
+                                                            <span className="text-xs font-bold text-slate-500">{t.noAllergies}</span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="mt-3">
+                                                    <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block mb-1.5">{t.medicines}</span>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {(selectedPatient.currentMedicines || []).length ? (
+                                                            selectedPatient.currentMedicines.map((c) => (
+                                                                <span key={c} className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-[#38b6ff]/50 text-[10px] font-black uppercase tracking-wide text-[#0b6ea8] dark:text-[#38b6ff]">
+                                                                    {c}
+                                                                </span>
+                                                            ))
+                                                        ) : (
+                                                            <span className="text-xs font-bold text-slate-500">{t.noMedicines}</span>
                                                         )}
                                                     </div>
                                                 </div>

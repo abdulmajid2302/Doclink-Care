@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Check, User, Lightbulb, HeartPulse, Sparkles } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Check, User, Lightbulb, HeartPulse, Sparkles, Lock } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import { useTranslation } from '../../contexts/TranslationContext';
+import HealthPassportCard from './HealthPassportCard';
 
 /**
  * Health Passport — the friendly sign-in questionnaire.
  *
- * The patient answers a few quick questions (proper order: gender, age,
- * height, weight, optional blood group, illnesses) while a live "passport"
- * card next to the questions stamps every answer in as it is given, then a
- * small celebration confirms the record is ready. Every numeric answer may
- * be an estimate — patients are told a guess is fine. The saved answers
- * become the medical record doctors see with every appointment.
+ * Proper order: gender → age → height → weight → optional blood group →
+ * existing illnesses → allergies → daily medicines → review. Every answer
+ * may be an estimate ("a guess is fine"), and every step is saved to the
+ * patient record as soon as it is confirmed, so nothing is ever lost —
+ * the answers already reach the doctor with every appointment. A live
+ * passport card next to the questions stamps each answer in as it is
+ * given, and finishing flips the document to VALID with a verified seal.
  */
-const TOTAL_STEPS = 7;
+const TOTAL_STEPS = 9;
 
 const GENDERS = [
     { id: 'male', key: 'male' },
@@ -36,6 +38,24 @@ const CONDITIONS = [
     { id: 'Other', key: 'condOther' },
 ];
 
+const ALLERGIES = [
+    { id: 'None', key: 'allergyNone' },
+    { id: 'Food', key: 'allergyFood' },
+    { id: 'Medicine', key: 'allergyMedicine' },
+    { id: 'Dust', key: 'allergyDust' },
+    { id: 'Other', key: 'allergyOther' },
+];
+
+const MEDICINES = [
+    { id: 'None', key: 'medNone' },
+    { id: 'Diabetes', key: 'medDiabetes' },
+    { id: 'Blood pressure', key: 'medBp' },
+    { id: 'Thyroid', key: 'medThyroid' },
+    { id: 'Heart', key: 'medHeart' },
+    { id: 'Asthma', key: 'medAsthma' },
+    { id: 'Other', key: 'medOther' },
+];
+
 // Confetti pieces for the finish screen — brand colors, no dependencies.
 const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
     left: (i * 3.7 + (i % 5) * 4) % 100,
@@ -45,10 +65,13 @@ const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
     size: 6 + (i % 4) * 3,
 }));
 
+const readList = (v) => (Array.isArray(v) && v.length ? v : []);
+
 const translations = {
     en: {
         title: "Let's build your Health Passport",
         subtitle: '{x} quick questions. Your doctor sees this before every visit. Not sure? A guess is fine.',
+        trustNote: 'Private — only your doctor can see your answers',
         stepOf: 'Question {x} of {y}',
         q1: 'What is your gender?',
         help1: 'Doctors check some medicines by gender.',
@@ -63,8 +86,12 @@ const translations = {
         dontKnow: "I don't know",
         q6: 'Do you have any illness?',
         help6: 'Tell us any illness you already have. Choose None if you are healthy.',
-        q7: 'Your Health Passport',
-        help7: 'Check your answers — this becomes your medical record for every appointment.',
+        q7: 'Do you have any allergies?',
+        help7: 'Anything that causes itching, swelling or trouble breathing — food, medicine or dust.',
+        q8: 'Do you take any medicine every day?',
+        help8: 'Like sugar or blood-pressure tablets. Choose None if you take nothing.',
+        q9: 'Your Health Passport',
+        help9: 'Check your answers — this becomes your medical record for every appointment.',
         male: 'Male', female: 'Female', other: 'Other',
         years: 'years',
         feet: 'Feet', inches: 'Inches',
@@ -73,12 +100,16 @@ const translations = {
         condNone: 'None', condDiabetes: 'Diabetes', condBp: 'Blood pressure',
         condAsthma: 'Asthma', condHeart: 'Heart problem', condThyroid: 'Thyroid',
         condKidney: 'Kidney problem', condOther: 'Other',
+        allergyNone: 'None', allergyFood: 'Food', allergyMedicine: 'Medicine',
+        allergyDust: 'Dust', allergyOther: 'Other',
+        medNone: 'None', medDiabetes: 'Diabetes', medBp: 'Blood pressure',
+        medThyroid: 'Thyroid', medHeart: 'Heart', medAsthma: 'Asthma', medOther: 'Other',
         back: 'Back', next: 'Continue', save: 'Save to Health Passport', saving: 'Saving...',
         later: 'Maybe later', edit: 'Edit', notSet: 'Not set',
         optional: 'Optional',
         rGender: 'Gender', rAge: 'Age', rHeight: 'Height', rWeight: 'Weight',
         rBlood: 'Blood group', rIllness: 'Conditions',
-        passportLabel: 'Health Passport',
+        rAllergies: 'Allergies', rMedicines: 'Medicines',
         passportFor: 'For',
         passportNote: 'Seen by your doctor at every visit',
         celebrateTitle: 'Your Health Passport is ready!',
@@ -90,11 +121,13 @@ const translations = {
         errHeight: 'Please enter your height',
         errWeight: 'Please enter your weight',
         errIllness: 'Please choose one option (or None)',
+        errPickOne: 'Please choose one option (or None)',
         errSave: 'Could not save. Please try again.',
     },
     ur: {
         title: 'آپ کا ہیلتھ پاسپورٹ بنائیں',
         subtitle: '{x} آسان سوال۔ ہر ملاقات سے پہلے ڈاکٹر یہ دیکھتا ہے۔ نہ پتہ ہو تو اندازہ لگائیں۔',
+        trustNote: 'خفیہ — آپ کے جواب صرف آپ کا ڈاکٹر دیکھتا ہے',
         stepOf: 'سوال {x} میں سے {y}',
         q1: 'آپ کی جنس کیا ہے؟',
         help1: 'کچھ ادویات جنس کے حساب سے ہوتی ہیں۔',
@@ -109,8 +142,12 @@ const translations = {
         dontKnow: 'مجھے نہیں پتہ',
         q6: 'کیا آپ کو کوئی بیماری ہے؟',
         help6: 'جو بیماری پہلے سے ہے وہ بتائیں۔ صحت مند ہیں تو None منتخب کریں۔',
-        q7: 'آپ کا ہیلتھ پاسپورٹ',
-        help7: 'اپنے جواب چیک کریں — ہر اپائنٹمنٹ کے ساتھ یہ طبی ریکارڈ بن جائے گا۔',
+        q7: 'کیا آپ کو کوئی الرجی ہے؟',
+        help7: 'کچھ ایسا جس سے خارش، سوژن یا سانس میں دقت ہو — کھانا، دوا یا گرد۔',
+        q8: 'کیا آپ روزانہ کوئی دوا لیتے ہیں؟',
+        help8: 'جیسے شوگر یا بلڈ پریشر کی گولیاں۔ کوئی نہیں لیتے تو None منتخب کریں۔',
+        q9: 'آپ کا ہیلتھ پاسپورٹ',
+        help9: 'اپنے جواب چیک کریں — ہر اپائنٹمنٹ کے ساتھ یہ طبی ریکارڈ بن جائے گا۔',
         male: 'مرد', female: 'عورت', other: 'دیگر',
         years: 'سال',
         feet: 'پاؤں', inches: 'انچ',
@@ -119,12 +156,16 @@ const translations = {
         condNone: 'کوئی نہیں', condDiabetes: 'شوگر', condBp: 'بلڈ پریشر',
         condAsthma: 'دمہ', condHeart: 'دل کی بیماری', condThyroid: 'تھائیرائڈ',
         condKidney: 'گردے کی بیماری', condOther: 'دوسری',
+        allergyNone: 'کوئی نہیں', allergyFood: 'کھانا', allergyMedicine: 'دوا',
+        allergyDust: 'گرد', allergyOther: 'دوسری',
+        medNone: 'کوئی نہیں', medDiabetes: 'شوگر', medBp: 'بلڈ پریشر',
+        medThyroid: 'تھائیرائڈ', medHeart: 'دل', medAsthma: 'دمہ', medOther: 'دوسری',
         back: 'پیچھے', next: 'آگے بڑھیں', save: 'ہیلتھ پاسپورٹ میں محفوظ کریں', saving: 'محفوظ ہو رہا ہے...',
         later: 'بعد میں', edit: 'تبدیل کریں', notSet: 'نہیں لکھا',
         optional: 'اختیاری',
         rGender: 'جنس', rAge: 'عمر', rHeight: 'قد', rWeight: 'وزن',
         rBlood: 'بلڈ گروپ', rIllness: 'بیماریاں',
-        passportLabel: 'ہیلتھ پاسپورٹ',
+        rAllergies: 'الرجی', rMedicines: 'ادویات',
         passportFor: 'برائے',
         passportNote: 'ہر ملاقات پر ڈاکٹر دیکھتا ہے',
         celebrateTitle: 'آپ کا ہیلتھ پاسپورٹ تیار ہے!',
@@ -136,11 +177,13 @@ const translations = {
         errHeight: 'اپنی قد لکھیں',
         errWeight: 'اپنا وزن لکھیں',
         errIllness: 'براہ کرم ایک آپشن منتخب کریں (یا کوئی نہیں)',
+        errPickOne: 'براہ کرم ایک آپشن منتخب کریں (یا کوئی نہیں)',
         errSave: 'محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
     },
     sd: {
         title: 'تون اپنو هيلٿ پاسپورٽ بنائين',
         subtitle: '{x} آسان سوال. هر ملاقاتن کان اڳ طبيب اها ڏسو ٿو. نه ٿو ٻڌجن ته اندازو ڪريو.',
+        trustNote: 'خفي — توهنجا جواب صرف تهو طبيب ڏسو ٿو',
         stepOf: 'سوال {x} ۾ سان {y}',
         q1: 'توهنجا جنس ڇا آهي؟',
         help1: 'ڪجهه ادويا جنس جي حساب سان ٿون ٿيون.',
@@ -155,8 +198,12 @@ const translations = {
         dontKnow: 'مان نه ٿو ٻڌا',
         q6: 'ڇا توهان کي ڪا بيماري آهي؟',
         help6: 'جي بيماري اڳي تان آهي اها ٻڌايو. صحتمند آهيو ته None چونڊيو.',
-        q7: 'توهنجو هيلٿ پاسپورٽ',
-        help7: 'پنهنجا جواب چيڪ ڪريو — هر اپائينٽمنٽ سان اهو طبي رڪارڊ بنجي وڃي ٿو.',
+        q7: 'ڇا توهان کي ڪا الرجي آهي؟',
+        help7: 'اهو ڪجهه جيڪڏهن کان خارش، سوڙن يا سهڻن ۾ اڏي آهي — خوراڪ، دوا يا ڌج.',
+        q8: 'ڇا توهان روزانه ڪا دوا وٺو ٿا؟',
+        help8: 'جيئن شوگر يا بلڊ پرشر جون گوليون. ڪا نه وٺو ٿا ته None چونڊيو.',
+        q9: 'توهنجو هيلٿ پاسپورٽ',
+        help9: 'پنهنجا جواب چيڪ ڪريو — هر اپائينٽمنٽ سان اهو طبي رڪارڊ بنجي وڃي ٿو.',
         male: 'مرد', female: 'عورت', other: 'ٻيو',
         years: 'سال',
         feet: 'پاڻ', inches: 'انچ',
@@ -165,12 +212,16 @@ const translations = {
         condNone: 'ڪا ناهي', condDiabetes: 'شوگر', condBp: 'بلڊ پرشر',
         condAsthma: 'دمه', condHeart: 'دل جي بيماري', condThyroid: 'تھائيرائڊ',
         condKidney: 'گدري جي بيماري', condOther: 'ٻيو',
+        allergyNone: 'ڪا ناهي', allergyFood: 'خوراڪ', allergyMedicine: 'دوا',
+        allergyDust: 'ڌج', allergyOther: 'ٻيو',
+        medNone: 'ڪا ناهي', medDiabetes: 'شوگر', medBp: 'بلڊ پرشر',
+        medThyroid: 'تھائيرائڊ', medHeart: 'دل', medAsthma: 'دمه', medOther: 'ٻيو',
         back: 'پاڻي', next: 'آڳي وڃو', save: 'هيلٿ پاسپورٽ ۾ محفوظ ڪريو', saving: 'محفوظ ٿي وڃي رهيو...',
         later: 'ٻٻهون', edit: 'بدلائو', notSet: 'نه لکيل',
         optional: 'اختياري',
         rGender: 'جنس', rAge: 'عمر', rHeight: 'قد', rWeight: 'وزن',
         rBlood: 'بلڊ گروپ', rIllness: 'بيماريون',
-        passportLabel: 'هيلٿ پاسپورٽ',
+        rAllergies: 'الرجي', rMedicines: 'ادويون',
         passportFor: 'ڀاء',
         passportNote: 'هر ملاقات ۾ طبيب ڏسو ٿو',
         celebrateTitle: 'توهنجو هيلٿ پاسپورٽ تيار آهي!',
@@ -182,6 +233,7 @@ const translations = {
         errHeight: 'پنهنجي قد لکهو',
         errWeight: 'پنهنجو وزن لکهو',
         errIllness: 'مهرباني ڪري هڪ آپشن چونڊيو (يا ڪا ناهي)',
+        errPickOne: 'مهرباني ڪري هڪ آپشن چونڊيو (يا ڪا ناهي)',
         errSave: 'محفوظ نه ٿو سگهيو. ٻيهر ڪوشش ڪريو.',
     },
 };
@@ -199,9 +251,9 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
     const [inches, setInches] = useState('');
     const [weight, setWeight] = useState(initial?.weightKg || '');
     const [blood, setBlood] = useState(BLOOD_GROUPS.includes(initial?.bloodGroup) ? initial.bloodGroup : '');
-    const [conditions, setConditions] = useState(
-        Array.isArray(initial?.medicalConditions) && initial.medicalConditions.length ? initial.medicalConditions : []
-    );
+    const [conditions, setConditions] = useState(readList(initial?.medicalConditions));
+    const [allergies, setAllergies] = useState(readList(initial?.allergies));
+    const [medicines, setMedicines] = useState(readList(initial?.currentMedicines));
     const [saving, setSaving] = useState(false);
     const [celebrated, setCelebrated] = useState(false);
 
@@ -230,31 +282,44 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
         }
         // Step 5 (blood group) is optional — never blocks.
         if (step === 6 && conditions.length === 0) { toast.error(t.errIllness); return false; }
+        if (step === 7 && allergies.length === 0) { toast.error(t.errPickOne); return false; }
+        if (step === 8 && medicines.length === 0) { toast.error(t.errPickOne); return false; }
         return true;
+    };
+
+    /** Everything answered so far, pushed to the record after every step. */
+    const partialPayload = () => {
+        const body = {};
+        if (gender) body.gender = gender;
+        if (age !== '' && Number(age) >= 1 && Number(age) <= 120) body.age = Number(age);
+        if (heightCm) body.heightCm = heightCm;
+        if (weight !== '' && Number(weight) >= 1) body.weightKg = Number(weight);
+        if (blood) body.bloodGroup = blood;
+        if (conditions.length) body.medicalConditions = conditions;
+        if (allergies.length) body.allergies = allergies;
+        if (medicines.length) body.currentMedicines = medicines;
+        return body;
+    };
+
+    const putProfile = async (body) => {
+        const res = await api('/api/patient/profile', { method: 'PUT', body });
+        if (!res.success) throw new Error(res.message || t.errSave);
+        return res;
     };
 
     const save = async () => {
         if (saving) return;
         setSaving(true);
         try {
-            const res = await api('/api/patient/profile', {
-                method: 'PUT',
-                body: {
-                    gender,
-                    age: Number(age),
-                    heightCm,
-                    weightKg: Number(weight),
-                    bloodGroup: blood || undefined,
-                    medicalConditions: conditions,
-                    basicsCompleted: true,
-                },
+            await putProfile({
+                ...partialPayload(),
+                // '' clears — the "I don't know" answer must not leave a
+                // stale blood group behind.
+                bloodGroup: blood || null,
+                basicsCompleted: true,
             });
-            if (res.success) {
-                toast.success(t.savedToast);
-                setCelebrated(true);
-            } else {
-                toast.error(res.message || t.errSave);
-            }
+            toast.success(t.savedToast);
+            setCelebrated(true);
         } catch (err) {
             toast.error(getErrorMessage(err) || t.errSave);
         } finally {
@@ -262,14 +327,24 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
         }
     };
 
-    const next = () => {
+    const next = async () => {
+        if (saving) return;
         if (!validate()) return;
-        if (step < TOTAL_STEPS) setStep(step + 1);
-        else save();
+        if (step === TOTAL_STEPS) { save(); return; }
+        setSaving(true);
+        try {
+            await putProfile(partialPayload());
+            setStep(step + 1);
+        } catch (err) {
+            toast.error(getErrorMessage(err) || t.errSave);
+        } finally {
+            setSaving(false);
+        }
     };
 
-    const toggleCondition = (id) => {
-        setConditions((prev) => {
+    /** "None" is exclusive in every chip list. */
+    const toggleIn = (setter) => (id) => {
+        setter((prev) => {
             if (id === 'None') return prev.includes('None') ? [] : ['None'];
             const withoutNone = prev.filter((c) => c !== 'None');
             return withoutNone.includes(id) ? withoutNone.filter((c) => c !== id) : [...withoutNone, id];
@@ -279,76 +354,38 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
     const inputCls = 'w-full rounded-2xl border-2 border-slate-200 dark:border-slate-700 focus:border-[#38b6ff] focus:outline-none bg-slate-50 dark:bg-slate-900 px-5 py-4 text-2xl font-black text-center text-slate-800 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600';
     const chipCls = 'px-4 py-3 rounded-xl border-2 text-xs font-black tracking-wide transition-all flex items-center gap-1.5';
 
-    // ---- Live passport card (stamps answers in as they are given) ----
-    const passportRow = (label, value) => (
-        <div key={label} className="flex items-center justify-between gap-3 py-2 border-b border-dashed border-slate-200 dark:border-slate-700 last:border-b-0">
-            <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 shrink-0">{label}</span>
-            {value ? (
-                <span
-                    key={String(value)}
-                    className="text-sm font-black text-slate-800 dark:text-white text-right animate-[dl-stamp-in_0.45s_ease-out]"
-                >
-                    {value}
-                </span>
-            ) : (
-                <span className="text-sm font-black text-slate-300 dark:text-slate-600">—</span>
-            )}
-        </div>
-    );
+    const displayGender = gender ? t[gender === 'male' ? 'male' : gender === 'female' ? 'female' : 'other'] : null;
+    const heightDisplay = heightCm ? `${feet || 0}' ${inches || 0}" (${heightCm} cm)` : null;
+    const joinList = (list, dictKey) =>
+        list.length ? list.map((c) => (c === 'None' ? t.condNone : (dictKey[c] ? t[dictKey[c]] : c))).join(', ') : null;
 
-    const heightDisplay = heightCm
-        ? `${feet || 0}' ${inches || 0}" (${heightCm} cm)`
-        : null;
-    const conditionsDisplay = conditions.length
-        ? conditions.map((c) => (c === 'None' ? t.condNone : c)).join(', ')
-        : null;
+    const displayConditions = joinList(conditions, Object.fromEntries(CONDITIONS.map((c) => [c.id, c.key])));
+    const displayAllergies = joinList(allergies, Object.fromEntries(ALLERGIES.map((c) => [c.id, c.key])));
+    const displayMedicines = joinList(medicines, Object.fromEntries(MEDICINES.map((c) => [c.id, c.key])));
+
+    const passportRows = [
+        { label: t.rGender, value: displayGender },
+        { label: t.rAge, value: age !== '' ? `${age} ${t.years}` : null },
+        { label: t.rHeight, value: heightDisplay },
+        { label: t.rWeight, value: weight !== '' ? `${weight} ${t.kg}` : null },
+        { label: t.rBlood, value: blood || null },
+        { label: t.rIllness, value: displayConditions },
+        { label: t.rAllergies, value: displayAllergies },
+        { label: t.rMedicines, value: displayMedicines },
+    ];
 
     const passportCard = (
-        <div
-            data-testid="health-passport-card"
-            className="w-full max-w-sm bg-white dark:bg-slate-950 rounded-[1.8rem] border-2 border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden"
-        >
-            {/* Passport header */}
-            <div className="bg-gradient-to-r from-[#7ed957] to-[#38b6ff] px-5 py-3.5 flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#123008] flex items-center gap-1.5">
-                    <HeartPulse className="w-3.5 h-3.5" />
-                    {t.passportLabel}
-                </span>
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#123008]/70">DocLink</span>
-            </div>
-
-            <div className="p-5">
-                {/* Photo + name */}
-                <div className="flex items-center gap-3.5 mb-4">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#38b6ff] to-[#0b6ea8] flex items-center justify-center text-white font-black text-xl ring-4 ring-[#7ed957]/30 shrink-0">
-                        {(initial?.name || '?').trim().charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">{t.passportFor}</p>
-                        <p className="text-sm font-black text-slate-800 dark:text-white truncate">{initial?.name || '—'}</p>
-                    </div>
-                    <span className={`ml-auto w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all ${gender ? 'bg-[#7ed957]/15 text-[#3aa93f] dark:text-[#7ed957] ring-2 ring-[#7ed957]' : 'bg-slate-100 dark:bg-slate-800 text-slate-300'}`}>
-                        <User className="w-5 h-5" />
-                    </span>
-                </div>
-
-                {/* Answers stamp in one by one */}
-                <div className="space-y-0">
-                    {passportRow(t.rGender, gender ? t[gender === 'male' ? 'male' : gender === 'female' ? 'female' : 'other'] : null)}
-                    {passportRow(t.rAge, age !== '' ? `${age} ${t.years}` : null)}
-                    {passportRow(t.rHeight, heightDisplay)}
-                    {passportRow(t.rWeight, weight !== '' ? `${weight} ${t.kg}` : null)}
-                    {passportRow(t.rBlood, blood || null)}
-                    {passportRow(t.rIllness, conditionsDisplay)}
-                </div>
-
-                <div className="mt-4 pt-3 border-t-2 border-dotted border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
-                    <Sparkles className="w-3 h-3 text-[#38b6ff] shrink-0" />
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">{t.passportNote}</span>
-                </div>
-            </div>
-        </div>
+        <HealthPassportCard
+            name={initial?.name}
+            patientId={initial?.patientId}
+            rows={passportRows}
+            sealed={celebrated}
+        />
     );
+
+    const reviewRows = [
+        ...passportRows.map((row, i) => ({ ...row, go: i + 1 })),
+    ];
 
     // ---- Celebration screen ----
     if (celebrated) {
@@ -377,7 +414,7 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                         <p className="mt-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 leading-relaxed max-w-sm mx-auto">
                             {t.celebrateSub}
                         </p>
-                        <div className="mt-6">{passportCard}</div>
+                        <div className="mt-6 flex justify-center">{passportCard}</div>
                         <button
                             onClick={() => onSaved?.()}
                             className="mt-7 w-full sm:w-auto px-10 py-3.5 rounded-xl bg-[#7ed957] text-[#123008] text-[11px] font-black uppercase tracking-widest hover:brightness-95 active:scale-95 transition-all"
@@ -386,7 +423,6 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                         </button>
                     </div>
                 </div>
-                {/* Keyframes for confetti, stamp and check animations */}
                 <style>{`
                     @keyframes dl-confetti-fall {
                         0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
@@ -397,15 +433,30 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                         70% { transform: scale(1.15); }
                         100% { transform: scale(1); }
                     }
-                    @keyframes dl-stamp-in {
-                        0% { transform: scale(1.45) rotate(-7deg); opacity: 0; }
-                        60% { transform: scale(0.97) rotate(1deg); opacity: 1; }
-                        100% { transform: scale(1) rotate(0deg); opacity: 1; }
-                    }
                 `}</style>
             </div>
         );
     }
+
+    const chipList = (items, selected, onToggle) => (
+        <div className="flex flex-wrap gap-2.5">
+            {items.map((c) => {
+                const on = selected.includes(c.id);
+                return (
+                    <button
+                        key={c.id}
+                        onClick={() => onToggle(c.id)}
+                        className={`${chipCls} ${on
+                            ? 'border-[#38b6ff] bg-[#38b6ff]/10 text-[#0b6ea8] dark:text-[#38b6ff]'
+                            : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-[#38b6ff]'}`}
+                    >
+                        {on && <Check className="w-3.5 h-3.5" />}
+                        {t[c.key]}
+                    </button>
+                );
+            })}
+        </div>
+    );
 
     return (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" data-testid="patient-basics-modal">
@@ -437,7 +488,13 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                             style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
                         />
                     </div>
-                    <p className="mt-2 text-xs font-bold text-slate-500 dark:text-slate-400">{subtitle}</p>
+                    <div className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">{subtitle}</p>
+                        <span className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-[#3aa93f] dark:text-[#7ed957] ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <Lock className="w-3 h-3" />
+                            {t.trustNote}
+                        </span>
+                    </div>
                 </div>
 
                 {/* Body: questions + live passport */}
@@ -602,23 +659,7 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                             <div>
                                 <p className="text-base font-black text-slate-800 dark:text-white">{t.q6}</p>
                                 <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help6}</p>
-                                <div className="flex flex-wrap gap-2.5">
-                                    {CONDITIONS.map((c) => {
-                                        const on = conditions.includes(c.id);
-                                        return (
-                                            <button
-                                                key={c.id}
-                                                onClick={() => toggleCondition(c.id)}
-                                                className={`${chipCls} ${on
-                                                    ? 'border-[#38b6ff] bg-[#38b6ff]/10 text-[#0b6ea8] dark:text-[#38b6ff]'
-                                                    : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:border-[#38b6ff]'}`}
-                                            >
-                                                {on && <Check className="w-3.5 h-3.5" />}
-                                                {t[c.key]}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                                {chipList(CONDITIONS, conditions, toggleIn(setConditions))}
                             </div>
                         )}
 
@@ -626,15 +667,24 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                             <div>
                                 <p className="text-base font-black text-slate-800 dark:text-white">{t.q7}</p>
                                 <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help7}</p>
+                                {chipList(ALLERGIES, allergies, toggleIn(setAllergies))}
+                            </div>
+                        )}
+
+                        {step === 8 && (
+                            <div>
+                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q8}</p>
+                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help8}</p>
+                                {chipList(MEDICINES, medicines, toggleIn(setMedicines))}
+                            </div>
+                        )}
+
+                        {step === 9 && (
+                            <div>
+                                <p className="text-base font-black text-slate-800 dark:text-white">{t.q9}</p>
+                                <p className="text-xs font-bold text-slate-400 mt-1 mb-4">{t.help9}</p>
                                 <div className="rounded-2xl border-2 border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-                                    {[
-                                        { label: t.rGender, value: gender ? t[gender === 'male' ? 'male' : gender === 'female' ? 'female' : 'other'] : null, go: 1 },
-                                        { label: t.rAge, value: age !== '' ? `${age} ${t.years}` : null, go: 2 },
-                                        { label: t.rHeight, value: heightDisplay, go: 3 },
-                                        { label: t.rWeight, value: weight !== '' ? `${weight} ${t.kg}` : null, go: 4 },
-                                        { label: t.rBlood, value: blood || null, go: 5 },
-                                        { label: t.rIllness, value: conditionsDisplay, go: 6 },
-                                    ].map((row) => (
+                                    {reviewRows.map((row) => (
                                         <div key={row.label} className="flex items-center justify-between gap-3 px-4 py-3">
                                             <div className="min-w-0">
                                                 <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 block">{row.label}</span>
@@ -651,7 +701,7 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                                 </div>
                                 <p className="mt-4 flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
                                     <HeartPulse className="w-4 h-4 text-[#7ed957] shrink-0" />
-                                    {t.help7}
+                                    {t.help9}
                                 </p>
                             </div>
                         )}
@@ -680,20 +730,11 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                         disabled={saving}
                         className={`flex items-center gap-1.5 px-6 py-3 rounded-xl bg-[#7ed957] text-[#123008] text-[11px] font-black uppercase tracking-widest hover:brightness-95 active:scale-95 transition-all disabled:opacity-60 ${isRTL ? 'flex-row-reverse' : ''}`}
                     >
-                        {step === TOTAL_STEPS ? (saving ? t.saving : t.save) : t.next}
-                        {step < TOTAL_STEPS && <ChevronRight className="w-4 h-4" />}
+                        {step === TOTAL_STEPS ? (saving ? t.saving : t.save) : (saving ? t.saving : t.next)}
+                        {step < TOTAL_STEPS && !saving && <ChevronRight className="w-4 h-4" />}
                     </button>
                 </div>
             </div>
-
-            {/* Keyframes for the stamping effect used by the live passport */}
-            <style>{`
-                @keyframes dl-stamp-in {
-                    0% { transform: scale(1.45) rotate(-7deg); opacity: 0; }
-                    60% { transform: scale(0.97) rotate(1deg); opacity: 1; }
-                    100% { transform: scale(1) rotate(0deg); opacity: 1; }
-                }
-            `}</style>
         </div>
     );
 }

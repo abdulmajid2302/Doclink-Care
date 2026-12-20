@@ -81,6 +81,8 @@ export const toSafePatientPayload = (patient, extras = {}) => {
         heightCm: patient.heightCm ?? null,
         weightKg: patient.weightKg ?? null,
         medicalConditions: patient.medicalConditions || [],
+        allergies: patient.allergies || [],
+        currentMedicines: patient.currentMedicines || [],
         basicsCompleted: Boolean(patient.basicsCompleted),
         profileImage: patient.profileImage || null,
         createdVia: patient.createdVia || 'self',

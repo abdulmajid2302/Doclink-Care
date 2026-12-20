@@ -363,6 +363,9 @@ const PatientDashboard = () => {
   // Short basics questionnaire (gender, age, height, illness) shown once
   // right after sign-in until the patient finishes it.
   const [showBasics, setShowBasics] = useState(false);
+  // Ask the basics questionnaire only on the first profile load of the
+  // session — later syncs must not pop it again over an open modal.
+  const basicsPromptedRef = useRef(false);
   const [aiInitialPanel, setAiInitialPanel] = useState('chat');
   const [showChatDrawer, setShowChatDrawer] = useState(false);
   const [chatDoctorId, setChatDoctorId] = useState(null);
@@ -608,6 +611,15 @@ const PatientDashboard = () => {
             age: p.dateOfBirth ? new Date().getFullYear() - new Date(p.dateOfBirth).getFullYear() : '',
             dateOfBirth: p.dateOfBirth || '',
             profileImage: formattedPic,
+            _id: p._id || storedUser?._id || '',
+            // Health Passport basics — shown on the passport page and used
+            // to prefill the questionnaire when it is edited later.
+            heightCm: p.heightCm ?? null,
+            weightKg: p.weightKg ?? null,
+            medicalConditions: p.medicalConditions || [],
+            allergies: p.allergies || [],
+            currentMedicines: p.currentMedicines || [],
+            basicsCompleted: !!p.basicsCompleted,
           };
 
           setPatient(profileUpdate);
@@ -622,7 +634,10 @@ const PatientDashboard = () => {
 
           // First sign-in: ask the basic questions (gender, age, height,
           // illness) once per account — never again after it's finished.
-          setShowBasics(!p.basicsCompleted);
+          if (!basicsPromptedRef.current) {
+            basicsPromptedRef.current = true;
+            setShowBasics(!p.basicsCompleted);
+          }
         }
     } catch (err) {
       console.error('Profile Load Fail:', err);
@@ -1608,7 +1623,10 @@ const PatientDashboard = () => {
           {/* VIEW 4: MEDICAL DATA PASSPORT */}
           {currentView === 'passport' && (
             <Suspense fallback={<TabLoader />}>
-              <MedicalPassportTab />
+              <MedicalPassportTab
+                patient={patient}
+                onEditBasics={() => setShowBasics(true)}
+              />
             </Suspense>
           )}
 
@@ -1760,14 +1778,22 @@ const PatientDashboard = () => {
           <Suspense fallback={null}>
             <PatientBasicsModal
               initial={{
+                patientId: patientData?._id,
                 name: patient.name || patientData?.name,
                 gender: patient.gender,
                 age: patient.age,
                 bloodGroup: patient.bloodGroup || patientData?.bloodGroup,
-                weightKg: patientData?.weightKg,
-                medicalConditions: patientData?.medicalConditions,
+                weightKg: patient.weightKg ?? patientData?.weightKg,
+                medicalConditions: patient.medicalConditions ?? patientData?.medicalConditions,
+                allergies: patient.allergies ?? patientData?.allergies,
+                currentMedicines: patient.currentMedicines ?? patientData?.currentMedicines,
               }}
-              onClose={() => setShowBasics(false)}
+              onClose={() => {
+                // Partial answers were already saved step by step, so a
+                // refresh here just brings the passport page up to date.
+                setShowBasics(false);
+                syncProfileData();
+              }}
               onSaved={() => {
                 setShowBasics(false);
                 syncProfileData();

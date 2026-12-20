@@ -43,6 +43,10 @@ const patientSchema = new mongoose.Schema({
     heightCm: { type: Number },
     weightKg: { type: Number },
     medicalConditions: { type: [String], default: [] },
+    // Allergies and daily medicines — asked right after the illnesses so the
+    // doctor sees the full basic picture with every appointment.
+    allergies: { type: [String], default: [] },
+    currentMedicines: { type: [String], default: [] },
     // True once the patient finished (or explicitly skipped) the questionnaire,
     // so it only asks once per account.
     basicsCompleted: { type: Boolean, default: false },
