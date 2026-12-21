@@ -10,6 +10,7 @@ import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
 import 'data/patient_repository.dart';
 import '../../core/theme/web_type.dart';
+import '../../core/theme/app_responsive.dart';
 import '../../core/utils/doctor_search.dart';
 import 'models/doctor_model.dart';
 import 'models/appointment_model.dart';
@@ -26,6 +27,7 @@ import 'widgets/web_doctor_card.dart';
 import 'widgets/doctor_list_card.dart';
 import 'models/next_slots.dart';
 import 'widgets/patient_mobile_tab_bar.dart';
+import 'widgets/patient_sidebar.dart';
 import 'widgets/booking_modal.dart';
 import 'widgets/ai_assistant_modal.dart';
 import 'widgets/doctor_profile_modal.dart';
@@ -812,6 +814,27 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   Widget build(BuildContext context) {
     final isDark = _isDarkModeOverride ?? (Theme.of(context).brightness == Brightness.dark);
 
+    // Web `lg` (>= 1024 px): PatientShell drops the top navbar and the
+    // bottom tab bar and shows the fixed left sidebar instead.
+    if (AppResponsive.of(context).isDesktop) {
+      return Scaffold(
+        backgroundColor:
+            isDark ? const Color(0xFF020617) : const Color(0xFFF8FAFC),
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PatientSidebar(
+              currentIndex: _currentNavIndex,
+              onNavigateTab: _onNavTap,
+              onOpenAIModal: _openAIAssistant,
+              onOpenEmergency: _openEmergencySheet,
+            ),
+            Expanded(child: _buildBody(isDark)),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: isDark ? const Color(0xFF020617) : const Color(0xFFF8FAFC),
@@ -828,62 +851,70 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         onSelectLanguage: () => _showLanguagePicker(),
         onNavigateTab: (index) => _onNavTap(index),
       ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              // Sticky search & filter header (shown on Home, Doctors, Elite)
-              if (_currentNavIndex <= 2) _buildStickyHeader(isDark),
-
-              // Active View
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1200),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: _buildCurrentView(isDark),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // Floating buttons — same order, size and colours as the web
-          // (`p-2.5 rounded-xl`, AI above emergency).
-          Positioned(
-            right: 9,
-            bottom: 11,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildFloatingButton(
-                  tooltip: 'AI Assistant'.tr,
-                  icon: LucideIcons.bot,
-                  color: const Color(0xFF38B6FF),
-                  shadow: const Color(0x591A73E8), // rgba(26,115,232,0.35)
-                  onTap: () => _openAIAssistant(),
-                ),
-                const SizedBox(height: 6.8),
-                _buildFloatingButton(
-                  tooltip: 'Emergency'.tr,
-                  icon: LucideIcons.triangleAlert,
-                  color: const Color(0xFFDC2626),
-                  shadow: const Color(0x59DC2626), // rgba(220,38,38,0.35)
-                  onTap: _openEmergencySheet,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      body: _buildBody(isDark),
       bottomNavigationBar: PatientMobileTabBar(
         currentIndex: _currentNavIndex,
         onTabTap: _onNavTap,
         isLoggedIn: !_isGuest,
       ),
+    );
+  }
+
+  /// Shared page body — sticky search header, active view and the floating
+  /// AI / emergency buttons. Used by both the mobile shell (navbar + drawer +
+  /// bottom tabs) and the desktop shell (persistent sidebar), exactly as the
+  /// web renders `<Outlet />` under either chrome.
+  Widget _buildBody(bool isDark) {
+    return Stack(
+      children: [
+        Column(
+          children: [
+            // Sticky search & filter header (shown on Home, Doctors, Elite)
+            if (_currentNavIndex <= 2) _buildStickyHeader(isDark),
+
+            // Active View
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: _buildCurrentView(isDark),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        // Floating buttons — same order, size and colours as the web
+        // (`p-2.5 rounded-xl`, AI above emergency).
+        Positioned(
+          right: 9,
+          bottom: 11,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildFloatingButton(
+                tooltip: 'AI Assistant'.tr,
+                icon: LucideIcons.bot,
+                color: const Color(0xFF38B6FF),
+                shadow: const Color(0x591A73E8), // rgba(26,115,232,0.35)
+                onTap: () => _openAIAssistant(),
+              ),
+              const SizedBox(height: 6.8),
+              _buildFloatingButton(
+                tooltip: 'Emergency'.tr,
+                icon: LucideIcons.triangleAlert,
+                color: const Color(0xFFDC2626),
+                shadow: const Color(0x59DC2626), // rgba(220,38,38,0.35)
+                onTap: _openEmergencySheet,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
