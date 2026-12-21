@@ -1117,4 +1117,6 @@ const Map<String, String> urStrings = {
   'Main Menu': 'مین مینو',
   'Smart Assistant': 'ذہین معاون',
   'AI Help Assistant': 'اے آئی مددگار',
+  'Tap a condition to see its signs and find the right specialist.':
+      'بیماری پر ٹیپ کریں، اس کی نشانیاں اور صحیح ڈاکٹر دیکھیں۔',
 };

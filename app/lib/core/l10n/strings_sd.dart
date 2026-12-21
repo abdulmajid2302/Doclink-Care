@@ -1117,4 +1117,6 @@ const Map<String, String> sdStrings = {
   'Main Menu': 'مين مينيو',
   'Smart Assistant': 'سمارٽ مددگار',
   'AI Help Assistant': 'اي آئي مددگار',
+  'Tap a condition to see its signs and find the right specialist.':
+      'بيماري تي ٽيپ ڪريو، ان جون نشانيون ۽ صحيح ڊاڪٽر ڏسو.',
 };
