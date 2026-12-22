@@ -362,9 +362,12 @@ class PatientSidebar extends ConsumerWidget {
               icon: LucideIcons.heartPulse,
               iconColor: _green,
             ),
-            // "Health Journey" is intentionally not built yet — the app has
-            // no journey view, and the brief was to not make new dashboard
-            // pages.
+            _NavItem(
+              view: 6,
+              label: 'Health Journey',
+              icon: LucideIcons.route,
+              iconColor: _green,
+            ),
           ]),
         _Section('Consult', [
           _NavItem(

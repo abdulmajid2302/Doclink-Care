@@ -36,6 +36,7 @@ import 'widgets/appointment_receipt_modal.dart';
 import 'widgets/feedback_modal.dart';
 import 'widgets/health_passport_questionnaire.dart';
 import 'widgets/health_passport_view.dart';
+import 'widgets/healthcare_journey_view.dart';
 import '../../core/l10n/app_lang.dart';
 import '../../shared/widgets/language_switcher.dart';
 import '../../shared/widgets/legal_links.dart';
@@ -94,6 +95,11 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   /// The Health Passport questionnaire is offered once per dashboard session,
   /// exactly like the web's `basicsPromptedRef` guard.
   bool _basicsPromptShown = false;
+
+  /// Which passport sub-tab the next visit opens on — the healthcare
+  /// journey's "access request" action jumps straight to Sharing
+  /// (the web's `passport:openTab` sessionStorage hand-off).
+  String _passportSeed = 'records';
 
   final List<String> _specialties = kSpecialtyDescriptors.map((d) => d.key).toList();
 
@@ -317,7 +323,29 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     if (_currentNavIndex == index) return;
     setState(() {
       _currentNavIndex = index;
+      // A normal navigation always opens the passport on its default tab;
+      // only the journey's action can seed `sharing`.
+      _passportSeed = 'records';
     });
+  }
+
+  /// Healthcare Journey "Open" buttons — same targets as the web's
+  /// `actOn`: appointments, the doctor chat, the passport's Sharing tab
+  /// and the doctor directory.
+  void _onJourneyAction(String action) {
+    switch (action) {
+      case 'chat':
+        context.go('/patient/chat');
+      case 'passport-sharing':
+        setState(() {
+          _passportSeed = 'sharing';
+          _currentNavIndex = 5;
+        });
+      case 'doctors':
+        _onNavTap(1);
+      default:
+        _onNavTap(3);
+    }
   }
 
   /// Loads next free times for the doctors shown (one request, max 30).
@@ -1157,7 +1185,24 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                         .tr,
           );
         }
-        return HealthPassportView(isDarkMode: isDark);
+        return HealthPassportView(
+          isDarkMode: isDark,
+          initialTab: _passportSeed,
+        );
+      case 6:
+        if (_isGuest) {
+          return _buildSignInPrompt(
+            isDark,
+            title: 'Sign in to see your Healthcare Journey'.tr,
+            message:
+                    'Log in or sign up — every visit, record and reply of your care appears on one timeline.'
+                        .tr,
+          );
+        }
+        return HealthcareJourneyView(
+          isDarkMode: isDark,
+          onAction: _onJourneyAction,
+        );
       default:
         return _buildHomeView(isDark);
     }

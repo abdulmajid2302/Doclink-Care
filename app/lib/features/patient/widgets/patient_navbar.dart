@@ -452,6 +452,18 @@ class PatientDrawerMenu extends ConsumerWidget {
                       onNavigateTab(3);
                     },
                   ),
+                  // Health Journey — the web puts it in the sidebar's My
+                  // Health group; the mobile drawer is the app's only way
+                  // to reach it (the bottom bar has no journey tab).
+                  _buildDrawerItem(
+                    icon: LucideIcons.route,
+                    label: 'Health Journey',
+                    iconColor: AppColors.secondary,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      onNavigateTab(6);
+                    },
+                  ),
                   _buildDrawerItem(
                     icon: LucideIcons.user,
                     label: 'My Profile',
