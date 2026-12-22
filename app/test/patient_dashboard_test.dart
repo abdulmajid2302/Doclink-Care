@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:app/core/auth/session.dart';
 import 'package:app/core/auth/token_storage.dart';
+import 'package:app/core/theme/app_responsive.dart';
 import 'package:app/features/patient/patient_dashboard.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -96,7 +97,9 @@ Future<ProviderContainer> _pump(
   required FakeAdapter adapter,
   bool signedIn = false,
 }) async {
-  tester.view.physicalSize = const Size(1400, 900);
+  // Under 1024px so the dashboard keeps its mobile tabs + drawer, which is
+  // what these tests navigate with (the desktop sidebar is browser-verified).
+  tester.view.physicalSize = const Size(900, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -115,7 +118,10 @@ Future<ProviderContainer> _pump(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: PatientDashboard()),
+      // The real app wraps every route in AppResponsiveShell.
+      child: const MaterialApp(
+        home: AppResponsiveShell(child: PatientDashboard()),
+      ),
     ),
   );
   await tester.pump();
@@ -133,7 +139,7 @@ void main() {
     expect(calls, contains('GET /doctor/approved'));
     expect(calls, contains('GET /patient/appointments'));
 
-    await tester.tap(find.text('DOCTORS'));
+    await tester.tap(find.text('FIND DOCTORS'));
     await tester.pump();
     expect(find.text('MEDICAL DIRECTORY'), findsOneWidget);
     expect(find.textContaining('Sana Malik'), findsWidgets);
@@ -182,7 +188,7 @@ void main() {
     // Guests never call the authenticated appointments endpoint.
     expect(calls, isNot(contains('GET /patient/appointments')));
 
-    await tester.tap(find.text('DOCTORS'));
+    await tester.tap(find.text('FIND DOCTORS'));
     await tester.pump();
     expect(find.textContaining('Sana Malik'), findsWidgets);
 
@@ -198,7 +204,7 @@ void main() {
     final adapter = _backend(down: true);
     await _pump(tester, adapter: adapter, signedIn: true);
 
-    await tester.tap(find.text('DOCTORS'));
+    await tester.tap(find.text('FIND DOCTORS'));
     await tester.pump();
     expect(find.text('Connection problem'), findsOneWidget);
     expect(find.text('Try Again'), findsOneWidget);
@@ -210,7 +216,7 @@ void main() {
 
     // The backend comes back: retry loads the real list.
     adapter.handler = _backend().handler;
-    await tester.tap(find.text('DOCTORS'));
+    await tester.tap(find.text('FIND DOCTORS'));
     await tester.pump();
     await tester.tap(find.text('Try Again'));
     await tester.pump();

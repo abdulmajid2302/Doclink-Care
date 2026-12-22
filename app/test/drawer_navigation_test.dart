@@ -1,5 +1,6 @@
 import 'package:app/core/auth/session.dart';
 import 'package:app/core/auth/token_storage.dart';
+import 'package:app/core/theme/app_responsive.dart';
 import 'package:app/features/patient/patient_dashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,7 +29,10 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: PatientDashboard()),
+        // The real app wraps every route in AppResponsiveShell.
+        child: const MaterialApp(
+          home: AppResponsiveShell(child: PatientDashboard()),
+        ),
       ),
     );
     await tester.pump();

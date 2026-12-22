@@ -595,33 +595,28 @@ class PatientDrawerMenu extends ConsumerWidget {
   }) {
     // Web drawer item: `px-4 py-3 rounded-xl font-bold text-sm`, icon `w-5`,
     // `text-gray-600` — the web rows carry no trailing chevron.
-    return Container(
-      decoration: filled
-          ? BoxDecoration(
-              // Web AI Help row: `bg-[#38b6ff]/5 border border-[#38b6ff]/10`.
-              color: AppColors.primary.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
-              border:
-                  Border.all(color: AppColors.primary.withValues(alpha: 0.10)),
-            )
-          : null,
-      child: ListTile(
-        leading: Icon(icon,
-            size: 17, color: iconColor ?? const Color(0xFF4B5563)),
-        title: Text(
-          label.tr,
-          style: TextStyle(
-            fontSize: 11.9,
-            fontWeight: weight,
-            color: textColor,
-          ),
+    // The filled state (`bg-[#38b6ff]/5 border-[#38b6ff]/10`) lives on the
+    // ListTile's own tileColor + shape so its ink splash stays visible.
+    return ListTile(
+      leading: Icon(icon,
+          size: 17, color: iconColor ?? const Color(0xFF4B5563)),
+      title: Text(
+        label.tr,
+        style: TextStyle(
+          fontSize: 11.9,
+          fontWeight: weight,
+          color: textColor,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 13.6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
-        ),
-        onTap: onTap,
       ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13.6),
+      tileColor: filled ? AppColors.primary.withValues(alpha: 0.05) : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+        side: filled
+            ? BorderSide(color: AppColors.primary.withValues(alpha: 0.10))
+            : BorderSide.none,
+      ),
+      onTap: onTap,
     );
   }
 

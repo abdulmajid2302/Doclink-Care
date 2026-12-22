@@ -44,10 +44,63 @@ class AppResponsive extends InheritedWidget {
   /// Upper bound for the content column, mirroring the web's `max-w-7xl`.
   final double maxContentWidth;
 
+  /// The breakpoint tuple for a window of [windowWidth] — shared by
+  /// [AppResponsiveShell] and the fallback in [of].
+  static ({
+    double scale,
+    bool isPhone,
+    bool isTablet,
+    bool isDesktop,
+    double maxContentWidth,
+  })
+      breakpoints(double windowWidth) {
+    if (windowWidth < 640) {
+      return (
+        scale: 1.0,
+        isPhone: true,
+        isTablet: false,
+        isDesktop: false,
+        maxContentWidth: windowWidth,
+      );
+    }
+    if (windowWidth < 1024) {
+      return (
+        scale: 88 / 85, // 1.0353
+        isPhone: false,
+        isTablet: true,
+        isDesktop: false,
+        maxContentWidth: windowWidth,
+      );
+    }
+    return (
+      scale: 90 / 85, // 1.0588
+      isPhone: false,
+      isTablet: false,
+      isDesktop: true,
+      maxContentWidth: 1280.0, // web `max-w-7xl`
+    );
+  }
+
+  /// The responsive context for this subtree.
+  ///
+  /// Routes are normally wrapped in [AppResponsiveShell]; a bare subtree
+  /// (widget tests, isolated snippets) falls back to the same breakpoints
+  /// read from the ambient [MediaQuery], so layout behaves identically
+  /// either way. Reading [MediaQuery.sizeOf] also registers the rebuild
+  /// dependency the missing inherited widget would have provided.
   static AppResponsive of(BuildContext context) {
-    final inherited = context.dependOnInheritedWidgetOfExactType<AppResponsive>();
-    assert(inherited != null, 'No AppResponsive found in context.');
-    return inherited!;
+    final inherited =
+        context.dependOnInheritedWidgetOfExactType<AppResponsive>();
+    if (inherited != null) return inherited;
+    final b = breakpoints(MediaQuery.sizeOf(context).width);
+    return AppResponsive(
+      scale: b.scale,
+      isPhone: b.isPhone,
+      isTablet: b.isTablet,
+      isDesktop: b.isDesktop,
+      maxContentWidth: b.maxContentWidth,
+      child: const SizedBox.shrink(),
+    );
   }
 
   /// Convenience: scale a phone-authored value for the current breakpoint.
@@ -90,31 +143,11 @@ class AppResponsiveShell extends StatelessWidget {
         // Web root font-size: 85 % phone / 88 % tablet / 90 % desktop.
         // Our values are authored at 85 %, so the multiplier is the ratio of
         // the target breakpoint to the authored one.
-        final double scale;
-        final bool isPhone;
-        final bool isTablet;
-        final bool isDesktop;
-        if (windowWidth < 640) {
-          scale = 1.0;
-          isPhone = true;
-          isTablet = false;
-          isDesktop = false;
-        } else if (windowWidth < 1024) {
-          scale = 88 / 85; // 1.0353
-          isPhone = false;
-          isTablet = true;
-          isDesktop = false;
-        } else {
-          scale = 90 / 85; // 1.0588
-          isPhone = false;
-          isTablet = false;
-          isDesktop = true;
-        }
+        final b = AppResponsive.breakpoints(windowWidth);
 
         // Web container: `max-w-7xl` = 1280 px. Phones/tablets use full width.
-        final maxContentWidth = isDesktop ? 1280.0 : windowWidth;
         final contentWidth =
-            windowWidth < maxContentWidth ? windowWidth : maxContentWidth;
+            windowWidth < b.maxContentWidth ? windowWidth : b.maxContentWidth;
 
         // Compose the design scale with any user/system accessibility scaling
         // so we never remove the platform's font-size preference.
@@ -124,15 +157,15 @@ class AppResponsiveShell extends StatelessWidget {
         final mediaQuery = MediaQuery.of(context);
 
         return AppResponsive(
-          scale: scale,
-          isPhone: isPhone,
-          isTablet: isTablet,
-          isDesktop: isDesktop,
-          maxContentWidth: maxContentWidth,
+          scale: b.scale,
+          isPhone: b.isPhone,
+          isTablet: b.isTablet,
+          isDesktop: b.isDesktop,
+          maxContentWidth: b.maxContentWidth,
           child: MediaQuery(
             data: mediaQuery.copyWith(
               size: Size(contentWidth, height),
-              textScaler: TextScaler.linear(scale * userScale),
+              textScaler: TextScaler.linear(b.scale * userScale),
             ),
             child: ColoredBox(
               // Matches the web's page background around the centred column.
