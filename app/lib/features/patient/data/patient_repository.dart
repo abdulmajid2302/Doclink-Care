@@ -357,4 +357,99 @@ class PatientRepository {
   /// POST /patient/ai/speech (public): MP3 audio reading [text] aloud.
   Future<Uint8List> speak(String text) =>
       _api.postForBytes('/patient/ai/speech', body: {'text': text});
+
+  // --------------------------------------------------- medical passport
+
+  /// GET /patient/records?type= — the passport's documents plus stats
+  /// (`{ records, stats: { total, byType } }`).
+  Future<Map<String, dynamic>> fetchRecords({String type = 'all'}) async {
+    final res = await _api.get(
+      '/patient/records',
+      query: type != 'all' ? {'type': type} : null,
+    );
+    final data = res['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  /// GET /patient/records/:id — one record; used to poll while the AI
+  /// structuring of an upload is still running.
+  Future<Map<String, dynamic>> fetchRecord(String id) async {
+    final res = await _api.get('/patient/records/$id');
+    final data = res['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  /// POST /patient/records (multipart) — `title`, `type` and `recordDate`
+  /// are required; `source`, `description` and the file (max 5 MB) are
+  /// optional. Returns the created record.
+  Future<Map<String, dynamic>> uploadRecord({
+    required String title,
+    required String type,
+    required String recordDate,
+    String? source,
+    String? description,
+    List<int>? fileBytes,
+    String? fileName,
+  }) async {
+    final res = await _api.upload(
+      '/patient/records',
+      FormData.fromMap({
+        'title': title,
+        'type': type,
+        'recordDate': recordDate,
+        if (source != null && source.isNotEmpty) 'source': source,
+        if (description != null && description.isNotEmpty)
+          'description': description,
+        if (fileBytes != null)
+          'file': MultipartFile.fromBytes(
+            fileBytes,
+            filename: fileName ?? 'record',
+          ),
+      }),
+    );
+    final data = res['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  /// DELETE /patient/records/:id.
+  Future<void> deleteRecord(String id) async {
+    await _api.delete('/patient/records/$id');
+  }
+
+  /// GET /patient/access-requests — `{ requests, counts: { pending,
+  /// approved } }`: who asked for the passport and who is reading it.
+  Future<Map<String, dynamic>> fetchAccessRequests() async {
+    final res = await _api.get('/patient/access-requests');
+    final data = res['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
+
+  /// PUT /patient/access-requests/:id — `{ decision: approve | deny }`.
+  Future<void> decideAccessRequest(String id, String decision) async {
+    await _api.put(
+      '/patient/access-requests/$id',
+      body: {'decision': decision},
+    );
+  }
+
+  /// DELETE /patient/access-requests/:id — revoke an approved share.
+  Future<void> revokeAccess(String id) async {
+    await _api.delete('/patient/access-requests/$id');
+  }
+
+  /// GET /patient/access-audit — every read of the passport.
+  Future<List<Map<String, dynamic>>> fetchAccessAudit() async {
+    final res = await _api.get('/patient/access-audit');
+    return _mapList(res['data']);
+  }
+
+  // -------------------------------------------------- healthcare journey
+
+  /// GET /patient/journey — `{ timeline, openItems, stats }`: every
+  /// appointment, record and chat reply as one chronological story.
+  Future<Map<String, dynamic>> fetchJourney() async {
+    final res = await _api.get('/patient/journey');
+    final data = res['data'];
+    return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+  }
 }

@@ -5,20 +5,455 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/l10n/app_lang.dart';
+import '../../../core/network/api_exception.dart';
+import '../data/patient_repository.dart';
 import 'health_passport_card.dart';
 import 'health_passport_questionnaire.dart';
+import 'passport_audit_body.dart';
+import 'passport_records_body.dart';
+import 'passport_sharing_body.dart';
 
-/// My Health — the Health Passport document page.
+/// Medical Data Passport — the patient's personal medical data passport:
+/// upload & structure records, control who can access them, audit every
+/// access.
 ///
-/// Flutter twin of the web's "My Health" tab on the Medical Data Passport:
-/// certificate header, the classic passport document on the left and the
-/// record-status panel (status chip, checklist, Edit details) on the right.
-class HealthPassportView extends ConsumerWidget {
-  const HealthPassportView({super.key, this.isDarkMode = false});
+/// Flutter twin of the web's `MedicalPassportTab`: the blue header with
+/// the record/shared stats and the four sub-tabs (My Health, My Records,
+/// Sharing, Access Log). My Health keeps the classic passport document;
+/// the other three live in their own bodies.
+class HealthPassportView extends ConsumerStatefulWidget {
+  const HealthPassportView({
+    super.key,
+    this.isDarkMode = false,
+    this.initialTab = 'records',
+  });
 
   final bool isDarkMode;
 
-  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+  /// Which sub-tab to open on — the healthcare journey jumps straight to
+  /// `sharing`.
+  final String initialTab;
+
+  @override
+  ConsumerState<HealthPassportView> createState() => _HealthPassportViewState();
+}
+
+class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
+  static const List<String> _tabs = ['health', 'records', 'sharing', 'audit'];
+
+  late String _tab;
+  int _recordsTotal = 0;
+  int _shared = 0;
+  int _pending = 0;
+
+  final _recordsKey = GlobalKey<PassportRecordsBodyState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = _tabs.contains(widget.initialTab) ? widget.initialTab : 'records';
+    _loadHeaderStats();
+  }
+
+  /// The header shows the record count and the number of active shares
+  /// whichever tab is open — same two requests the web's parent makes.
+  Future<void> _loadHeaderStats() async {
+    final repo = ref.read(patientRepositoryProvider);
+    try {
+      final data = await repo.fetchRecords();
+      final stats = data['stats'];
+      if (!mounted) return;
+      setState(() {
+        _recordsTotal = stats is Map && stats['total'] is num
+            ? (stats['total'] as num).toInt()
+            : 0;
+      });
+    } on ApiException catch (_) {
+      // The header simply keeps 0 until a tab body reports its own count.
+    }
+    try {
+      final data = await repo.fetchAccessRequests();
+      final counts = data['counts'];
+      if (!mounted) return;
+      setState(() {
+        _pending = counts is Map && counts['pending'] is num
+            ? (counts['pending'] as num).toInt()
+            : 0;
+        _shared = counts is Map && counts['approved'] is num
+            ? (counts['approved'] as num).toInt()
+            : 0;
+      });
+    } on ApiException catch (_) {
+      // Same: the badge stays at 0.
+    }
+  }
+
+  void _chooseTab(String key) {
+    if (_tab == key) return;
+    setState(() => _tab = key);
+  }
+
+  void _openUpload() {
+    setState(() => _tab = 'records');
+    // The records body only exists after this frame's build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _recordsKey.currentState?.openUpload();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = widget.isDarkMode;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 22, 18, 40),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 940),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _header(context, isDark),
+              const SizedBox(height: 20),
+              _tabBar(isDark),
+              const SizedBox(height: 20),
+              _body(isDark),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- header
+
+  Widget _header(BuildContext context, bool isDark) {
+    final narrow = MediaQuery.sizeOf(context).width < 640;
+    final pad = narrow ? 20.4 : 27.2;
+
+    Widget stat(String value, String label) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 15.3,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label.tr.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 6.8,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
+                  color: Colors.white.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    final titleBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Medical Data Passport'.tr.toUpperCase(),
+          style: TextStyle(
+            fontSize: narrow ? 17 : 20.4,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -0.5,
+            height: 1,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Your health history — controlled by you'.tr.toUpperCase(),
+          style: TextStyle(
+            fontSize: 8.5,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+
+    final iconBox = Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+      ),
+      child: const Icon(LucideIcons.heartPulse, size: 24, color: Colors.white),
+    );
+
+    final stats = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        stat('$_recordsTotal', 'Records'),
+        const SizedBox(width: 8),
+        stat('$_shared', 'Shared'),
+        const SizedBox(width: 8),
+        ElevatedButton.icon(
+          onPressed: _openUpload,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.secondary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12)),
+          ),
+          icon: const Icon(LucideIcons.plus, size: 16),
+          label: Text(
+            'Add Record'.tr.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(color: AppColors.primary),
+        child: Stack(
+          clipBehavior: Clip.antiAlias,
+          children: [
+            // Decorative blobs — web `blur-2xl` circles.
+            Positioned(
+              top: -64,
+              right: -64,
+              child: _blob(224, Colors.white.withValues(alpha: 0.1)),
+            ),
+            Positioned(
+              bottom: -80,
+              left: -40,
+              child: _blob(224, AppColors.secondary.withValues(alpha: 0.25)),
+            ),
+            Padding(
+              padding: EdgeInsets.all(pad),
+              child: narrow
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            iconBox,
+                            const SizedBox(width: 16),
+                            Expanded(child: titleBlock),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(spacing: 8, runSpacing: 8, children: [stats]),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        iconBox,
+                        const SizedBox(width: 16),
+                        Expanded(child: titleBlock),
+                        stats,
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _blob(double size, Color color) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      );
+
+  // --------------------------------------------------------------- tab bar
+
+  Widget _tabBar(bool isDark) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.cardDark : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border:
+              Border.all(color: isDark ? AppColors.borderDark : AppColors.slate200),
+          boxShadow: const [BoxShadow(color: Color(0x0A000000), blurRadius: 10)],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _tabBtn('health', 'My Health', null, isDark),
+            _tabBtn('records', 'My Records', null, isDark),
+            _tabBtn('sharing', 'Sharing', _pending, isDark),
+            _tabBtn('audit', 'Access Log', null, isDark),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabBtn(String key, String label, int? badge, bool isDark) {
+    final active = _tab == key;
+    final btn = Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _chooseTab(key),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+          decoration: BoxDecoration(
+            color: active
+                ? AppColors.primary
+                : (isDark ? Colors.transparent : Colors.transparent),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    )
+                  ]
+                : null,
+          ),
+          child: Text(
+            label.tr.toUpperCase(),
+            style: TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.1,
+              color: active
+                  ? Colors.white
+                  : (isDark ? AppColors.slate400 : AppColors.slate500),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (badge == null || badge <= 0) return btn;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _chooseTab(key),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+              decoration: BoxDecoration(
+                color: active ? AppColors.primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: active
+                    ? [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.25),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        )
+                      ]
+                    : null,
+              ),
+              child: Text(
+                label.tr.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.1,
+                  color: active
+                      ? Colors.white
+                      : (isDark ? AppColors.slate400 : AppColors.slate500),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -6,
+            right: -6,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.secondary,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(
+                    color: isDark ? AppColors.cardDark : Colors.white,
+                    width: 2),
+              ),
+              child: Text(
+                '$badge',
+                style: const TextStyle(
+                  fontSize: 7.65,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  height: 1.2,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ body
+
+  Widget _body(bool isDark) {
+    switch (_tab) {
+      case 'health':
+        return _healthBody(isDark);
+      case 'sharing':
+        return PassportSharingBody(
+          isDarkMode: isDark,
+          onCountsChanged: (pending, approved) {
+            if (!mounted) return;
+            setState(() {
+              _pending = pending;
+              _shared = approved;
+            });
+          },
+        );
+      case 'audit':
+        return PassportAuditBody(isDarkMode: isDark);
+      default:
+        return PassportRecordsBody(
+          key: _recordsKey,
+          isDarkMode: isDark,
+          onStats: (total) {
+            if (!mounted) return;
+            setState(() => _recordsTotal = total);
+          },
+        );
+    }
+  }
+
+  // ------------------------------------------------------- MY HEALTH tab
+
+  Future<void> _edit() async {
     final saved = await HealthPassportQuestionnaire.show(
       context,
       initial: ref.read(sessionProvider).user,
@@ -28,8 +463,7 @@ class HealthPassportView extends ConsumerWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget _healthBody(bool isDark) {
     final session = ref.watch(sessionProvider);
     final user = session.user;
     final completed = user['basicsCompleted'] == true;
@@ -39,57 +473,49 @@ class HealthPassportView extends ConsumerWidget {
 
     final rows = healthPassportRows(user);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 22, 18, 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 940),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _certificateHeader(context),
-              const SizedBox(height: 20),
-              if (!completed) _incompleteBanner(context, ref),
-              const SizedBox(height: 20),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 840;
-                  final card = Center(
-                    child: HealthPassportCard(
-                      name: name,
-                      patientId: id,
-                      rows: rows,
-                      sealed: completed,
-                    ),
-                  );
-                  final panel = _recordPanel(context, ref, completed);
-                  if (!wide) {
-                    return Column(children: [
-                      card,
-                      const SizedBox(height: 18),
-                      panel,
-                    ]);
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 52, child: card),
-                      const SizedBox(width: 22),
-                      Expanded(flex: 48, child: panel),
-                    ],
-                  );
-                },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _certificateHeader(isDark),
+        const SizedBox(height: 20),
+        if (!completed) _incompleteBanner(isDark),
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 840;
+            final card = Center(
+              child: HealthPassportCard(
+                name: name,
+                patientId: id,
+                rows: rows,
+                sealed: completed,
               ),
-            ],
-          ),
+            );
+            final panel = _recordPanel(isDark, completed);
+            if (!wide) {
+              return Column(children: [
+                card,
+                const SizedBox(height: 18),
+                panel,
+              ]);
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 52, child: card),
+                const SizedBox(width: 22),
+                Expanded(flex: 48, child: panel),
+              ],
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 
   // ------------------------------------------------------------------ header
 
-  Widget _certificateHeader(BuildContext context) {
+  Widget _certificateHeader(bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -102,7 +528,7 @@ class HealthPassportView extends ConsumerWidget {
             fontSize: 10,
             fontWeight: FontWeight.w900,
             letterSpacing: 3,
-            color: isDarkMode ? kPassportGold : const Color(0xFF8A6D3B),
+            color: isDark ? kPassportGold : const Color(0xFF8A6D3B),
           ),
         ),
         const SizedBox(height: 4),
@@ -113,7 +539,7 @@ class HealthPassportView extends ConsumerWidget {
             fontSize: 28,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
-            color: isDarkMode ? Colors.white : const Color(0xFF0F172A),
+            color: isDark ? Colors.white : const Color(0xFF0F172A),
           ),
         ),
         const SizedBox(height: 6),
@@ -133,7 +559,7 @@ class HealthPassportView extends ConsumerWidget {
 
   // ----------------------------------------------------------------- banner
 
-  Widget _incompleteBanner(BuildContext context, WidgetRef ref) {
+  Widget _incompleteBanner(bool isDark) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -168,7 +594,7 @@ class HealthPassportView extends ConsumerWidget {
           ),
           const SizedBox(width: 12),
           ElevatedButton(
-            onPressed: () => _edit(context, ref),
+            onPressed: _edit,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.secondary,
               foregroundColor: const Color(0xFF123008),
@@ -193,14 +619,14 @@ class HealthPassportView extends ConsumerWidget {
 
   // ------------------------------------------------------------------ panel
 
-  Widget _recordPanel(BuildContext context, WidgetRef ref, bool completed) {
+  Widget _recordPanel(bool isDark, bool completed) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDarkMode ? const Color(0xFF0F172A) : Colors.white,
+        color: isDark ? const Color(0xFF0F172A) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: isDarkMode ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
         boxShadow: const [
           BoxShadow(color: Color(0x14000000), blurRadius: 24),
         ],
@@ -274,7 +700,7 @@ class HealthPassportView extends ConsumerWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         height: 1.4,
-                        color: isDarkMode
+                        color: isDark
                             ? const Color(0xFF94A3B8)
                             : const Color(0xFF475569),
                       ),
@@ -287,7 +713,7 @@ class HealthPassportView extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () => _edit(context, ref),
+              onPressed: _edit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.secondary,
                 foregroundColor: const Color(0xFF123008),
@@ -311,6 +737,4 @@ class HealthPassportView extends ConsumerWidget {
       ),
     );
   }
-
-  // ------------------------------------------------------------------ rows
 }
