@@ -111,12 +111,13 @@ const Map<String, String> urStrings = {
   'SECURITY: EMAIL CAN ONLY BE UPDATED BY CONTACT IN FOOTER': 'حفاظت: ای میل صرف رابطے کے ذریعے بدلی جا سکتی ہے',
 
   // ---------------------------------------------------------------- home / discovery
-  'SMART DISCOVERY': 'سمارٹ تلاش',
-  'AI Disease\n': 'اے آئی بیماری\n',
-  'Detector': 'پہچان',
-  'Describe your symptoms and our system connects you with the right specialist.': 'اپنی تکلیف بتائیں، ہم آپ کو صحیح ڈاکٹر تک پہنچائیں گے۔',
-  'What brings you in today?': 'آج کیا تکلیف ہے؟',
-  'ASK AI': 'اے آئی سے پوچھیں',
+  'SMART DISCOVERY': 'اے آئی (AI) تلاش',
+  'AI Disease\n': 'بہترین ماہرین سے\n',
+  'Detector': 'فوری طور پر ملیں',
+  'Describe your symptoms and our system connects you with the right specialist.':
+      'اپنی علامات کے بارے میں بتائیں اور اے آئی (AI) کے ذریعے اپنے لیے موزوں ڈاکٹر کا انتخاب کریں',
+  'What brings you in today?': 'آپ کی کیسی طبیعت ہے؟ یہاں لکھیں',
+  'ASK AI': 'اے آئی سے بات کریں',
   'CHAT WITH A DOCTOR': 'ڈاکٹر سے بات کریں',
   'Chat with a Doctor': 'ڈاکٹر سے بات کریں',
   'Chat with Doctor': 'ڈاکٹر سے بات کریں',

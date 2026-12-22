@@ -111,12 +111,13 @@ const Map<String, String> sdStrings = {
   'SECURITY: EMAIL CAN ONLY BE UPDATED BY CONTACT IN FOOTER': 'حفاظت: اي ميل صرف رابطي ذريعي بدلائي سگهجي ٿي',
 
   // ---------------------------------------------------------------- home / discovery
-  'SMART DISCOVERY': 'سمارٽ ڳولا',
-  'AI Disease\n': 'اي آءِ بيماري\n',
-  'Detector': 'سڃاڻپ',
-  'Describe your symptoms and our system connects you with the right specialist.': 'پنهنجي تڪليف ٻڌايو، اسين توهان کي صحيح ڊاڪٽر تائين پهچائينداسين.',
-  'What brings you in today?': 'اڄ ڪهڙي تڪليف آهي؟',
-  'ASK AI': 'اي آءِ کان پڇو',
+  'SMART DISCOVERY': 'اي آئي (AI) ڳولا',
+  'AI Disease\n': 'بهترين ماهرن سان\n',
+  'Detector': 'فوري طور ملو',
+  'Describe your symptoms and our system connects you with the right specialist.':
+      'پنهنجي علامن جي باري ۾ ٻڌايو ۽ اي آئي (AI) جي ذريعي مناسب ڊاڪٽر جو انتخاب ڪريو',
+  'What brings you in today?': 'توهان جي ڪيئن طبيعت آهي؟ هتي لکيو',
+  'ASK AI': 'اي آئي سان ڳالهايو',
   'CHAT WITH A DOCTOR': 'ڊاڪٽر سان ڳالهايو',
   'Chat with a Doctor': 'ڊاڪٽر سان ڳالهايو',
   'Chat with Doctor': 'ڊاڪٽر سان ڳالهايو',
