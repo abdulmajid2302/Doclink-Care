@@ -38,6 +38,7 @@ import 'widgets/health_passport_questionnaire.dart';
 import 'widgets/health_passport_view.dart';
 import 'widgets/healthcare_journey_view.dart';
 import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/announcement_banner.dart';
 import '../../shared/widgets/language_switcher.dart';
 import '../../shared/widgets/legal_links.dart';
 
@@ -897,6 +898,9 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
       children: [
         Column(
           children: [
+            // Admin broadcasts (web shows the banner above the page content).
+            const AnnouncementBanner(role: 'patients'),
+
             // Sticky search & filter header (shown on Home, Doctors, Elite)
             if (_currentNavIndex <= 2) _buildStickyHeader(isDark),
 

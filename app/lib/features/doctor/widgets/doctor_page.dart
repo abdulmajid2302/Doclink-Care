@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../shared/widgets/announcement_banner.dart';
 import '../../../shared/widgets/portal_ui.dart';
 import 'doctor_ai_modal.dart';
 import 'doctor_bottom_nav_bar.dart';
@@ -105,6 +106,8 @@ class DoctorPage extends StatelessWidget {
               ),
             ),
           ),
+          // Admin broadcasts (web layout renders the banner on every page).
+          const AnnouncementBanner(role: 'doctors'),
           Expanded(child: body),
         ],
       ),
