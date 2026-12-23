@@ -24,6 +24,7 @@ import '../../features/doctor/doctor_pending_screen.dart';
 import '../../features/doctor/doctor_rejected_screen.dart';
 import '../../features/assistant/assistant_login_screen.dart';
 import '../../features/assistant/assistant_home_screen.dart';
+import '../../features/assistant/assistant_settings_screen.dart';
 import '../../features/patient/chat/ask_doctors_screen.dart';
 import '../../features/patient/chat/patient_chat_screen.dart';
 import '../../features/doctor/doctor_assistants_screen.dart';
@@ -214,19 +215,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
     GoRoute(
       path: '/assistant/queue',
-      builder: (context, state) => const AssistantHomeScreen(),
-    ),
-    GoRoute(
-      path: '/assistant/walk-in',
       builder: (context, state) => const AssistantHomeScreen(initialTab: 1),
     ),
     GoRoute(
-      path: '/assistant/appointments',
+      path: '/assistant/walk-in',
       builder: (context, state) => const AssistantHomeScreen(initialTab: 2),
     ),
     GoRoute(
-      path: '/assistant/patients',
+      path: '/assistant/slots',
       builder: (context, state) => const AssistantHomeScreen(initialTab: 3),
+    ),
+    GoRoute(
+      path: '/assistant/appointments',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 4),
+    ),
+    GoRoute(
+      path: '/assistant/tasks',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 5),
+    ),
+    GoRoute(
+      path: '/assistant/patients',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 6),
+    ),
+    GoRoute(
+      path: '/assistant/settings',
+      builder: (context, state) => const AssistantSettingsScreen(),
     ),
   ],
   );

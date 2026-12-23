@@ -47,23 +47,155 @@ class DeskSlot {
 }
 
 class DeskDay {
-  const DeskDay({required this.date, required this.day, required this.slots});
+  const DeskDay({
+    required this.date,
+    required this.day,
+    required this.slots,
+    this.isAvailable = true,
+    this.availableSlotsCount,
+    this.bookedSlotsCount,
+    this.totalSlotsCount,
+  });
 
   /// `YYYY-MM-DD` (clinic-local day).
   final String date;
   final String day;
   final List<DeskSlot> slots;
 
-  int get free => slots.where((s) => !s.isBooked).length;
+  /// The slot engine's flags for the slot desk (fall back to the slot list
+  /// when the payload predates them).
+  final bool isAvailable;
+  final int? availableSlotsCount;
+  final int? bookedSlotsCount;
+  final int? totalSlotsCount;
 
-  factory DeskDay.fromJson(Map<String, dynamic> j) => DeskDay(
-        date: _s(j['date']),
+  int get free => slots.where((s) => !s.isBooked).length;
+  int get available => availableSlotsCount ?? free;
+  int get booked => bookedSlotsCount ?? slots.length - free;
+  int get total => totalSlotsCount ?? slots.length;
+
+  factory DeskDay.fromJson(Map<String, dynamic> j) {
+    final slots = [
+      if (j['slots'] is List)
+        for (final s in j['slots'] as List)
+          if (s is Map) DeskSlot.fromJson(Map<String, dynamic>.from(s)),
+    ];
+    return DeskDay(
+      date: _s(j['date']),
+      day: _s(j['day']),
+      slots: slots,
+      isAvailable: j['isAvailable'] != false,
+      availableSlotsCount: j['availableSlotsCount'] is num ? (j['availableSlotsCount'] as num).toInt() : null,
+      bookedSlotsCount: j['bookedSlotsCount'] is num ? (j['bookedSlotsCount'] as num).toInt() : null,
+      totalSlotsCount: j['totalSlotsCount'] is num ? (j['totalSlotsCount'] as num).toInt() : null,
+    );
+  }
+}
+
+/// One day of the doctor's weekly schedule template (slot desk preview).
+class ScheduleDay {
+  const ScheduleDay({
+    required this.day,
+    required this.label,
+    required this.isAvailable,
+    required this.start,
+    required this.end,
+    required this.slotsPerDay,
+    required this.visitDuration,
+  });
+
+  final String day;
+  final String label;
+  final bool isAvailable;
+  final String start;
+  final String end;
+  final int slotsPerDay;
+  final int visitDuration;
+
+  factory ScheduleDay.fromJson(Map<String, dynamic> j) => ScheduleDay(
         day: _s(j['day']),
-        slots: [
-          if (j['slots'] is List)
-            for (final s in j['slots'] as List)
-              if (s is Map) DeskSlot.fromJson(Map<String, dynamic>.from(s)),
+        label: _s(j['label']),
+        isAvailable: j['isAvailable'] == true,
+        start: _s(j['start']),
+        end: _s(j['end']),
+        slotsPerDay: _i(j['slotsPerDay']),
+        visitDuration: _i(j['visitDuration']),
+      );
+}
+
+/// One clinic's weekly schedule (the `clinics` arrays of the slots response).
+class DeskScheduleClinic {
+  const DeskScheduleClinic({
+    required this.clinicId,
+    required this.clinicName,
+    required this.visitDuration,
+    required this.days,
+  });
+
+  final String clinicId;
+  final String clinicName;
+  final int visitDuration;
+  final List<ScheduleDay> days;
+
+  factory DeskScheduleClinic.fromJson(Map<String, dynamic> j) => DeskScheduleClinic(
+        clinicId: _s(j['clinicId']),
+        clinicName: _s(j['clinicName']).isEmpty ? 'Clinic' : _s(j['clinicName']),
+        visitDuration: _i(j['visitDuration']),
+        days: [
+          if (j['days'] is List)
+            for (final d in j['days'] as List)
+              if (d is Map) ScheduleDay.fromJson(Map<String, dynamic>.from(d)),
         ],
+      );
+}
+
+/// The top-level `schedule` object of the slots response (primary clinic
+/// plus every clinic's week).
+class SlotSchedule {
+  const SlotSchedule({
+    required this.clinicId,
+    required this.clinicName,
+    required this.visitDuration,
+    required this.days,
+    required this.clinics,
+  });
+
+  final String clinicId;
+  final String clinicName;
+  final int visitDuration;
+  final List<ScheduleDay> days;
+  final List<DeskScheduleClinic> clinics;
+
+  factory SlotSchedule.fromJson(Map<String, dynamic> j) => SlotSchedule(
+        clinicId: _s(j['clinicId']),
+        clinicName: _s(j['clinicName']),
+        visitDuration: _i(j['visitDuration']),
+        days: [
+          if (j['days'] is List)
+            for (final d in j['days'] as List)
+              if (d is Map) ScheduleDay.fromJson(Map<String, dynamic>.from(d)),
+        ],
+        clinics: [
+          if (j['clinics'] is List)
+            for (final c in j['clinics'] as List)
+              if (c is Map) DeskScheduleClinic.fromJson(Map<String, dynamic>.from(c)),
+        ],
+      );
+}
+
+/// A patient row of the slot-desk booking picker
+/// (GET /clinic/assistant/patient-history).
+class DeskPatient {
+  const DeskPatient({required this.id, required this.name, required this.phone});
+
+  final String id;
+  final String name;
+  final String phone;
+
+  factory DeskPatient.fromJson(Map<String, dynamic> j) => DeskPatient(
+        id: _s(j['patientId'] ?? j['_id'] ?? j['id']),
+        name: _s(j['patientName'] ?? j['name']).isEmpty ? 'Patient' : _s(j['patientName'] ?? j['name']),
+        phone: _s(j['patientPhone'] ?? j['phone']),
       );
 }
 
@@ -215,5 +347,84 @@ class AssistantRepository {
   Future<List<ClinicPatient>> fetchPatients() async {
     final res = await _api.get('/clinic/assistant/patients');
     return _list(res['data']).map(ClinicPatient.fromJson).toList();
+  }
+
+  // ------------------------------------------------------------- my tasks
+
+  /// GET /clinic/assistant/tasks — the work the doctor delegated to this
+  /// assistant, with the header counters.
+  Future<(List<DoctorTask>, TaskCounts)> fetchMyTasks() async {
+    final res = await _api.get('/clinic/assistant/tasks');
+    final data = res['data'] is Map ? Map<String, dynamic>.from(res['data'] as Map) : <String, dynamic>{};
+    return (
+      _list(data['tasks']).map(DoctorTask.fromJson).toList(),
+      TaskCounts.fromJson(data['counts']),
+    );
+  }
+
+  /// PUT /clinic/assistant/tasks/:id/status — open → in_progress → done.
+  Future<void> updateMyTaskStatus(String id, String status) =>
+      _api.put('/clinic/assistant/tasks/$id/status', body: {'status': status});
+
+  // ----------------------------------------------------------- slot desk
+
+  /// GET /clinic/assistant/slots with the weekly schedule — everything the
+  /// Fixed Slot Desk renders (days, clinic chips, schedule template).
+  Future<(List<DeskDay>, List<DeskScheduleClinic>, SlotSchedule?)> fetchSlotDesk({String? clinicId}) async {
+    final res = await _api.get('/clinic/assistant/slots',
+        query: clinicId == null || clinicId.isEmpty ? null : {'clinicId': clinicId});
+    final clinics = [
+      for (final c in _list(res['clinics'])) DeskScheduleClinic.fromJson(c),
+    ];
+    final schedule =
+        res['schedule'] is Map ? SlotSchedule.fromJson(Map<String, dynamic>.from(res['schedule'] as Map)) : null;
+    return (_list(res['data']).map(DeskDay.fromJson).toList(), clinics, schedule);
+  }
+
+  /// GET /clinic/assistant/patient-history — patients the desk can book.
+  Future<List<DeskPatient>> fetchPatientHistory() async {
+    final res = await _api.get('/clinic/assistant/patient-history');
+    return _list(res['data']).map(DeskPatient.fromJson).toList();
+  }
+
+  /// POST /clinic/assistant/appointments/book-slot — books one fixed slot for
+  /// an existing patient. Returns the server's message.
+  Future<String> bookSlot({
+    required String patientId,
+    required String date,
+    required String time,
+    String? clinicId,
+  }) async {
+    final res = await _api.post('/clinic/assistant/appointments/book-slot', body: {
+      'patientId': patientId,
+      'date': date,
+      'time': time,
+      if (clinicId != null && clinicId.isNotEmpty) 'clinicId': clinicId,
+    });
+    return (res['message'] ?? 'Slot booked.').toString();
+  }
+
+  // ------------------------------------------------- change password (OTP)
+
+  /// POST /clinic/assistant/change-password/send-otp — emails the 6-digit
+  /// code. Returns the server's message.
+  Future<String> sendChangePasswordOtp({required String currentPassword}) async {
+    final res =
+        await _api.post('/clinic/assistant/change-password/send-otp', body: {'currentPassword': currentPassword});
+    return (res['message'] ?? '').toString();
+  }
+
+  /// PUT /clinic/assistant/change-password — verifies the emailed code.
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String otp,
+  }) async {
+    final res = await _api.put('/clinic/assistant/change-password', body: {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+      'otp': otp,
+    });
+    return (res['message'] ?? 'Password updated successfully').toString();
   }
 }
