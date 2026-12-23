@@ -477,9 +477,9 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
   }
 
   Widget _inboxCard() {
-    Widget item(IconData icon, String label, int count, Color color, String tab) => Expanded(
+    Widget item(IconData icon, String label, int count, Color color, String route) => Expanded(
           child: PortalCard(
-            onTap: () => context.go('/doctor/inbox?tab=$tab'),
+            onTap: () => context.go(route),
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
@@ -509,9 +509,9 @@ class _DoctorHomeScreenState extends ConsumerState<DoctorHomeScreen> {
       children: [
         PortalLabel('Inbox'.tr),
         Row(children: [
-          item(LucideIcons.messageCircle, 'Unread chat messages'.tr, _unreadChats, PortalColors.blue, 'chats'.tr),
+          item(LucideIcons.messageCircle, 'Unread chat messages'.tr, _unreadChats, PortalColors.blue, '/doctor/chats'),
           const SizedBox(width: 10),
-          item(LucideIcons.circleHelp, 'Open patient questions'.tr, _openQuestions, PortalColors.violet, 'questions'.tr),
+          item(LucideIcons.circleHelp, 'Open patient questions'.tr, _openQuestions, PortalColors.violet, '/doctor/questions'),
         ]),
       ],
     );

@@ -30,6 +30,11 @@ import '../../features/doctor/doctor_assistants_screen.dart';
 import '../../features/doctor/doctor_inbox_screen.dart';
 import '../../features/doctor/doctor_more_screen.dart';
 import '../../features/doctor/doctor_reviews_screen.dart';
+import '../../features/doctor/doctor_chats_screen.dart';
+import '../../features/doctor/doctor_questions_screen.dart';
+import '../../features/doctor/doctor_tasks_screen.dart';
+import '../../features/doctor/doctor_memory_screen.dart';
+import '../../features/doctor/doctor_emergency_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -138,7 +143,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
     GoRoute(
       path: '/doctor/inbox',
-      builder: (context, state) => DoctorInboxScreen(initialTab: state.uri.queryParameters['tab']),
+      builder: (context, state) => const DoctorInboxScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/chats',
+      builder: (context, state) => const DoctorChatsScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/questions',
+      builder: (context, state) => const DoctorQuestionsScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/tasks',
+      builder: (context, state) => const DoctorTasksScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/memory',
+      builder: (context, state) => const DoctorMemoryScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/emergency',
+      builder: (context, state) => const DoctorEmergencyScreen(),
     ),
     GoRoute(
       path: '/doctor/more',

@@ -381,6 +381,8 @@ export const getCaseDetail = async (req, res) => {
       message: "Case loaded.",
       data: {
         ...getCaseSummary(c, { poster: c.postedByDoctor, specialist: c.acceptedSpecialist, bids }),
+        // The bids panel reads `data.bids`; the summary only carries the count.
+        bids,
         canManage: isPoster,
         canDocument: isSpecialist && c.status === "assigned"
       }

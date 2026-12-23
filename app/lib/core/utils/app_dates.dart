@@ -67,6 +67,25 @@ String fmtDayLabel(Object? value) {
   return d.year == now.year ? base : '$base ${d.year}';
 }
 
+/// `5 Jan` — the web's task `formatDate` (`day` + `month: 'short'`).
+String fmtDayMonth(Object? value) {
+  final d = tryParseDate(value);
+  if (d == null) return _rawSlice(value);
+  return '${d.day} ${_months[d.month - 1]}';
+}
+
+/// `Jan 5, 03:45 PM` — the emergency marketplace's `toLocaleString`
+/// (`month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'`).
+String fmtShortStamp(Object? value) {
+  final d = tryParseDate(value);
+  if (d == null) return _rawSlice(value);
+  final h24 = d.hour;
+  final h = h24 % 12 == 0 ? 12 : h24 % 12;
+  final ampm = h24 < 12 ? 'AM' : 'PM';
+  final mm = d.minute.toString().padLeft(2, '0');
+  return '${_months[d.month - 1]} ${d.day}, ${h.toString().padLeft(2, '0')}:$mm $ampm';
+}
+
 /// `2026-01-05` — the value a `<input type="date">` uses.
 String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

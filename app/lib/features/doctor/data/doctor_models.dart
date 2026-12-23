@@ -424,3 +424,450 @@ class DoctorSelf {
         raw: j,
       );
 }
+
+// ------------------------------------------------------------------ tasks
+
+/// One item from Smart Task Delegation (GET /doctor/tasks).
+class DoctorTask {
+  const DoctorTask({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.assignedTo,
+    required this.assignedToName,
+    required this.priority,
+    required this.dueDate,
+    required this.status,
+    required this.completedAt,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final String assignedTo;
+  final String assignedToName;
+  final String priority;
+  final DateTime? dueDate;
+  final String status;
+  final DateTime? completedAt;
+  final DateTime? createdAt;
+
+  bool get isDelegated => assignedTo.isNotEmpty;
+
+  /// A non-done task whose due day has passed (the web's `isOverdue`).
+  bool get isOverdue {
+    if (dueDate == null || status == 'done') return false;
+    final end = DateTime(dueDate!.year, dueDate!.month, dueDate!.day, 23, 59, 59, 999);
+    return end.isBefore(DateTime.now());
+  }
+
+  factory DoctorTask.fromJson(Map<String, dynamic> j) => DoctorTask(
+        id: _s(j['_id'] ?? j['id']),
+        title: _s(j['title']),
+        description: _s(j['description']),
+        assignedTo: _s(j['assignedTo']),
+        assignedToName: _s(j['assignedToName']),
+        priority: _s(j['priority']).isEmpty ? 'normal' : _s(j['priority']),
+        dueDate: _d(j['dueDate']),
+        status: _s(j['status']).isEmpty ? 'open' : _s(j['status']),
+        completedAt: _d(j['completedAt']),
+        createdAt: _d(j['createdAt']),
+      );
+}
+
+/// The header's Open / In progress / Done / Total counters.
+class TaskCounts {
+  const TaskCounts({
+    required this.open,
+    required this.inProgress,
+    required this.done,
+    required this.total,
+  });
+
+  final int open;
+  final int inProgress;
+  final int done;
+  final int total;
+
+  factory TaskCounts.fromJson(Object? raw) {
+    final j = _m(raw);
+    return TaskCounts(
+      open: _i(j['open']),
+      inProgress: _i(j['in_progress']),
+      done: _i(j['done']),
+      total: _i(j['total']),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ inbox
+
+/// One prioritized row of the Intelligent Inbox (GET /doctor/inbox).
+class InboxItem {
+  const InboxItem({
+    required this.id,
+    required this.kind,
+    required this.refId,
+    required this.title,
+    required this.detail,
+    required this.mask,
+    required this.at,
+    required this.urgent,
+    required this.unread,
+    required this.route,
+    required this.action,
+  });
+
+  final String id;
+
+  /// `chat`, `question`, `appointment` or `access`.
+  final String kind;
+  final String refId;
+  final String title;
+  final String detail;
+  final PatientMask? mask;
+  final DateTime? at;
+  final bool urgent;
+  final int unread;
+  final String route;
+  final String action;
+
+  factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
+        id: _s(j['id']),
+        kind: _s(j['kind']),
+        refId: _s(j['refId']),
+        title: _s(j['title']),
+        detail: _s(j['detail']),
+        mask: j['mask'] is Map ? PatientMask.fromJson(j['mask']) : null,
+        at: _d(j['at']),
+        urgent: j['urgent'] == true,
+        unread: _i(j['unread']),
+        route: _s(j['route']),
+        action: _s(j['action']),
+      );
+}
+
+/// The header + chip counters of the inbox.
+class InboxCounts {
+  const InboxCounts({
+    required this.chats,
+    required this.questions,
+    required this.appointments,
+    required this.access,
+    required this.total,
+  });
+
+  final int chats;
+  final int questions;
+  final int appointments;
+  final int access;
+  final int total;
+
+  factory InboxCounts.fromJson(Object? raw) {
+    final j = _m(raw);
+    return InboxCounts(
+      chats: _i(j['chats']),
+      questions: _i(j['questions']),
+      appointments: _i(j['appointments']),
+      access: _i(j['access']),
+      total: _i(j['total']),
+    );
+  }
+}
+
+/// A record-access request the doctor sent — the patient decides
+/// (GET /doctor/access-requests).
+class DoctorAccessRequest {
+  const DoctorAccessRequest({
+    required this.id,
+    required this.status,
+    required this.scopes,
+    required this.reason,
+    required this.createdAt,
+    required this.decidedAt,
+    required this.patientName,
+  });
+
+  final String id;
+  final String status;
+  final List<String> scopes;
+  final String reason;
+  final DateTime? createdAt;
+  final DateTime? decidedAt;
+  final String patientName;
+
+  /// The row's timestamp: when the patient decided, else when asked.
+  DateTime? get shownAt => decidedAt ?? createdAt;
+
+  bool get wantsAll => scopes.contains('all');
+
+  factory DoctorAccessRequest.fromJson(Map<String, dynamic> j) => DoctorAccessRequest(
+        id: _s(j['_id'] ?? j['id']),
+        status: _s(j['status']),
+        scopes: [
+          if (j['scopes'] is List)
+            for (final s in j['scopes'] as List) s.toString(),
+        ],
+        reason: _s(j['reason']),
+        createdAt: _d(j['createdAt']),
+        decidedAt: _d(j['decidedAt']),
+        patientName: _s(j['patient'] is Map ? _m(j['patient'])['name'] : null),
+      );
+}
+
+// ---------------------------------------------------------- clinical memory
+
+/// One search hit from Clinical Memory (GET /doctor/case-search).
+class CaseSearchResult {
+  const CaseSearchResult({
+    required this.kind,
+    required this.refId,
+    required this.title,
+    required this.patientName,
+    required this.date,
+    required this.snippet,
+    required this.matchedTerms,
+    required this.status,
+  });
+
+  /// `encounter`, `chat` or `answer`.
+  final String kind;
+  final String refId;
+  final String title;
+  final String patientName;
+  final DateTime? date;
+  final String snippet;
+  final List<String> matchedTerms;
+  final String status;
+
+  factory CaseSearchResult.fromJson(Map<String, dynamic> j) => CaseSearchResult(
+        kind: _s(j['kind']),
+        refId: _s(j['refId']),
+        title: _s(j['title']),
+        patientName: _s(j['patientName']),
+        date: _d(j['date']),
+        snippet: _s(j['snippet']),
+        matchedTerms: [
+          if (j['matchedTerms'] is List)
+            for (final t in j['matchedTerms'] as List) t.toString(),
+        ],
+        status: _s(j['status']),
+      );
+}
+
+/// The whole case-search payload: hits, the terms the backend extracted,
+/// per-kind counters and whether it is a search or the recent list.
+class CaseSearchResponse {
+  const CaseSearchResponse({
+    required this.results,
+    required this.terms,
+    required this.encounters,
+    required this.chats,
+    required this.answers,
+    required this.mode,
+  });
+
+  final List<CaseSearchResult> results;
+  final List<String> terms;
+  final int encounters;
+  final int chats;
+  final int answers;
+  final String mode;
+
+  int get total => encounters + chats + answers;
+
+  factory CaseSearchResponse.fromJson(Map<String, dynamic> data) {
+    final counts = _m(data['counts']);
+    return CaseSearchResponse(
+      results: [
+        if (data['results'] is List)
+          for (final r in data['results'] as List)
+            if (r is Map) CaseSearchResult.fromJson(Map<String, dynamic>.from(r)),
+      ],
+      terms: [
+        if (data['terms'] is List)
+          for (final t in data['terms'] as List) t.toString(),
+      ],
+      encounters: _i(counts['encounters']),
+      chats: _i(counts['chats']),
+      answers: _i(counts['answers']),
+      mode: _s(data['mode']).isEmpty ? 'search' : _s(data['mode']),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- emergency
+
+/// A doctor as the Emergency Response Network shows them: name, specialty
+/// and city only.
+class EmergencyDoctor {
+  const EmergencyDoctor({
+    required this.id,
+    required this.name,
+    required this.specialization,
+    required this.city,
+    required this.clinicName,
+  });
+
+  final String id;
+  final String name;
+  final String specialization;
+  final String city;
+  final String clinicName;
+
+  factory EmergencyDoctor.fromJson(Object? raw) {
+    final j = _m(raw);
+    return EmergencyDoctor(
+      id: _s(j['id'] ?? j['_id']),
+      name: _s(j['name']),
+      specialization: _s(j['specialization']),
+      city: _s(j['city']),
+      clinicName: _s(j['clinicName']),
+    );
+  }
+}
+
+/// A specialist's bid on an emergency case.
+class EmergencyBid {
+  const EmergencyBid({
+    required this.id,
+    required this.doctor,
+    required this.fee,
+    required this.message,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final String id;
+  final EmergencyDoctor? doctor;
+  final num fee;
+  final String message;
+  final String status;
+  final DateTime? createdAt;
+
+  /// `Rs 1500` without a stray `.0` for whole numbers.
+  String get feeLabel => 'Rs ${fee == fee.roundToDouble() ? fee.toInt() : fee}';
+
+  factory EmergencyBid.fromJson(Map<String, dynamic> j) => EmergencyBid(
+        id: _s(j['id'] ?? j['_id']),
+        doctor: j['doctor'] is Map ? EmergencyDoctor.fromJson(j['doctor']) : null,
+        fee: j['fee'] is num ? j['fee'] as num : 0,
+        message: _s(j['message']),
+        status: _s(j['status']),
+        createdAt: _d(j['createdAt']),
+      );
+}
+
+/// An anonymized urgent case on the marketplace (GET /doctor/emergency/*).
+class EmergencyCase {
+  const EmergencyCase({
+    required this.caseId,
+    required this.postedBy,
+    required this.patientMask,
+    required this.complaint,
+    required this.symptoms,
+    required this.vitals,
+    required this.priorHistory,
+    required this.region,
+    required this.urgency,
+    required this.status,
+    required this.acceptedSpecialist,
+    required this.bidsCount,
+    required this.bids,
+    required this.callLog,
+    required this.outcome,
+    required this.canManage,
+    required this.canDocument,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String caseId;
+  final EmergencyDoctor? postedBy;
+  final PatientMask patientMask;
+  final String complaint;
+  final String symptoms;
+  final Map<String, String> vitals;
+  final String priorHistory;
+  final String region;
+  final String urgency;
+  final String status;
+  final EmergencyDoctor? acceptedSpecialist;
+  final int bidsCount;
+  final List<EmergencyBid> bids;
+  final Map<String, dynamic> callLog;
+  final Map<String, dynamic> outcome;
+  final bool canManage;
+  final bool canDocument;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  /// Vitals with a value, labelled the way the web labels them
+  /// (`bloodPressure` → `Blood Pressure`).
+  List<MapEntry<String, String>> get filledVitals => [
+        for (final e in vitals.entries)
+          if (e.value.trim().isNotEmpty)
+            MapEntry(
+              e.key.replaceAllMapped(RegExp(r'([A-Z])'), (m) => ' ${m[1]}').trim(),
+              e.value.trim(),
+            ),
+      ];
+
+  int? get callMinutes {
+    final sec = callLog['durationSec'];
+    if (sec is! num || sec <= 0) return null;
+    return (sec / 60).round();
+  }
+
+  factory EmergencyCase.fromJson(Map<String, dynamic> j) {
+    final mask = _m(j['patientMask']);
+    final vitals = <String, String>{};
+    final rawVitals = _m(j['vitals']);
+    for (final e in rawVitals.entries) {
+      vitals[e.key] = e.value?.toString() ?? '';
+    }
+    return EmergencyCase(
+      caseId: _s(j['caseId'] ?? j['_id'] ?? j['id']),
+      postedBy: j['postedBy'] is Map ? EmergencyDoctor.fromJson(j['postedBy']) : null,
+      patientMask: PatientMask(
+        mask['age'] == null ? null : _i(mask['age']),
+        _s(mask['gender']),
+      ),
+      complaint: _s(j['complaint']),
+      symptoms: _s(j['symptoms']),
+      vitals: vitals,
+      priorHistory: _s(j['priorHistory']),
+      region: _s(j['region']),
+      urgency: _s(j['urgency']).isEmpty ? 'medium' : _s(j['urgency']),
+      status: _s(j['status']),
+      acceptedSpecialist:
+          j['acceptedSpecialist'] is Map ? EmergencyDoctor.fromJson(j['acceptedSpecialist']) : null,
+      bidsCount: _i(j['bidsCount']),
+      bids: [
+        if (j['bids'] is List)
+          for (final b in j['bids'] as List)
+            if (b is Map) EmergencyBid.fromJson(Map<String, dynamic>.from(b)),
+      ],
+      callLog: _m(j['callLog']),
+      outcome: _m(j['outcome']),
+      canManage: j['canManage'] == true,
+      canDocument: j['canDocument'] == true,
+      createdAt: _d(j['createdAt']),
+      updatedAt: _d(j['updatedAt']),
+    );
+  }
+}
+
+/// One row of "My Bids": the bid and the case it was placed on.
+class MyEmergencyBid {
+  const MyEmergencyBid({required this.bid, required this.caseInfo});
+
+  final EmergencyBid bid;
+  final EmergencyCase? caseInfo;
+
+  factory MyEmergencyBid.fromJson(Map<String, dynamic> j) => MyEmergencyBid(
+        bid: EmergencyBid.fromJson(_m(j['bid'])),
+        caseInfo: j['case'] is Map ? EmergencyCase.fromJson(Map<String, dynamic>.from(j['case'])) : null,
+      );
+}

@@ -253,4 +253,201 @@ class DoctorRepository {
   Future<void> deleteAssistant(String id) async {
     await _api.delete('/clinic/assistants/$id');
   }
+
+  // ---------------------------------------------------------------- tasks
+
+  /// GET /doctor/tasks — the sorted list plus the header counters.
+  Future<(List<DoctorTask>, TaskCounts)> fetchTasks() async {
+    final res = await _api.get('/doctor/tasks');
+    final data = _map(res['data']);
+    return (
+      _list(data['tasks']).map(DoctorTask.fromJson).toList(),
+      TaskCounts.fromJson(data['counts']),
+    );
+  }
+
+  /// POST /doctor/tasks — create a task or delegate it to an assistant.
+  Future<String> createTask({
+    required String title,
+    String description = '',
+    String? assignedTo,
+    String priority = 'normal',
+    String? dueDate,
+  }) async {
+    final res = await _api.post('/doctor/tasks', body: {
+      'title': title.trim(),
+      'description': description.trim(),
+      'assignedTo': assignedTo,
+      'priority': priority,
+      if (dueDate != null && dueDate.isNotEmpty) 'dueDate': dueDate,
+    });
+    return (res['message'] ?? 'Task created.').toString();
+  }
+
+  /// PUT /doctor/tasks/:id — the open → in_progress → done cycle.
+  Future<void> updateTaskStatus(String id, String status) async {
+    await _api.put('/doctor/tasks/$id', body: {'status': status});
+  }
+
+  /// DELETE /doctor/tasks/:id
+  Future<String> deleteTask(String id) async {
+    final res = await _api.delete('/doctor/tasks/$id');
+    return (res['message'] ?? 'Task deleted.').toString();
+  }
+
+  // ---------------------------------------------------------- intelligent inbox
+
+  /// GET /doctor/inbox — the prioritized feed and its counters.
+  Future<(List<InboxItem>, InboxCounts)> fetchInbox() async {
+    final res = await _api.get('/doctor/inbox');
+    final data = _map(res['data']);
+    return (
+      _list(data['items']).map(InboxItem.fromJson).toList(),
+      InboxCounts.fromJson(data['counts']),
+    );
+  }
+
+  /// GET /doctor/access-requests — record-access requests this doctor sent.
+  Future<List<DoctorAccessRequest>> fetchDoctorAccessRequests() async {
+    final res = await _api.get('/doctor/access-requests');
+    return _list(res['data']).map(DoctorAccessRequest.fromJson).toList();
+  }
+
+  // ------------------------------------------------------- clinical memory
+
+  /// GET /doctor/case-search?q=… — natural-language search over past cases.
+  Future<CaseSearchResponse> searchCases(String query) async {
+    final res = await _api.get(
+      '/doctor/case-search',
+      query: query.trim().isEmpty ? null : {'q': query.trim()},
+    );
+    return CaseSearchResponse.fromJson(_map(res['data']));
+  }
+
+  // ------------------------------------------------------ emergency network
+
+  /// GET /doctor/emergency/cases — open cases from other doctors.
+  Future<List<EmergencyCase>> fetchOpenEmergencyCases() async {
+    final res = await _api.get('/doctor/emergency/cases');
+    return _list(res['data']).map(EmergencyCase.fromJson).toList();
+  }
+
+  /// GET /doctor/emergency/my-cases — cases this doctor posted.
+  Future<List<EmergencyCase>> fetchMyEmergencyCases() async {
+    final res = await _api.get('/doctor/emergency/my-cases');
+    return _list(res['data']).map(EmergencyCase.fromJson).toList();
+  }
+
+  /// GET /doctor/emergency/my-bids — this doctor's bids with their cases.
+  Future<List<MyEmergencyBid>> fetchMyEmergencyBids() async {
+    final res = await _api.get('/doctor/emergency/my-bids');
+    return _list(res['data']).map(MyEmergencyBid.fromJson).toList();
+  }
+
+  /// GET /doctor/emergency/my-assigned — cases where a bid was accepted.
+  Future<List<EmergencyCase>> fetchMyAssignedCases() async {
+    final res = await _api.get('/doctor/emergency/my-assigned');
+    return _list(res['data']).map(EmergencyCase.fromJson).toList();
+  }
+
+  /// GET /doctor/emergency/my-resolutions — documented outcomes.
+  Future<List<EmergencyCase>> fetchMyResolutions() async {
+    final res = await _api.get('/doctor/emergency/my-resolutions');
+    return _list(res['data']).map(EmergencyCase.fromJson).toList();
+  }
+
+  /// POST /doctor/emergency/cases — post an anonymized case.
+  Future<String> postEmergencyCase({
+    required int age,
+    required String gender,
+    required String region,
+    required String urgency,
+    required String complaint,
+    String symptoms = '',
+    String priorHistory = '',
+    Map<String, String> vitals = const {},
+  }) async {
+    final res = await _api.post('/doctor/emergency/cases', body: {
+      'patientMask': {'age': age, 'gender': gender},
+      'region': region.trim(),
+      'urgency': urgency,
+      'complaint': complaint.trim(),
+      'symptoms': symptoms.trim(),
+      'priorHistory': priorHistory.trim(),
+      'vitals': {
+        for (final e in vitals.entries) e.key: e.value.trim(),
+      },
+    });
+    return (res['message'] ?? 'Case posted anonymously.').toString();
+  }
+
+  /// GET /doctor/emergency/cases/:id — one case with its bids (poster only).
+  Future<EmergencyCase> fetchEmergencyCase(String id) async {
+    final res = await _api.get('/doctor/emergency/cases/$id');
+    return EmergencyCase.fromJson(_map(res['data']));
+  }
+
+  /// POST /doctor/emergency/cases/:id/bids — place (or replace) a bid.
+  Future<String> placeEmergencyBid(String caseId, {required num fee, String message = ''}) async {
+    final res = await _api.post('/doctor/emergency/cases/$caseId/bids', body: {
+      'fee': fee,
+      'message': message.trim(),
+    });
+    return (res['message'] ?? 'Bid placed.').toString();
+  }
+
+  /// POST /doctor/emergency/cases/:id/bids/:bidId/accept — accept a bid.
+  Future<String> acceptEmergencyBid(String caseId, String bidId) async {
+    final res = await _api.post('/doctor/emergency/cases/$caseId/bids/$bidId/accept');
+    return (res['message'] ?? 'Bid accepted.').toString();
+  }
+
+  /// PUT /doctor/emergency/cases/:id/cancel — cancel a posted case.
+  Future<String> cancelEmergencyCase(String id) async {
+    final res = await _api.put('/doctor/emergency/cases/$id/cancel');
+    return (res['message'] ?? 'Case cancelled.').toString();
+  }
+
+  /// POST /doctor/emergency/cases/:id/call/start — start the masked call.
+  Future<void> startEmergencyCall(String id) async {
+    await _api.post('/doctor/emergency/cases/$id/call/start');
+  }
+
+  /// POST /doctor/emergency/cases/:id/call/end — end and log the call.
+  Future<String> endEmergencyCall(String id, {String notes = ''}) async {
+    final res = await _api.post('/doctor/emergency/cases/$id/call/end', body: {
+      'notes': notes.trim(),
+    });
+    return (res['message'] ?? 'Call logged.').toString();
+  }
+
+  /// POST /doctor/emergency/cases/:id/outcome — document the outcome.
+  Future<String> documentEmergencyOutcome(
+    String id, {
+    required String summary,
+    String suggestedFollowUp = '',
+  }) async {
+    final res = await _api.post('/doctor/emergency/cases/$id/outcome', body: {
+      'summary': summary.trim(),
+      'suggestedFollowUp': suggestedFollowUp.trim(),
+    });
+    return (res['message'] ?? 'Outcome documented.').toString();
+  }
+
+  // ------------------------------------------------------------- doctor AI
+
+  /// POST /doctor/ai/assistant — the Doctor AI chat (practice + learning
+  /// modes). Returns the raw envelope: `{ success, reply, sources?, … }`.
+  Future<Map<String, dynamic>> askDoctorAI({
+    required String mode,
+    required String message,
+    required List<Map<String, dynamic>> history,
+    required String preferredLanguage,
+  }) =>
+      _api.post('/doctor/ai/assistant', body: {
+        'mode': mode,
+        'message': message,
+        'history': history,
+        'preferredLanguage': preferredLanguage,
+      });
 }

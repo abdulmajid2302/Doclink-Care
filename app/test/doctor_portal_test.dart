@@ -8,7 +8,7 @@ import 'package:app/features/doctor/doctor_assistants_screen.dart';
 import 'package:app/features/doctor/doctor_chat_thread_screen.dart';
 import 'package:app/features/doctor/doctor_clinics_screen.dart';
 import 'package:app/features/doctor/doctor_home_screen.dart';
-import 'package:app/features/doctor/doctor_inbox_screen.dart';
+import 'package:app/features/doctor/doctor_questions_screen.dart';
 import 'package:app/features/doctor/doctor_profile_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -231,7 +231,7 @@ void main() {
       return jsonReply(404, {'success': false, 'message': 'Not found'});
     });
     final c = await _doctor(tester, adapter);
-    await _pump(tester, c, const DoctorInboxScreen(initialTab: 'questions'));
+    await _pump(tester, c, const DoctorQuestionsScreen());
 
     expect(find.text('Itchy skin at night'), findsOneWidget);
     expect(find.text('25 yrs · Female'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../shared/widgets/portal_ui.dart';
+import 'doctor_ai_modal.dart';
 import 'doctor_bottom_nav_bar.dart';
 import '../../../core/l10n/app_lang.dart';
 
@@ -107,7 +108,9 @@ class DoctorPage extends StatelessWidget {
           Expanded(child: body),
         ],
       ),
-      floatingActionButton: floatingActionButton,
+      // The Doctor AI launcher rides on every doctor screen (the web's
+      // layout-level FAB), unless a screen brings its own action button.
+      floatingActionButton: floatingActionButton ?? const DoctorAIFab(),
       bottomNavigationBar: tab == null ? null : DoctorBottomNavBar(activeTab: tab!),
     );
   }
