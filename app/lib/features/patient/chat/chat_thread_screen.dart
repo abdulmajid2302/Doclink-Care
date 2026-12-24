@@ -10,6 +10,7 @@ import '../../../core/auth/session.dart';
 import '../../../core/chat/chat_outbox.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/realtime/realtime.dart';
+import '../../../core/utils/prescription_pdf.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import 'chat_widgets.dart';
@@ -124,7 +125,14 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           await _repo.sendImage(threadId, m.imageBytes!, m.imageName ?? 'photo.jpg',
               mimeType: m.imageMime, clientMessageId: m.clientMessageId);
         } else {
-          await _repo.sendMessage(threadId, m.text, clientMessageId: m.clientMessageId);
+          final (_, urgentScan) =
+              await _repo.sendMessage(threadId, m.text, clientMessageId: m.clientMessageId);
+          if (urgentScan && mounted) {
+            _toast(
+              'This message was flagged as URGENT. Please call emergency services if the situation is life-threatening.'
+                  .tr,
+            );
+          }
         }
       },
       onDelivered: () => _load(quiet: true),
@@ -248,6 +256,23 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   void _toast(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// The web's "Download PDF" on a doctor's medical reply.
+  Future<void> _downloadReply(Map<String, dynamic> reply) async {
+    try {
+      final doctor = _thread?.doctor ?? widget.doctor;
+      final user = ref.read(sessionProvider).user;
+      final patientName = (user['name'] ?? user['fullName'] ?? 'DocLink Patient').toString();
+      await downloadPrescriptionPdf(
+        doctorName: doctor?.name ?? '',
+        doctorSpecialty: doctor?.specialization ?? '',
+        patientName: patientName,
+        prescription: reply,
+      );
+    } catch (_) {
+      _toast('Could not download prescription.'.tr);
+    }
   }
 
   @override
@@ -447,7 +472,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     ),
                   ),
                 ),
-              if (reply != null) MedicalReplyCard(reply: reply),
+              if (reply != null)
+                MedicalReplyCard(reply: reply, onDownload: () => _downloadReply(reply)),
               if (m.text.isNotEmpty)
                 Text(m.text, style: TextStyle(fontSize: 14, color: fg, height: 1.35)),
               const SizedBox(height: 3),

@@ -4,10 +4,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/utils/prescription_pdf.dart';
 import '../../shared/widgets/portal_ui.dart';
 import '../clinic/data/clinic_repository.dart';
 import '../doctor/data/doctor_models.dart';
-import '../doctor/widgets/appointment_actions.dart' show minutesOfDay;
+import '../doctor/widgets/appointment_actions.dart' show PrescriptionView, minutesOfDay;
 import 'data/assistant_repository.dart';
 import '../../core/l10n/app_lang.dart';
 
@@ -237,10 +238,66 @@ class _AssistantAppointmentsViewState extends ConsumerState<AssistantAppointment
                         icon: const Icon(LucideIcons.ticket, size: 15),
                         label: Text('Arrived · token'.tr, style: TextStyle(fontWeight: FontWeight.w900)),
                       ),
+                    // Completed: view the report and download it as PDF,
+                    // exactly like the web's assistant appointments row.
+                    if (a.status == 'Completed' && ap.hasPrescription) ...[
+                      TextButton.icon(
+                        onPressed: () => _viewReport(a),
+                        icon: const Icon(LucideIcons.fileText, size: 15),
+                        label: Text('View Report'.tr,
+                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => downloadPrescriptionPdf(
+                          doctorName: ap.doctorName,
+                          doctorSpecialty: ap.doctorSpecialty,
+                          doctorClinic: ap.clinicName,
+                          patientName: a.patientName,
+                          prescription: ap.prescription!,
+                        ),
+                        icon: const Icon(LucideIcons.download, size: 15),
+                        label:
+                            Text('PDF'.tr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5)),
+                      ),
+                    ],
+                    if (a.status == 'Completed' && !ap.hasPrescription)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(LucideIcons.circleCheck, size: 15, color: PortalColors.emerald),
+                          const SizedBox(width: 5),
+                          Text('Visit completed'.tr,
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: PortalColors.emerald)),
+                        ],
+                      ),
                   ],
                 ),
               ),
             ]),
+        ],
+      ),
+    );
+  }
+
+  /// Completed visit: read the doctor's report (web: View Report modal).
+  void _viewReport(DoctorAppointment a) {
+    final ap = a.appointment;
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Prescription'.tr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(child: PrescriptionView(prescription: ap.prescription!)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Close'.tr, style: const TextStyle(fontWeight: FontWeight.w900)),
+          ),
         ],
       ),
     );

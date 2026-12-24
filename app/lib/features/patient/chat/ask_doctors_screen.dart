@@ -74,12 +74,18 @@ class _AskDoctorsScreenState extends ConsumerState<AskDoctorsScreen> {
   }
 
   Future<void> _ask() async {
-    final asked = await Navigator.of(context).push<bool>(
+    final asked = await Navigator.of(context).push<HealthQuestion?>(
       MaterialPageRoute(builder: (_) => const _AskQuestionForm()),
     );
-    if (asked == true && mounted) {
+    if (asked != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Your question was sent to every verified doctor.'.tr)),
+        SnackBar(
+          content: Text(
+            asked.isUrgent
+                ? "Your question is live and was flagged urgent for doctors' attention.".tr
+                : 'Your question was sent to every verified doctor.'.tr,
+          ),
+        ),
       );
       _load(quiet: true);
     }
@@ -262,14 +268,14 @@ class _AskQuestionFormState extends ConsumerState<_AskQuestionForm> {
     if (_posting || !(_form.currentState?.validate() ?? false)) return;
     setState(() => _posting = true);
     try {
-      await ref.read(chatRepositoryProvider).askQuestion(
+      final q = await ref.read(chatRepositoryProvider).askQuestion(
             title: _title.text,
             body: _body.text,
             age: int.parse(_age.text.trim()),
             category: _category.text,
             lastDisease: _lastDisease.text,
           );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(q);
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));

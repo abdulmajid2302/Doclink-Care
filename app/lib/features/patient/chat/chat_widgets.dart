@@ -247,9 +247,12 @@ String chatImageUrl(String path) {
 /// A doctor's structured reply in a chat: diagnosis, medications, advice,
 /// follow-up (fields as the backend stores them).
 class MedicalReplyCard extends StatelessWidget {
-  const MedicalReplyCard({super.key, required this.reply});
+  const MedicalReplyCard({super.key, required this.reply, this.onDownload});
 
   final Map<String, dynamic> reply;
+
+  /// When set, offers the web's "Download PDF" action for this reply.
+  final VoidCallback? onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +297,25 @@ class MedicalReplyCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(label.tr, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: ChatPalette.body)),
             Text(value, style: const TextStyle(fontSize: 13, color: ChatPalette.ink, height: 1.35)),
+          ],
+          if (onDownload != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onDownload,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF15803D),
+                side: const BorderSide(color: Color(0xFFBBF7D0)),
+                backgroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                visualDensity: VisualDensity.compact,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+              ),
+              icon: const Icon(LucideIcons.fileText, size: 13),
+              label: Text(
+                'Download PDF'.tr,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
+              ),
+            ),
           ],
         ],
       ),
