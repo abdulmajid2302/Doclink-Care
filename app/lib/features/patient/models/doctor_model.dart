@@ -14,6 +14,11 @@ class DoctorModel {
   final bool emergencyAvailableNow;
   final bool isAvailable;
   final double? distance;
+
+  /// Clinic coordinates from the backend's GeoJSON `coordinates`
+  /// (`[lng, lat]`), used for the nearby radius like the web.
+  final double? lat;
+  final double? lng;
   final String? profileImage;
   final String? bio;
   final String? education;
@@ -34,6 +39,8 @@ class DoctorModel {
     this.emergencyAvailableNow = false,
     this.isAvailable = true,
     this.distance,
+    this.lat,
+    this.lng,
     this.profileImage,
     this.bio,
     this.education,
@@ -85,6 +92,31 @@ class DoctorModel {
   bool get isAvailableEmergency => emergencyAvailableNow;
   bool get isElite => rating >= 4.8 && numReviews > 0;
 
+  /// Same doctor with a freshly computed distance (km) from the patient's
+  /// pinned or GPS location — mirrors the web's haversine enrichment.
+  DoctorModel withDistance(double? km) => DoctorModel(
+        id: id,
+        name: name,
+        specialty: specialty,
+        rating: rating,
+        numReviews: numReviews,
+        experience: experience,
+        fees: fees,
+        clinicName: clinicName,
+        address: address,
+        city: city,
+        emergencyAvailableNow: emergencyAvailableNow,
+        isAvailable: isAvailable,
+        distance: km,
+        lat: lat,
+        lng: lng,
+        profileImage: profileImage,
+        bio: bio,
+        education: education,
+        availableDays: availableDays,
+        availableSlots: availableSlots,
+      );
+
   String get initials {
     final clean = baseName;
     if (clean.isEmpty) return 'D';
@@ -107,6 +139,35 @@ class DoctorModel {
       }
     }
     if (address.isEmpty) address = json['city']?.toString() ?? '';
+
+    // GeoJSON point: coordinates are [lng, lat]. The backend stores it at
+    // the top level and inside each clinic; prefer the top-level copy.
+    double? lat;
+    double? lng;
+    void readCoords(Object? raw) {
+      if (lat != null || raw == null) return;
+      List<dynamic>? list;
+      if (raw is Map && raw['coordinates'] is List) {
+        list = raw['coordinates'] as List<dynamic>;
+      } else if (raw is List) {
+        list = raw;
+      }
+      if (list != null && list.length >= 2 && list[0] is num && list[1] is num) {
+        lng = (list[0] as num).toDouble();
+        lat = (list[1] as num).toDouble();
+      }
+    }
+
+    readCoords(json['coordinates']);
+    if (lat == null && json['clinics'] is List && (json['clinics'] as List).isNotEmpty) {
+      final first = (json['clinics'] as List)[0];
+      if (first is Map) readCoords(first['coordinates']);
+    }
+    // Never trust the [0, 0] placeholder the backend fills in.
+    if (lat == 0 && lng == 0) {
+      lat = null;
+      lng = null;
+    }
 
     final name = (json['name'] != null && json['name'].toString().isNotEmpty)
         ? json['name'].toString()
@@ -176,6 +237,8 @@ class DoctorModel {
       emergencyAvailableNow: json['emergencyAvailableNow'] == true,
       isAvailable: json['isAvailable'] != false,
       distance: (json['distance'] is num) ? (json['distance'] as num).toDouble() : null,
+      lat: lat,
+      lng: lng,
       profileImage: json['profileImage']?.toString(),
       bio: json['bio']?.toString(),
       education: (json['education'] ?? json['qualification'])?.toString(),

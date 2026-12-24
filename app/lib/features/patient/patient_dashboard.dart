@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -19,6 +19,7 @@ import 'widgets/patient_navbar.dart';
 import 'widgets/patient_home_dashboard.dart';
 import 'widgets/patient_profile_view.dart';
 import 'widgets/patient_search_header.dart';
+import 'widgets/location_pin_picker.dart';
 import 'data/common_diseases.dart';
 import 'widgets/web_doctor_card.dart';
 import 'widgets/doctor_list_card.dart';
@@ -58,7 +59,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   String _selectedSpecialty = 'all';
   bool _showNearbyOnly = false;
   bool _showEmergencyOnly = false;
-  final String _userCity = 'Hyderabad';
+  String _userCity = 'Hyderabad';
   double? _userLat;
   double? _userLng;
   bool _isLocatingNearby = false;
@@ -155,8 +156,23 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   }
 
   List<DoctorModel> get _filteredDoctors {
+    // Like the web's DoctorDiscovery: while "Near Me" is on, compute each
+    // doctor's straight-line distance from the pinned/GPS location so the
+    // strict 2 km filter and closest-first sort work.
+    var docs = _doctors;
+    final pinLat = _userLat;
+    final pinLng = _userLng;
+    if (_showNearbyOnly && pinLat != null && pinLng != null) {
+      docs = docs
+          .map(
+            (d) => (d.distance == null && d.lat != null && d.lng != null)
+                ? d.withDistance(_haversineKm(pinLat, pinLng, d.lat!, d.lng!))
+                : d,
+          )
+          .toList();
+    }
     return filterAndRankDoctors(
-      doctors: _doctors,
+      doctors: docs,
       query: _searchController.text,
       specialty: _selectedSpecialty,
       showEmergencyOnly: _showEmergencyOnly,
@@ -165,6 +181,20 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
       userLat: _userLat,
       userLng: _userLng,
     );
+  }
+
+  /// Great-circle distance in km — the same haversine the web uses.
+  static double _haversineKm(double lat1, double lng1, double lat2, double lng2) {
+    const deg = 3.141592653589793 / 180;
+    const r = 6371.0;
+    final dLat = (lat2 - lat1) * deg;
+    final dLng = (lng2 - lng1) * deg;
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * deg) *
+            math.cos(lat2 * deg) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
   }
 
   /// Loads everything the dashboard shows. Each part reports its own error.
@@ -404,88 +434,53 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
       return;
     }
 
+    // Foodpanda-style pin picker — the same "Near Me" flow as the web:
+    // move the map under the fixed pin (GPS jumps there first), confirm,
+    // and the strict 2 km radius filter switches on.
     setState(() => _isLocatingNearby = true);
-
-    try {
-      bool serviceEnabled = false;
-      try {
-        serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      } catch (_) {}
-
-      if (!serviceEnabled && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(LucideIcons.mapPinOff, color: Colors.white, size: 16),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text('Device location service is off. Applying standard 2 km (2000m) radius filter.'.tr),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.slate800,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-
-      if (permission == LocationPermission.whileInUse ||
-          permission == LocationPermission.always) {
-        try {
-          final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: Duration(seconds: 4),
-            ),
-          );
-          _userLat = pos.latitude;
-          _userLng = pos.longitude;
-        } catch (e) {
-          debugPrint('Could not retrieve GPS coordinates: $e');
-        }
-      }
-    } catch (e) {
-      debugPrint('Location check error: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLocatingNearby = false;
-          _showNearbyOnly = true;
-        });
-
-        final nearbyCount = _filteredDoctors.length;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(LucideIcons.navigation, color: Colors.white, size: 16),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    nearbyCount > 0
-                        ? 'Showing {n} verified doctor(s) within 2 km (2000m)'.trf({'n': nearbyCount})
-                        : 'No doctors found within 2 km of your location',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.primary,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
+    final pinned = await LocationPinPickerPage.show(
+      context,
+      initialLat: _userLat,
+      initialLng: _userLng,
+      initialCity: _userCity,
+    );
+    if (!mounted) return;
+    if (pinned == null) {
+      setState(() => _isLocatingNearby = false);
+      return;
     }
+
+    setState(() {
+      _userLat = pinned.lat;
+      _userLng = pinned.lng;
+      _userCity = pinned.city;
+      _showNearbyOnly = true;
+      _isLocatingNearby = false;
+    });
+
+    final nearbyCount = _filteredDoctors.length;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(LucideIcons.navigation, color: Colors.white, size: 16),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                nearbyCount > 0
+                    ? 'Showing {n} verified doctor(s) within 2 km (2000m)'.trf({'n': nearbyCount})
+                    : 'No doctors found within 2 km of your location',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _openAIAssistant({String? initialQuery}) {
