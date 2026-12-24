@@ -29,13 +29,6 @@ const List<NavItem> adminNavItems = [
   NavItem('security', 'Security', LucideIcons.shieldCheck, PortalColors.emerald),
 ];
 
-/// Placeholder body for a master-panel section that is not ported yet.
-Widget comingSoon(String title) => PortalNotice(
-      icon: LucideIcons.clipboardList,
-      title: title,
-      message: 'This section is being prepared.',
-    );
-
 /// The success/error strip shown under the page header (web: the
 /// `message` box on every master-panel page).
 class AdminMessage extends StatelessWidget {

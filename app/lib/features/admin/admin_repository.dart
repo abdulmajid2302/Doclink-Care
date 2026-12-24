@@ -154,17 +154,22 @@ class AdminRepository {
   Future<Map<String, dynamic>> mfaSetup() async =>
       _map((await _api.post('$base/mfa/setup'))['data']);
 
-  Future<void> mfaVerifySetup(String code) =>
-      _api.post('$base/mfa/verify-setup', body: {'code': code});
+  /// Returns the whole envelope so the caller can read `data.backupCodes`.
+  Future<Map<String, dynamic>> mfaVerifySetup(String code, {String? mfaSecret}) =>
+      _api.post(
+        '$base/mfa/verify-setup',
+        body: {
+          'code': code,
+          if (mfaSecret != null && mfaSecret.isNotEmpty) 'mfaSecret': mfaSecret,
+        },
+      );
 
-  Future<void> mfaDisable({String? code}) async {
-    final body = <String, dynamic>{};
-    if (code != null) body['code'] = code;
-    await _api.post('$base/mfa/disable', body: body);
-  }
+  Future<void> mfaDisable({required String password, required String code}) =>
+      _api.post('$base/mfa/disable', body: {'password': password, 'code': code});
 
-  Future<List<String>> mfaRegenerateBackupCodes() async {
-    final res = await _api.post('$base/mfa/regenerate-backup-codes');
+  Future<List<String>> mfaRegenerateBackupCodes({required String code}) async {
+    final res =
+        await _api.post('$base/mfa/regenerate-backup-codes', body: {'code': code});
     final data = res['data'];
     if (data is List) return data.map((e) => '$e').toList();
     if (data is Map && data['backupCodes'] is List) {
