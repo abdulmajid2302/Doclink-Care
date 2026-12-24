@@ -16,12 +16,9 @@ import 'models/doctor_model.dart';
 import 'models/appointment_model.dart';
 import 'widgets/patient_appointments_view.dart';
 import 'widgets/patient_navbar.dart';
+import 'widgets/patient_home_dashboard.dart';
 import 'widgets/patient_profile_view.dart';
 import 'widgets/patient_search_header.dart';
-import 'widgets/doctor_discovery_hero.dart';
-import 'widgets/quick_help_cards.dart';
-import 'widgets/elite_carousel.dart';
-import 'widgets/common_diseases_section.dart';
 import 'data/common_diseases.dart';
 import 'widgets/web_doctor_card.dart';
 import 'widgets/doctor_list_card.dart';
@@ -160,22 +157,6 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   List<DoctorModel> get _filteredDoctors {
     return filterAndRankDoctors(
       doctors: _doctors,
-      query: _searchController.text,
-      specialty: _selectedSpecialty,
-      showEmergencyOnly: _showEmergencyOnly,
-      showNearbyOnly: _showNearbyOnly,
-      userCity: _userCity,
-      userLat: _userLat,
-      userLng: _userLng,
-    );
-  }
-
-  List<DoctorModel> get _filteredEliteDoctors {
-    final baseList = _eliteDoctors.isNotEmpty
-        ? _eliteDoctors
-        : _doctors.where((d) => d.isElite).toList();
-    return filterAndRankDoctors(
-      doctors: baseList,
       query: _searchController.text,
       specialty: _selectedSpecialty,
       showEmergencyOnly: _showEmergencyOnly,
@@ -1226,8 +1207,6 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   }
 
   Widget _buildHomeView(bool isDark) {
-    final filtered = _filteredDoctors;
-
     return RefreshIndicator(
       onRefresh: _loadLiveDataFromBackend,
       color: const Color(0xFF38B6FF),
@@ -1235,148 +1214,63 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 120),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. AI Disease Detector Hero Card
-            DoctorDiscoveryHero(
-              onOpenAIModal: (symptom) => _openAIAssistant(initialQuery: symptom),
-              onStartChat: _openChatDrawer,
-            ),
-
-
-            // 3. Quick Action Help Cards (4 cards)
-            QuickHelpCards(
-              onAskAllDoctors: _openQuestionBoard,
-              onChatWithDoctor: _openChatDrawer,
-              onLiveTeleconsult: () {
-                setState(() {
-                  _selectedSpecialty = 'all';
-                  _currentNavIndex = 1;
-                });
-              },
-            ),
-
-            // 5. Elite Top Choice Carousel
-            EliteCarousel(
-              eliteDoctors: _filteredEliteDoctors,
-              onBookDoctor: (doctor) => _openBookingModal(doctor),
-              onViewProfile: (doctor) => _openDoctorProfile(doctor),
-              onUrgentBook: (doctor) => _openBookingModal(doctor, initialUrgent: true),
-              onBookAt: (doctor, date, slot) => _openBookingModal(doctor, initialDate: date, initialTime: slot.time),
+            PatientHomeDashboard(
+              isLoggedIn: !_isGuest,
+              appointments: _appointments,
+              appointmentsLoading: _isLoadingAppointments,
+              doctors: _doctors,
+              doctorsLoading: _isLoadingDoctors,
+              eliteDoctors: _eliteDoctors,
               nextSlots: _nextSlots,
               slotsLoading: _nextSlotsLoading,
-            ),
-
-            // 6. Common diseases (after Elite Specialists)
-            CommonDiseasesSection(onFindDoctors: _findDoctorsForDisease),
-
-            // Medical Directory header with the "Emergency Now" filter
-            MedicalDirectoryHeader(
-              count: filtered.length,
-              showEmergencyOnly: _showEmergencyOnly,
-              onToggleEmergency: () {
-                setState(() => _showEmergencyOnly = !_showEmergencyOnly);
+              onBookAppointment: (doctor) => _openBookingModal(doctor),
+              onBookAt: (doctor, date, slot) =>
+                  _openBookingModal(doctor, initialDate: date, initialTime: slot.time),
+              onUrgentBook: (doctor) => _openBookingModal(doctor, initialUrgent: true),
+              onViewProfile: (doctor) => _openDoctorProfile(doctor),
+              onOpenAI: () => _openAIAssistant(),
+              onDiseaseClick: _findDoctorsForDisease,
+              onNavigate: (target) {
+                switch (target) {
+                  case 'doctors':
+                    setState(() => _currentNavIndex = 1);
+                    break;
+                  case 'top-rated':
+                    setState(() => _currentNavIndex = 2);
+                    break;
+                  case 'appointments':
+                    setState(() => _currentNavIndex = 3);
+                    break;
+                  case 'chat':
+                    _openChatDrawer();
+                    break;
+                  case 'ask':
+                    _openQuestionBoard();
+                    break;
+                  case 'passport':
+                  case 'passport-records':
+                    setState(() {
+                      _passportSeed = 'records';
+                      _currentNavIndex = 5;
+                    });
+                    break;
+                  case 'passport-sharing':
+                    setState(() {
+                      _passportSeed = 'sharing';
+                      _currentNavIndex = 5;
+                    });
+                    break;
+                  case 'journey':
+                    setState(() => _currentNavIndex = 6);
+                    break;
+                  case 'signup':
+                    context.go('/patient/signup');
+                    break;
+                }
               },
             ),
-
-            if (_showNearbyOnly)
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFF0F2537), const Color(0xFF1E293B)]
-                        : [const Color(0xFFEFF6FF), const Color(0xFFF0FDF4)],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(LucideIcons.navigation, size: 14, color: Colors.white),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'NEARBY SPECIALISTS • WITHIN 2 KM (2000M)'.tr,
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          Text(
-                            filtered.isNotEmpty
-                                ? '{n} doctors within 2 km of your location (closest first)'.trf({'n': filtered.length})
-                                : 'No doctors found within 2,000 meters',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? AppColors.slate300 : AppColors.slate700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () {
-                        setState(() => _showNearbyOnly = false);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-
-            if (_isLoadingDoctors)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(40),
-                  child: CircularProgressIndicator(color: Color(0xFF38B6FF)),
-                ),
-              )
-            else if (_doctorsError != null && _doctors.isEmpty)
-              _buildErrorState(isDark, _doctorsError!, () => _loadDoctors(forceRefresh: true))
-            else if (filtered.isEmpty)
-              _buildEmptyDoctorState(isDark)
-            else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: kDirectoryGutter),
-                itemCount: filtered.length,
-                itemBuilder: (context, index) {
-                  final doctor = filtered[index];
-                  return RepaintBoundary(
-                    key: ValueKey('home_doc_${doctor.id}'),
-                    child: _doctorCard(doctor),
-                  );
-                },
-              ),
-
-            // web: "View Entire Directory" under the list when it is long
-            if (!_isLoadingDoctors && filtered.length > 3)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 54.4), // py-16
-                child: Center(child: _buildViewDirectoryButton(isDark)),
-              ),
-
-            // The page ends with who we are, the medical disclaimer and the legal pages.
             const AppFooter(),
           ],
         ),
@@ -1418,51 +1312,6 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           ]),
         ),
       ]),
-    );
-  }
-
-  /// `px-10 py-5 rounded-full border-2 border-slate-200 shadow-2xl
-  /// font-black uppercase text-[10px] tracking-[0.3em] gap-6`.
-  Widget _buildViewDirectoryButton(bool isDark) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: AppColors.shadowModal,
-      ),
-      child: Material(
-        color: isDark ? AppColors.slate900 : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-          side: BorderSide(color: isDark ? AppColors.slate800 : AppColors.slate200, width: 2),
-        ),
-        child: InkWell(
-          customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-          onTap: () => _onNavTap(1),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 17),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    'VIEW ENTIRE DIRECTORY'.tr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 3.0,
-                      color: isDark ? Colors.white : AppColors.slate900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 20.4),
-                Icon(LucideIcons.arrowRight, size: 24, color: isDark ? Colors.white : AppColors.slate900),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 

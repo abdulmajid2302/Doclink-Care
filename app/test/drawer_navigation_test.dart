@@ -56,7 +56,7 @@ void main() {
 
     await openDrawerAndTap('Home');
     expect(find.byType(PatientDashboard), findsOneWidget);
-    expect(find.text('SMART DISCOVERY'), findsOneWidget);
+    expect(find.text('NEXT APPOINTMENT'), findsOneWidget); // new home hero
     expect(tester.takeException(), isNull);
   });
 }
