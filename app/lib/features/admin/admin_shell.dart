@@ -36,6 +36,38 @@ Widget comingSoon(String title) => PortalNotice(
       message: 'This section is being prepared.',
     );
 
+/// The success/error strip shown under the page header (web: the
+/// `message` box on every master-panel page).
+class AdminMessage extends StatelessWidget {
+  const AdminMessage({super.key, required this.text, required this.error});
+
+  final String text;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = error ? PortalColors.red : PortalColors.green;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(error ? LucideIcons.circleX : LucideIcons.circleCheck, size: 19, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text,
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: color)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The master-panel chrome: sticky top bar, horizontal nav strip on wide
 /// screens and a drawer on mobile (web: AdminNavbar).
 class AdminShell extends ConsumerStatefulWidget {

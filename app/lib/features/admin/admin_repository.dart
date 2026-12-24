@@ -51,8 +51,17 @@ class AdminRepository {
 
   // ── Doctor management ───────────────────────────────────
 
-  Future<List<Map<String, dynamic>>> allDoctors() async =>
-      _rows((await _api.get('$base/doctors/all'))['data']);
+  Future<List<Map<String, dynamic>>> allDoctors({
+    String status = '',
+    String search = '',
+  }) async =>
+      _rows((await _api.get(
+        '$base/doctors/all',
+        query: {
+          if (status.isNotEmpty) 'status': status,
+          if (search.isNotEmpty) 'search': search,
+        },
+      ))['data']);
 
   Future<Map<String, dynamic>> doctorDetails(String id) async =>
       _map((await _api.get('$base/doctors/$id'))['data']);
@@ -73,8 +82,10 @@ class AdminRepository {
   Future<void> updateDoctor(String id, Map<String, dynamic> body) =>
       _api.put('$base/doctors/update/$id', body: body);
 
-  Future<void> deleteDoctor(String id) =>
-      _api.delete('$base/doctors/delete/$id');
+  Future<void> deleteDoctor(String id, {String? adminCode}) => _api.delete(
+        '$base/doctors/delete/$id',
+        body: {if (adminCode != null && adminCode.isNotEmpty) 'adminCode': adminCode},
+      );
 
   /// The licence scan behind Bearer auth (web: the blob fetch).
   Future<List<int>> licenseView(String id) async =>
