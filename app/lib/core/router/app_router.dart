@@ -25,6 +25,10 @@ import '../../features/doctor/doctor_rejected_screen.dart';
 import '../../features/assistant/assistant_login_screen.dart';
 import '../../features/assistant/assistant_home_screen.dart';
 import '../../features/assistant/assistant_settings_screen.dart';
+import '../../features/admin/admin_shell.dart';
+import '../../features/admin/admin_login_screen.dart';
+import '../../features/admin/admin_signup_screen.dart';
+import '../../features/admin/admin_dashboard_view.dart';
 import '../../features/patient/chat/ask_doctors_screen.dart';
 import '../../features/patient/chat/patient_chat_screen.dart';
 import '../../features/doctor/doctor_assistants_screen.dart';
@@ -240,6 +244,69 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     GoRoute(
       path: '/assistant/settings',
       builder: (context, state) => const AssistantSettingsScreen(),
+    ),
+
+    // Admin (master-panel) — same obscure prefix as the web
+    GoRoute(
+      path: '/master-panel',
+      redirect: (context, state) => '/master-panel/dashboard',
+    ),
+    GoRoute(
+      path: '/master-panel/login',
+      builder: (context, state) => const AdminLoginScreen(),
+    ),
+    GoRoute(
+      path: '/master-panel/signup',
+      builder: (context, state) => const AdminSignupScreen(),
+    ),
+    GoRoute(
+      path: '/master-panel/dashboard',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'dashboard',
+        child: AdminDashboardView(),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/doctors',
+      builder: (context, state) => AdminShell(
+        currentPage: 'doctors',
+        child: comingSoon('Doctors'),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/patients',
+      builder: (context, state) => AdminShell(
+        currentPage: 'patients',
+        child: comingSoon('Patients'),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/analytics',
+      builder: (context, state) => AdminShell(
+        currentPage: 'analytics',
+        child: comingSoon('Analytics'),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/broadcast',
+      builder: (context, state) => AdminShell(
+        currentPage: 'broadcast',
+        child: comingSoon('Broadcast'),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/reviews',
+      builder: (context, state) => AdminShell(
+        currentPage: 'reviews',
+        child: comingSoon('Reviews'),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/security',
+      builder: (context, state) => AdminShell(
+        currentPage: 'security',
+        child: comingSoon('Security'),
+      ),
     ),
   ],
   );

@@ -35,6 +35,8 @@ const _authScreens = {
   '/doctor/login',
   '/doctor/signup',
   '/assistant/login',
+  '/master-panel/login',
+  '/master-panel/signup',
 };
 
 /// Doctor routes that must stay reachable without a doctor session.
@@ -51,8 +53,16 @@ const _assistantPublic = {
   '/assistant/forgot-password',
 };
 
+const _adminPublic = {
+  '/master-panel/login',
+  '/master-panel/signup',
+};
+
 /// The role a location needs, or null when it is public.
 UserRole? requiredRoleFor(String location) {
+  if (location == '/master-panel' || location.startsWith('/master-panel/')) {
+    return _adminPublic.contains(location) ? null : UserRole.admin;
+  }
   if (location == '/doctor' || location.startsWith('/doctor/')) {
     return _doctorPublic.contains(location) ? null : UserRole.doctor;
   }

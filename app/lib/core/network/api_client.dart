@@ -113,6 +113,13 @@ class ApiClient {
   }) =>
       _send('PUT', path, body: body, cancelToken: cancelToken);
 
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Object? body,
+    CancelToken? cancelToken,
+  }) =>
+      _send('PATCH', path, body: body, cancelToken: cancelToken);
+
   Future<Map<String, dynamic>> delete(
     String path, {
     Object? body,
@@ -136,6 +143,19 @@ class ApiClient {
         path,
         data: body,
         options: Options(method: 'POST', responseType: ResponseType.bytes, extra: {'skipAuth': true}),
+      );
+      return Uint8List.fromList(response.data ?? const []);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  /// GET that returns raw bytes (e.g. a licence file behind Bearer auth).
+  Future<Uint8List> getForBytes(String path) async {
+    try {
+      final response = await _dio.request<List<int>>(
+        path,
+        options: Options(method: 'GET', responseType: ResponseType.bytes),
       );
       return Uint8List.fromList(response.data ?? const []);
     } on DioException catch (e) {
