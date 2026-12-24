@@ -124,8 +124,13 @@ class AdminRepository {
   Future<void> createAnnouncement({
     required String title,
     required String message,
+    String target = 'doctors',
+    String type = 'info',
   }) =>
-      _api.post('$base/announcements', body: {'title': title, 'message': message});
+      _api.post(
+        '$base/announcements',
+        body: {'title': title, 'message': message, 'target': target, 'type': type},
+      );
 
   Future<void> deleteAnnouncement(String id) =>
       _api.delete('$base/announcements/$id');
