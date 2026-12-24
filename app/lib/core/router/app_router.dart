@@ -30,6 +30,7 @@ import '../../features/admin/admin_login_screen.dart';
 import '../../features/admin/admin_signup_screen.dart';
 import '../../features/admin/admin_dashboard_view.dart';
 import '../../features/admin/admin_doctors_view.dart';
+import '../../features/admin/admin_patients_view.dart';
 import '../../features/patient/chat/ask_doctors_screen.dart';
 import '../../features/patient/chat/patient_chat_screen.dart';
 import '../../features/doctor/doctor_assistants_screen.dart';
@@ -276,9 +277,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
     GoRoute(
       path: '/master-panel/patients',
-      builder: (context, state) => AdminShell(
+      builder: (context, state) => const AdminShell(
         currentPage: 'patients',
-        child: comingSoon('Patients'),
+        child: AdminPatientsView(),
       ),
     ),
     GoRoute(

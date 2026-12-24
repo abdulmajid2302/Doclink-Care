@@ -96,17 +96,22 @@ class AdminRepository {
 
   // ── Patient management ──────────────────────────────────
 
-  Future<List<Map<String, dynamic>>> allPatients() async =>
-      _rows((await _api.get('$base/patients/all'))['data']);
+  Future<List<Map<String, dynamic>>> allPatients({String search = ''}) async =>
+      _rows((await _api.get(
+        '$base/patients/all',
+        query: {if (search.isNotEmpty) 'search': search},
+      ))['data']);
 
   Future<void> updatePatient(String id, Map<String, dynamic> body) =>
       _api.put('$base/patients/update/$id', body: body);
 
-  Future<void> deletePatient(String id) =>
-      _api.delete('$base/patients/delete/$id');
+  Future<void> deletePatient(String id, {String? adminCode}) => _api.delete(
+        '$base/patients/delete/$id',
+        body: {if (adminCode != null && adminCode.isNotEmpty) 'adminCode': adminCode},
+      );
 
-  Future<void> suspendPatient(String id) =>
-      _api.put('$base/patients/suspend/$id');
+  Future<Map<String, dynamic>> suspendPatient(String id, {required String reason}) =>
+      _api.put('$base/patients/suspend/$id', body: {'reason': reason});
 
   // ── Analytics / content ─────────────────────────────────
 
