@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,9 +11,11 @@ import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
 import '../../shared/widgets/portal_ui.dart';
 import '../../core/l10n/app_lang.dart';
+import 'firebase_phone.dart';
 
-/// Password reset by emailed code, on the same endpoints as the web:
-/// email (and PMDC number for doctors) → 6-digit code → new password.
+/// Password reset, on the same endpoints as the web: an emailed 6-digit
+/// code, or — for patients and doctors — an SMS code via Firebase phone
+/// auth (4 steps: phone → code → confirm account → new password).
 ///
 /// [role] is `patient` (default), `doctor` or `assistant`.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -36,6 +39,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _confirm = TextEditingController();
   bool _hide = true;
 
+  // ── SMS method (web: Firebase phone auth) ────────────────────
+  String _method = 'email'; // 'email' (default) or 'sms'
+  int _smsStep = 1; // 1 phone, 2 code, 3 confirm account, 4 new password, 5 done
+  final _phone = TextEditingController();
+  final _smsCode = TextEditingController();
+  final _session = PhoneResetSession();
+  String? _idToken;
+  ({String name, String email})? _accountInfo;
+
   Timer? _cooldown;
   int _secondsLeft = 0;
 
@@ -58,9 +70,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         if (_isDoctor) 'pmdcNumber': _pmdc.text.trim().toUpperCase(),
       };
 
+  /// The web only offers SMS on the patient and doctor pages — the
+  /// assistant accounts have no phone-reset endpoints on the backend.
+  bool get _showSmsTab => widget.role != 'assistant';
+
   @override
   void dispose() {
-    for (final c in [_email, _pmdc, _code, _password, _confirm]) {
+    for (final c in [_email, _pmdc, _code, _password, _confirm, _phone, _smsCode]) {
       c.dispose();
     }
     _cooldown?.cancel();
@@ -148,6 +164,94 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     if (ok && mounted) setState(() => _step = 3);
   }
 
+  // ── SMS method (web: ForgotPassword.jsx steps 1–4) ──────────
+
+  Future<void> _sendSmsCode() async {
+    final phone = _phone.text.trim();
+    if (toE164Pakistan(phone) == null) {
+      setState(() => _errors['phone'] = 'Enter a valid Pakistani mobile number, e.g. 03001234567.');
+      return;
+    }
+    setState(() {
+      _errors.remove('phone');
+      _busy = true;
+    });
+    try {
+      await _session.sendCode(phone);
+      if (!mounted) return;
+      _startCooldown();
+      setState(() => _smsStep = 2);
+      portalToast(context, 'Code sent! Check your SMS messages.');
+    } catch (e) {
+      if (mounted) portalToast(context, phoneAuthErrorMessage(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verifySmsCode() async {
+    final code = _smsCode.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      setState(() => _errors['smsCode'] = 'Please enter the 6-digit code from the SMS.');
+      return;
+    }
+    setState(() {
+      _errors.remove('smsCode');
+      _busy = true;
+    });
+    try {
+      final idToken = await _session.confirmCode(code);
+      final res =
+          await ref.read(apiClientProvider).post('$_base/verify-phone-reset', skipAuth: true, body: {'idToken': idToken});
+      final data = res['data'];
+      if (!mounted) return;
+      setState(() {
+        _idToken = idToken;
+        _accountInfo = data is Map
+            ? (name: (data['name'] ?? '').toString(), email: (data['email'] ?? '').toString())
+            : null;
+        _smsStep = 3;
+        _busy = false;
+      });
+      portalToast(context, 'Identity verified!');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (e is FirebaseAuthException && e.code == 'auth/code-expired') {
+        _startSmsOver();
+        setState(() => _smsStep = 1);
+      }
+      portalToast(context, e is ApiException ? e.message : phoneAuthErrorMessage(e), error: true);
+    }
+  }
+
+  Future<void> _resetSms() async {
+    final e = <String, String>{};
+    if (!(_pwLength && _pwUpper && _pwLower && _pwDigit)) e['password'] = 'Your new password needs all four ticks.';
+    if (_confirm.text != _password.text) e['confirm'] = 'Passwords do not match.';
+    setState(() {
+      _errors
+        ..clear()
+        ..addAll(e);
+    });
+    if (e.isNotEmpty) return;
+    final ok = await _run(() async {
+      await ref.read(apiClientProvider).post('$_base/reset-password-phone', skipAuth: true, body: {
+        'idToken': _idToken,
+        'newPassword': _password.text,
+      });
+    });
+    if (ok && mounted) setState(() => _smsStep = 5);
+  }
+
+  /// Wrong number or expired code: drop the Firebase session and restart.
+  void _startSmsOver() {
+    _session.reset();
+    _smsCode.clear();
+    _idToken = null;
+    _accountInfo = null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final who = switch (widget.role) { 'doctor' => 'doctor', 'assistant' => 'clinic assistant', _ => 'patient' };
@@ -161,7 +265,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           tooltip: 'Back'.tr,
           icon: const Icon(LucideIcons.arrowLeft, color: PortalColors.ink),
           onPressed: () {
-            if (_step == 1 || _step == 2) {
+            if (_method == 'sms') {
+              if (_smsStep > 1 && _smsStep < 5) {
+                setState(() => _smsStep--);
+              } else {
+                context.canPop() ? context.pop() : context.go(_loginRoute);
+              }
+            } else if (_step == 1 || _step == 2) {
               setState(() => _step--);
             } else {
               context.canPop() ? context.pop() : context.go(_loginRoute);
@@ -174,11 +284,22 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
           children: [
-            switch (_step) {
-              0 => _emailStep(who),
-              1 => _codeStep(),
-              2 => _passwordStep(),
-              _ => _doneStep(),
+            if (_showSmsTab) _methodTabs(),
+            if (_method == 'sms') _smsProgressDots(),
+            switch (_method) {
+              'sms' => switch (_smsStep) {
+                  1 => _smsPhoneStep(),
+                  2 => _smsCodeStep(),
+                  3 => _smsConfirmStep(),
+                  4 => _passwordStep(sms: true),
+                  _ => _doneStep(),
+                },
+              _ => switch (_step) {
+                  0 => _emailStep(who),
+                  1 => _codeStep(),
+                  2 => _passwordStep(),
+                  _ => _doneStep(),
+                },
             },
           ],
         ),
@@ -225,7 +346,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     );
   }
 
-  Widget _button(String label, VoidCallback onPressed, {Key? key}) => SizedBox(
+  Widget _button(String label, VoidCallback? onPressed, {Key? key}) => SizedBox(
         width: double.infinity,
         height: 54,
         child: FilledButton(
@@ -278,7 +399,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         ]),
       );
 
-  Widget _passwordStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _passwordStep({bool sms = false}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _title(LucideIcons.lockKeyhole, 'Choose a new password', 'You will be signed out on every other device for safety.'),
         _field('password', _password, 'New password', 'Create a password',
             obscure: _hide,
@@ -293,7 +414,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         _tick(_pwDigit, 'One number (0–9)'),
         const SizedBox(height: 12),
         _field('confirm', _confirm, 'Confirm new password', 'Type it again', obscure: _hide),
-        _button('Save new password', _reset, key: const Key('fp-reset')),
+        _button('Save new password', sms ? _resetSms : _reset, key: const Key('fp-reset')),
       ]);
 
   Widget _doneStep() => Column(children: [
@@ -311,4 +432,188 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         const SizedBox(height: 28),
         _button('Go to sign in', () => context.go(_loginRoute), key: const Key('fp-done')),
       ]);
+
+  // ── SMS method UI ───────────────────────────────────────────
+
+  /// Email code | SMS code segmented control (web: the two method tabs).
+  Widget _methodTabs() => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(16)),
+          child: Row(children: [
+            for (final (key, label) in [('email', 'Email code'), ('sms', 'SMS code')])
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(13),
+                  onTap: () => setState(() {
+                    _method = key;
+                    _errors.clear();
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    decoration: BoxDecoration(
+                      color: _method == key ? Colors.white : Colors.transparent,
+                      borderRadius: BorderRadius.circular(13),
+                      boxShadow: _method == key
+                          ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6)]
+                          : null,
+                    ),
+                    child: Text(
+                      label.tr,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        color: _method == key ? PortalColors.ink : PortalColors.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
+
+  /// 4-dot progress under the tabs (web: the SMS step dots).
+  Widget _smsProgressDots() => Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (var s = 1; s <= 4; s++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: s == _smsStep ? 32 : 16,
+              height: 6,
+              decoration: BoxDecoration(
+                color: s == _smsStep
+                    ? PortalColors.blue
+                    : (s < _smsStep ? PortalColors.emerald : const Color(0xFFE2E8F0)),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+        ]),
+      );
+
+  /// Step 1 — registered phone number.
+  Widget _smsPhoneStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _title(LucideIcons.smartphone, 'Recover Account', 'Enter your registered phone number'),
+        _field('phone', _phone, 'Phone Number', '03001234567',
+            keyboard: TextInputType.phone,
+            formatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()-]')),
+              LengthLimitingTextInputFormatter(17),
+            ]),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 18),
+          child: Text(
+            "We'll send a 6-digit code by SMS to the number registered on your account.".tr,
+            style: const TextStyle(fontSize: 12.5, color: PortalColors.body, height: 1.4),
+          ),
+        ),
+        _button(
+          _secondsLeft > 0 ? 'Wait {n}s to resend'.trf({'n': _secondsLeft}) : 'Send SMS Code',
+          _secondsLeft > 0 ? null : _sendSmsCode,
+          key: const Key('fp-sms-send'),
+        ),
+      ]);
+
+  /// Step 2 — the 6-digit SMS code.
+  Widget _smsCodeStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _title(LucideIcons.shieldCheck, 'Verify Code',
+            'Enter the 6-digit code sent by SMS to {phone}'.trf({'phone': _phone.text.trim()})),
+        _field('smsCode', _smsCode, '6-Digit Code', '000000',
+            keyboard: TextInputType.number,
+            formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+            align: TextAlign.center,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 8)),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Text('The code expires in 10 minutes.'.tr,
+              style: const TextStyle(fontSize: 12.5, color: PortalColors.body)),
+        ),
+        _button('Verify Identity', _verifySmsCode, key: const Key('fp-sms-verify')),
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    _startSmsOver();
+                    setState(() => _smsStep = 1);
+                  },
+            child: Text(
+              _secondsLeft > 0
+                  ? 'Didn’t get it? You can resend in {n}s'.trf({'n': _secondsLeft})
+                  : 'Did not get the code? Change number or resend',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+      ]);
+
+  /// Step 3 — confirm the account the code belongs to (web: Account Found).
+  Widget _smsConfirmStep() {
+    final info = _accountInfo;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _title(LucideIcons.user, 'Confirm Identity', 'Does this look like your account?'),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+        decoration: BoxDecoration(
+          color: PortalColors.blue.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: PortalColors.blue.withValues(alpha: 0.25)),
+        ),
+        child: Column(children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: PortalColors.blue.withValues(alpha: 0.15), shape: BoxShape.circle),
+            child: const Icon(LucideIcons.user, size: 30, color: PortalColors.blue),
+          ),
+          const SizedBox(height: 12),
+          Text('ACCOUNT FOUND'.tr,
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.4,
+                  color: PortalColors.blue)),
+          const SizedBox(height: 6),
+          Text((info?.name ?? '').toUpperCase(),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: PortalColors.ink)),
+          const SizedBox(height: 4),
+          Text(info?.email ?? '', style: const TextStyle(fontSize: 13.5, color: PortalColors.body)),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () {
+              _startSmsOver();
+              setState(() => _smsStep = 1);
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: PortalColors.body,
+              side: const BorderSide(color: Color(0xFFE2E8F0)),
+              minimumSize: const Size(0, 54),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            child: Text('Try Again'.tr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 2,
+          child: _button(
+            "Yes, It's Me",
+            () => setState(() => _smsStep = 4),
+            key: const Key('fp-sms-confirm'),
+          ),
+        ),
+      ]),
+    ]);
+  }
 }
