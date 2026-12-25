@@ -5,6 +5,7 @@ import { getErrorMessage } from '../../utils/toastMessages';
 import api from '../../utils/api';
 import { useTranslation } from '../../contexts/TranslationContext';
 import HealthPassportCard from './HealthPassportCard';
+import HealthGuardian from './HealthGuardian';
 
 /**
  * Health Passport — the friendly sign-in questionnaire.
@@ -407,8 +408,13 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                                 }}
                             />
                         ))}
-                        <div className="w-20 h-20 rounded-full bg-[#7ed957] mx-auto flex items-center justify-center mb-5 animate-[dl-check-pop_0.55s_ease-out] shadow-lg shadow-[#7ed957]/40">
-                            <Check className="w-10 h-10 text-[#123008]" strokeWidth={4} />
+                        <div className="flex items-center justify-center gap-3.5 mb-5">
+                            <div className="animate-[dl-check-pop_0.55s_ease-out]">
+                                <HealthGuardian mood="cheer" size={78} />
+                            </div>
+                            <div className="w-20 h-20 rounded-full bg-[#7ed957] flex items-center justify-center animate-[dl-check-pop_0.55s_ease-out] shadow-lg shadow-[#7ed957]/40">
+                                <Check className="w-10 h-10 text-[#123008]" strokeWidth={4} />
+                            </div>
                         </div>
                         <h2 className="text-xl font-serif font-black tracking-wide text-slate-800 dark:text-white">{t.celebrateTitle}</h2>
                         <div className="mx-auto mt-3 h-px w-24 bg-[#b8945f]/60" />
@@ -479,13 +485,16 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                                 <h2 className="text-lg font-serif font-black tracking-wide text-slate-800 dark:text-white leading-tight">{t.title}</h2>
                             </div>
                         </div>
-                        <button
-                            onClick={onClose}
-                            aria-label={t.later}
-                            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
-                        >
-                            <X className="w-5 h-5" />
-                        </button>
+                        <div className={`flex items-center gap-2.5 shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <HealthGuardian mood="think" size={40} animate={false} />
+                            <button
+                                onClick={onClose}
+                                aria-label={t.later}
+                                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
                     </div>
                     <div className="mt-4 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div

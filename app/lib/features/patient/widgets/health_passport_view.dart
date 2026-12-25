@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../shared/widgets/health_guardian.dart';
 import '../data/patient_repository.dart';
 import 'health_passport_card.dart';
 import 'health_passport_questionnaire.dart';
@@ -113,6 +114,8 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _header(context, isDark),
+              const SizedBox(height: 14),
+              _guideStrip(isDark),
               const SizedBox(height: 20),
               _tabBar(isDark),
               const SizedBox(height: 20),
@@ -120,6 +123,132 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ guide strip
+
+  /// Doc, the passport guide, with a speech bubble that explains the tab the
+  /// patient is on and nudges them towards a finished passport.
+  (GuardianMood, String) _guideFor() {
+    final completed =
+        ref.read(sessionProvider).user['basicsCompleted'] == true;
+
+    // Milestone: everything filled in and at least one record filed.
+    if (completed && _recordsTotal > 0) {
+      return (GuardianMood.cheer, 'Your passport is complete — nice work!');
+    }
+    switch (_tab) {
+      case 'records':
+        return (
+          _recordsTotal > 0 ? GuardianMood.wave : GuardianMood.heart,
+          "Add a report and I'll keep it organized for you.",
+        );
+      case 'sharing':
+        return (
+          GuardianMood.wave,
+          'You decide who sees your records — approve or revoke any time.',
+        );
+      case 'audit':
+        return (
+          GuardianMood.think,
+          'Every time a doctor opens your passport, I write it down here.',
+        );
+      default:
+        return completed
+            ? (GuardianMood.wave,
+                'Your health card — your doctor reads it at every visit.')
+            : (GuardianMood.think,
+                "Let's fill in your basics — it takes about a minute.");
+    }
+  }
+
+  Widget _guideStrip(bool isDark) {
+    final (mood, message) = _guideFor();
+    final bubble = isDark ? const Color(0xFF16233A) : Colors.white;
+    // The tail always sits on the edge that faces Doc, whichever way the
+    // row is laid out.
+    final pointsLeft =
+        Directionality.maybeOf(context) != TextDirection.rtl;
+
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 16, 13),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [Color(0xFFF1F8FF), Color(0xFFF1FFF2)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          HealthGuardian(mood: mood, size: 62),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 9),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+                    decoration: BoxDecoration(
+                      color: bubble,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF0B192C)
+                              .withValues(alpha: 0.07),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Hi, I\'m Doc — your passport guide'.tr,
+                          style: TextStyle(
+                            fontSize: 8.6,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.3,
+                            height: 1.2,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          message.tr,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.45,
+                            color: isDark
+                                ? const Color(0xFFCBD5E1)
+                                : const Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 0,
+                  top: 15,
+                  child: CustomPaint(
+                    size: const Size(11, 16),
+                    painter: _TailPainter(bubble, pointsLeft: pointsLeft),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -737,4 +866,34 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
       ),
     );
   }
+}
+
+/// The little pointer that joins Doc's speech bubble to the character.
+class _TailPainter extends CustomPainter {
+  const _TailPainter(this.color, {required this.pointsLeft});
+
+  final Color color;
+
+  /// Which way the point aims — it always aims back at Doc.
+  final bool pointsLeft;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = pointsLeft
+        ? (Path()
+          ..moveTo(size.width, 0)
+          ..lineTo(0, size.height / 2)
+          ..lineTo(size.width, size.height)
+          ..close())
+        : (Path()
+          ..moveTo(0, 0)
+          ..lineTo(size.width, size.height / 2)
+          ..lineTo(0, size.height)
+          ..close());
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TailPainter old) =>
+      old.color != color || old.pointsLeft != pointsLeft;
 }

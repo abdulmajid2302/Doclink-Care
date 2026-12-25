@@ -5,13 +5,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/env.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../shared/widgets/health_guardian.dart';
 import '../../../core/utils/app_dates.dart';
 import '../data/patient_repository.dart';
 
@@ -823,17 +824,11 @@ class PassportRecordsBodyState extends ConsumerState<PassportRecordsBody> {
       ),
       child: Column(
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppColors.secondary.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(LucideIcons.heartPulse,
-                size: 28, color: Color(0xFF4E9E2F)),
+          HealthGuardian(
+            mood: filtered ? GuardianMood.think : GuardianMood.wave,
+            size: 76,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Text(
             (filtered ? 'No matching records' : 'Your passport is empty')
                 .tr

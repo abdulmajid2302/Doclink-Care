@@ -2,7 +2,7 @@
 // Simple everyday Urdu (not formal), so every patient can read it.
 // ignore_for_file: lines_longer_than_80_chars
 
-const Map<String, String> urStrings = {
+final Map<String, String> urStrings = {
   // ---------------------------------------------------------------- general
   'Back': 'واپس',
   'Book': 'بک کریں',
@@ -1120,4 +1120,17 @@ const Map<String, String> urStrings = {
   'AI Help Assistant': 'اے آئی مددگار',
   'Tap a condition to see its signs and find the right specialist.':
       'بیماری پر ٹیپ کریں، اس کی نشانیاں اور صحیح ڈاکٹر دیکھیں۔',
+  'Hi, I\'m Doc — your passport guide':
+      'ہیلو، میں ڈاک ہوں — آپ کی ہیلتھ پاسپورٹ کی رہنما',
+  'Your health card — your doctor reads it at every visit.':
+      'آپ کا ہیلتھ کارڈ — ہر ویزٹ پر آپ کا ڈاکٹر اسے پڑھتا ہے۔',
+  'Let\'s fill in your basics — it takes about a minute.':
+      'اپنی بنیادی معلومات بھر دیں — اس میں صرف ایک منٹ لگتا ہے۔',
+  'Add a report and I\'ll keep it organized for you.':
+      'رپورٹ شامل کریں، میں اسے آپ کے لیے منظم رکھوں گا۔',
+  'You decide who sees your records — approve or revoke any time.':
+      'آپ طے کرتے ہیں کون آپ کی ریکارڈ دیکھے — کسی بھی وقت منظوری یا واپسی کریں۔',
+  'Every time a doctor opens your passport, I write it down here.':
+      'جب بھی ڈاکٹر آپ کا پاسپورٹ کھولے، میں یہاں لکھ دیتا ہوں۔',
+  'Your passport is complete — nice work!': 'آپ کا پاسپورٹ مکمل ہے — بہت خوب!',
 };

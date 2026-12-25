@@ -2,7 +2,7 @@
 // Simple everyday Sindhi. Anything missing here falls back to Urdu, then English.
 // ignore_for_file: lines_longer_than_80_chars
 
-const Map<String, String> sdStrings = {
+final Map<String, String> sdStrings = {
   // ---------------------------------------------------------------- general
   'Back': 'واپس',
   'Book': 'بڪ ڪريو',
@@ -1120,4 +1120,18 @@ const Map<String, String> sdStrings = {
   'AI Help Assistant': 'اي آئي مددگار',
   'Tap a condition to see its signs and find the right specialist.':
       'بيماري تي ٽيپ ڪريو، ان جون نشانيون ۽ صحيح ڊاڪٽر ڏسو.',
+  'Hi, I\'m Doc — your passport guide':
+      'هيلو، ميون ڊاڪ آهيان — توهان جي هيلٿ پاسپورنٽ جي رهنما',
+  'Your health card — your doctor reads it at every visit.':
+      'توهانجو هيلٿ ڪارڊ — هر وزٽ تي توهان جو ڊاڪتر اهو پڙهي ٿو.',
+  'Let\'s fill in your basics — it takes about a minute.':
+      'اڌائين جي معلومات ڀرايو — ان ۾ صرف هڪ منٽ لڳن ٿو.',
+  'Add a report and I\'ll keep it organized for you.':
+      'رپورٽ شامل ڪريو، ميون ان کي توهان لاءِ منظم رکندس.',
+  'You decide who sees your records — approve or revoke any time.':
+      'توهان طي ڪندا ته ڪون توهان جا رڪارڊ ڏسي — هنڌ تي منظوري يا واپسي ڪريو.',
+  'Every time a doctor opens your passport, I write it down here.':
+      'جوڏهن واري ڊاڪتر توهان جو پاسپورنٽ کولجي، ميون اتي لڪندس.',
+  'Your passport is complete — nice work!':
+      'توهان جو پاسپورنٽ مڪمل آهي — وڏو ڪم!',
 };

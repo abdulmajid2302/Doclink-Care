@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/app_dates.dart';
+import '../../../shared/widgets/health_guardian.dart';
 import '../data/patient_repository.dart';
 import 'passport_sharing_body.dart';
 
@@ -132,8 +133,10 @@ class _PassportAuditBodyState extends ConsumerState<PassportAuditBody> {
                   horizontal: 40, vertical: 40),
               child: Column(
                 children: [
-                  const Icon(LucideIcons.activity,
-                      size: 32, color: AppColors.slate300),
+                  HealthGuardian(
+                    mood: GuardianMood.think,
+                    size: 76,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'No doctor has accessed your records yet. Every future access will appear here.'

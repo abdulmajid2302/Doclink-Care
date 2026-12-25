@@ -39,6 +39,32 @@
 
 @variant dark (&:where(.dark, .dark *));
 
+/* Doc, the Health Passport guide — idle bob (mirrors the Flutter widget's
+   AnimationController: one soft cycle every 2.4s). */
+@keyframes doclinkGuardianBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.doclink-guardian {
+  animation: doclinkGuardianBob 2.4s ease-in-out infinite;
+}
+
+.doclink-guardian--cheer {
+  filter: drop-shadow(0 0 8px rgba(126, 217, 87, 0.55));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doclink-guardian {
+    animation: none;
+  }
+}
+
 /* FORCED LIGHT MODE: Overriding all theme variables to ensure white theme regardless of system/browser preference */
 :root {
   color-scheme: light !important;

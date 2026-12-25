@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../shared/widgets/health_guardian.dart';
 import '../data/patient_repository.dart';
 import 'health_passport_card.dart';
 
@@ -51,6 +52,10 @@ const _conditionOptions = [
   'Heart problem',
   'Thyroid',
   'Kidney problem',
+  'Migraine',
+  'Joint pain',
+  'Stomach / Ulcer',
+  'Hepatitis',
   'Other',
 ];
 const _allergyOptions = ['None', 'Food', 'Medicine', 'Dust', 'Other'];
@@ -78,24 +83,58 @@ class _HealthPassportQuestionnaireState
   List<String> _medicines = [];
   bool _saving = false;
   bool _celebrated = false;
+  String? _inlineError;
+  final _customConditionCtrl = TextEditingController();
+  final _customAllergyCtrl = TextEditingController();
+  final _customMedicineCtrl = TextEditingController();
+  late final TextEditingController _ageCtrl;
+  late final TextEditingController _feetCtrl;
+  late final TextEditingController _inchesCtrl;
+  late final TextEditingController _weightCtrl;
+
+  @override
+  void dispose() {
+    _customConditionCtrl.dispose();
+    _customAllergyCtrl.dispose();
+    _customMedicineCtrl.dispose();
+    _ageCtrl.dispose();
+    _feetCtrl.dispose();
+    _inchesCtrl.dispose();
+    _weightCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
     final i = widget.initial;
-    if (i == null) return;
-    final g = i['gender']?.toString() ?? '';
-    if (_genders.contains(g)) _gender = g;
-    _blood = _bloodGroups.contains(i['bloodGroup']?.toString() ?? '')
-        ? i['bloodGroup'].toString()
-        : '';
-    _weight = _asWeight(i['weightKg']);
-    _age = _asAge(i);
-    _feet = _asFeet(i['heightCm']);
-    _inches = _asInches(i['heightCm']);
-    _conditions = _asList(i['medicalConditions']);
-    _allergies = _asList(i['allergies']);
-    _medicines = _asList(i['currentMedicines']);
+    if (i != null) {
+      final g = i['gender']?.toString() ?? '';
+      if (_genders.contains(g)) _gender = g;
+      _blood = _bloodGroups.contains(i['bloodGroup']?.toString() ?? '')
+          ? i['bloodGroup'].toString()
+          : '';
+      _weight = _asWeight(i['weightKg']);
+      _age = _asAge(i);
+      _feet = _asFeet(i['heightCm']);
+      _inches = _asInches(i['heightCm']);
+      _conditions = _asList(i['medicalConditions']);
+      _allergies = _asList(i['allergies']);
+      _medicines = _asList(i['currentMedicines']);
+    }
+    _ageCtrl = TextEditingController(text: _age);
+    _feetCtrl = TextEditingController(text: _feet);
+    _inchesCtrl = TextEditingController(text: _inches);
+    _weightCtrl = TextEditingController(text: _weight);
+  }
+
+  void _syncCtrl(TextEditingController c, String v) {
+    if (c.text != v) {
+      c.value = TextEditingValue(
+        text: v,
+        selection: TextSelection.collapsed(offset: v.length),
+      );
+    }
   }
 
   static String _asWeight(Object? v) {
@@ -181,9 +220,11 @@ class _HealthPassportQuestionnaireState
       error = 'Please choose one option (or None)'.tr;
     }
     if (error != null) {
+      setState(() => _inlineError = error);
       Fluttertoast.showToast(msg: error);
       return false;
     }
+    if (_inlineError != null) setState(() => _inlineError = null);
     return true;
   }
 
@@ -230,6 +271,7 @@ class _HealthPassportQuestionnaireState
         setState(() {
           _step++;
           _saving = false;
+          _inlineError = null;
         });
       }
     } catch (e) {
@@ -248,13 +290,24 @@ class _HealthPassportQuestionnaireState
         'bloodGroup': _blood,
         'basicsCompleted': true,
       });
-      if (mounted) setState(() => _celebrated = true);
+      if (mounted) {
+        HapticFeedback.mediumImpact();
+        setState(() => _celebrated = true);
+      }
       Fluttertoast.showToast(msg: 'Saved! Your health record is ready.'.tr);
     } catch (e) {
       Fluttertoast.showToast(msg: _errText(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  String get _encouragement {
+    if (_step == 1) return 'Takes ~20 seconds'.tr;
+    if (_step <= 3) return 'Great start!'.tr;
+    if (_step <= 5) return 'Halfway there!'.tr;
+    if (_step <= 8) return 'Almost done!'.tr;
+    return 'Ready to seal!'.tr;
   }
 
   // ------------------------------------------------------------------ chips
@@ -314,17 +367,21 @@ class _HealthPassportQuestionnaireState
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 900),
         child: Container(
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0F172A) : Colors.white,
+            color: isDark ? const Color(0xFF0F172A) : const Color(0xFFFDFCF9),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+              color: isDark
+                  ? const Color(0xFF1E293B)
+                  : kPassportGold.withValues(alpha: 0.45),
+              width: 1.5,
+            ),
             boxShadow: const [
-              BoxShadow(color: Color(0x66000000), blurRadius: 48),
+              BoxShadow(color: Color(0x73000000), blurRadius: 52, offset: Offset(0, 18)),
             ],
           ),
           clipBehavior: Clip.antiAlias,
@@ -344,9 +401,15 @@ class _HealthPassportQuestionnaireState
   }
 
   Widget _header(bool isDark) {
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0B192C), Color(0xFF132A46)],
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(22, 18, 18, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -354,16 +417,23 @@ class _HealthPassportQuestionnaireState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: AppColors.secondary,
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: kPassportGold, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.secondary.withValues(alpha: 0.35),
+                      blurRadius: 12,
+                    ),
+                  ],
                 ),
                 child: const Icon(LucideIcons.heartPulse,
                     color: Color(0xFF123008), size: 23),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -371,93 +441,132 @@ class _HealthPassportQuestionnaireState
                     Text(
                       '$_stepOf · DL-HP-01',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w900,
-                        letterSpacing: 1.1,
-                        color: AppColors.primary,
+                        letterSpacing: 1.3,
+                        color: kPassportGold,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       "Let's build your Health Passport".tr,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontFamily: 'serif',
-                        fontSize: 18,
+                        fontSize: 18.5,
                         fontWeight: FontWeight.w900,
-                        color: titleColor,
+                        color: Colors.white,
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
+              const HealthGuardian(
+                mood: GuardianMood.think,
+                size: 40,
+                animate: false,
+              ),
               IconButton(
                 onPressed: _saving ? null : _close,
                 tooltip: 'Maybe later'.tr,
-                icon: Icon(LucideIcons.x,
-                    size: 20,
-                    color: isDark
-                        ? const Color(0xFF64748B)
-                        : const Color(0xFF94A3B8)),
+                icon: const Icon(LucideIcons.x,
+                    size: 20, color: Color(0xFF94A3B8)),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          // Progress.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: SizedBox(
-              height: 7,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: _step,
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [AppColors.secondary, AppColors.primary],
-                        ),
-                      ),
+          // Interactive passport step stamps + animated progress bar.
+          Row(
+            children: [
+              for (int s = 1; s <= _totalSteps; s++) ...[
+                GestureDetector(
+                  onTap: !_saving && s < _step
+                      ? () {
+                          HapticFeedback.selectionClick();
+                          setState(() {
+                            _step = s;
+                            _inlineError = null;
+                          });
+                        }
+                      : null,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: s == _step ? 22 : 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      color: s < _step
+                          ? AppColors.secondary
+                          : s == _step
+                              ? kPassportGold
+                              : Colors.white.withValues(alpha: 0.2),
                     ),
                   ),
-                  Expanded(flex: _totalSteps - _step, child: Container()),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
+                ),
+                if (s < _totalSteps) const SizedBox(width: 5),
+              ],
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: kPassportGold.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(
+                    color: kPassportGold.withValues(alpha: 0.4),
+                  ),
+                ),
                 child: Text(
-                  _subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: isDark
-                        ? const Color(0xFF94A3B8)
-                        : const Color(0xFF64748B),
+                  '${((_step / _totalSteps) * 100).round()}% · $_encouragement',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: kPassportGold,
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.lock, size: 12, color: AppColors.success),
-                  const SizedBox(width: 4),
-                  Text(
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _subtitle,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFFCBD5E1),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.secondary.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(
+                color: AppColors.secondary.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  LucideIcons.lock,
+                  size: 12,
+                  color: AppColors.secondary,
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
                     'Private — only your doctor can see your answers'.tr,
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.6,
-                      color: isDark ? AppColors.secondary : AppColors.success,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
+                      color: AppColors.secondary,
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -494,9 +603,33 @@ class _HealthPassportQuestionnaireState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _liveStrip(isDark),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
-                  child: _stepContent(isDark),
+                  padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_inlineError != null) _inlineErrorBanner(isDark),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0.04, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: KeyedSubtree(
+                          key: ValueKey(_step),
+                          child: _stepContent(isDark),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 cardPane,
               ],
@@ -533,8 +666,9 @@ class _HealthPassportQuestionnaireState
     final nextLabel = _step == _totalSteps
         ? (_saving ? 'Saving...'.tr : 'Save to Health Passport'.tr)
         : (_saving ? 'Saving...'.tr : 'Continue'.tr);
+    final compact = MediaQuery.sizeOf(context).width < 380;
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
+      padding: EdgeInsets.fromLTRB(compact ? 14 : 22, 12, compact ? 14 : 22, 16),
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(
@@ -544,46 +678,59 @@ class _HealthPassportQuestionnaireState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          TextButton.icon(
-            onPressed: _saving
-                ? null
-                : () {
-                    if (_step > 1) {
-                      setState(() => _step--);
-                    } else {
-                      _close();
-                    }
-                  },
-            icon: Icon(_step > 1 ? LucideIcons.chevronLeft : null, size: 16),
-            label: Text(
-              backLabel,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+          Flexible(
+            child: TextButton.icon(
+              onPressed: _saving
+                  ? null
+                  : () {
+                      if (_step > 1) {
+                        setState(() => _step--);
+                      } else {
+                        _close();
+                      }
+                    },
+              icon: _step > 1
+                  ? const Icon(LucideIcons.chevronLeft, size: 16)
+                  : const SizedBox.shrink(),
+              label: Text(
+                backLabel,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                ),
               ),
             ),
           ),
-          ElevatedButton.icon(
-            onPressed: _saving ? null : _next,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.secondary,
-              foregroundColor: const Color(0xFF123008),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-              elevation: 0,
-            ),
-            icon: _step < _totalSteps && !_saving
-                ? const Icon(LucideIcons.chevronRight, size: 16)
-                : const SizedBox.shrink(),
-            label: Text(
-              nextLabel,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.1,
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 2,
+            child: ElevatedButton.icon(
+              onPressed: _saving ? null : _next,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.secondary,
+                foregroundColor: const Color(0xFF123008),
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 14 : 22,
+                  vertical: 13,
+                ),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
+              ),
+              icon: _step < _totalSteps && !_saving
+                  ? const Icon(LucideIcons.chevronRight, size: 16)
+                  : const SizedBox.shrink(),
+              label: Text(
+                nextLabel,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.9,
+                ),
               ),
             ),
           ),
@@ -645,32 +792,85 @@ class _HealthPassportQuestionnaireState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _stepBadge(LucideIcons.userCheck, 'PATIENT PROFILE'),
             _stepTitle('What is your gender?'),
-            _stepHelp('Doctors check some medicines by gender.'),
+            _stepHelp('Doctors check some medicines and reference ranges by gender.'),
             Row(
               children: [
-                for (final g in _genders)
+                for (int idx = 0; idx < _genders.length; idx++)
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: _genderTile(g, isDark),
+                      padding: EdgeInsets.only(right: idx < _genders.length - 1 ? 10 : 0),
+                      child: _genderTile(_genders[idx], isDark),
                     ),
                   ),
               ],
             ),
+            const SizedBox(height: 18),
+            _passportBenefitCard(isDark),
           ],
         );
       case 2:
+        final ageVal = (double.tryParse(_age) ?? 25).clamp(1.0, 100.0);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _stepTitle('How old are you?'),
             _stepHelp('Age helps your doctor choose the right dose.'),
-            _numberField(_age, '25', (v) => setState(() => _age = v)),
+            _numberField(_ageCtrl, '25', (v) => setState(() {
+                  _age = v;
+                  _inlineError = null;
+                })),
+            const SizedBox(height: 8),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: AppColors.primary,
+                thumbColor: AppColors.secondary,
+                overlayColor: AppColors.secondary.withValues(alpha: 0.2),
+              ),
+              child: Slider(
+                min: 1,
+                max: 100,
+                divisions: 99,
+                value: ageVal,
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  final next = v.round().toString();
+                  setState(() {
+                    _age = next;
+                    _syncCtrl(_ageCtrl, next);
+                    _inlineError = null;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final preset in ['18', '25', '30', '35', '45', '60'])
+                  _chip(
+                    label: '$preset ${'years'.tr}',
+                    selected: _age == preset,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _age = preset;
+                        _syncCtrl(_ageCtrl, preset);
+                        _inlineError = null;
+                      });
+                    },
+                  ),
+              ],
+            ),
             _hint(),
           ],
         );
       case 3:
+        final fNow = int.tryParse(_feet) ?? 5;
+        final iNow = int.tryParse(_inches) ?? 6;
+        final totalInches = (fNow * 12 + iNow).clamp(36, 84).toDouble();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -681,7 +881,10 @@ class _HealthPassportQuestionnaireState
                 Expanded(
                   child: Column(
                     children: [
-                      _numberField(_feet, '5', (v) => setState(() => _feet = v)),
+                      _numberField(_feetCtrl, '5', (v) => setState(() {
+                            _feet = v;
+                            _inlineError = null;
+                          })),
                       const SizedBox(height: 6),
                       _unitLabel('Feet'.tr),
                     ],
@@ -691,8 +894,10 @@ class _HealthPassportQuestionnaireState
                 Expanded(
                   child: Column(
                     children: [
-                      _numberField(
-                          _inches, '6', (v) => setState(() => _inches = v)),
+                      _numberField(_inchesCtrl, '6', (v) => setState(() {
+                            _inches = v;
+                            _inlineError = null;
+                          })),
                       const SizedBox(height: 6),
                       _unitLabel('Inches'.tr),
                     ],
@@ -700,17 +905,113 @@ class _HealthPassportQuestionnaireState
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: AppColors.primary,
+                thumbColor: AppColors.secondary,
+                overlayColor: AppColors.secondary.withValues(alpha: 0.2),
+              ),
+              child: Slider(
+                min: 36,
+                max: 84,
+                divisions: 48,
+                value: totalInches,
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  final inc = v.round();
+                  final f = (inc ~/ 12).toString();
+                  final inch = (inc % 12).toString();
+                  setState(() {
+                    _feet = f;
+                    _inches = inch;
+                    _syncCtrl(_feetCtrl, f);
+                    _syncCtrl(_inchesCtrl, inch);
+                    _inlineError = null;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final h in [('5', '2'), ('5', '5'), ('5', '8'), ('5', '10'), ('6', '0')])
+                  _chip(
+                    label: "${h.$1}' ${h.$2}\"",
+                    selected: _feet == h.$1 && _inches == h.$2,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _feet = h.$1;
+                        _inches = h.$2;
+                        _syncCtrl(_feetCtrl, h.$1);
+                        _syncCtrl(_inchesCtrl, h.$2);
+                        _inlineError = null;
+                      });
+                    },
+                  ),
+              ],
+            ),
             _hint(),
           ],
         );
       case 4:
+        final weightVal = (double.tryParse(_weight) ?? 70).clamp(20.0, 160.0);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _stepTitle('How much do you weigh?'),
             _stepHelp('Helps calculate safe medicine doses.'),
-            _numberField(_weight, '70', (v) => setState(() => _weight = v),
+            _numberField(_weightCtrl, '70', (v) => setState(() {
+                  _weight = v;
+                  _inlineError = null;
+                }),
                 suffix: 'kg'.tr, width: 220),
+            const SizedBox(height: 8),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: AppColors.primary,
+                thumbColor: AppColors.secondary,
+                overlayColor: AppColors.secondary.withValues(alpha: 0.2),
+              ),
+              child: Slider(
+                min: 20,
+                max: 160,
+                divisions: 140,
+                value: weightVal,
+                onChanged: (v) {
+                  HapticFeedback.selectionClick();
+                  final w = v.round().toString();
+                  setState(() {
+                    _weight = w;
+                    _syncCtrl(_weightCtrl, w);
+                    _inlineError = null;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final w in ['50', '60', '70', '80', '90'])
+                  _chip(
+                    label: '$w ${'kg'.tr}',
+                    selected: _weight == w,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _weight = w;
+                        _syncCtrl(_weightCtrl, w);
+                        _inlineError = null;
+                      });
+                    },
+                  ),
+              ],
+            ),
             _hint(),
           ],
         );
@@ -720,7 +1021,13 @@ class _HealthPassportQuestionnaireState
           children: [
             Row(
               children: [
-                Expanded(child: _stepTitle('What is your blood group?')),
+                Expanded(
+                  child: _stepBadge(
+                    LucideIcons.droplet,
+                    'EMERGENCY BLOOD ID',
+                    color: const Color(0xFFDC2626),
+                  ),
+                ),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -742,6 +1049,8 @@ class _HealthPassportQuestionnaireState
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            _stepTitle('What is your blood group?'),
             _stepHelp(
                 'Optional — add it if you know it. It can save time in an emergency.'),
             Wrap(
@@ -752,101 +1061,503 @@ class _HealthPassportQuestionnaireState
                   _chip(
                     label: bg,
                     selected: _blood == bg,
-                    onTap: () => setState(() => _blood = bg),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _blood = bg);
+                    },
                   ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _chip(
               label: "I don't know".tr,
               plain: true,
               selected: _blood.isEmpty,
-              onTap: () => setState(() => _blood = ''),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _blood = '');
+              },
             ),
           ],
         );
       case 6:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _stepTitle('Do you have any illness?'),
-            _stepHelp(
-                'Tell us any illness you already have. Choose None if you are healthy.'),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final c in _conditionOptions)
-                  _chip(
-                    label: c == 'None' ? 'None'.tr : c.tr,
-                    selected: _conditions.contains(c),
-                    onTap: () =>
-                        _toggle(_conditions, c, (v) => _conditions = v),
-                  ),
-              ],
-            ),
-          ],
+        return _multiSelectStep(
+          isDark: isDark,
+          icon: LucideIcons.stethoscope,
+          badgeText: 'MEDICAL CONDITIONS',
+          badgeColor: AppColors.primary,
+          title: 'Do you have any illness?',
+          help: 'Tap any condition you have, or type a specific disease below. Choose None if healthy.',
+          presets: _conditionOptions,
+          selectedList: _conditions,
+          onUpdate: (v) => _conditions = v,
+          controller: _customConditionCtrl,
+          customHint: 'Type any other disease (e.g. Migraine, PCOS)...',
+          noneReason: 'Confirmed: No ongoing illnesses. Your doctor knows standard treatments are safe for you.',
+          otherPrompt: 'Please specify which disease or condition you have so your doctor is fully informed.',
+          quickFollowUps: const ['Mild', 'Moderate', 'Managed with medicine', 'Long-term'],
         );
       case 7:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _stepTitle('Do you have any allergies?'),
-            _stepHelp(
-                'Anything that causes itching, swelling or trouble breathing — food, medicine or dust.'),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final a in _allergyOptions)
-                  _chip(
-                    label: a == 'None' ? 'None'.tr : a.tr,
-                    selected: _allergies.contains(a),
-                    onTap: () => _toggle(_allergies, a, (v) => _allergies = v),
-                  ),
-              ],
-            ),
-          ],
+        return _multiSelectStep(
+          isDark: isDark,
+          icon: LucideIcons.shieldCheck,
+          badgeText: 'ALLERGY SHIELD',
+          badgeColor: const Color(0xFFD97706),
+          title: 'Do you have any allergies?',
+          help: 'Anything that causes itching, swelling or trouble breathing — tap or add exact allergen below.',
+          presets: _allergyOptions,
+          selectedList: _allergies,
+          onUpdate: (v) => _allergies = v,
+          controller: _customAllergyCtrl,
+          customHint: 'Type specific allergy (e.g. Penicillin, Peanuts)...',
+          noneReason: 'Confirmed: No known allergies. Your doctor can prescribe safely without allergy restrictions.',
+          otherPrompt: 'Please name the exact medicine, food, or substance you react to.',
+          quickFollowUps: const ['Skin rash / itching', 'Breathing trouble', 'Mild sensitivity'],
         );
       case 8:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _stepTitle('Do you take any medicine every day?'),
-            _stepHelp(
-                'Like sugar or blood-pressure tablets. Choose None if you take nothing.'),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final m in _medicineOptions)
-                  _chip(
-                    label: m == 'None' ? 'None'.tr : m.tr,
-                    selected: _medicines.contains(m),
-                    onTap: () => _toggle(_medicines, m, (v) => _medicines = v),
-                  ),
-              ],
-            ),
-          ],
+        return _multiSelectStep(
+          isDark: isDark,
+          icon: LucideIcons.pill,
+          badgeText: 'DAILY MEDICATIONS',
+          badgeColor: AppColors.success,
+          title: 'Do you take any medicine every day?',
+          help: 'Tap a category or add the exact medicine name you take daily.',
+          presets: _medicineOptions,
+          selectedList: _medicines,
+          onUpdate: (v) => _medicines = v,
+          controller: _customMedicineCtrl,
+          customHint: 'Type medicine name (e.g. Metformin, Panadol)...',
+          noneReason: 'Confirmed: No daily medications. Your doctor knows there are no daily drug interactions.',
+          otherPrompt: 'Please enter the exact medicine name or dose you take regularly.',
+          quickFollowUps: const ['Morning dose', 'Night dose', 'Twice daily'],
         );
       default:
         return _review(isDark);
     }
   }
 
+  Widget _stepBadge(IconData icon, String label, {Color color = AppColors.primary}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label.tr,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.1,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _liveStrip(bool isDark) {
+    final items = <String>[
+      if (_gender.isNotEmpty) (_gender == 'male' ? 'Male' : _gender == 'female' ? 'Female' : 'Other').tr,
+      if (_age.isNotEmpty) '$_age ${'yrs'.tr}',
+      if (_heightCm != null) '${_feet.isEmpty ? '0' : _feet}\'${_inches.isEmpty ? '0' : _inches}"',
+      if (_weight.isNotEmpty) '$_weight ${'kg'.tr}',
+      if (_blood.isNotEmpty) _blood,
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F2E9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: kPassportGold.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          const Icon(LucideIcons.badgeCheck, size: 14, color: AppColors.success),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              items.join('  •  '),
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _multiSelectStep({
+    required bool isDark,
+    required IconData icon,
+    required String badgeText,
+    required Color badgeColor,
+    required String title,
+    required String help,
+    required List<String> presets,
+    required List<String> selectedList,
+    required void Function(List<String>) onUpdate,
+    required TextEditingController controller,
+    required String customHint,
+    required String noneReason,
+    required String otherPrompt,
+    required List<String> quickFollowUps,
+  }) {
+    final customEntries =
+        selectedList.where((item) => !presets.contains(item)).toList();
+    final hasNone = selectedList.contains('None');
+    final hasOther = selectedList.contains('Other');
+    final hasSpecific = selectedList.any((e) => e != 'None');
+
+    void addCustom([String? direct]) {
+      final val = (direct ?? controller.text).trim();
+      if (val.isEmpty) return;
+      HapticFeedback.selectionClick();
+      setState(() {
+        _inlineError = null;
+        final cleaned = selectedList.where((e) => e != 'None').toList();
+        if (!cleaned.any((e) => e.toLowerCase() == val.toLowerCase())) {
+          onUpdate([...cleaned, val]);
+        }
+        if (direct == null) controller.clear();
+      });
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _stepBadge(icon, badgeText, color: badgeColor),
+        _stepTitle(title),
+        _stepHelp(help),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final item in presets)
+              _chip(
+                label: item == 'None' ? 'None'.tr : item.tr,
+                plain: item == 'None',
+                selected: selectedList.contains(item),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _inlineError = null;
+                  _toggle(selectedList, item, onUpdate);
+                },
+              ),
+            for (final custom in customEntries)
+              _chip(
+                label: custom,
+                selected: true,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    onUpdate(selectedList.where((e) => e != custom).toList());
+                  });
+                },
+              ),
+          ],
+        ),
+        if (hasNone) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.secondary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.secondary.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(LucideIcons.checkCircle2,
+                    size: 17, color: AppColors.success),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    noneReason.tr,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (hasSpecific) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: (hasOther ? kPassportGold : AppColors.primary)
+                  .withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: (hasOther ? kPassportGold : AppColors.primary)
+                    .withValues(alpha: 0.35),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      LucideIcons.info,
+                      size: 15,
+                      color: hasOther ? const Color(0xFFB45309) : AppColors.primary,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        (hasOther
+                                ? otherPrompt
+                                : 'Add helpful context for your doctor (optional):')
+                            .tr,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final tag in quickFollowUps)
+                      ActionChip(
+                        label: Text(
+                          '+ ${tag.tr}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: () => addCustom(tag),
+                        backgroundColor: isDark
+                            ? const Color(0xFF1E293B)
+                            : Colors.white,
+                        side: BorderSide(
+                          color: AppColors.primary.withValues(alpha: 0.35),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: controller,
+                onSubmitted: (_) => addCustom(),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                decoration: InputDecoration(
+                  hintText: customHint.tr,
+                  hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  filled: true,
+                  fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: hasOther
+                          ? kPassportGold
+                          : (isDark
+                              ? const Color(0xFF334155)
+                              : const Color(0xFFE2E8F0)),
+                      width: hasOther ? 1.8 : 1.0,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton.icon(
+              onPressed: addCustom,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: const Icon(LucideIcons.plus, size: 15),
+              label: Text(
+                'Add'.tr,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _inlineErrorBanner(bool isDark) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: AppColors.emergency.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.emergency.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            const Icon(LucideIcons.circleAlert, size: 16, color: AppColors.emergency),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _inlineError!,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? Colors.white : AppColors.emergency,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _passportBenefitCard(bool isDark) {
+    Widget row(IconData icon, String title, String desc) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 15, color: AppColors.primary),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title.tr,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    Text(
+                      desc.tr,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: isDark
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+      decoration: BoxDecoration(
+        color: isDark
+            ? const Color(0xFF1E293B).withValues(alpha: 0.65)
+            : const Color(0xFFF6F2E9).withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: kPassportGold.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          row(
+            LucideIcons.stethoscope,
+            'Faster, smarter consultations',
+            'Your doctor reviews your profile before your visit even begins.',
+          ),
+          row(
+            LucideIcons.shieldCheck,
+            'Safer prescriptions',
+            'Prevents unsafe medicine doses and allergy conflicts.',
+          ),
+          row(
+            LucideIcons.lock,
+            'Private medical record',
+            'Visible only to verified doctors you choose.',
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _genderTile(String g, bool isDark) {
     final selected = _gender == g;
     final label =
         g == 'male' ? 'Male' : g == 'female' ? 'Female' : 'Other';
+    final icon = g == 'male'
+        ? LucideIcons.user
+        : g == 'female'
+            ? LucideIcons.userRound
+            : LucideIcons.sparkles;
+    final accent = g == 'female'
+        ? AppColors.primary
+        : g == 'male'
+            ? const Color(0xFF0F172A)
+            : AppColors.secondary;
     return InkWell(
-      onTap: () => setState(() => _gender = g),
+      onTap: _saving
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _gender = g;
+                _inlineError = null;
+              });
+              _next();
+            },
       borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.secondary.withValues(alpha: 0.1)
-              : Colors.transparent,
+              ? AppColors.secondary.withValues(alpha: 0.14)
+              : (isDark ? const Color(0xFF1E293B) : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected
@@ -854,24 +1565,44 @@ class _HealthPassportQuestionnaireState
                 : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
             width: 2,
           ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.secondary.withValues(alpha: 0.2),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
         child: Column(
           children: [
-            Icon(LucideIcons.user,
-                size: 24,
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (selected ? AppColors.secondary : accent)
+                    .withValues(alpha: selected ? 0.22 : 0.08),
+              ),
+              child: Icon(
+                selected ? LucideIcons.check : icon,
+                size: 20,
                 color: selected
-                    ? AppColors.secondary
-                    : (isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8))),
+                    ? const Color(0xFF123008)
+                    : (isDark ? const Color(0xFF94A3B8) : accent),
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
               label.tr,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w900,
-                letterSpacing: 1,
-                color: selected || !isDark
-                    ? (selected ? const Color(0xFF0F172A) : const Color(0xFF64748B))
-                    : const Color(0xFF94A3B8),
+                letterSpacing: 0.6,
+                color: selected
+                    ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                    : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
               ),
             ),
           ],
@@ -881,7 +1612,7 @@ class _HealthPassportQuestionnaireState
   }
 
   Widget _numberField(
-    String value,
+    TextEditingController controller,
     String placeholder,
     ValueChanged<String> onChanged, {
     String? suffix,
@@ -890,12 +1621,7 @@ class _HealthPassportQuestionnaireState
     return SizedBox(
       width: width,
       child: TextField(
-        controller: TextEditingController.fromValue(
-          TextEditingValue(
-            text: value,
-            selection: TextSelection.collapsed(offset: value.length),
-          ),
-        ),
+        controller: controller,
         onChanged: onChanged,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
@@ -943,7 +1669,7 @@ class _HealthPassportQuestionnaireState
     required VoidCallback onTap,
     bool plain = false,
   }) {
-    // "I don't know" uses the green brand style, the rest the blue one.
+    // "I don't know" / "None" uses the green brand style, the rest the blue one.
     final activeColor = plain ? AppColors.secondary : AppColors.primary;
     final border = selected
         ? activeColor
@@ -951,15 +1677,25 @@ class _HealthPassportQuestionnaireState
     final fg = selected ? activeColor : const Color(0xFF64748B);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
         decoration: BoxDecoration(
           color: selected
-              ? activeColor.withValues(alpha: 0.1)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+              ? activeColor.withValues(alpha: 0.12)
+              : Colors.white.withValues(alpha: 0.7),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: border, width: 2),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: activeColor.withValues(alpha: 0.18),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -973,7 +1709,7 @@ class _HealthPassportQuestionnaireState
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
-                letterSpacing: 0.5,
+                letterSpacing: 0.4,
                 color: fg,
               ),
             ),
@@ -1092,26 +1828,43 @@ class _HealthPassportQuestionnaireState
                   padding: const EdgeInsets.fromLTRB(24, 36, 24, 32),
                   child: Column(
                     children: [
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: const Duration(milliseconds: 550),
-                        curve: Curves.easeOutBack,
-                        builder: (context, t, child) =>
-                            Transform.scale(scale: t, child: child),
-                        child: Container(
-                          width: 76,
-                          height: 76,
-                          decoration: const BoxDecoration(
-                            color: AppColors.secondary,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                  color: Color(0x667ED957), blurRadius: 24),
-                            ],
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration: const Duration(milliseconds: 550),
+                            curve: Curves.easeOutBack,
+                            builder: (context, t, child) =>
+                                Transform.scale(scale: t, child: child),
+                            child: const HealthGuardian(
+                              mood: GuardianMood.cheer,
+                              size: 78,
+                            ),
                           ),
-                          child: const Icon(LucideIcons.check,
-                              size: 38, color: Color(0xFF123008)),
-                        ),
+                          const SizedBox(width: 14),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: 1),
+                            duration: const Duration(milliseconds: 550),
+                            curve: Curves.easeOutBack,
+                            builder: (context, t, child) =>
+                                Transform.scale(scale: t, child: child),
+                            child: Container(
+                              width: 76,
+                              height: 76,
+                              decoration: const BoxDecoration(
+                                color: AppColors.secondary,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: Color(0x667ED957), blurRadius: 24),
+                                ],
+                              ),
+                              child: const Icon(LucideIcons.check,
+                                  size: 38, color: Color(0xFF123008)),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 20),
                       Text(

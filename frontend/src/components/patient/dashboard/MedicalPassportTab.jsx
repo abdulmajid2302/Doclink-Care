@@ -23,11 +23,11 @@ import {
   ChevronRight,
   ExternalLink,
   Inbox,
-  Activity,
   Pencil,
 } from 'lucide-react';
 import api, { API_URL } from '../../../utils/api';
 import HealthPassportCard from '../HealthPassportCard';
+import HealthGuardian from '../HealthGuardian';
 import { formatDoctorName } from '../../../utils/doctorName';
 import { useT } from '../../../i18n/useT';
 import toast from 'react-hot-toast';
@@ -417,6 +417,47 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
     );
   };
 
+  /* ── Doc, the passport guide ─────────────────────────── */
+
+  // The speech bubble explains whichever sub-tab the patient is on and
+  // nudges them towards a finished passport. Mirrors `_guideFor()` in
+  // the Flutter `HealthPassportView`.
+  const guideFor = () => {
+    const done = !!patient?.basicsCompleted;
+    const filed = stats.total || 0;
+
+    if (done && filed > 0) {
+      return { mood: 'cheer', message: t('Your passport is complete — nice work!') };
+    }
+    switch (tab) {
+      case 'records':
+        return {
+          mood: filed > 0 ? 'wave' : 'heart',
+          message: t("Add a report and I'll keep it organized for you."),
+        };
+      case 'sharing':
+        return {
+          mood: 'wave',
+          message: t('You decide who sees your records — approve or revoke any time.'),
+        };
+      case 'audit':
+        return {
+          mood: 'think',
+          message: t('Every time a doctor opens your passport, I write it down here.'),
+        };
+      default:
+        return done
+          ? {
+              mood: 'wave',
+              message: t('Your health card — your doctor reads it at every visit.'),
+            }
+          : {
+              mood: 'think',
+              message: t("Let's fill in your basics — it takes about a minute."),
+            };
+    }
+  };
+
   /* ── Render ─────────────────────────────────────────── */
 
   const tabBtn = (key, label, badge) => (
@@ -437,6 +478,8 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
       )}
     </button>
   );
+
+  const guide = guideFor();
 
   return (
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -479,6 +522,23 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
         </div>
         <div className="absolute -top-16 -right-16 w-56 h-56 bg-white/10 blur-2xl rounded-full" />
         <div className="absolute -bottom-20 -left-10 w-56 h-56 bg-[#7ed957]/25 blur-2xl rounded-full" />
+      </div>
+
+      {/* Doc, the passport guide — explains the tab you are on */}
+      <div className="rounded-[1.25rem] bg-gradient-to-r from-[#f1f8ff] to-[#f1fff2] border border-[#38b6ff]/20 p-3.5 sm:p-4">
+        <div className="flex items-start gap-3">
+          <HealthGuardian mood={guide.mood} size={62} />
+          <div className="relative flex-1 min-w-0 ps-3">
+            <div className="rounded-2xl bg-white px-4 py-2.5 shadow-[0_3px_10px_rgba(11,25,44,0.07)] before:absolute before:start-[-5px] before:top-4 before:h-2.5 before:w-2.5 before:rotate-45 before:rounded-[2px] before:bg-white before:content-['']">
+              <p className="text-[8.5px] font-black uppercase tracking-[0.13em] text-[#38b6ff]">
+                {t("Hi, I'm Doc — your passport guide")}
+              </p>
+              <p className="text-[12.5px] font-bold leading-relaxed text-slate-600 mt-1.5">
+                {guide.message}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Sub tabs */}
@@ -771,8 +831,11 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
             </div>
           ) : visibleRecords.length === 0 ? (
             <div className="rounded-2xl bg-white border border-dashed border-slate-300 p-10 sm:p-14 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center mx-auto mb-4">
-                <HeartPulse className="w-7 h-7" />
+              <div className="mx-auto mb-3.5 flex justify-center">
+                <HealthGuardian
+                  mood={query || typeFilter !== 'all' ? 'think' : 'wave'}
+                  size={76}
+                />
               </div>
               <h3 className="text-sm font-black uppercase tracking-widest text-slate-700">
                 {query || typeFilter !== 'all' ? t('No matching records') : t('Your passport is empty')}
@@ -1027,7 +1090,9 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
             </div>
           ) : audit.length === 0 ? (
             <div className="p-10 text-center">
-              <Activity className="w-8 h-8 mx-auto text-slate-300 mb-3" />
+              <div className="mx-auto mb-3 flex justify-center">
+                <HealthGuardian mood="think" size={76} />
+              </div>
               <p className="text-xs font-bold text-slate-400">
                 {t('No doctor has accessed your records yet. Every future access will appear here.')}
               </p>
