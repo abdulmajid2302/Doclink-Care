@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/app_dates.dart';
+import '../../../shared/widgets/health_guardian.dart';
 import '../data/patient_repository.dart';
 
 /// Scope labels — the web's `SCOPES`.
@@ -20,7 +21,6 @@ const Map<String, String> passportScopes = {
   'document': 'Documents',
   'all': 'Everything',
 };
-
 String scopeLabel(String key) => passportScopes[key] ?? key;
 
 /// `Dr. Ayesha Khan` from whatever the API sent (web `formatDoctorName`).
@@ -144,6 +144,12 @@ class PassportSharingBodyState extends ConsumerState<PassportSharingBody> {
     final pending = _byStatus(const ['pending']);
     final active = _byStatus(const ['approved']);
     final past = _byStatus(const ['denied', 'revoked']);
+
+    // Nothing has been shared yet: Doc says so once, in one card, rather
+    // than repeating it under three empty section headers.
+    if (!_loading && pending.isEmpty && active.isEmpty && past.isEmpty) {
+      return _guardianCard(isDark);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,6 +290,52 @@ class PassportSharingBodyState extends ConsumerState<PassportSharingBody> {
             ),
           ),
           child,
+        ],
+      ),
+    );
+  }
+
+  /// Doc on the Sharing tab when the patient has never shared anything —
+  /// one friendly card instead of three empty section headers.
+  Widget _guardianCard(bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 26),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [Color(0xFFF1F8FF), Color(0xFFF1FFF2)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        children: [
+          const HealthGuardian(mood: GuardianMood.wave, size: 96),
+          const SizedBox(height: 16),
+          Text(
+            'You are not sharing records with anyone yet.'.tr,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w900,
+              height: 1.4,
+              color: isDark ? Colors.white : const Color(0xFF0F172A),
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'No pending requests. Doctors will ask here before seeing your records.'
+                .tr,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              height: 1.5,
+              color: AppColors.slate400,
+            ),
+          ),
         ],
       ),
     );

@@ -359,6 +359,14 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
   const activeShares = requests.filter((r) => r.status === 'approved');
   const pastRequests = requests.filter((r) => r.status === 'denied' || r.status === 'revoked');
 
+  // Nothing has been shared yet: Doc says so once, in one card, rather than
+  // repeating it under three empty section headers.
+  const sharingAllEmpty =
+    !sharingLoading &&
+    pendingRequests.length === 0 &&
+    activeShares.length === 0 &&
+    pastRequests.length === 0;
+
   const extractionBadge = (rec) => {
     const status = rec.extracted?.status;
     if (status === 'pending')
@@ -905,6 +913,20 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
       {/* ── SHARING ───────────────────────────────────── */}
       {tab === 'sharing' && (
         <div className="space-y-5">
+          {sharingAllEmpty ? (
+            <div className="rounded-[1.25rem] bg-gradient-to-r from-[#f1f8ff] to-[#f1fff2] border border-[#38b6ff]/20 px-6 py-7 text-center">
+              <div className="flex justify-center mb-4">
+                <HealthGuardian mood="wave" size={96} />
+              </div>
+              <p className="text-[13.5px] font-black leading-snug text-slate-800">
+                {t('You are not sharing records with anyone yet.')}
+              </p>
+              <p className="mt-1.5 text-[11.5px] font-bold leading-relaxed text-slate-400">
+                {t('No pending requests. Doctors will ask here before seeing your records.')}
+              </p>
+            </div>
+          ) : (
+            <>
           {/* Pending requests */}
           <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2 bg-[#7ed957]/5">
@@ -1063,6 +1085,8 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                 ))}
               </div>
             </section>
+          )}
+            </>
           )}
         </div>
       )}
