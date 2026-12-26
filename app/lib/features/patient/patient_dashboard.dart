@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
@@ -91,14 +91,19 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   String? _cancellingAppointmentId;
   bool _reviewPromptShown = false;
 
-  /// The Health Passport questionnaire is offered once per dashboard session,
-  /// exactly like the web's `basicsPromptedRef` guard.
+  /// The Health Passport questionnaire is offered once per dashboard session
+  /// when `basicsCompleted` is false, plus a non-blocking Home banner if skipped.
   bool _basicsPromptShown = false;
+  bool _passportBannerDismissed = false;
 
   /// Which passport sub-tab the next visit opens on — the healthcare
   /// journey's "access request" action jumps straight to Sharing
   /// (the web's `passport:openTab` sessionStorage hand-off).
   String _passportSeed = 'records';
+  // The Health Passport basics questionnaire is a page of its own rather
+  // than a dialog, so it needs a flag: while it is up, `case 5` renders it
+  // instead of the passport. Any other tab clears it.
+  bool _passportBasicsPage = false;
 
   final List<String> _specialties = kSpecialtyDescriptors.map((d) => d.key).toList();
 
@@ -121,6 +126,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           _appointmentsError = null;
           // A new sign-in may prompt again.
           _basicsPromptShown = false;
+          _passportBannerDismissed = false;
         }
       });
       if (isPatient && !wasPatient) _loadAppointments();
@@ -135,8 +141,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
 
     _loadLiveDataFromBackend();
 
-    // The profile may already be restored by the time this screen mounts —
-    // offer the questionnaire right away in that case.
+    // Offer the Health Passport questionnaire at the start when basicsCompleted is false.
     _maybePromptBasics(ref.read(sessionProvider));
   }
 
@@ -332,12 +337,17 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   }
 
   void _onNavTap(int index) {
-    if (_currentNavIndex == index) return;
+    // Tapping Passport while the basics page is open counts as a fresh
+    // visit — the questionnaire has its own Back button for leaving it.
+    if (_currentNavIndex == index && !(index == 5 && _passportBasicsPage)) {
+      return;
+    }
     setState(() {
       _currentNavIndex = index;
       // A normal navigation always opens the passport on its default tab;
       // only the journey's action can seed `sharing`.
       _passportSeed = 'records';
+      _passportBasicsPage = false;
     });
   }
 
@@ -1154,6 +1164,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         return PatientProfileView(
           isDarkMode: isDark,
           onToggleTheme: () => setState(() => _isDarkModeOverride = !isDark),
+          onEditBasics: _openBasicsPage,
         );
       case 5:
         if (_isGuest) {
@@ -1165,9 +1176,19 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                         .tr,
           );
         }
+        // The basics questionnaire, as a page inside the shell — the same
+        // `#basics` view the web renders beside `#passport`.
+        if (_passportBasicsPage) {
+          return HealthPassportQuestionnaire(
+            initial: ref.read(sessionProvider).user,
+            onClose: _leaveBasicsPage,
+            onFinished: _leaveBasicsPage,
+          );
+        }
         return HealthPassportView(
           isDarkMode: isDark,
           initialTab: _passportSeed,
+          onEditBasics: _openBasicsPage,
         );
       case 6:
         if (_isGuest) {
@@ -1211,6 +1232,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _buildHealthPassportBanner(isDark),
             PatientHomeDashboard(
               isLoggedIn: !_isGuest,
               appointments: _appointments,
@@ -1703,27 +1725,142 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     });
   }
 
+  /// Opens the Health Passport basics questionnaire as a page — the
+  /// dashboard's `#basics`, exactly where the web puts it.
+  void _openBasicsPage() {
+    setState(() {
+      _passportBasicsPage = true;
+      _currentNavIndex = 5;
+    });
+  }
+
+  /// Leaves the questionnaire. The record is refreshed first so the
+  /// passport (and the profile, if that is where the edit started) mounts
+  /// with the answers that were just saved; a failed refresh must never
+  /// trap the patient on the page.
+  Future<void> _leaveBasicsPage() async {
+    try {
+      await ref.read(sessionProvider.notifier).refreshProfile();
+    } catch (_) {
+      // Network trouble: still leave — every step autosaves, so the
+      // answers are already on the server.
+    }
+    if (!mounted) return;
+    setState(() {
+      _passportBasicsPage = false;
+      _passportSeed = 'health';
+      _currentNavIndex = 5;
+    });
+  }
+
   /// Offers the Health Passport questionnaire once per session while the
-  /// signed-in patient still has `basicsCompleted` false — the web's
-  /// first-login prompt, after the profile has actually loaded.
+  /// signed-in patient still has `basicsCompleted` false. It is a page
+  /// now, so only steer there from the landing view — a deep link into
+  /// the passport must not be hijacked.
   void _maybePromptBasics(SessionState state) {
     if (_basicsPromptShown || !mounted) return;
-    if (state.user.isEmpty) return;
-    // Only prompt when the server has told us the record is unfinished
-    // (the key exists only in a fresh profile payload).
+    if (!state.hasRole(UserRole.patient) || state.user.isEmpty) return;
     if (!state.user.containsKey('basicsCompleted')) return;
     if (state.user['basicsCompleted'] == true) return;
     _basicsPromptShown = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final saved = await HealthPassportQuestionnaire.show(
-        context,
-        initial: ref.read(sessionProvider).user,
-      );
-      if (saved == true && mounted) {
-        await ref.read(sessionProvider.notifier).refreshProfile();
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _currentNavIndex != 0) return;
+      _openBasicsPage();
     });
+  }
+
+  /// Non-blocking Health Passport banner shown on Home if the patient tapped
+  /// "Maybe later" while `basicsCompleted` is still false.
+  Widget _buildHealthPassportBanner(bool isDark) {
+    if (_passportBannerDismissed) return const SizedBox.shrink();
+    final state = ref.watch(sessionProvider);
+    if (!state.hasRole(UserRole.patient) || state.user.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    if (!state.user.containsKey('basicsCompleted') || state.user['basicsCompleted'] == true) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0F172A) : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.secondary.withValues(alpha: 0.45),
+              ),
+              boxShadow: AppColors.shadowSoft,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.secondary.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(LucideIcons.heartPulse, color: AppColors.success, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Let's build your Health Passport".tr,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : AppColors.slate900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '8 quick taps so your doctor sees your allergies & medicines before every visit.'.tr,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _openBasicsPage,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.secondary,
+                    foregroundColor: const Color(0xFF123008),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(
+                    'Complete'.tr,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => setState(() => _passportBannerDismissed = true),
+                  icon: Icon(
+                    LucideIcons.x,
+                    size: 16,
+                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildEmptyDoctorState(bool isDark) {

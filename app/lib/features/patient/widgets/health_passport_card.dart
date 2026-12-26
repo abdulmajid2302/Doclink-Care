@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/l10n/app_lang.dart';
 
@@ -98,9 +98,15 @@ class HealthPassportRow {
 /// HealthPassportCard — the high-classic official health document.
 ///
 /// Flutter twin of `frontend/src/components/patient/HealthPassportCard.jsx`:
-/// deep-ink header with gold foil rules, cream guilloche paper, serif
-/// typography, photo frame, dotted-leader rows, a perforated VERIFIED seal
-/// and a machine-readable zone that flips DRAFT -> VALID when [sealed].
+/// deep ink header carrying the DocLink foil seal, gold foil rules over a
+/// green/blue security thread, cream guilloche paper with printed grain and
+/// a faint watermark, serif typography, photo frame, dotted-leader rows, a
+/// perforated VERIFIED seal and a machine-readable zone that flips
+/// DRAFT -> VALID when [sealed].
+///
+/// Pass [wide] to lay the document out like a full passport data page —
+/// holder block left, answers in two columns right — which is how it is
+/// shown as the hero of the Health Passport page.
 class HealthPassportCard extends StatelessWidget {
   const HealthPassportCard({
     super.key,
@@ -108,12 +114,14 @@ class HealthPassportCard extends StatelessWidget {
     this.patientId,
     this.rows = const [],
     this.sealed = false,
+    this.wide = false,
   });
 
   final String? name;
   final String? patientId;
   final List<HealthPassportRow> rows;
   final bool sealed;
+  final bool wide;
 
   static const String microprint =
       'DOCLINK · HEALTH PASSPORT · DOCLINK · HEALTH PASSPORT · DOCLINK · HEALTH PASSPORT · DOCLINK';
@@ -140,13 +148,13 @@ class HealthPassportCard extends StatelessWidget {
 
     final paper = isDark ? const Color(0xFF0C1512) : const Color(0xFFFBF8F1);
     final labelColor =
-        isDark ? const Color(0xFF9B9177) : const Color(0xFF8B7D63);
+        isDark ? const Color(0xFF9B9177) : const Color(0xFF7A6B50);
     final valueColor =
-        isDark ? const Color(0xFFF0EAD9) : const Color(0xFF22302A);
+        isDark ? const Color(0xFFF0EAD9) : const Color(0xFF1B2B23);
 
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 384),
+      constraints: wide ? null : const BoxConstraints(maxWidth: 384),
       decoration: BoxDecoration(
         color: paper,
         borderRadius: BorderRadius.circular(16),
@@ -165,9 +173,9 @@ class HealthPassportCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _header(),
+              _header(wide),
               _foilRules(),
-              _body(context, isDark, labelColor, valueColor),
+              _body(context, isDark, labelColor, valueColor, wide),
               _mrz(context, isDark, ymd, mrz1, mrz2),
             ],
           ),
@@ -190,29 +198,20 @@ class HealthPassportCard extends StatelessWidget {
     );
   }
 
-  Widget _header() {
+  Widget _header(bool wide) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0F3527), Color(0xFF08201A)],
+          colors: [Color(0xFF0F3527), Color(0xFF0B2F3D), Color(0xFF0A2C3D)],
         ),
       ),
       child: Row(
         children: [
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: kPassportGold.withValues(alpha: 0.8)),
-            ),
-            child: const Icon(LucideIcons.check,
-                size: 12, color: Color(0xFFE6CD9A)),
-          ),
-          const SizedBox(width: 8),
+          FoilSeal(size: wide ? 52 : 46),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'HEALTH PASSPORT',
@@ -220,22 +219,39 @@ class HealthPassportCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: 'serif',
-                fontSize: 11,
+                fontSize: wide ? 12 : 11,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 3,
                 color: const Color(0xFFE6CD9A),
               ),
             ),
           ),
-          Text(
-            'DOCLINK',
-            style: TextStyle(
-              fontFamily: 'serif',
-              fontSize: 9,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2.4,
-              color: kPassportGold,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'DOCLINK',
+                style: TextStyle(
+                  fontFamily: 'serif',
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2.4,
+                  color: kPassportGold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                width: 64,
+                height: 3,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF7ED957), Color(0xFF38B6FF)],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -246,158 +262,285 @@ class HealthPassportCard extends StatelessWidget {
     return Column(
       children: [
         Container(height: 3, color: kPassportGold),
+        Container(
+          height: 2,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.transparent, Color(0xFF38B6FF), Colors.transparent],
+            ),
+          ),
+        ),
         Container(height: 1, color: kPassportGold.withValues(alpha: 0.45)),
       ],
     );
   }
 
   Widget _body(BuildContext context, bool isDark, Color labelColor,
-      Color valueColor) {
+      Color valueColor, bool wide) {
+    final rowsBlock = Container(
+      padding: const EdgeInsets.only(top: 4),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: kPassportGold.withValues(alpha: 0.45)),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final twoCol = wide && c.maxWidth >= 520;
+          if (!twoCol) {
+            return Column(
+              children: [
+                for (final row in rows) _row(row, labelColor, valueColor),
+              ],
+            );
+          }
+          final cell = (c.maxWidth - 40) / 2;
+          return Wrap(
+            spacing: 40,
+            runSpacing: 0,
+            children: [
+              for (final row in rows)
+                SizedBox(
+                  width: cell,
+                  child: _row(row, labelColor, valueColor),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+
     return Container(
       padding: const EdgeInsets.all(20),
-      child: CustomPaint(
-        painter: _GuillochePainter(kPassportGold.withValues(alpha: 1)),
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _holderRow(isDark),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.only(top: 4),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: kPassportGold.withValues(alpha: 0.45),
-                      ),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      for (final row in rows) _row(row, labelColor, valueColor),
+      child: Stack(
+        children: [
+          // DocLink's own colours bled into the security paper.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -1),
+                    radius: 1.4,
+                    colors: [
+                      const Color(0xFF38B6FF).withValues(alpha: 0.075),
+                      const Color(0xFF38B6FF).withValues(alpha: 0),
                     ],
                   ),
                 ),
-                // Keep room so the seal never covers the last answers.
-                if (sealed) const SizedBox(height: 96),
-              ],
-            ),
-            if (sealed)
-              Positioned(
-                right: 4,
-                bottom: 6,
-                child: _seal(isDark),
               ),
-          ],
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(1, 1),
+                    radius: 1.3,
+                    colors: [
+                      const Color(0xFF7ED957).withValues(alpha: 0.09),
+                      const Color(0xFF7ED957).withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // The guilloche waves printed on the stock.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _GuillochePainter(kPassportGold)),
+            ),
+          ),
+          // Printed paper grain.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _GrainPainter(isDark),
+                isComplex: true,
+              ),
+            ),
+          ),
+          // The DocLink mark watermarked into the centre of the sheet.
+          Positioned.fill(
+            child: IgnorePointer(child: CustomPaint(painter: _WatermarkPainter())),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide)
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final sideBySide = c.maxWidth >= 720;
+                    final left = Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _photo(isDark),
+                        const SizedBox(width: 14),
+                        Expanded(child: _holder(isDark)),
+                      ],
+                    );
+                    if (!sideBySide) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          left,
+                          const SizedBox(height: 16),
+                          rowsBlock,
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: 264, child: left),
+                        const SizedBox(width: 32),
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                left: BorderSide(
+                                  color: kPassportGold.withValues(alpha: 0.4),
+                                ),
+                              ),
+                            ),
+                            padding: const EdgeInsets.only(left: 32),
+                            child: rowsBlock,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _photo(isDark),
+                        const SizedBox(width: 14),
+                        Expanded(child: _holder(isDark)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    rowsBlock,
+                  ],
+                ),
+              // Keep room so the seal never covers the last answers.
+              if (sealed) const SizedBox(height: 96),
+            ],
+          ),
+          if (sealed)
+            Positioned(
+              right: 8,
+              bottom: 0,
+              child: _seal(isDark),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _photo(bool isDark) {
+    final initial = (name ?? '?').trim().isEmpty
+        ? '?'
+        : (name ?? '?').trim()[0].toUpperCase();
+    return Container(
+      width: 64,
+      height: 74,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: kPassportGold.withValues(alpha: 0.7)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x14000000), blurRadius: 6),
+        ],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [const Color(0xFF334155), const Color(0xFF1E293B)]
+                : [const Color(0xFFE2E8F0), const Color(0xFFCBD5E1)],
+          ),
+        ),
+        child: Center(
+          child: Text(
+            initial,
+            style: TextStyle(
+              fontFamily: 'serif',
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: isDark
+                  ? const Color(0xFFCBD5E1)
+                  : const Color(0xFF475569),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _holderRow(bool isDark) {
-    final initial = (name ?? '?').trim().isEmpty
-        ? '?'
-        : (name ?? '?').trim()[0].toUpperCase();
-    return Row(
+  Widget _holder(bool isDark) {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 64,
-          height: 74,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: kPassportGold.withValues(alpha: 0.7)),
-            boxShadow: const [
-              BoxShadow(color: Color(0x14000000), blurRadius: 6),
-            ],
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [const Color(0xFF334155), const Color(0xFF1E293B)]
-                    : [const Color(0xFFE2E8F0), const Color(0xFFCBD5E1)],
-              ),
-            ),
-            child: Center(
-              child: Text(
-                initial,
-                style: TextStyle(
-                  fontFamily: 'serif',
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: isDark
-                      ? const Color(0xFFCBD5E1)
-                      : const Color(0xFF475569),
-                ),
-              ),
-            ),
+        Text(
+          'HOLDER',
+          style: TextStyle(
+            fontSize: 8,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2.4,
+            color: isDark ? const Color(0xFF38B6FF) : const Color(0xFF1A8FD4),
           ),
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'HOLDER',
-                style: TextStyle(
-                  fontSize: 8,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 2.4,
-                  color: isDark
-                      ? const Color(0xFF9B9177)
-                      : const Color(0xFFA08B62),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                (name == null || name!.trim().isEmpty) ? '—' : name!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'serif',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                  color: isDark
-                      ? const Color(0xFFEEE7D8)
-                      : const Color(0xFF1E2F26),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'No. $passportNoLabel · Issued $issuedLabel',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.1,
-                  color: isDark
-                      ? const Color(0xFF9B9177)
-                      : const Color(0xFF8B7D63),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'TYPE P · PAK · HEALTH RECORD',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 8,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.6,
-                  color: isDark
-                      ? const Color(0xFF8D8469)
-                      : const Color(0xFFA08B62),
-                ),
-              ),
-            ],
+        const SizedBox(height: 2),
+        Text(
+          (name == null || name!.trim().isEmpty) ? '—' : name!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'serif',
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            height: 1.15,
+            color: isDark
+                ? const Color(0xFFEEE7D8)
+                : const Color(0xFF16281F),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'No. $passportNoLabel · Issued $issuedLabel',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 9,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.1,
+            color: isDark
+                ? const Color(0xFF9B9177)
+                : const Color(0xFF8B7D63),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'TYPE P · PAK · HEALTH RECORD',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 8,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.6,
+            color: isDark
+                ? const Color(0xFF7ED957)
+                : const Color(0xFF4E9E2F),
           ),
         ),
       ],
@@ -467,7 +610,7 @@ class HealthPassportCard extends StatelessWidget {
                 row.value!,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w900,
                   color: valueColor,
                 ),
@@ -477,7 +620,7 @@ class HealthPassportCard extends StatelessWidget {
             Text(
               '—',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w900,
                 color: kPassportGold.withValues(alpha: 0.45),
               ),
@@ -542,44 +685,363 @@ class HealthPassportCard extends StatelessWidget {
       String mrz2) {
     final bg = isDark ? const Color(0xFF101A15) : const Color(0xFFF4EFE2);
     final fg = isDark ? const Color(0xFFB9C3BB) : const Color(0xFF3C4A41);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      decoration: BoxDecoration(
-        color: bg,
-        border: Border(
-          top: BorderSide(color: kPassportGold.withValues(alpha: 0.7), width: 3),
+    final micro = isDark ? const Color(0xFF5FBF9A) : const Color(0xFF3F7F6B);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 3,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF7ED957), Color(0xFFB8945F), Color(0xFF38B6FF)],
+            ),
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            microprint,
-            maxLines: 1,
-            overflow: TextOverflow.clip,
-            softWrap: false,
-            style: TextStyle(
-              fontSize: 5.5,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2,
-              color: kPassportGold.withValues(alpha: 0.75),
-            ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          color: bg,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                microprint,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 5.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                  color: micro,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '$mrz1\n$mrz2',
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 8.5,
+                  height: 1.75,
+                  letterSpacing: 1.1,
+                  color: fg,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 3),
-          Text(
-            '$mrz1\n$mrz2',
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 8.5,
-              height: 1.75,
-              letterSpacing: 1.1,
-              color: fg,
-            ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The DocLink foil seal: a scalloped gold stamp with a brushed metallic
+/// gradient, curved DocLink lettering and a shine sweeping across it.
+/// Drawn entirely in code so there is no image to ship.
+class FoilSeal extends StatefulWidget {
+  const FoilSeal({super.key, this.size = 46});
+
+  final double size;
+
+  @override
+  State<FoilSeal> createState() => _FoilSealState();
+}
+
+class _FoilSealState extends State<FoilSeal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shine =
+      AnimationController(vsync: this, duration: const Duration(seconds: 5));
+
+  @override
+  void initState() {
+    super.initState();
+    _shine.repeat();
+  }
+
+  @override
+  void dispose() {
+    _shine.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: AnimatedBuilder(
+          animation: _shine,
+          builder: (context, _) => CustomPaint(
+            painter: _FoilSealPainter(_shine.value),
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _FoilSealPainter extends CustomPainter {
+  _FoilSealPainter(this.progress);
+
+  final double progress;
+
+  static const _teeth = 26;
+
+  static Path _edge() {
+    const center = Offset(60, 60);
+    final path = Path();
+    for (var i = 0; i < _teeth * 2; i++) {
+      final a = (i / (_teeth * 2)) * 2 * math.pi - math.pi / 2;
+      final r = i.isEven ? 57.0 : 51.0;
+      final p = Offset(
+        center.dx + math.cos(a) * r,
+        center.dy + math.sin(a) * r,
+      );
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    return path..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.shortestSide / 120;
+    if (scale <= 0) return;
+    canvas.save();
+    canvas.scale(scale);
+
+    const center = Offset(60, 60);
+    final edge = _edge();
+
+    canvas.drawPath(
+      edge,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFDF3D8),
+            Color(0xFFC9A15A),
+            Color(0xFFF7E6BB),
+            Color(0xFFA37C3B),
+            Color(0xFFF0D9A5),
+            Color(0xFFB18B4C),
+            Color(0xFF86642F),
+          ],
+          stops: [0, .16, .33, .5, .67, .84, 1],
+        ).createShader(const Rect.fromLTWH(0, 0, 120, 120)),
+    );
+
+    canvas.drawCircle(
+      center,
+      48,
+      Paint()
+        ..color = const Color(0x996F5227)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    canvas.drawCircle(
+      center,
+      45.5,
+      Paint()
+        ..color = const Color(0x73FFFAF0)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7,
+    );
+
+    _arcText(canvas, 'DOCLINK', center, 34, 10.5, const Color(0xFF7A5A28),
+        overTop: true, spacing: 2.4);
+    _arcText(canvas, 'OFFICIAL', center, 32, 8, const Color(0xFF7A5A28),
+        overTop: false, spacing: 2);
+
+    // DocLink's green cross, struck through the middle.
+    final cross = Path()
+      ..moveTo(55.5, 45)
+      ..lineTo(64.5, 45)
+      ..lineTo(64.5, 55.5)
+      ..lineTo(75, 55.5)
+      ..lineTo(75, 64.5)
+      ..lineTo(64.5, 64.5)
+      ..lineTo(64.5, 75)
+      ..lineTo(55.5, 75)
+      ..lineTo(55.5, 64.5)
+      ..lineTo(45, 64.5)
+      ..lineTo(45, 55.5)
+      ..lineTo(55.5, 55.5)
+      ..close();
+    canvas.drawPath(cross, Paint()..color = const Color(0xFF5FBF3A));
+    canvas.drawPath(
+      cross,
+      Paint()
+        ..color = const Color(0xFF2F7D21)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // The shine that sweeps across the foil every few seconds.
+    final x = progress < 0.08
+        ? -46.0
+        : progress < 0.46
+            ? -46 + ((progress - 0.08) / 0.38) * 196
+            : 150.0;
+    if (x < 150) {
+      canvas.save();
+      canvas.clipPath(edge);
+      canvas.drawRect(
+        Rect.fromLTWH(x, -20, 30, 160),
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [
+              Color(0x00FFFFFF),
+              Color(0xE6FFFFFF),
+              Color(0x00FFFFFF),
+            ],
+          ).createShader(Rect.fromLTWH(x, -20, 30, 160)),
+      );
+      canvas.restore();
+    }
+
+    canvas.restore();
+  }
+
+  /// Lettering curved around the seal — glyphs placed one by one along the
+  /// arc, each rotated so its baseline follows the ring.
+  void _arcText(
+    Canvas canvas,
+    String text,
+    Offset center,
+    double radius,
+    double fontSize,
+    Color color, {
+    required bool overTop,
+    double spacing = 2,
+  }) {
+    final painters = <TextPainter>[];
+    var total = 0.0;
+    for (final ch in text.split('')) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: ch,
+          style: TextStyle(
+            fontFamily: 'serif',
+            fontSize: fontSize,
+            fontWeight: FontWeight.w900,
+            color: color,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painters.add(tp);
+      total += tp.width + spacing;
+    }
+    if (painters.isEmpty || radius <= 0) return;
+    total -= spacing;
+
+    final sweep = total / radius;
+    final mid = overTop ? -math.pi / 2 : math.pi / 2;
+    final dir = overTop ? 1.0 : -1.0;
+    var a = mid - dir * sweep / 2;
+
+    for (final tp in painters) {
+      final step = (tp.width + spacing) / radius;
+      final at = a + dir * step / 2;
+      final pos = Offset(
+        center.dx + math.cos(at) * radius,
+        center.dy + math.sin(at) * radius,
+      );
+      final theta = overTop ? at + math.pi / 2 : at - math.pi / 2;
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy);
+      canvas.rotate(theta);
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
+      a += dir * step;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FoilSealPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// The DocLink mark, watermarked faintly into the centre of the paper.
+class _WatermarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width, size.height) * 0.32;
+    final ink = Paint()..color = const Color(0xFF0F3527).withValues(alpha: 0.05);
+    canvas.drawCircle(center, r, ink..style = PaintingStyle.stroke..strokeWidth = 3);
+    canvas.drawCircle(
+      center,
+      r * 0.85,
+      ink..style = PaintingStyle.stroke..strokeWidth = 1.5,
+    );
+    final arm = r * 0.36;
+    final bar = r * 0.16;
+    final cross = Path()
+      ..moveTo(center.dx - bar / 2, center.dy - arm)
+      ..lineTo(center.dx + bar / 2, center.dy - arm)
+      ..lineTo(center.dx + bar / 2, center.dy - bar / 2)
+      ..lineTo(center.dx + arm, center.dy - bar / 2)
+      ..lineTo(center.dx + arm, center.dy + bar / 2)
+      ..lineTo(center.dx + bar / 2, center.dy + bar / 2)
+      ..lineTo(center.dx + bar / 2, center.dy + arm)
+      ..lineTo(center.dx - bar / 2, center.dy + arm)
+      ..lineTo(center.dx - bar / 2, center.dy + bar / 2)
+      ..lineTo(center.dx - arm, center.dy + bar / 2)
+      ..lineTo(center.dx - arm, center.dy - bar / 2)
+      ..lineTo(center.dx - bar / 2, center.dy - bar / 2)
+      ..close();
+    canvas.drawPath(
+      cross,
+      Paint()
+        ..color = const Color(0xFF0F3527).withValues(alpha: 0.05)
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _WatermarkPainter oldDelegate) => false;
+}
+
+/// Printed paper grain — scattered fibres multiplied into the cream so the
+/// stock reads as paper rather than flat colour.
+class _GrainPainter extends CustomPainter {
+  _GrainPainter(this.isDark);
+
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    var seed = 97;
+    double next() {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    }
+
+    final paint = Paint();
+    final count = (size.width * size.height / 260).clamp(300, 4000).round();
+    for (var i = 0; i < count; i++) {
+      final a = (0.03 + next() * 0.05) * 255;
+      paint.color = isDark
+          ? Color.fromARGB(a.round(), 255, 255, 255)
+          : Color.fromARGB(a.round(), 0, 0, 0);
+      canvas.drawCircle(
+        Offset(next() * size.width, next() * size.height),
+        0.5 + next() * 0.7,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GrainPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
 
 /// The wave security pattern printed on official paper.

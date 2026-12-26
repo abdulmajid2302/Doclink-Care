@@ -42,7 +42,7 @@ import { translateName as trName, translateSpecialty as trSpecialty } from '../.
 const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const AIRecordModal = lazy(() => import("../../components/patient/AIRecordModal"));
-const PatientBasicsModal = lazy(() => import("../../components/patient/PatientBasicsModal"));
+const PatientBasicsPage = lazy(() => import("../../components/patient/PatientBasicsPage"));
 const LabAnalyzerModal = lazy(() => import("../../components/patient/LabAnalyzerModal"));
 const PatientChatDrawer = lazy(() => import("../../components/patient/PatientChatDrawer"));
 const PatientQuestionBoard = lazy(() => import("../../components/patient/PatientQuestionBoard"));
@@ -360,11 +360,10 @@ const PatientDashboard = () => {
   const [profileDoctor, setProfileDoctor] = useState(null);
   const [showLabModal, setShowLabModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
-  // Short basics questionnaire (gender, age, height, illness) shown once
-  // right after sign-in until the patient finishes it.
-  const [showBasics, setShowBasics] = useState(false);
-  // Ask the basics questionnaire only on the first profile load of the
-  // session — later syncs must not pop it again over an open modal.
+  // The basics questionnaire (gender, age, height, illness) is a page —
+  // `#basics` — so `currentView === 'basics'` is the only flag it needs.
+  // Ask it once on the first profile load of the session, and only when
+  // the patient is landing on the default view rather than deep-linking.
   const basicsPromptedRef = useRef(false);
   const [aiInitialPanel, setAiInitialPanel] = useState('chat');
   const [showChatDrawer, setShowChatDrawer] = useState(false);
@@ -468,7 +467,11 @@ const PatientDashboard = () => {
   };
 
   // Keep the latest openAIModal available to the sidebar's "Ask AI" action.
-  openAIRef.current = openAIModal;
+  // The effect has no dependency array on purpose: openAIModal is rebuilt
+  // every render, and the listeners fire from clicks, never during render.
+  useEffect(() => {
+    openAIRef.current = openAIModal;
+  });
   useEffect(() => {
     const onOpenAI = () => openAIRef.current?.('chat');
     const onOpenAIHistory = () => openAIRef.current?.('history');
@@ -634,9 +637,16 @@ const PatientDashboard = () => {
 
           // First sign-in: ask the basic questions (gender, age, height,
           // illness) once per account — never again after it's finished.
+          // It is a page now, so we navigate to it instead of opening an
+          // overlay, and only when the patient is landing on the default
+          // view — a deep link to #passport must not be hijacked.
           if (!basicsPromptedRef.current) {
             basicsPromptedRef.current = true;
-            setShowBasics(!p.basicsCompleted);
+            const landing = window.location.hash.replace('#', '');
+            if (!p.basicsCompleted && (!landing || landing === 'home')) {
+              setCurrentView('basics');
+              window.location.hash = 'basics';
+            }
           }
         }
     } catch (err) {
@@ -669,8 +679,12 @@ const PatientDashboard = () => {
   useEffect(() => {
     const applyHashView = () => {
       const hash = window.location.hash.replace('#', '');
-      if (hash === 'profile' || hash === 'appointments' || hash === 'doctors' || hash === 'top-rated' || hash === 'home' || hash === 'passport' || hash === 'journey') {
+      if (hash === 'profile' || hash === 'appointments' || hash === 'doctors' || hash === 'top-rated' || hash === 'home' || hash === 'passport' || hash === 'journey' || hash === 'basics') {
         setCurrentView(hash);
+      } else if (!hash) {
+        // Browser Back can land on a bare URL — treat it as Home so a
+        // view like #basics is never a dead end.
+        setCurrentView('home');
       }
     };
 
@@ -1625,7 +1639,41 @@ const PatientDashboard = () => {
             <Suspense fallback={<TabLoader />}>
               <MedicalPassportTab
                 patient={patient}
-                onEditBasics={() => setShowBasics(true)}
+                onEditBasics={() => {
+                  setCurrentView('basics');
+                  window.location.hash = 'basics';
+                }}
+              />
+            </Suspense>
+          )}
+
+          {/* VIEW 4b: HEALTH PASSPORT BASICS — a full page, not a modal */}
+          {currentView === 'basics' && (
+            <Suspense fallback={<TabLoader />}>
+              <PatientBasicsPage
+                initial={{
+                  patientId: patientData?._id,
+                  name: patient.name || patientData?.name,
+                  gender: patient.gender,
+                  age: patient.age,
+                  bloodGroup: patient.bloodGroup || patientData?.bloodGroup,
+                  weightKg: patient.weightKg ?? patientData?.weightKg,
+                  medicalConditions: patient.medicalConditions ?? patientData?.medicalConditions,
+                  allergies: patient.allergies ?? patientData?.allergies,
+                  currentMedicines: patient.currentMedicines ?? patientData?.currentMedicines,
+                }}
+                onClose={() => {
+                  // Partial answers were already saved step by step, so a
+                  // refresh here just brings the passport page up to date.
+                  setCurrentView('passport');
+                  window.location.hash = 'passport';
+                  syncProfileData();
+                }}
+                onSaved={() => {
+                  setCurrentView('passport');
+                  window.location.hash = 'passport';
+                  syncProfileData();
+                }}
               />
             </Suspense>
           )}
@@ -1769,34 +1817,6 @@ const PatientDashboard = () => {
               onBookDoctor={(doc) => {
                 setShowAIModal(false);
                 handleBookAppointment(doc);
-              }}
-            />
-          </Suspense>
-        )}
-
-        {showBasics && (
-          <Suspense fallback={null}>
-            <PatientBasicsModal
-              initial={{
-                patientId: patientData?._id,
-                name: patient.name || patientData?.name,
-                gender: patient.gender,
-                age: patient.age,
-                bloodGroup: patient.bloodGroup || patientData?.bloodGroup,
-                weightKg: patient.weightKg ?? patientData?.weightKg,
-                medicalConditions: patient.medicalConditions ?? patientData?.medicalConditions,
-                allergies: patient.allergies ?? patientData?.allergies,
-                currentMedicines: patient.currentMedicines ?? patientData?.currentMedicines,
-              }}
-              onClose={() => {
-                // Partial answers were already saved step by step, so a
-                // refresh here just brings the passport page up to date.
-                setShowBasics(false);
-                syncProfileData();
-              }}
-              onSaved={() => {
-                setShowBasics(false);
-                syncProfileData();
               }}
             />
           </Suspense>

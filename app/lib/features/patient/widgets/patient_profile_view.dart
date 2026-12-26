@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/auth/session.dart';
 import '../../../core/config/env.dart';
@@ -15,7 +15,6 @@ import '../../../shared/widgets/legal_links.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/auth/apple/apple_auth.dart';
 import 'health_passport_card.dart';
-import 'health_passport_questionnaire.dart';
 
 /// The patient's Profile tab.
 ///
@@ -25,10 +24,19 @@ import 'health_passport_questionnaire.dart';
 /// details first asks for a code emailed to the account ("Security Check").
 /// Sizes are the web's Tailwind values at 1rem = 13.6px.
 class PatientProfileView extends ConsumerStatefulWidget {
-  const PatientProfileView({super.key, required this.isDarkMode, required this.onToggleTheme});
+  const PatientProfileView({
+    super.key,
+    required this.isDarkMode,
+    required this.onToggleTheme,
+    required this.onEditBasics,
+  });
 
   final bool isDarkMode;
   final VoidCallback onToggleTheme;
+
+  /// Opens the Health Passport basics questionnaire as its own page. The
+  /// dashboard owns that navigation, exactly like the web's `#basics`.
+  final VoidCallback onEditBasics;
 
   @override
   ConsumerState<PatientProfileView> createState() => _PatientProfileViewState();
@@ -975,13 +983,7 @@ class _PatientProfileViewState extends ConsumerState<PatientProfileView> {
     );
   }
 
-  Future<void> _editHealthRecord() async {
-    final saved = await HealthPassportQuestionnaire.show(context, initial: _user);
-    if (saved == true && mounted) {
-      await ref.read(sessionProvider.notifier).refreshProfile();
-      if (mounted) setState(() => _fillFrom(_user));
-    }
-  }
+  void _editHealthRecord() => widget.onEditBasics();
 
   Widget _buildDangerZone() {
     final isDark = Theme.of(context).brightness == Brightness.dark;

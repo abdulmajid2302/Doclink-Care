@@ -9,7 +9,6 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/health_guardian.dart';
 import '../data/patient_repository.dart';
 import 'health_passport_card.dart';
-import 'health_passport_questionnaire.dart';
 import 'passport_audit_body.dart';
 import 'passport_records_body.dart';
 import 'passport_sharing_body.dart';
@@ -27,6 +26,7 @@ class HealthPassportView extends ConsumerStatefulWidget {
     super.key,
     this.isDarkMode = false,
     this.initialTab = 'records',
+    required this.onEditBasics,
   });
 
   final bool isDarkMode;
@@ -34,6 +34,10 @@ class HealthPassportView extends ConsumerStatefulWidget {
   /// Which sub-tab to open on — the healthcare journey jumps straight to
   /// `sharing`.
   final String initialTab;
+
+  /// Opens the Health Passport basics questionnaire as its own page. The
+  /// dashboard owns that navigation, exactly like the web's `#basics`.
+  final VoidCallback onEditBasics;
 
   @override
   ConsumerState<HealthPassportView> createState() => _HealthPassportViewState();
@@ -114,8 +118,6 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _header(context, isDark),
-              const SizedBox(height: 14),
-              _guideStrip(isDark),
               const SizedBox(height: 20),
               _tabBar(isDark),
               const SizedBox(height: 20),
@@ -164,13 +166,93 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
     }
   }
 
-  Widget _guideStrip(bool isDark) {
+  /// [hero] drops the light panel behind Doc and stands him straight on the
+  /// blue page header at full size — that is where he lives on the web.
+  Widget _guideStrip(bool isDark, {bool hero = false}) {
     final (mood, message) = _guideFor();
-    final bubble = isDark ? const Color(0xFF16233A) : Colors.white;
+    final bubble = hero || !isDark ? Colors.white : const Color(0xFF16233A);
     // The tail always sits on the edge that faces Doc, whichever way the
     // row is laid out.
     final pointsLeft =
         Directionality.maybeOf(context) != TextDirection.rtl;
+    final narrow = MediaQuery.sizeOf(context).width < 640;
+
+    final row = Row(
+      crossAxisAlignment:
+          hero ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        HealthGuardian(mood: mood, size: hero ? (narrow ? 100.0 : 152.0) : 62),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 9),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+                  decoration: BoxDecoration(
+                    color: bubble,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0B192C)
+                            .withValues(alpha: 0.07),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hi, I\'m Doc — your passport guide'.tr,
+                        style: TextStyle(
+                          fontSize: 8.6,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.3,
+                          height: 1.2,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        message.tr,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.45,
+                          color: isDark
+                              ? const Color(0xFFCBD5E1)
+                              : const Color(0xFF334155),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                start: 0,
+                top: 15,
+                child: CustomPaint(
+                  size: const Size(11, 16),
+                  painter: _TailPainter(bubble, pointsLeft: pointsLeft),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (hero) {
+      // Doc on the blue page header — no panel behind him, just the bubble.
+      return Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: row,
+      );
+    }
 
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 13, 16, 13),
@@ -183,73 +265,7 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HealthGuardian(mood: mood, size: 62),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 9),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
-                    decoration: BoxDecoration(
-                      color: bubble,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF0B192C)
-                              .withValues(alpha: 0.07),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Hi, I\'m Doc — your passport guide'.tr,
-                          style: TextStyle(
-                            fontSize: 8.6,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.3,
-                            height: 1.2,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          message.tr,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            height: 1.45,
-                            color: isDark
-                                ? const Color(0xFFCBD5E1)
-                                : const Color(0xFF334155),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  start: 0,
-                  top: 15,
-                  child: CustomPaint(
-                    size: const Size(11, 16),
-                    painter: _TailPainter(bubble, pointsLeft: pointsLeft),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      child: row,
     );
   }
 
@@ -363,7 +379,13 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
       borderRadius: BorderRadius.circular(24),
       child: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(color: AppColors.primary),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF38B6FF), Color(0xFF2EA9EF), Color(0xFF1A8FD4)],
+          ),
+        ),
         child: Stack(
           clipBehavior: Clip.antiAlias,
           children: [
@@ -380,29 +402,36 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
             ),
             Padding(
               padding: EdgeInsets.all(pad),
-              child: narrow
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  narrow
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                iconBox,
+                                const SizedBox(width: 16),
+                                Expanded(child: titleBlock),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(spacing: 8, runSpacing: 8, children: [stats]),
+                          ],
+                        )
+                      : Row(
                           children: [
                             iconBox,
                             const SizedBox(width: 16),
                             Expanded(child: titleBlock),
+                            stats,
                           ],
                         ),
-                        const SizedBox(height: 16),
-                        Wrap(spacing: 8, runSpacing: 8, children: [stats]),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        iconBox,
-                        const SizedBox(width: 16),
-                        Expanded(child: titleBlock),
-                        stats,
-                      ],
-                    ),
+                  // Doc lives inside the hero, not in a strip beneath it.
+                  _guideStrip(isDark, hero: true),
+                ],
+              ),
             ),
           ],
         ),
@@ -582,15 +611,9 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
 
   // ------------------------------------------------------- MY HEALTH tab
 
-  Future<void> _edit() async {
-    final saved = await HealthPassportQuestionnaire.show(
-      context,
-      initial: ref.read(sessionProvider).user,
-    );
-    if (saved == true) {
-      await ref.read(sessionProvider.notifier).refreshProfile();
-    }
-  }
+  /// The Edit / Complete action on My Health: the questionnaire is a page
+  /// of its own, so the dashboard does the navigating.
+  void _edit() => widget.onEditBasics();
 
   Widget _healthBody(bool isDark) {
     final session = ref.watch(sessionProvider);
@@ -609,31 +632,33 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
         const SizedBox(height: 20),
         if (!completed) _incompleteBanner(isDark),
         const SizedBox(height: 20),
+        // The document itself — full width, laid out like a real data page.
+        HealthPassportCard(
+          name: name,
+          patientId: id,
+          rows: rows,
+          sealed: completed,
+          wide: true,
+        ),
+        const SizedBox(height: 20),
+        // Record panel — a row of cards beneath the document.
         LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 840;
-            final card = Center(
-              child: HealthPassportCard(
-                name: name,
-                patientId: id,
-                rows: rows,
-                sealed: completed,
-              ),
-            );
-            final panel = _recordPanel(isDark, completed);
-            if (!wide) {
+            final status = _statusCard(isDark, completed);
+            final edit = _editCard(isDark);
+            if (constraints.maxWidth < 720) {
               return Column(children: [
-                card,
-                const SizedBox(height: 18),
-                panel,
+                status,
+                const SizedBox(height: 16),
+                edit,
               ]);
             }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(flex: 52, child: card),
-                const SizedBox(width: 22),
-                Expanded(flex: 48, child: panel),
+                Expanded(child: status),
+                const SizedBox(width: 16),
+                Expanded(child: edit),
               ],
             );
           },
@@ -645,24 +670,34 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
   // ------------------------------------------------------------------ header
 
   Widget _certificateHeader(bool isDark) {
+    final hairline = kPassportGold.withValues(alpha: 0.6);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(height: 3, color: kPassportGold),
-        Container(height: 1, color: kPassportGold.withValues(alpha: 0.45)),
-        const SizedBox(height: 16),
-        Text(
-          'DOCLINK HEALTH',
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 3,
-            color: isDark ? kPassportGold : const Color(0xFF8A6D3B),
-          ),
-        ),
         const SizedBox(height: 4),
+        // "— DocLink Health —", with rules that actually reach the edges.
+        Row(
+          children: [
+            Expanded(child: Container(height: 1, color: hairline)),
+            const SizedBox(width: 12),
+            Text(
+              'DOCLINK HEALTH',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 3,
+                color: isDark ? kPassportGold : const Color(0xFF8A6D3B),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Container(height: 1, color: hairline)),
+          ],
+        ),
+        const SizedBox(height: 8),
         Text(
           'HEALTH RECORD'.tr,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'serif',
             fontSize: 28,
@@ -671,12 +706,27 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
             color: isDark ? Colors.white : const Color(0xFF0F172A),
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
+        Center(
+          child: Container(
+            width: 96,
+            height: 3,
+            decoration: const BoxDecoration(
+              borderRadius: BorderRadius.all(Radius.circular(2)),
+              gradient: LinearGradient(
+                colors: [Color(0xFF7ED957), Color(0xFF38B6FF)],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         Text(
           'The basic facts your doctor sees at every visit'.tr,
+          textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w700,
+            height: 1.4,
             color: Color(0xFF64748B),
           ),
         ),
@@ -748,11 +798,12 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
 
   // ------------------------------------------------------------------ panel
 
-  Widget _recordPanel(bool isDark, bool completed) {
+  /// Left card of the row under the document: what is on file and who sees it.
+  Widget _statusCard(bool isDark, bool completed) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
             color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
@@ -803,7 +854,6 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
           ),
           const SizedBox(height: 16),
           for (final line in [
-            'Seen by your doctor at every visit — tap Edit details to change anything',
             'Your answers are saved inside your medical record',
             'Your doctor sees them before every appointment',
             'Only doctors you approve can read them',
@@ -838,7 +888,33 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
                 ],
               ),
             ),
-          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  /// Right card of the row under the document: the edit action and the
+  /// reassurance line that goes with it.
+  Widget _editCard(bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [const Color(0xFF0F172A), const Color(0xFF0B1220)]
+              : [const Color(0xFFF7FFF3), Colors.white],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x14000000), blurRadius: 24),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
@@ -859,6 +935,21 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1,
                 ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              'Seen by your doctor at every visit — tap Edit details to change anything'
+                  .tr,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1,
+                height: 1.5,
+                color: Color(0xFF94A3B8),
               ),
             ),
           ),

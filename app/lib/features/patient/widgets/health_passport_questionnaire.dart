@@ -11,29 +11,34 @@ import '../../../shared/widgets/health_guardian.dart';
 import '../data/patient_repository.dart';
 import 'health_passport_card.dart';
 
-/// Health Passport — the friendly sign-in questionnaire.
+/// Health Passport — the friendly sign-in questionnaire, as a page.
 ///
-/// Flutter twin of `frontend/src/components/patient/PatientBasicsModal.jsx`:
-/// proper order gender -> age -> height -> weight -> optional blood group ->
-/// illnesses -> allergies -> daily medicines -> review. Every step saves to
-/// the patient record as soon as it is confirmed (autosave), a live passport
-/// card stamps each answer in, and finishing flips the document to VALID.
+/// Flutter twin of `frontend/src/components/patient/PatientBasicsPage.jsx`:
+/// reached from the passport, the profile or the home banner as a view of
+/// its own, with the app shell (sidebar and bottom tabs) still in place —
+/// never as a floating dialog. Proper order gender -> age -> height ->
+/// weight -> optional blood group -> illnesses -> allergies -> daily
+/// medicines -> review. Every step saves to the patient record as soon as
+/// it is confirmed (autosave), a live passport card stamps each answer in,
+/// and finishing flips the document to VALID.
 class HealthPassportQuestionnaire extends ConsumerStatefulWidget {
-  const HealthPassportQuestionnaire({super.key, this.initial});
+  const HealthPassportQuestionnaire({
+    super.key,
+    this.initial,
+    required this.onClose,
+    required this.onFinished,
+  });
 
   /// The patient account (profile) used to prefill the questions.
   final Map<String, dynamic>? initial;
 
-  static Future<bool?> show(
-    BuildContext context, {
-    Map<String, dynamic>? initial,
-  }) {
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => HealthPassportQuestionnaire(initial: initial),
-    );
-  }
+  /// Leave the questionnaire without finishing it — the dashboard puts the
+  /// passport back on screen.
+  final VoidCallback onClose;
+
+  /// The passport is complete — the dashboard refreshes the record and
+  /// puts the passport back on screen.
+  final VoidCallback onFinished;
 
   @override
   ConsumerState<HealthPassportQuestionnaire> createState() =>
@@ -355,7 +360,7 @@ class _HealthPassportQuestionnaireState
     ];
   }
 
-  void _close() => Navigator.of(context).pop(false);
+  void _close() => widget.onClose();
 
   // ------------------------------------------------------------------ build
 
@@ -365,35 +370,40 @@ class _HealthPassportQuestionnaireState
 
     if (_celebrated) return _buildCelebration(isDark);
 
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0F172A) : const Color(0xFFFDFCF9),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: isDark
-                  ? const Color(0xFF1E293B)
-                  : kPassportGold.withValues(alpha: 0.45),
-              width: 1.5,
+    // A page inside the app shell, not a dialog route: padded like the
+    // other views and centred, but without `Dialog` so the keyboard
+    // insets still reach the Scaffold and the question pane can scroll
+    // the focused field into view.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 280, maxWidth: 900),
+          child: Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFFDFCF9),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF1E293B)
+                    : kPassportGold.withValues(alpha: 0.45),
+                width: 1.5,
+              ),
+              boxShadow: const [
+                BoxShadow(color: Color(0x73000000), blurRadius: 52, offset: Offset(0, 18)),
+              ],
             ),
-            boxShadow: const [
-              BoxShadow(color: Color(0x73000000), blurRadius: 52, offset: Offset(0, 18)),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _header(isDark),
-              Container(height: 3, color: kPassportGold),
-              Container(height: 1, color: kPassportGold.withValues(alpha: 0.45)),
-              Flexible(child: _body(isDark)),
-              _footer(isDark),
-            ],
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _header(isDark),
+                Container(height: 3, color: kPassportGold),
+                Container(height: 1, color: kPassportGold.withValues(alpha: 0.45)),
+                Flexible(child: _body(isDark)),
+                _footer(isDark),
+              ],
+            ),
           ),
         ),
       ),
@@ -1900,7 +1910,7 @@ class _HealthPassportQuestionnaireState
                       ),
                       const SizedBox(height: 24),
                       ElevatedButton(
-                        onPressed: () => Navigator.of(context).pop(true),
+                        onPressed: widget.onFinished,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.secondary,
                           foregroundColor: const Color(0xFF123008),

@@ -491,8 +491,12 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
 
   return (
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-[#38b6ff] text-white p-6 sm:p-8">
+      {/* Header — the page hero. Doc lives inside it rather than in a thin
+          strip beneath it, so the guide reads as part of the page. */}
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#38b6ff] via-[#2ea9ef] to-[#1a8fd4] text-white p-6 sm:p-8">
+        <div className="absolute -top-24 -right-20 w-80 h-80 bg-white/10 blur-3xl rounded-full" />
+        <div className="absolute -bottom-28 -left-20 w-80 h-80 bg-[#7ed957]/30 blur-3xl rounded-full" />
+
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
@@ -528,20 +532,18 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
             </button>
           </div>
         </div>
-        <div className="absolute -top-16 -right-16 w-56 h-56 bg-white/10 blur-2xl rounded-full" />
-        <div className="absolute -bottom-20 -left-10 w-56 h-56 bg-[#7ed957]/25 blur-2xl rounded-full" />
-      </div>
 
-      {/* Doc, the passport guide — explains the tab you are on */}
-      <div className="rounded-[1.25rem] bg-gradient-to-r from-[#f1f8ff] to-[#f1fff2] border border-[#38b6ff]/20 p-3.5 sm:p-4">
-        <div className="flex items-start gap-3">
-          <HealthGuardian mood={guide.mood} size={62} />
-          <div className="relative flex-1 min-w-0 ps-3">
-            <div className="rounded-2xl bg-white px-4 py-2.5 shadow-[0_3px_10px_rgba(11,25,44,0.07)] before:absolute before:start-[-5px] before:top-4 before:h-2.5 before:w-2.5 before:rotate-45 before:rounded-[2px] before:bg-white before:content-['']">
-              <p className="text-[8.5px] font-black uppercase tracking-[0.13em] text-[#38b6ff]">
+        {/* Doc — big, animated, and part of the hero instead of a strip */}
+        <div className="relative z-10 mt-6 sm:mt-7 flex items-center gap-3 sm:gap-5">
+          <div className="shrink-0 [&>svg]:w-[100px] [&>svg]:h-[100px] sm:[&>svg]:w-[152px] sm:[&>svg]:h-[152px]">
+            <HealthGuardian mood={guide.mood} size={152} />
+          </div>
+          <div className="relative flex-1 min-w-0 ps-3 sm:ps-4">
+            <div className="rounded-2xl bg-white px-4 sm:px-5 py-3 sm:py-3.5 shadow-[0_14px_36px_rgba(11,25,44,0.25)] before:absolute before:start-[-7px] before:top-8 before:h-3.5 before:w-3.5 before:rotate-45 before:rounded-[3px] before:bg-white before:content-['']">
+              <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#38b6ff]">
                 {t("Hi, I'm Doc — your passport guide")}
               </p>
-              <p className="text-[12.5px] font-bold leading-relaxed text-slate-600 mt-1.5">
+              <p className="text-[13.5px] sm:text-[15px] font-bold leading-relaxed text-slate-700 mt-1.5">
                 {guide.message}
               </p>
             </div>
@@ -563,98 +565,98 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
           {/* Certificate-style header */}
           <div className="text-center mb-6">
             <div className="flex items-center justify-center gap-3 mb-2">
-              <span className="h-px w-10 sm:w-16 bg-[#b8945f]/60" />
+              <span className="h-px w-10 sm:w-16 bg-gradient-to-r from-transparent to-[#b8945f]/70" />
               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#a08b62] dark:text-[#b8945f]">DocLink Health</span>
-              <span className="h-px w-10 sm:w-16 bg-[#b8945f]/60" />
+              <span className="h-px w-10 sm:w-16 bg-gradient-to-l from-transparent to-[#b8945f]/70" />
             </div>
             <h2 className="font-serif text-xl sm:text-2xl font-black uppercase tracking-[0.14em] text-slate-800 dark:text-slate-100">
               {t('Health Record')}
             </h2>
-            <p className="text-xs font-bold text-slate-400 dark:text-slate-500 mt-1.5">
+            <div className="mx-auto mt-2.5 h-[3px] w-24 rounded-full bg-gradient-to-r from-[#7ed957] to-[#38b6ff]" />
+            <p className="text-xs font-bold text-slate-400 dark:text-slate-500 mt-2.5">
               {t('The basic facts your doctor sees at every visit')}
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-[minmax(0,24rem)_1fr] gap-6 lg:gap-8 items-start">
-            {/* The document itself */}
-            <div className="flex justify-center lg:sticky lg:top-4">
-              <HealthPassportCard
-                name={patient?.name}
-                patientId={patient?._id}
-                sealed={!!patient?.basicsCompleted}
-                rows={[
-                  {
-                    label: t('Gender'),
-                    value: patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null,
-                  },
-                  {
-                    label: t('Age'),
-                    value: patient?.age !== '' && patient?.age != null ? `${patient.age} ${t('years')}` : null,
-                  },
-                  { label: t('Height'), value: patient?.heightCm ? `${patient.heightCm} cm` : null },
-                  { label: t('Weight'), value: patient?.weightKg ? `${patient.weightKg} kg` : null },
-                  { label: t('Blood group'), value: patient?.bloodGroup || null },
-                  {
-                    label: t('Conditions'),
-                    value: (patient?.medicalConditions || []).length ? patient.medicalConditions.join(', ') : null,
-                  },
-                  {
-                    label: t('Allergies'),
-                    value: (patient?.allergies || []).length ? patient.allergies.join(', ') : null,
-                  },
-                  {
-                    label: t('Medicines'),
-                    value: (patient?.currentMedicines || []).length ? patient.currentMedicines.join(', ') : null,
-                  },
-                ]}
-              />
+          {/* The document itself — full width, laid out like a real data page */}
+          <HealthPassportCard
+            wide
+            name={patient?.name}
+            patientId={patient?._id}
+            sealed={!!patient?.basicsCompleted}
+            rows={[
+              {
+                label: t('Gender'),
+                value: patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null,
+              },
+              {
+                label: t('Age'),
+                value: patient?.age !== '' && patient?.age != null ? `${patient.age} ${t('years')}` : null,
+              },
+              { label: t('Height'), value: patient?.heightCm ? `${patient.heightCm} cm` : null },
+              { label: t('Weight'), value: patient?.weightKg ? `${patient.weightKg} kg` : null },
+              { label: t('Blood group'), value: patient?.bloodGroup || null },
+              {
+                label: t('Conditions'),
+                value: (patient?.medicalConditions || []).length ? patient.medicalConditions.join(', ') : null,
+              },
+              {
+                label: t('Allergies'),
+                value: (patient?.allergies || []).length ? patient.allergies.join(', ') : null,
+              },
+              {
+                label: t('Medicines'),
+                value: (patient?.currentMedicines || []).length ? patient.currentMedicines.join(', ') : null,
+              },
+            ]}
+          />
+
+          {/* Record panel — a row of cards beneath the document */}
+          {!patient?.basicsCompleted && (
+            <div className="mt-6 rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs font-black text-amber-800 dark:text-amber-300 leading-relaxed">
+                {t('Your health details are not complete yet — answer a few quick questions so your doctor gets the full picture.')}
+              </p>
+              <button
+                type="button"
+                onClick={onEditBasics}
+                className="flex items-center gap-1.5 bg-[#38b6ff] hover:bg-[#2aa3e8] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-500/25 active:scale-95 transition-all w-fit shrink-0"
+              >
+                {t('Complete now')}
+              </button>
+            </div>
+          )}
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-2 items-start">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-3.5">
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('Record status')}</p>
+                <span
+                  className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${
+                    patient?.basicsCompleted
+                      ? 'bg-[#7ed957]/15 border-[#7ed957]/50 text-[#3aa93f] dark:text-[#7ed957]'
+                      : 'bg-amber-100 dark:bg-amber-950/40 border-amber-300 text-amber-700 dark:text-amber-400'
+                  }`}
+                >
+                  {patient?.basicsCompleted ? t('Complete') : t('Incomplete')}
+                </span>
+              </div>
+              <ul className="space-y-2.5">
+                {[
+                  t('Your answers are saved inside your medical record'),
+                  t('Your doctor sees them before every appointment'),
+                  t('Only doctors you approve can read them'),
+                  t('You can change anything anytime'),
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <CheckCircle2 className="w-4 h-4 text-[#7ed957] shrink-0 mt-px" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            {/* Record panel */}
-            <div className="space-y-4">
-              {!patient?.basicsCompleted && (
-                <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-xs font-black text-amber-800 dark:text-amber-300 leading-relaxed">
-                    {t('Your health details are not complete yet — answer a few quick questions so your doctor gets the full picture.')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={onEditBasics}
-                    className="flex items-center gap-1.5 bg-[#38b6ff] hover:bg-[#2aa3e8] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-500/25 active:scale-95 transition-all w-fit shrink-0"
-                  >
-                    {t('Complete now')}
-                  </button>
-                </div>
-              )}
-
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 sm:p-5">
-                <div className="flex items-center justify-between mb-3.5">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('Record status')}</p>
-                  <span
-                    className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${
-                      patient?.basicsCompleted
-                        ? 'bg-[#7ed957]/15 border-[#7ed957]/50 text-[#3aa93f] dark:text-[#7ed957]'
-                        : 'bg-amber-100 dark:bg-amber-950/40 border-amber-300 text-amber-700 dark:text-amber-400'
-                    }`}
-                  >
-                    {patient?.basicsCompleted ? t('Complete') : t('Incomplete')}
-                  </span>
-                </div>
-                <ul className="space-y-2.5">
-                  {[
-                    t('Your answers are saved inside your medical record'),
-                    t('Your doctor sees them before every appointment'),
-                    t('Only doctors you approve can read them'),
-                    t('You can change anything anytime'),
-                  ].map((line) => (
-                    <li key={line} className="flex items-start gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
-                      <CheckCircle2 className="w-4 h-4 text-[#7ed957] shrink-0 mt-px" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
+            <div className="rounded-2xl border border-[#7ed957]/30 bg-gradient-to-br from-[#f7fff3] to-white dark:from-slate-900 dark:to-slate-950 p-4 sm:p-5 flex flex-col">
               <button
                 type="button"
                 onClick={onEditBasics}
@@ -662,8 +664,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
               >
                 <Pencil className="w-4 h-4" /> {t('Edit details')}
               </button>
-
-              <p className="text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <p className="text-center text-[10px] font-black uppercase tracking-widest text-slate-400 mt-3">
                 {t('Seen by your doctor at every visit — tap Edit details to change anything')}
               </p>
             </div>

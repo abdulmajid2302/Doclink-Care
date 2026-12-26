@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Check, User, Lightbulb, HeartPulse, Sparkles, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Check, User, Lightbulb, HeartPulse, Sparkles, Lock } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import api from '../../utils/api';
@@ -8,7 +8,12 @@ import HealthPassportCard from './HealthPassportCard';
 import HealthGuardian from './HealthGuardian';
 
 /**
- * Health Passport — the friendly sign-in questionnaire.
+ * Health Passport — the friendly sign-in questionnaire, as a full page.
+ *
+ * Reached with `#basics` (or the passport's "Edit details" / "Complete
+ * now"), never as a floating modal: the sidebar and the bottom tab bar
+ * stay in place, so the questionnaire reads as one more destination in the
+ * dashboard rather than something laid on top of it.
  *
  * Proper order: gender → age → height → weight → optional blood group →
  * existing illnesses → allergies → daily medicines → review. Every answer
@@ -239,7 +244,7 @@ const translations = {
     },
 };
 
-export default function PatientBasicsModal({ initial, onSaved, onClose }) {
+export default function PatientBasicsPage({ initial, onSaved, onClose }) {
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const t = translations[activeLang] || translations.en;
@@ -391,9 +396,8 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
     // ---- Celebration screen ----
     if (celebrated) {
         return (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" data-testid="patient-basics-modal">
-                <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" />
-                <div className="relative w-full max-w-lg bg-white dark:bg-slate-950 rounded-[2rem] border-2 border-slate-100 dark:border-slate-800 shadow-2xl overflow-hidden">
+            <div className="w-full" data-testid="patient-basics-page">
+                <div className="mx-auto w-full max-w-2xl bg-white dark:bg-slate-950 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                     <div className="relative px-8 py-10 text-center overflow-hidden">
                         {CONFETTI.map((c, i) => (
                             <span
@@ -466,9 +470,8 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
     );
 
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" data-testid="patient-basics-modal">
-            <div className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" onClick={saving ? undefined : onClose} />
-            <div className="relative w-full max-w-4xl bg-white dark:bg-slate-950 rounded-[2rem] border-2 border-slate-100 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+        <div className="w-full" data-testid="patient-basics-page">
+            <div className="w-full bg-white dark:bg-slate-950 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col min-h-[70vh]">
                 {/* Header */}
                 <div className="px-6 pt-6 pb-4">
                     <div className={`flex items-start justify-between gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
@@ -489,10 +492,10 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                             <HealthGuardian mood="think" size={40} animate={false} />
                             <button
                                 onClick={onClose}
-                                aria-label={t.later}
-                                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors ${isRTL ? 'flex-row-reverse' : ''}`}
                             >
-                                <X className="w-5 h-5" />
+                                <ChevronLeft className="w-4 h-4" />
+                                {t.back}
                             </button>
                         </div>
                     </div>
@@ -516,9 +519,9 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                 <div className="h-px bg-[#b8945f]/45" />
 
                 {/* Body: questions + live passport */}
-                <div className={`flex flex-col lg:flex-row flex-1 min-h-0 ${isRTL ? 'lg:flex-row-reverse' : ''}`}>
+                <div className={`flex flex-col lg:flex-row flex-1 ${isRTL ? 'lg:flex-row-reverse' : ''}`}>
                     {/* Questions */}
-                    <div className="lg:w-[55%] p-6 sm:p-8 overflow-y-auto">
+                    <div className="lg:w-[55%] p-6 sm:p-8">
                         {step === 1 && (
                             <div>
                                 <p className="text-base font-black text-slate-800 dark:text-white">{t.q1}</p>
@@ -726,7 +729,7 @@ export default function PatientBasicsModal({ initial, onSaved, onClose }) {
                     </div>
 
                     {/* Live passport */}
-                    <div className={`lg:w-[45%] bg-[#f6f2e9] dark:bg-slate-900/40 border-slate-100 dark:border-slate-800 p-6 flex items-start justify-center lg:overflow-y-auto ${isRTL ? 'lg:border-r' : 'lg:border-l'} border-t lg:border-t-0`}>
+                    <div className={`lg:w-[45%] bg-[#f6f2e9] dark:bg-slate-900/40 border-slate-100 dark:border-slate-800 p-6 flex items-start justify-center ${isRTL ? 'lg:border-r' : 'lg:border-l'} border-t lg:border-t-0`}>
                         <div className="w-full max-w-sm lg:sticky lg:top-0">
                             {passportCard}
                         </div>
