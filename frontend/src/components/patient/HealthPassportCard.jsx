@@ -151,8 +151,8 @@ export default function HealthPassportCard({ name, patientId, rows = [], sealed 
     const mrz2 = padMRZ(`<<${id}<${ymd}<${sealed ? 'VALID' : 'DRAFT'}`);
 
     const photo = (
-        <div className="w-16 h-[4.6rem] rounded-sm bg-white p-1 ring-1 ring-[#b8945f]/70 shadow-sm shrink-0">
-            <div className="w-full h-full bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-800 flex items-center justify-center font-serif font-black text-xl text-slate-600 dark:text-slate-300">
+        <div className="w-16 h-[4.6rem] rounded-sm bg-[#fbf8f1] dark:bg-[#0c1512] p-1 ring-1 ring-[#b8945f]/70 shadow-sm shrink-0">
+            <div className="w-full h-full bg-gradient-to-br from-[#0f3527] via-[#0b2f3d] to-[#0a2c3d] flex items-center justify-center font-serif font-black text-2xl text-[#e6cd9a] leading-none">
                 {(name || '?').trim().charAt(0).toUpperCase()}
             </div>
         </div>
@@ -168,10 +168,11 @@ export default function HealthPassportCard({ name, patientId, rows = [], sealed 
             </p>
             <p className="text-[9px] font-black uppercase tracking-[0.12em] text-[#8b7d63] dark:text-[#9b9177] mt-1.5">
                 No. <span className="text-[#1a8fd4] dark:text-[#38b6ff]">{passportNo}</span>
-                <span className="mx-1.5 text-[#b8945f]/60">·</span>
+            </p>
+            <p className="text-[9px] font-black uppercase tracking-[0.12em] text-[#8b7d63] dark:text-[#9b9177] mt-1">
                 Issued <span className="dark:text-[#cfc7b4]">{issued}</span>
             </p>
-            <p className="text-[8px] font-black uppercase tracking-[0.2em] text-[#4e9e2f] dark:text-[#7ed957] mt-1.5">
+            <p className="text-[8px] font-black uppercase tracking-[0.14em] text-[#4e9e2f] dark:text-[#7ed957] mt-1.5">
                 Type P · PAK · Health Record
             </p>
         </div>
@@ -241,7 +242,7 @@ export default function HealthPassportCard({ name, patientId, rows = [], sealed 
                 <div className="relative z-10">
                     {wide ? (
                         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-                            <div className="lg:w-[16.5rem] shrink-0">
+                            <div className="lg:w-[18.5rem] shrink-0">
                                 <div className="flex items-start gap-3.5">
                                     {photo}
                                     {holder}
@@ -261,8 +262,24 @@ export default function HealthPassportCard({ name, patientId, rows = [], sealed 
                         </>
                     )}
 
-                    {/* Keep room so the seal never covers the last answers */}
-                    {sealed && <div className="h-24" />}
+                    {/* Keep room so the seal never covers the last answers —
+                        the spare height also carries the holder's signature,
+                        like the data page of a real passport. */}
+                    {sealed && (
+                        <div className="relative h-24">
+                            {wide && (
+                                <div className="absolute left-0 right-24 bottom-1">
+                                    <p className="font-serif italic text-[17px] leading-none text-[#1b2b23] dark:text-[#f0ead9] truncate max-w-[14rem]">
+                                        {name || '—'}
+                                    </p>
+                                    <div className="mt-2 h-px w-44 max-w-full bg-[#b8945f]/70" />
+                                    <p className="text-[7px] font-black uppercase tracking-[0.22em] text-[#8b7d63] dark:text-[#9b9177] mt-1.5">
+                                        Signature of holder
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     {/* Perforated VERIFIED seal — only once the record is complete */}
                     {sealed && (

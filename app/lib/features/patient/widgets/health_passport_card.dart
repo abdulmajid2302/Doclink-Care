@@ -394,7 +394,7 @@ class HealthPassportCard extends StatelessWidget {
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(width: 264, child: left),
+                        SizedBox(width: 296, child: left),
                         const SizedBox(width: 32),
                         Expanded(
                           child: Container(
@@ -429,8 +429,23 @@ class HealthPassportCard extends StatelessWidget {
                     rowsBlock,
                   ],
                 ),
-              // Keep room so the seal never covers the last answers.
-              if (sealed) const SizedBox(height: 96),
+              // Keep room so the seal never covers the last answers — the
+              // spare height also carries the holder's signature, like the
+              // data page of a real passport.
+              if (sealed)
+                SizedBox(
+                  height: 96,
+                  child: wide
+                      ? Padding(
+                          padding:
+                              const EdgeInsetsDirectional.only(end: 110),
+                          child: Align(
+                            alignment: AlignmentDirectional.bottomStart,
+                            child: _signature(isDark),
+                          ),
+                        )
+                      : null,
+                ),
             ],
           ),
           if (sealed)
@@ -453,7 +468,7 @@ class HealthPassportCard extends StatelessWidget {
       height: 74,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? const Color(0xFF0C1512) : const Color(0xFFFBF8F1),
         borderRadius: BorderRadius.circular(3),
         border: Border.all(color: kPassportGold.withValues(alpha: 0.7)),
         boxShadow: const [
@@ -462,12 +477,10 @@ class HealthPassportCard extends StatelessWidget {
       ),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
+          gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: isDark
-                ? [const Color(0xFF334155), const Color(0xFF1E293B)]
-                : [const Color(0xFFE2E8F0), const Color(0xFFCBD5E1)],
+            colors: [Color(0xFF0F3527), Color(0xFF0B2F3D), Color(0xFF0A2C3D)],
           ),
         ),
         child: Center(
@@ -475,11 +488,10 @@ class HealthPassportCard extends StatelessWidget {
             initial,
             style: TextStyle(
               fontFamily: 'serif',
-              fontSize: 22,
+              fontSize: 24,
               fontWeight: FontWeight.w900,
-              color: isDark
-                  ? const Color(0xFFCBD5E1)
-                  : const Color(0xFF475569),
+              height: 1,
+              color: const Color(0xFFE6CD9A),
             ),
           ),
         ),
@@ -516,8 +528,39 @@ class HealthPassportCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'No. ',
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.1,
+                  color: isDark
+                      ? const Color(0xFF9B9177)
+                      : const Color(0xFF8B7D63),
+                ),
+              ),
+              TextSpan(
+                text: passportNoLabel,
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.1,
+                  color: isDark
+                      ? const Color(0xFF38B6FF)
+                      : const Color(0xFF1A8FD4),
+                ),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 4),
         Text(
-          'No. $passportNoLabel · Issued $issuedLabel',
+          'Issued $issuedLabel',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -537,10 +580,49 @@ class HealthPassportCard extends StatelessWidget {
           style: TextStyle(
             fontSize: 8,
             fontWeight: FontWeight.w900,
-            letterSpacing: 1.6,
+            letterSpacing: 1.12,
             color: isDark
                 ? const Color(0xFF7ED957)
                 : const Color(0xFF4E9E2F),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The holder's signature line that fills the base of a sealed data page.
+  Widget _signature(bool isDark) {
+    final label = (name == null || name!.trim().isEmpty) ? '—' : name!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'serif',
+            fontSize: 17,
+            fontStyle: FontStyle.italic,
+            height: 1.1,
+            color: isDark ? const Color(0xFFF0EAD9) : const Color(0xFF1B2B23),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          height: 1,
+          width: 176,
+          color: kPassportGold.withValues(alpha: 0.7),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'SIGNATURE OF HOLDER',
+          style: TextStyle(
+            fontSize: 7,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.54,
+            color: isDark ? const Color(0xFF9B9177) : const Color(0xFF8B7D63),
           ),
         ),
       ],

@@ -539,7 +539,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
             <HealthGuardian mood={guide.mood} size={152} />
           </div>
           <div className="relative flex-1 min-w-0 ps-3 sm:ps-4">
-            <div className="rounded-2xl bg-white px-4 sm:px-5 py-3 sm:py-3.5 shadow-[0_14px_36px_rgba(11,25,44,0.25)] before:absolute before:start-[-7px] before:top-8 before:h-3.5 before:w-3.5 before:rotate-45 before:rounded-[3px] before:bg-white before:content-['']">
+            <div className="relative rounded-2xl bg-white px-4 sm:px-5 py-3 sm:py-3.5 shadow-[0_14px_36px_rgba(11,25,44,0.25)] before:absolute before:start-[-7px] before:top-1/2 before:h-3.5 before:w-3.5 before:-translate-y-1/2 before:rotate-45 before:rounded-[3px] before:bg-white before:content-['']">
               <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#38b6ff]">
                 {t("Hi, I'm Doc — your passport guide")}
               </p>
