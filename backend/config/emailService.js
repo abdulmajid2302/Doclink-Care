@@ -3,11 +3,47 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// Create transporter
+// Create transporter.
+//
+// Resend is preferred when its key is present, but a bad or expired key used
+// to poison every send: the transport was chosen once at load time, so all
+// mail — sign-in codes, password resets, appointment notices — failed with 535
+// and there was no way around it. Gmail is now kept alongside as a fallback
+// and a failed primary send retries there instead of surfacing the error.
+let primaryTransport = null;
+let fallbackTransporter = null;
 let transporter = null;
 
+const logTransportStatus = (label, transport) => {
+  if (process.env.NODE_ENV === 'test') return;
+  transport.verify((error) => {
+    if (error) {
+      console.error(`❌ ${label} Email transporter error:`, error);
+    } else {
+      console.log(`✅ ${label} Email service ready to send messages`);
+    }
+  });
+};
+
+const gmailTransport =
+  process.env.EMAIL_PASSWORD && process.env.EMAIL_USER
+    ? nodemailer.createTransport({
+        service: 'gmail',
+        pool: true, // Use pooling for better connection management
+        maxConnections: 5,
+        maxMessages: 100,
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASSWORD
+        },
+        tls: {
+          rejectUnauthorized: false
+        }
+      })
+    : null;
+
 if (process.env.RESEND_API_KEY) {
-  transporter = nodemailer.createTransport({
+  primaryTransport = nodemailer.createTransport({
     host: 'smtp.resend.com',
     port: 465,
     secure: true,
@@ -16,43 +52,43 @@ if (process.env.RESEND_API_KEY) {
       pass: process.env.RESEND_API_KEY.trim()
     }
   });
-
-  if (process.env.NODE_ENV !== 'test') {
-    transporter.verify((error, success) => {
-      if (error) {
-        console.error('❌ Resend Email transporter error:', error);
-      } else {
-        console.log('✅ Resend Email service ready to send messages');
-      }
-    });
-  }
-} else if (process.env.EMAIL_PASSWORD && process.env.EMAIL_USER) {
-  transporter = nodemailer.createTransport({
-    service: 'gmail',
-    pool: true, // Use pooling for better connection management
-    maxConnections: 5,
-    maxMessages: 100,
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASSWORD
-    },
-    tls: {
-      rejectUnauthorized: false
-    }
-  });
-
-  if (process.env.NODE_ENV !== 'test') {
-    transporter.verify((error, success) => {
-      if (error) {
-        console.error('❌ Gmail Email transporter error:', error);
-      } else {
-        console.log('✅ Gmail Email service ready to send messages');
-      }
-    });
-  }
+  fallbackTransporter = gmailTransport;
+  logTransportStatus('Resend', primaryTransport);
+  if (gmailTransport) logTransportStatus('Gmail fallback', gmailTransport);
+} else if (gmailTransport) {
+  primaryTransport = gmailTransport;
+  logTransportStatus('Gmail', primaryTransport);
 } else {
   console.warn('⚠️ Neither RESEND_API_KEY nor EMAIL_USER/EMAIL_PASSWORD set. Email notifications will be disabled.');
 }
+
+/**
+ * Gmail rejects a From address that is not the authenticated account, so the
+ * fallback rewrites it while keeping the sender's display name.
+ */
+const fallbackFrom = (from) => {
+  const match = /^"?([^"<]+?)"?\s*<[^>]*>$/.exec(String(from || ''));
+  const name = (match ? match[1] : '').trim() || 'DocLink';
+  return `"${name.replace(/"/g, '')}" <${process.env.EMAIL_USER}>`;
+};
+
+/** Sends on the primary transport, retrying once on Gmail if that fails. */
+const deliverMail = async (mailOptions) => {
+  if (!primaryTransport) throw new Error('Email service not configured');
+  try {
+    return await primaryTransport.sendMail(mailOptions);
+  } catch (error) {
+    if (!fallbackTransporter) throw error;
+    console.warn(`Primary email transport failed (${error.message}); retrying with Gmail.`);
+    return await fallbackTransporter.sendMail({ ...mailOptions, from: fallbackFrom(mailOptions.from) });
+  }
+};
+
+// The rest of this module calls `transporter.sendMail(...)` as before; this
+// object is what makes that go through the fallback above. Kept as an object
+// (not the raw nodemailer transport) so `if (!transporter)` still means
+// "nothing is configured".
+transporter = primaryTransport ? { sendMail: deliverMail, verify: (cb) => primaryTransport.verify(cb) } : null;
 
 const getFromAddress = () => {
   if (process.env.RESEND_API_KEY) {
