@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
@@ -70,7 +70,7 @@ class PatientNavbar extends ConsumerWidget implements PreferredSizeWidget {
                     boxShadow: AppColors.shadowSoft,
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                  child: Image.asset('assets/images/favicon.png', fit: BoxFit.cover),
                 ),
                 Text.rich(
                   TextSpan(
@@ -296,8 +296,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
                     child: Image.asset(
-                      // Web drawer header uses `logo.png` at `w-8 h-8`.
-                      'assets/images/logo.png',
+                      'assets/images/favicon.png',
                       width: 27.2,
                       height: 27.2,
                       fit: BoxFit.cover,

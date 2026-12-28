@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 
 /// Premium compact doctor card for horizontal scroll carousels.

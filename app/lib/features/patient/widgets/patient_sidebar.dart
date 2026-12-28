@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../core/theme/app_responsive.dart';
@@ -105,7 +105,7 @@ class PatientSidebar extends ConsumerWidget {
                   ),
                 ],
               ),
-              child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+              child: Image.asset('assets/images/favicon.png', fit: BoxFit.cover),
             ),
             const SizedBox(width: 8.5),
             Column(

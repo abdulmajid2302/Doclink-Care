@@ -55,8 +55,11 @@ class AppResponsive extends InheritedWidget {
   })
       breakpoints(double windowWidth) {
     if (windowWidth < 640) {
+      // Scale down proportionally on compact phones (< 375 px) so layouts
+      // never overflow, while keeping standard phones at 1.0.
+      final phoneScale = windowWidth < 375 ? (windowWidth / 375).clamp(0.86, 1.0) : 1.0;
       return (
-        scale: 1.0,
+        scale: phoneScale,
         isPhone: true,
         isTablet: false,
         isDesktop: false,

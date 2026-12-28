@@ -12,7 +12,10 @@ import 'package:google_sign_in/google_sign_in.dart';
 class GoogleAuth {
   GoogleAuth._();
 
-  static const String clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+  static const String clientId = String.fromEnvironment(
+    'GOOGLE_CLIENT_ID',
+    defaultValue: '823882294834-gn3h40b991ch1o6vgqkns78gu9bmlb50.apps.googleusercontent.com',
+  );
 
   /// iPhone needs its own "iOS" OAuth client from Google Cloud
   /// (`--dart-define=GOOGLE_IOS_CLIENT_ID=...`) plus its reversed ID as a URL
