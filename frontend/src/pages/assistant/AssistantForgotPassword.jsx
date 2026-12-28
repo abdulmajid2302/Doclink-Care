@@ -11,7 +11,7 @@ const translations = {
         backToLogin: "Back to Login",
         title: "Account Recovery",
         step1Desc: "Enter your registered email to reset your password.",
-        step2Desc: "We sent a verification code to your email.",
+        step2Desc: "We sent a verification code to your WhatsApp number, or to your email.",
         step3Desc: "Review identity and proceed.",
         step4Desc: "Create a strong new password.",
         emailLabel: "Registered Email",
@@ -32,7 +32,7 @@ const translations = {
         secureAuth: "HIPAA Compliant · Secured Encrypted Link",
         errors: {
             requiredFields: "Email address is required",
-            accountLocated: "Account located! Verification code sent to your email.",
+            accountLocated: "Account located! Verification code sent to your WhatsApp number, or to your email.",
             accountNotFound: "Account not found",
             otpRequired: "Please enter the 6-digit verification code",
             otpIdentityVerified: "Identity Verified!",

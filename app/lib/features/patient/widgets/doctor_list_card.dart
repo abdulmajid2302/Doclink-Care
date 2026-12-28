@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
@@ -119,7 +119,15 @@ class DoctorListCard extends StatelessWidget {
                         Text('  ·  ', style: TextStyle(fontSize: 12, color: muted)),
                       ],
                       if (doctor.fees > 0)
-                        Text('Rs {amount}'.trf({'amount': _money(doctor.fees)}), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ink)),
+                        Flexible(
+                          // Shrinks (never overflows) when the row is tight:
+                          // the fee scales down instead of pushing past the card.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text('Rs {amount}'.trf({'amount': _money(doctor.fees)}), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: ink)),
+                          ),
+                        ),
                     ]),
                   ]),
                 ),

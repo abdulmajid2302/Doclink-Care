@@ -19,6 +19,14 @@ import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeSessionByJti, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
+import {
+  checkRegisteredPhone,
+  checkVerificationCode,
+  generateOtp,
+  sendVerificationCode,
+  persistPendingOtp,
+  resendCooldownRemainingMs,
+} from '../config/otpDelivery.js';
 import { requireTrustedDevice } from '../utils/deviceTrust.js';
 import { verifyFirebaseIdToken } from '../config/firebaseAdmin.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
@@ -2023,11 +2031,14 @@ export const findDoctorByEmailAndPmdc = async (req, res) => {
 // Send OTP to Doctor (Email only per user request)
 export const sendDoctorOTP = async (req, res) => {
   try {
-    const { email, pmdcNumber } = req.body;
+    const { email, pmdcNumber, channel, phone } = req.body;
 
     if (!email || !pmdcNumber) {
       return res.status(400).json({ success: false, message: 'Email and PMDC number are required' });
     }
+
+    // null = no explicit choice → WhatsApp first, then email.
+    const requestedChannel = channel === 'whatsapp' || channel === 'email' ? channel : null;
 
     const doctor = await Doctor.findOne({
       email: email.toLowerCase().trim(),
@@ -2039,40 +2050,55 @@ export const sendDoctorOTP = async (req, res) => {
     }
 
     // Check if an OTP was recently sent (2-minute cooldown)
-    if (doctor.otpExpiry && doctor.otp) {
-      const timeSinceSent = 10 * 60 * 1000 - (new Date(doctor.otpExpiry).getTime() - Date.now());
-      const cooldownPeriod = 2 * 60 * 1000;
-      if (timeSinceSent < cooldownPeriod) {
-        const remainingMs = cooldownPeriod - timeSinceSent;
-        const remainingSeconds = Math.ceil(remainingMs / 1000);
-        return res.status(429).json({
+    const remainingMs = resendCooldownRemainingMs(doctor);
+    if (remainingMs > 0) {
+      const remainingSeconds = Math.ceil(remainingMs / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+      });
+    }
+
+    // WhatsApp may only target the number already on file — see checkRegisteredPhone.
+    if (requestedChannel === 'whatsapp') {
+      const status = checkRegisteredPhone(doctor.phone, phone);
+      if (status !== 'match') {
+        return res.status(400).json({
           success: false,
-          message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+          field: 'phone',
+          message: status === 'none'
+            ? 'There is no WhatsApp number on this account. Please choose email instead.'
+            : "That number doesn't match the one registered on this account. Check it and try again, or choose email instead."
         });
       }
     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+    const localOtp = generateOtp();
 
-    // Use updateOne to bypass full document validation (old records may have consultationFee: 0)
-    await Doctor.updateOne(
-      { _id: doctor._id },
-      { $set: { otp, otpExpiry, otpAttempts: 0 } }
-    );
+    // Deliver first: the gateway picks its own code and lifetime, so both have
+    // to come back before we record anything. Nothing is written if it fails.
+    const delivery = await sendVerificationCode({
+      email: doctor.email,
+      name: doctor.name,
+      phone: doctor.phone,
+      otp: localOtp,
+      channel: requestedChannel,
+    });
 
-    // Send via email
-    if (doctor.email) {
-      await sendOTPEmail(doctor.email, doctor.name, otp);
-    }
+    await persistPendingOtp(doctor, { ...delivery, localOtp });
 
     res.status(200).json({
       success: true,
-      message: 'Verification code has been sent to your registered email'
+      channel: delivery.channel,
+      message: delivery.channel === 'whatsapp'
+        ? 'Verification code has been sent to your registered WhatsApp number'
+        : 'Verification code has been sent to your registered email'
     });
 
   } catch (error) {
+    if (error.userMessage) {
+      return res.status(502).json({ success: false, message: error.userMessage });
+    }
     console.error('Send Doctor OTP error:', error);
     res.status(500).json({ success: false, message: 'Failed to send verification code' });
   }
@@ -2092,51 +2118,20 @@ export const verifyDoctorOTP = async (req, res) => {
       pmdcNumber: pmdcNumber.trim().toUpperCase()
     });
 
-    if (!doctor || !doctor.otp || !doctor.otpExpiry || new Date(doctor.otpExpiry).getTime() < Date.now()) {
+    if (!doctor) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
 
-    if (doctor.otpAttempts >= 3) {
-      await Doctor.updateOne(
-        { _id: doctor._id },
-        { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-      );
-      return res.status(400).json({
-        success: false,
-        message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
-      });
+    // Expiry, the 3-attempt lockout and channel routing (local compare for
+    // email, gateway round-trip for WhatsApp) live in one shared helper so no
+    // role can drift from another's rules.
+    const verdict = await checkVerificationCode(doctor, otp);
+    if (!verdict.ok) {
+      return res.status(400).json({ success: false, message: verdict.message });
     }
-
-    if (doctor.otp !== otp) {
-      const updatedAttempts = (doctor.otpAttempts || 0) + 1;
-      if (updatedAttempts >= 3) {
-        await Doctor.updateOne(
-          { _id: doctor._id },
-          { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-        );
-        return res.status(400).json({
-          success: false,
-          message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
-        });
-      } else {
-        await Doctor.updateOne(
-          { _id: doctor._id },
-          { $set: { otpAttempts: updatedAttempts } }
-        );
-        return res.status(400).json({
-          success: false,
-          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-        });
-      }
-    }
-
-    await Doctor.updateOne(
-      { _id: doctor._id },
-      { $set: { otpAttempts: 0 } }
-    );
 
     res.status(200).json({
       success: true,
@@ -2178,45 +2173,18 @@ export const resetDoctorPassword = async (req, res) => {
       pmdcNumber: pmdcNumber.trim().toUpperCase()
     });
 
-    if (!doctor || !doctor.otp || !doctor.otpExpiry || new Date(doctor.otpExpiry).getTime() < Date.now()) {
+    if (!doctor) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
 
-    if (doctor.otpAttempts >= 3) {
-      await Doctor.updateOne(
-        { _id: doctor._id },
-        { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-      );
-      return res.status(400).json({
-        success: false,
-        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-      });
-    }
-
-    if (doctor.otp !== otp) {
-      const updatedAttempts = (doctor.otpAttempts || 0) + 1;
-      if (updatedAttempts >= 3) {
-        await Doctor.updateOne(
-          { _id: doctor._id },
-          { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-        );
-        return res.status(400).json({
-          success: false,
-          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-        });
-      } else {
-        await Doctor.updateOne(
-          { _id: doctor._id },
-          { $set: { otpAttempts: updatedAttempts } }
-        );
-        return res.status(400).json({
-          success: false,
-          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-        });
-      }
+    // Single-use: the helper consumes the OTP (including the WhatsApp gateway
+    // round-trip) before any password change is allowed.
+    const verdict = await checkVerificationCode(doctor, otp, { clearOnSuccess: true });
+    if (!verdict.ok) {
+      return res.status(400).json({ success: false, message: verdict.message });
     }
 
     // Update password
@@ -2226,10 +2194,7 @@ export const resetDoctorPassword = async (req, res) => {
     // Use updateOne to bypass full document validation (old records may have validation issues)
     await Doctor.updateOne(
       { _id: doctor._id },
-      {
-        $set: { password: hashedPassword, otpAttempts: 0 },
-        $unset: { otp: "", otpExpiry: "" }
-      }
+      { $set: { password: hashedPassword } }
     );
 
     // Terminate all existing sessions so any previously issued tokens stop working
@@ -2718,7 +2683,7 @@ export const getMyPatients = async (req, res) => {
 
     // Fetch user profiles with explicit ObjectId
     const userProfiles = await Patient.find({ _id: { $in: patientObjectIds } })
-      .select('name email phone profileImage profilePicture gender dateOfBirth bloodGroup')
+      .select('name email phone profileImage profilePicture gender dateOfBirth bloodGroup heightCm weightKg medicalConditions allergies currentMedicines basicsCompleted')
       .lean();
 
     console.log(`GetMyPatients [DEBUG]: Found ${userProfiles.length} patient profiles`);
@@ -2741,7 +2706,15 @@ export const getMyPatients = async (req, res) => {
         profileImage: profile?.profileImage || (profile?.profilePicture && profile.profilePicture.path) || null,
         gender: profile?.gender || null, // Let frontend handle 'N/A'
         dateOfBirth: profile?.dateOfBirth || null,
-        bloodGroup: profile?.bloodGroup || null
+        bloodGroup: profile?.bloodGroup || null,
+        // Sign-in questionnaire answers — the health facts the doctor sees
+        // with every appointment (height/weight/conditions can be estimates).
+        heightCm: profile?.heightCm ?? null,
+        weightKg: profile?.weightKg ?? null,
+        medicalConditions: profile?.medicalConditions || [],
+        allergies: profile?.allergies || [],
+        currentMedicines: profile?.currentMedicines || [],
+        basicsCompleted: Boolean(profile?.basicsCompleted)
       };
     });
 
@@ -2773,36 +2746,33 @@ export const sendVerificationOTP = async (req, res) => {
     }
 
     // Check if an OTP was recently sent (2-minute cooldown)
-    if (doctor.otpExpiry && doctor.otp) {
-      const timeSinceSent = 10 * 60 * 1000 - (new Date(doctor.otpExpiry).getTime() - Date.now());
-      const cooldownPeriod = 2 * 60 * 1000;
-      if (timeSinceSent < cooldownPeriod) {
-        const remainingMs = cooldownPeriod - timeSinceSent;
-        const remainingSeconds = Math.ceil(remainingMs / 1000);
-        return res.status(429).json({
-          success: false,
-          message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
-        });
-      }
+    const remainingMs = resendCooldownRemainingMs(doctor);
+    if (remainingMs > 0) {
+      const remainingSeconds = Math.ceil(remainingMs / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+      });
     }
 
-    // Generate cryptographically secure 6-digit OTP
-    const otp = (Math.floor(100000 + Math.random() * 900000)).toString();
-    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    const localOtp = generateOtp();
 
-    // Persist OTP to DB using updateOne to bypass full document validation
-    await Doctor.updateOne(
-      { _id: doctorId },
-      { $set: { otp, otpExpiry, otpAttempts: 0 } }
-    );
+    // WhatsApp first, email as fallback — same rule as password recovery.
+    const delivery = await sendVerificationCode({
+      email: doctor.email,
+      name: doctor.name,
+      phone: doctor.phone,
+      otp: localOtp,
+    });
 
-    // Send via Email only
-    await sendOTPEmail(doctor.email, doctor.name, otp);
+    await persistPendingOtp(doctor, { ...delivery, localOtp });
 
     // NEVER return the OTP in the response - not even in development
     res.status(200).json({
       success: true,
-      message: 'Verification code sent to your registered email'
+      message: delivery.channel === 'whatsapp'
+        ? 'Verification code sent to your registered WhatsApp number'
+        : 'Verification code sent to your registered email'
     });
 
   } catch (error) {
@@ -2826,56 +2796,28 @@ export const verifyOTP = async (req, res) => {
     // Fetch doctor to validate OTP and check attempts
     const doctor = await Doctor.findOne({ _id: doctorId });
 
-    if (!doctor || !doctor.otp || !doctor.otpExpiry || new Date(doctor.otpExpiry).getTime() < Date.now()) {
+    if (!doctor) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired OTP. Please request a new one.'
       });
     }
 
-    // Block if max attempts reached
-    if (doctor.otpAttempts >= 3) {
-      await Doctor.updateOne(
-        { _id: doctor._id },
-        { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-      );
-      return res.status(400).json({
-        success: false,
-        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-      });
+    // Expiry, the 3-attempt lockout and channel routing (local compare for
+    // email, gateway round-trip for WhatsApp) live in one shared helper.
+    // `clearOnSuccess` because this code is single-use: passing it opens a
+    // five-minute window to edit the profile and must not be replayable.
+    const verdict = await checkVerificationCode(doctor, otp, { clearOnSuccess: true });
+    if (!verdict.ok) {
+      return res.status(400).json({ success: false, message: verdict.message });
     }
 
-    if (doctor.otp !== otp) {
-      const updatedAttempts = (doctor.otpAttempts || 0) + 1;
-      if (updatedAttempts >= 3) {
-        await Doctor.updateOne(
-          { _id: doctor._id },
-          { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-        );
-        return res.status(400).json({
-          success: false,
-          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-        });
-      } else {
-        await Doctor.updateOne(
-          { _id: doctor._id },
-          { $set: { otpAttempts: updatedAttempts } }
-        );
-        return res.status(400).json({
-          success: false,
-          message: `Invalid OTP. You have ${3 - updatedAttempts} attempt(s) remaining.`
-        });
-      }
-    }
-
-    // OTP is valid — clear OTP and set verification timestamp (5-min window to update profile)
+    // Stamp the start of the 5-minute profile-update window.
     await Doctor.updateOne(
       { _id: doctor._id },
-      {
-        $unset: { otp: '', otpExpiry: '' },
-        $set: { profileUpdateVerifiedAt: new Date(), otpAttempts: 0 }
-      }
+      { $set: { profileUpdateVerifiedAt: new Date() } }
     );
+
     res.status(200).json({
       success: true,
       message: 'Verification successful'

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/l10n/app_lang.dart';
 
@@ -34,15 +34,16 @@ class QuickHelpCards extends StatelessWidget {
     ];
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      // web `max-w-3xl mx-auto px-4 mb-10` → card 625.6 wide, 34 below.
+      padding: const EdgeInsets.fromLTRB(13.6, 0, 13.6, 34),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: 625.6),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+            padding: const EdgeInsets.fromLTRB(6.8, 13.6, 6.8, 10.2),
             decoration: BoxDecoration(
               color: isDark ? AppColors.slate900 : Colors.white,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(19), // `rounded-[1.4rem]`
               border: Border.all(color: isDark ? AppColors.slate800 : AppColors.slate100),
               boxShadow: isDark
                   ? null
@@ -50,7 +51,7 @@ class QuickHelpCards extends StatelessWidget {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
-                padding: const EdgeInsets.only(left: 8, bottom: 10),
+                padding: const EdgeInsets.only(left: 10.2, bottom: 6.8), // `px-3 mb-2`
                 child: Text('Get help fast'.tr,
                     style: TextStyle(
                         fontSize: 13,

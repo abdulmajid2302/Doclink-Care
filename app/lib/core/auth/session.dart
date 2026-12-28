@@ -8,7 +8,7 @@ import '../network/api_exception.dart';
 import 'token_storage.dart';
 import 'google/google_auth.dart';
 
-/// Roles the mobile app supports. Admin stays web-only.
+/// Roles the mobile app supports.
 enum UserRole {
   patient('patient', '/patient/profile', '/patient/logout', '/patient'),
   doctor('doctor', '/doctor/profile', '/doctor/logout', '/doctor/home'),
@@ -17,6 +17,12 @@ enum UserRole {
     '/clinic/assistant/profile',
     '/clinic/assistant/logout',
     '/assistant/home',
+  ),
+  admin(
+    'admin',
+    '/master-panel/me',
+    '/master-panel/logout',
+    '/master-panel/dashboard',
   );
 
   const UserRole(this.id, this.profilePath, this.logoutPath, this.homeRoute);
@@ -29,7 +35,10 @@ enum UserRole {
   /// Where this role lands after signing in.
   final String homeRoute;
 
-  String get loginRoute => '/$id/login';
+  /// Admin lives behind the obscure `/master-panel` prefix on the web,
+  /// not `/admin/login` like the other roles.
+  String get loginRoute =>
+      this == UserRole.admin ? '/master-panel/login' : '/$id/login';
 
   static UserRole? fromId(String? id) {
     for (final role in values) {
@@ -112,6 +121,15 @@ class DeviceChallenge {
   final UserRole role;
   final String challengeId;
   final String maskedEmail;
+  final String message;
+}
+
+/// The admin password was right but two-factor auth is on: the sign-in
+/// finishes with [SessionController.verifyAdminMfa].
+class AdminMfaChallenge {
+  const AdminMfaChallenge({required this.mfaToken, required this.message});
+
+  final String mfaToken;
   final String message;
 }
 
@@ -238,6 +256,51 @@ class SessionController extends Notifier<SessionState> {
   }) =>
       _login(UserRole.assistant, '/clinic/assistant/login', email, password);
 
+  /// Admin sign-in. Returns an [AdminMfaChallenge] when the account has
+  /// two-factor auth enabled (web: the `requiresMfa` step); otherwise the
+  /// session starts immediately.
+  Future<AdminMfaChallenge?> loginAdmin({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _api.post(
+      '/master-panel/login',
+      skipAuth: true,
+      body: {'email': email.trim(), 'password': password},
+    );
+    if (res['requiresMfa'] == true) {
+      return AdminMfaChallenge(
+        mfaToken: res['mfaToken']?.toString() ?? '',
+        message: res['message']?.toString() ??
+            'Enter the 6-digit code from your authenticator app.',
+      );
+    }
+    await startSession(role: UserRole.admin, response: res);
+    return null;
+  }
+
+  /// Completes the admin sign-in with an authenticator code, a backup
+  /// code, or the manual-entry TOTP secret.
+  Future<void> verifyAdminMfa({
+    required String mfaToken,
+    String? code,
+    String? backupCode,
+    String? mfaSecret,
+  }) async {
+    final res = await _api.post(
+      '/master-panel/mfa/verify-login',
+      skipAuth: true,
+      body: {
+        'mfaToken': mfaToken,
+        if (code != null && code.isNotEmpty) 'code': code,
+        if (backupCode != null && backupCode.isNotEmpty)
+          'backupCode': backupCode,
+        if (mfaSecret != null && mfaSecret.isNotEmpty) 'mfaSecret': mfaSecret,
+      },
+    );
+    await startSession(role: UserRole.admin, response: res);
+  }
+
   Future<DeviceChallenge?> _login(
     UserRole role,
     String path,
@@ -325,7 +388,9 @@ class SessionController extends Notifier<SessionState> {
     ));
 
     // The web does the same for patients: the login payload is partial.
-    if (role == UserRole.patient) unawaited(refreshProfile());
+    if (role == UserRole.patient || role == UserRole.admin) {
+      unawaited(refreshProfile());
+    }
   }
 
   /// Signs out. The local session is cleared even if the server call fails,

@@ -335,6 +335,66 @@ export const listAccessRequests = async (req, res) => {
   }
 };
 
+export const shareWithDoctor = async (req, res) => {
+  try {
+    const { doctorId, scopes, reason } = req.body || {};
+    if (!doctorId) {
+      return res.status(400).json({ success: false, message: 'Please select a doctor.' });
+    }
+
+    const doctor = await Doctor.findOne({
+      _id: doctorId,
+      isApproved: true,
+      isDeleted: { $ne: true },
+      isSuspended: { $ne: true }
+    }).select('_id name');
+
+    if (!doctor) {
+      return res.status(404).json({ success: false, message: 'Doctor not found.' });
+    }
+
+    const cleanScopes = Array.isArray(scopes)
+      ? scopes.filter((s) => CONSENT_SCOPES.includes(s))
+      : [];
+    const finalScopes = cleanScopes.length ? cleanScopes : ['all'];
+    const cleanReason = reason ? String(reason).trim().slice(0, 500) : 'Shared directly by patient';
+
+    let consent = await DataConsent.findOne({
+      patientId: req.user._id,
+      doctorId: doctor._id,
+      status: { $in: ['pending', 'approved'] }
+    });
+
+    if (consent) {
+      consent.scopes = finalScopes;
+      consent.status = 'approved';
+      consent.requestedBy = 'patient';
+      consent.reason = cleanReason;
+      consent.decidedAt = new Date();
+      await consent.save();
+    } else {
+      consent = await DataConsent.create({
+        patientId: req.user._id,
+        doctorId: doctor._id,
+        scopes: finalScopes,
+        reason: cleanReason,
+        status: 'approved',
+        requestedBy: 'patient',
+        decidedAt: new Date()
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Records shared with ${formatDoctorName(doctor.name)}.`,
+      data: consent
+    });
+  } catch (err) {
+    console.error('[Passport] shareWithDoctor error:', err);
+    return res.status(500).json({ success: false, message: 'Could not share records.' });
+  }
+};
+
 export const decideAccessRequest = async (req, res) => {
   try {
     const { decision } = req.body;

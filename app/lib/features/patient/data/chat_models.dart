@@ -85,6 +85,9 @@ class ChatMessage {
     this.readByPatient = false,
     this.clientMessageId,
     this.deliveredAt,
+    this.transcript,
+    this.durationMs = 0,
+    this.actionCard,
   });
 
   final String id;
@@ -93,7 +96,7 @@ class ChatMessage {
   final String senderRole;
   final String text;
 
-  /// `text`, `image` or `medical`.
+  /// `text`, `image`, `medical`, `voice` or `action`.
   final String kind;
   final String? imageUrl;
 
@@ -110,6 +113,10 @@ class ChatMessage {
   /// When the recipient's device received it (two grey ticks).
   final DateTime? deliveredAt;
 
+  final String? transcript;
+  final int durationMs;
+  final Map<String, dynamic>? actionCard;
+
   bool get isMine => senderRole == 'patient';
 
   /// Read by the other side, from the point of view of [myRole].
@@ -118,6 +125,7 @@ class ChatMessage {
   factory ChatMessage.fromJson(Map<String, dynamic> j) {
     final attachment = j['attachment'];
     final reply = j['medicalReply'];
+    final action = j['actionCard'];
     return ChatMessage(
       id: _s(j['id'] ?? j['_id']),
       senderRole: _s(j['senderRole']),
@@ -131,6 +139,9 @@ class ChatMessage {
       createdAt: _d(j['createdAt']),
       clientMessageId: _s(j['clientMessageId']).isEmpty ? null : _s(j['clientMessageId']),
       deliveredAt: _d(j['deliveredAt']),
+      transcript: attachment is Map && _s(attachment['transcript']).isNotEmpty ? _s(attachment['transcript']) : null,
+      durationMs: attachment is Map ? _i(attachment['durationMs']) : 0,
+      actionCard: action is Map ? Map<String, dynamic>.from(action) : null,
     );
   }
 }

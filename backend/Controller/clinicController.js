@@ -11,7 +11,15 @@ import { generateDoctorSlots, getWeeklyScheduleTemplate, getAllWeeklySchedules, 
 import { docSlotsCache } from '../Controller/patientController.js';
 import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
-import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail } from '../config/emailService.js';
+import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail } from '../config/emailService.js';
+import {
+  checkRegisteredPhone,
+  checkVerificationCode,
+  generateOtp,
+  sendVerificationCode,
+  persistPendingOtp,
+  resendCooldownRemainingMs,
+} from '../config/otpDelivery.js';
 import { isEmailAllowedForAssistant } from '../utils/emailCheck.js';
 import { requireTrustedDevice } from '../utils/deviceTrust.js';
 import { findPatientByEmailOrPhone, syncAppointmentsToPatient, mergePatientProfile } from '../utils/patientLinking.js';
@@ -173,10 +181,13 @@ export const findAssistantAccountByEmail = async (req, res) => {
 
 export const sendAssistantOTP = async (req, res) => {
     try {
-        const { email } = req.body;
+        const { email, channel, phone } = req.body;
         if (!email) {
             return res.status(400).json({ success: false, message: 'Email is required' });
         }
+
+        // null = no explicit choice → WhatsApp first, then email.
+        const requestedChannel = channel === 'whatsapp' || channel === 'email' ? channel : null;
 
         const assistant = await ClinicAssistant.findOne({
             email: email.toLowerCase().trim(),
@@ -187,35 +198,55 @@ export const sendAssistantOTP = async (req, res) => {
         }
 
         // Cooldown check (2 minutes)
-        if (assistant.otpExpiry && assistant.otp) {
-            const timeSinceSent = 10 * 60 * 1000 - (new Date(assistant.otpExpiry).getTime() - Date.now());
-            const cooldownPeriod = 2 * 60 * 1000;
-            if (timeSinceSent < cooldownPeriod) {
-                const remainingSeconds = Math.ceil((cooldownPeriod - timeSinceSent) / 1000);
-                return res.status(429).json({
+        const remainingMs = resendCooldownRemainingMs(assistant);
+        if (remainingMs > 0) {
+            const remainingSeconds = Math.ceil(remainingMs / 1000);
+            return res.status(429).json({
+                success: false,
+                message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+            });
+        }
+
+        // WhatsApp may only target the number already on file — see checkRegisteredPhone.
+        if (requestedChannel === 'whatsapp') {
+            const status = checkRegisteredPhone(assistant.phone, phone);
+            if (status !== 'match') {
+                return res.status(400).json({
                     success: false,
-                    message: `Please wait ${remainingSeconds} seconds before requesting a new OTP.`
+                    field: 'phone',
+                    message: status === 'none'
+                        ? 'There is no WhatsApp number on this account. Please choose email instead.'
+                        : "That number doesn't match the one registered on this account. Check it and try again, or choose email instead."
                 });
             }
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+        const localOtp = generateOtp();
 
-        await ClinicAssistant.updateOne(
-            { _id: assistant._id },
-            { $set: { otp, otpExpiry, otpAttempts: 0 } }
-        );
+        // Deliver first: the gateway picks its own code and lifetime, so both
+        // have to come back before we record anything. Nothing is written if
+        // delivery fails.
+        const delivery = await sendVerificationCode({
+            email: assistant.email,
+            name: assistant.name,
+            phone: assistant.phone,
+            otp: localOtp,
+            channel: requestedChannel,
+        });
 
-        if (assistant.email) {
-            await sendOTPEmail(assistant.email, assistant.name, otp);
-        }
+        await persistPendingOtp(assistant, { ...delivery, localOtp });
 
         res.status(200).json({
             success: true,
-            message: 'Verification code has been sent to your registered email'
+            channel: delivery.channel,
+            message: delivery.channel === 'whatsapp'
+                ? 'Verification code has been sent to your registered WhatsApp number'
+                : 'Verification code has been sent to your registered email'
         });
     } catch (error) {
+        if (error.userMessage) {
+            return res.status(502).json({ success: false, message: error.userMessage });
+        }
         console.error('Send Assistant OTP error:', error);
         res.status(500).json({ success: false, message: 'Failed to send verification code' });
     }
@@ -232,51 +263,19 @@ export const verifyAssistantOTP = async (req, res) => {
             email: email.toLowerCase().trim(),
             isDeleted: { $ne: true }
         });
-        if (!assistant || !assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
+        if (!assistant) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid or expired verification code. Please request a new one.'
             });
         }
 
-        if (assistant.otpAttempts >= 3) {
-            await ClinicAssistant.updateOne(
-                { _id: assistant._id },
-                { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-            );
-            return res.status(400).json({
-                success: false,
-                message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
-            });
+        // Expiry, the 3-attempt lockout and channel routing (local compare for
+        // email, gateway round-trip for WhatsApp) live in one shared helper.
+        const verdict = await checkVerificationCode(assistant, otp);
+        if (!verdict.ok) {
+            return res.status(400).json({ success: false, message: verdict.message });
         }
-
-        if (assistant.otp !== otp) {
-            const updatedAttempts = (assistant.otpAttempts || 0) + 1;
-            if (updatedAttempts >= 3) {
-                await ClinicAssistant.updateOne(
-                    { _id: assistant._id },
-                    { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-                );
-                return res.status(400).json({
-                    success: false,
-                    message: 'Too many failed attempts. This verification code has been invalidated. Please request a new code.'
-                });
-            } else {
-                await ClinicAssistant.updateOne(
-                    { _id: assistant._id },
-                    { $set: { otpAttempts: updatedAttempts } }
-                );
-                return res.status(400).json({
-                    success: false,
-                    message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-                });
-            }
-        }
-
-        await ClinicAssistant.updateOne(
-            { _id: assistant._id },
-            { $set: { otpAttempts: 0 } }
-        );
 
         res.status(200).json({
             success: true,
@@ -307,45 +306,18 @@ export const resetAssistantPassword = async (req, res) => {
             email: email.toLowerCase().trim(),
             isDeleted: { $ne: true }
         });
-        if (!assistant || !assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
+        if (!assistant) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid or expired verification code. Please request a new one.'
             });
         }
 
-        if (assistant.otpAttempts >= 3) {
-            await ClinicAssistant.updateOne(
-                { _id: assistant._id },
-                { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-            );
-            return res.status(400).json({
-                success: false,
-                message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-            });
-        }
-
-        if (assistant.otp !== otp) {
-            const updatedAttempts = (assistant.otpAttempts || 0) + 1;
-            if (updatedAttempts >= 3) {
-                await ClinicAssistant.updateOne(
-                    { _id: assistant._id },
-                    { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-                );
-                return res.status(400).json({
-                    success: false,
-                    message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-                });
-            } else {
-                await ClinicAssistant.updateOne(
-                    { _id: assistant._id },
-                    { $set: { otpAttempts: updatedAttempts } }
-                );
-                return res.status(400).json({
-                    success: false,
-                    message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-                });
-            }
+        // Single-use: the helper consumes the OTP (including any WhatsApp gateway
+        // round-trip) before the password may change.
+        const verdict = await checkVerificationCode(assistant, otp, { clearOnSuccess: true });
+        if (!verdict.ok) {
+            return res.status(400).json({ success: false, message: verdict.message });
         }
 
         // We can save/hash the password
@@ -355,10 +327,7 @@ export const resetAssistantPassword = async (req, res) => {
 
         await ClinicAssistant.updateOne(
             { _id: assistant._id },
-            {
-                $set: { password: hashedPassword, otpAttempts: 0 },
-                $unset: { otp: '', otpExpiry: '' }
-            }
+            { $set: { password: hashedPassword } }
         );
 
         // Terminate all existing sessions so any previously issued tokens stop working
@@ -785,33 +754,32 @@ export const sendAssistantChangePasswordOTP = async (req, res) => {
             });
         }
 
-        if (assistant.otpExpiry && assistant.otp) {
-            const timeSinceSent = 10 * 60 * 1000 - (new Date(assistant.otpExpiry).getTime() - Date.now());
-            const cooldownPeriod = 2 * 60 * 1000;
-            if (timeSinceSent < cooldownPeriod) {
-                const remainingSeconds = Math.ceil((cooldownPeriod - timeSinceSent) / 1000);
-                return res.status(429).json({
-                    success: false,
-                    message: `Please wait ${remainingSeconds} seconds before requesting a new code.`
-                });
-            }
+        const remainingMs = resendCooldownRemainingMs(assistant);
+        if (remainingMs > 0) {
+            const remainingSeconds = Math.ceil(remainingMs / 1000);
+            return res.status(429).json({
+                success: false,
+                message: `Please wait ${remainingSeconds} seconds before requesting a new code.`
+            });
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
-        const otpExpiry = new Date(Date.now() + 10 * 60000);
+        const localOtp = generateOtp();
 
-        await ClinicAssistant.updateOne(
-            { _id: assistant._id },
-            { $set: { otp, otpExpiry, otpAttempts: 0 } }
-        );
+        // WhatsApp first, email as fallback — same rule as password recovery.
+        const delivery = await sendVerificationCode({
+            email: assistant.email,
+            name: assistant.name,
+            phone: assistant.phone,
+            otp: localOtp,
+        });
 
-        if (assistant.email) {
-            await sendOTPEmail(assistant.email, assistant.name, otp);
-        }
+        await persistPendingOtp(assistant, { ...delivery, localOtp });
 
         return res.json({
             success: true,
-            message: `Verification code sent to ${assistant.email}`,
+            message: delivery.channel === 'whatsapp'
+                ? 'Verification code sent to your WhatsApp number'
+                : `Verification code sent to ${assistant.email}`,
             emailHint: assistant.email
         });
     } catch (error) {
@@ -859,56 +827,23 @@ export const changeAssistantPassword = async (req, res) => {
             });
         }
 
-        if (!assistant.otp || !assistant.otpExpiry || new Date(assistant.otpExpiry).getTime() < Date.now()) {
+        // Single-use: the helper consumes the OTP — a WhatsApp gateway
+        // round-trip or a local compare — and, with `deferSave`, leaves exactly
+        // one write for the password change below.
+        const verdict = await checkVerificationCode(assistant, String(otp).trim(), {
+            clearOnSuccess: true,
+            deferSave: true,
+        });
+        if (!verdict.ok) {
             return res.status(400).json({
                 success: false,
-                message: 'Verification code expired. Please request a new code.',
+                message: verdict.message,
                 field: 'otp',
                 needsOtp: true
-            });
-        }
-
-        if ((assistant.otpAttempts || 0) >= 3) {
-            await ClinicAssistant.updateOne(
-                { _id: assistant._id },
-                { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-            );
-            return res.status(400).json({
-                success: false,
-                message: 'Too many incorrect attempts. Please request a new code.',
-                field: 'otp',
-                needsOtp: true
-            });
-        }
-
-        if (String(assistant.otp) !== String(otp).trim()) {
-            const updatedAttempts = (assistant.otpAttempts || 0) + 1;
-            if (updatedAttempts >= 3) {
-                await ClinicAssistant.updateOne(
-                    { _id: assistant._id },
-                    { $unset: { otp: '', otpExpiry: '' }, $set: { otpAttempts: 0 } }
-                );
-                return res.status(400).json({
-                    success: false,
-                    message: 'Too many incorrect attempts. Please request a new code.',
-                    field: 'otp'
-                });
-            }
-            await ClinicAssistant.updateOne(
-                { _id: assistant._id },
-                { $set: { otpAttempts: updatedAttempts } }
-            );
-            return res.status(400).json({
-                success: false,
-                message: 'Incorrect verification code',
-                field: 'otp'
             });
         }
 
         assistant.password = newPassword;
-        assistant.otp = undefined;
-        assistant.otpExpiry = undefined;
-        assistant.otpAttempts = 0;
         await assistant.save();
 
         // Like a bank: a new password signs out every other device.

@@ -52,14 +52,15 @@ void main() {
     final getStartedFinder = find.text('GET STARTED');
     expect(getStartedFinder, findsOneWidget);
 
-    // Tap GET STARTED — guests transition directly into the patient portal (matching web frontend)
+    // Tap GET STARTED — new users go to Patient Login first so their
+    // health passport details can be saved to their account.
     await tester.tap(getStartedFinder);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Verify guest lands on the Patient Portal
-    expect(find.text('HOME'), findsWidgets);
+    // Verify user lands on Patient Login
+    expect(find.text('Email Address'), findsOneWidget);
     expect(find.byType(Scaffold), findsWidgets);
   });
 }

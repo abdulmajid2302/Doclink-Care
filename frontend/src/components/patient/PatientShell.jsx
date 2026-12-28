@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  History,
   HeartPulse,
   MessageSquare,
   Phone,
@@ -59,6 +60,7 @@ const translations = {
     chat: 'Doctor Chat',
     ask: 'Ask Doctors',
     askAI: 'Ask AI',
+    aiHistory: 'AI History',
     commonDiseases: 'Common Diseases',
     profile: 'Profile',
     signIn: 'Sign In',
@@ -101,6 +103,7 @@ const translations = {
     chat: 'ڈاکٹر چیٹ',
     ask: 'ڈاکٹر سے پوچھیں',
     askAI: 'AI سے پوچھیں',
+    aiHistory: 'AI ہسٹری',
     commonDiseases: 'عام بیماریاں',
     profile: 'پروفائل',
     signIn: 'سائن ان',
@@ -143,6 +146,7 @@ const translations = {
     chat: 'ڊاڪٽر چيٽ',
     ask: 'ڊاڪٽر کان پڇو',
     askAI: 'AI کان پڇو',
+    aiHistory: 'AI هسٽري',
     commonDiseases: 'عام بيماريون',
     profile: 'پروفائل',
     signIn: 'سائن ان',
@@ -300,6 +304,16 @@ const PatientShell = () => {
       }
       return;
     }
+    // "AI History" opens the same modal straight on the saved-chats list.
+    if (item.action === 'ai-history') {
+      if (!onDashboard) {
+        navigate('/patient');
+        window.setTimeout(() => window.dispatchEvent(new Event('doclink:open-ai-history')), 400);
+      } else {
+        window.dispatchEvent(new Event('doclink:open-ai-history'));
+      }
+      return;
+    }
     // "Common diseases" goes home and scrolls to the section.
     if (item.action === 'diseases') {
       const alreadyHome = onDashboard && activeView === 'home';
@@ -335,6 +349,7 @@ const PatientShell = () => {
       label: t.consult,
       items: [
         { action: 'ai', label: t.askAI, Icon: Bot, iconClass: 'text-[#38b6ff]' },
+        { action: 'ai-history', label: t.aiHistory, Icon: History, iconClass: 'text-[#7ed957]' },
         { path: '/patient/chat', label: t.chat, Icon: MessageSquare, authOnly: true, badge: summary?.unreadMessages },
         { path: '/patient/ask', label: t.ask, Icon: Sparkles, authOnly: true, iconClass: 'text-[#7ed957]' },
       ],
@@ -398,12 +413,12 @@ const PatientShell = () => {
           isRTL ? 'flex-row-reverse text-right' : ''
         } ${
           active
-            ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-500/25'
+            ? 'bg-[#7ed957] text-[#123008] shadow-lg shadow-green-500/25'
             : 'text-slate-500 hover:bg-[#e6f5ff] hover:text-[#1a8fd4]'
         }`}
       >
         <Icon
-          className={`w-4 h-4 shrink-0 ${active ? 'text-white' : item.iconClass || ''}`}
+          className={`w-4 h-4 shrink-0 ${active ? 'text-[#123008]' : item.iconClass || ''}`}
           strokeWidth={active ? 2.5 : 2}
         />
         <span className="truncate">{item.label}</span>
@@ -418,7 +433,7 @@ const PatientShell = () => {
         )}
         {badge === null && active && (
           <span
-            className={`w-1.5 h-1.5 rounded-full bg-[#7ed957] shrink-0 ${isRTL ? 'mr-auto' : 'ml-auto'}`}
+            className={`w-1.5 h-1.5 rounded-full bg-white shrink-0 ${isRTL ? 'mr-auto' : 'ml-auto'}`}
           />
         )}
       </button>
@@ -658,16 +673,24 @@ const PatientShell = () => {
                 </div>
               </button>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title={t.logout}
-                  className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl text-red-500 hover:bg-red-50 transition-all"
-                >
+              {/* Logout — a clear labeled row right under the account card,
+                  never a tiny icon hidden at the edge of the sidebar */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border border-red-100 bg-red-50/70 text-red-600 hover:bg-red-50 hover:border-red-200 transition-all ${
+                  isRTL ? 'flex-row-reverse text-right' : ''
+                }`}
+              >
+                <span className="w-8 h-8 rounded-lg bg-red-500 text-white flex items-center justify-center shrink-0 shadow-sm shadow-red-200">
                   <LogOut className="w-4 h-4" />
-                </button>
-              </div>
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-black uppercase tracking-[0.18em]">
+                    {t.logout}
+                  </span>
+                </span>
+              </button>
             </>
           ) : (
             <>

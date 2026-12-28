@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
@@ -228,6 +228,21 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
           prompt: "Don't have an account?",
           linkLabel: 'Create Account'.tr,
           onTap: () => context.go('/patient/signup'),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: () => context.go('/patient'),
+            child: Text(
+              'Browse doctors as guest'.tr,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AuthColors.gray500,
+              ),
+            ),
+          ),
         ),
       ],
     );

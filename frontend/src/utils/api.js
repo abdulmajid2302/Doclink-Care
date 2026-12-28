@@ -43,6 +43,9 @@ const getLoginRedirect = (userRole) => {
 
 const isProtectedAppRoute = () => {
     const pathname = window.location.pathname;
+    if (pathname === '/patient' || (pathname.startsWith('/patient/') && !['/patient/login', '/patient/signup', '/patient/forgot-password', '/patient/verify-otp'].includes(pathname))) {
+        return true;
+    }
     if (pathname.startsWith('/doctor/') && !['/doctor/login', '/doctor/signup', '/doctor/forgot-password'].includes(pathname)) {
         return true;
     }

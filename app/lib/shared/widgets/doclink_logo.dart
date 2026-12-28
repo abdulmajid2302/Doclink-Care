@@ -24,11 +24,13 @@ class DocLinkLogo extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.25),
-        child: Image.asset(
-          'assets/images/favicon.png',
-          width: size * 0.7,
-          height: size * 0.7,
-          fit: BoxFit.contain,
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.14),
+          child: Image.asset(
+            'assets/images/favicon.png',
+            width: size * 0.72,
+            height: size * 0.72,
+            fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) {
             return Center(
               child: Text(
@@ -41,6 +43,7 @@ class DocLinkLogo extends StatelessWidget {
               ),
             );
           },
+          ),
         ),
       ),
     );

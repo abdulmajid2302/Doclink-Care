@@ -23,9 +23,11 @@ import {
   ChevronRight,
   ExternalLink,
   Inbox,
-  Activity,
+  Pencil,
 } from 'lucide-react';
 import api, { API_URL } from '../../../utils/api';
+import HealthPassportCard from '../HealthPassportCard';
+import HealthGuardian from '../HealthGuardian';
 import { formatDoctorName } from '../../../utils/doctorName';
 import { useT } from '../../../i18n/useT';
 import toast from 'react-hot-toast';
@@ -87,11 +89,11 @@ const formatDate = (d, lang = 'en') => {
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-const MedicalPassportTab = () => {
+const MedicalPassportTab = ({ patient, onEditBasics }) => {
   const { t, lang, isRTL } = useT();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState('records'); // records | sharing | audit
+  const [tab, setTab] = useState('health'); // health | records | sharing | audit
   const userChoseTab = useRef(false);
 
   // Records
@@ -119,6 +121,11 @@ const MedicalPassportTab = () => {
   const [counts, setCounts] = useState({ pending: 0, approved: 0 });
   const [sharingLoading, setSharingLoading] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [shareDoctors, setShareDoctors] = useState([]);
+  const [shareDoctorsLoading, setShareDoctorsLoading] = useState(false);
+  const [shareSubmitting, setShareSubmitting] = useState(false);
+  const [shareForm, setShareForm] = useState({ doctorId: '', scopes: ['all'], reason: '' });
 
   // Audit
   const [audit, setAudit] = useState([]);
@@ -357,6 +364,14 @@ const MedicalPassportTab = () => {
   const activeShares = requests.filter((r) => r.status === 'approved');
   const pastRequests = requests.filter((r) => r.status === 'denied' || r.status === 'revoked');
 
+  // Nothing has been shared yet: Doc says so once, in one card, rather than
+  // repeating it under three empty section headers.
+  const sharingAllEmpty =
+    !sharingLoading &&
+    pendingRequests.length === 0 &&
+    activeShares.length === 0 &&
+    pastRequests.length === 0;
+
   const extractionBadge = (rec) => {
     const status = rec.extracted?.status;
     if (status === 'pending')
@@ -415,6 +430,47 @@ const MedicalPassportTab = () => {
     );
   };
 
+  /* ── Doc, the passport guide ─────────────────────────── */
+
+  // The speech bubble explains whichever sub-tab the patient is on and
+  // nudges them towards a finished passport. Mirrors `_guideFor()` in
+  // the Flutter `HealthPassportView`.
+  const guideFor = () => {
+    const done = !!patient?.basicsCompleted;
+    const filed = stats.total || 0;
+
+    if (done && filed > 0) {
+      return { mood: 'cheer', message: t('Your passport is complete — nice work!') };
+    }
+    switch (tab) {
+      case 'records':
+        return {
+          mood: filed > 0 ? 'wave' : 'heart',
+          message: t("Add a report and I'll keep it organized for you."),
+        };
+      case 'sharing':
+        return {
+          mood: 'wave',
+          message: t('You decide who sees your records — approve or revoke any time.'),
+        };
+      case 'audit':
+        return {
+          mood: 'think',
+          message: t('Every time a doctor opens your passport, I write it down here.'),
+        };
+      default:
+        return done
+          ? {
+              mood: 'wave',
+              message: t('Your health card — your doctor reads it at every visit.'),
+            }
+          : {
+              mood: 'think',
+              message: t("Let's fill in your basics — it takes about a minute."),
+            };
+    }
+  };
+
   /* ── Render ─────────────────────────────────────────── */
 
   const tabBtn = (key, label, badge) => (
@@ -436,32 +492,38 @@ const MedicalPassportTab = () => {
     </button>
   );
 
+  const guide = guideFor();
+
   return (
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-[#38b6ff] text-white p-6 sm:p-8">
+      {/* Header — the page hero. Doc lives inside it rather than in a thin
+          strip beneath it, so the guide reads as part of the page. */}
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#38b6ff] via-[#2ea9ef] to-[#1a8fd4] text-white p-6 sm:p-8 ring-1 ring-inset ring-white/15">
+        <div className="absolute -top-24 -right-20 w-80 h-80 bg-white/10 blur-3xl rounded-full" />
+        <div className="absolute -bottom-28 -left-20 w-80 h-80 bg-[#7ed957]/30 blur-3xl rounded-full" />
+
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
-              <HeartPulse className="w-6 h-6" />
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
+              <HeartPulse className="w-7 h-7" />
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">
+            <div className="min-w-0">
+              <h1 className="text-[26px] sm:text-[32px] font-black uppercase tracking-tight leading-none">
                 {t('Medical Data Passport')}
               </h1>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/70 mt-1.5">
+              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-white/70 mt-2">
                 {t('Your health history — controlled by you')}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="bg-white/15 border border-white/25 rounded-xl px-3.5 py-2 backdrop-blur-sm">
-              <p className="text-lg font-black leading-none">{stats.total || 0}</p>
-              <p className="text-[8px] font-black uppercase tracking-widest text-white/70 mt-1">{t('Records')}</p>
+            <div className="bg-white/15 border border-white/25 rounded-xl px-4 py-2.5 backdrop-blur-sm">
+              <p className="text-xl font-black leading-none">{stats.total || 0}</p>
+              <p className="text-[9px] font-black uppercase tracking-widest text-white/70 mt-1.5">{t('Records')}</p>
             </div>
-            <div className="bg-white/15 border border-white/25 rounded-xl px-3.5 py-2 backdrop-blur-sm">
-              <p className="text-lg font-black leading-none">{counts.approved || 0}</p>
-              <p className="text-[8px] font-black uppercase tracking-widest text-white/70 mt-1">{t('Shared')}</p>
+            <div className="bg-white/15 border border-white/25 rounded-xl px-4 py-2.5 backdrop-blur-sm">
+              <p className="text-xl font-black leading-none">{counts.approved || 0}</p>
+              <p className="text-[9px] font-black uppercase tracking-widest text-white/70 mt-1.5">{t('Shared')}</p>
             </div>
             <button
               type="button"
@@ -475,16 +537,145 @@ const MedicalPassportTab = () => {
             </button>
           </div>
         </div>
-        <div className="absolute -top-16 -right-16 w-56 h-56 bg-white/10 blur-2xl rounded-full" />
-        <div className="absolute -bottom-20 -left-10 w-56 h-56 bg-[#7ed957]/25 blur-2xl rounded-full" />
+
+        {/* Doc — big, animated, and part of the hero instead of a strip */}
+        <div className="relative z-10 mt-6 sm:mt-7 flex items-center gap-3 sm:gap-5">
+          <div className="shrink-0 [&>svg]:w-[100px] [&>svg]:h-[100px] sm:[&>svg]:w-[152px] sm:[&>svg]:h-[152px]">
+            <HealthGuardian mood={guide.mood} size={152} />
+          </div>
+          <div className="relative flex-1 min-w-0 ps-3 sm:ps-4">
+            <div className="relative max-w-xl rounded-2xl bg-white px-4 sm:px-5 py-3 sm:py-3.5 shadow-[0_14px_36px_rgba(11,25,44,0.25)] before:absolute before:start-[-7px] before:top-1/2 before:h-3.5 before:w-3.5 before:-translate-y-1/2 before:rotate-45 before:rounded-[3px] before:bg-white before:content-['']">
+              <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#38b6ff]">
+                {t("Hi, I'm Doc — your passport guide")}
+              </p>
+              <p className="text-[13.5px] sm:text-[15px] font-bold leading-relaxed text-slate-700 mt-1.5">
+                {guide.message}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Sub tabs */}
       <div className="flex items-center gap-2 p-1.5 bg-white rounded-2xl border border-slate-200 w-fit max-w-full overflow-x-auto no-scrollbar shadow-sm">
+        {tabBtn('health', t('My Health'))}
         {tabBtn('records', t('My Records'))}
         {tabBtn('sharing', t('Sharing'), counts.pending)}
         {tabBtn('audit', t('Access Log'))}
       </div>
+
+      {/* ── MY HEALTH (the classic health document) ────── */}
+      {tab === 'health' && (
+        <section className="bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-7" data-testid="passport-health-tab">
+          {/* Certificate-style header */}
+          <div className="text-center mb-6">
+            <div className="flex items-center justify-center gap-3 mb-2">
+              <span className="h-px w-10 sm:w-16 bg-gradient-to-r from-transparent to-[#b8945f]/70" />
+              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#a08b62] dark:text-[#b8945f]">DocLink Health</span>
+              <span className="h-px w-10 sm:w-16 bg-gradient-to-l from-transparent to-[#b8945f]/70" />
+            </div>
+            <h2 className="font-serif text-xl sm:text-2xl font-black uppercase tracking-[0.14em] text-slate-800 dark:text-slate-100">
+              {t('Health Record')}
+            </h2>
+            <div className="mx-auto mt-2.5 h-[3px] w-24 rounded-full bg-gradient-to-r from-[#7ed957] to-[#38b6ff]" />
+            <p className="text-xs font-bold text-slate-400 dark:text-slate-500 mt-2.5">
+              {t('The basic facts your doctor sees at every visit')}
+            </p>
+          </div>
+
+          {/* The document itself — full width, laid out like a real data page */}
+          <HealthPassportCard
+            wide
+            name={patient?.name}
+            patientId={patient?._id}
+            sealed={!!patient?.basicsCompleted}
+            rows={[
+              {
+                label: t('Gender'),
+                value: patient?.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : null,
+              },
+              {
+                label: t('Age'),
+                value: patient?.age !== '' && patient?.age != null ? `${patient.age} ${t('years')}` : null,
+              },
+              { label: t('Height'), value: patient?.heightCm ? `${patient.heightCm} cm` : null },
+              { label: t('Weight'), value: patient?.weightKg ? `${patient.weightKg} kg` : null },
+              { label: t('Blood group'), value: patient?.bloodGroup || null },
+              {
+                label: t('Conditions'),
+                value: (patient?.medicalConditions || []).length ? patient.medicalConditions.join(', ') : null,
+              },
+              {
+                label: t('Allergies'),
+                value: (patient?.allergies || []).length ? patient.allergies.join(', ') : null,
+              },
+              {
+                label: t('Medicines'),
+                value: (patient?.currentMedicines || []).length ? patient.currentMedicines.join(', ') : null,
+              },
+            ]}
+          />
+
+          {/* Record panel — a row of cards beneath the document */}
+          {!patient?.basicsCompleted && (
+            <div className="mt-6 rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs font-black text-amber-800 dark:text-amber-300 leading-relaxed">
+                {t('Your health details are not complete yet — answer a few quick questions so your doctor gets the full picture.')}
+              </p>
+              <button
+                type="button"
+                onClick={onEditBasics}
+                className="flex items-center gap-1.5 bg-[#38b6ff] hover:bg-[#2aa3e8] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-500/25 active:scale-95 transition-all w-fit shrink-0"
+              >
+                {t('Complete now')}
+              </button>
+            </div>
+          )}
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-2 items-start">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-3.5">
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('Record status')}</p>
+                <span
+                  className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${
+                    patient?.basicsCompleted
+                      ? 'bg-[#7ed957]/15 border-[#7ed957]/50 text-[#3aa93f] dark:text-[#7ed957]'
+                      : 'bg-amber-100 dark:bg-amber-950/40 border-amber-300 text-amber-700 dark:text-amber-400'
+                  }`}
+                >
+                  {patient?.basicsCompleted ? t('Complete') : t('Incomplete')}
+                </span>
+              </div>
+              <ul className="space-y-2.5">
+                {[
+                  t('Your answers are saved inside your medical record'),
+                  t('Your doctor sees them before every appointment'),
+                  t('Only doctors you approve can read them'),
+                  t('You can change anything anytime'),
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <CheckCircle2 className="w-4 h-4 text-[#7ed957] shrink-0 mt-px" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-[#7ed957]/30 bg-gradient-to-br from-[#f7fff3] to-white dark:from-slate-900 dark:to-slate-950 p-4 sm:p-5 flex flex-col">
+              <button
+                type="button"
+                onClick={onEditBasics}
+                className="w-full flex items-center justify-center gap-2 bg-[#7ed957] hover:bg-[#6bc84a] text-[#123008] px-5 py-3.5 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-green-600/25 active:scale-95 transition-all"
+              >
+                <Pencil className="w-4 h-4" /> {t('Edit details')}
+              </button>
+              <p className="text-center text-[10px] font-black uppercase tracking-widest text-slate-400 mt-3">
+                {t('Seen by your doctor at every visit — tap Edit details to change anything')}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── RECORDS ───────────────────────────────────── */}
       {tab === 'records' && (
@@ -654,8 +845,11 @@ const MedicalPassportTab = () => {
             </div>
           ) : visibleRecords.length === 0 ? (
             <div className="rounded-2xl bg-white border border-dashed border-slate-300 p-10 sm:p-14 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-[#7ed957]/15 text-[#4e9e2f] flex items-center justify-center mx-auto mb-4">
-                <HeartPulse className="w-7 h-7" />
+              <div className="mx-auto mb-3.5 flex justify-center">
+                <HealthGuardian
+                  mood={query || typeFilter !== 'all' ? 'think' : 'wave'}
+                  size={76}
+                />
               </div>
               <h3 className="text-sm font-black uppercase tracking-widest text-slate-700">
                 {query || typeFilter !== 'all' ? t('No matching records') : t('Your passport is empty')}
@@ -725,6 +919,49 @@ const MedicalPassportTab = () => {
       {/* ── SHARING ───────────────────────────────────── */}
       {tab === 'sharing' && (
         <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-sm">
+            <div>
+              <p className="text-xs font-black text-slate-800">{t('Share your records proactively')}</p>
+              <p className="text-[11px] font-medium text-slate-400 mt-0.5">
+                {t('Pick any verified doctor and choose which record types they can view.')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                setShowShareModal(true);
+                if (shareDoctors.length === 0) {
+                  try {
+                    setShareDoctorsLoading(true);
+                    const res = await api('/api/doctor/approved');
+                    setShareDoctors(res?.data || []);
+                  } catch {
+                    toast.error(t('Could not load doctors list.'));
+                  } finally {
+                    setShareDoctorsLoading(false);
+                  }
+                }
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#38b6ff] text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#1fa4f0] active:scale-95 transition-all shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t('Share with Doctor')}
+            </button>
+          </div>
+          {sharingAllEmpty ? (
+            <div className="rounded-[1.25rem] bg-gradient-to-r from-[#f1f8ff] to-[#f1fff2] border border-[#38b6ff]/20 px-6 py-7 text-center">
+              <div className="flex justify-center mb-4">
+                <HealthGuardian mood="wave" size={96} />
+              </div>
+              <p className="text-[13.5px] font-black leading-snug text-slate-800">
+                {t('You are not sharing records with anyone yet.')}
+              </p>
+              <p className="mt-1.5 text-[11.5px] font-bold leading-relaxed text-slate-400">
+                {t('No pending requests. Doctors will ask here before seeing your records.')}
+              </p>
+            </div>
+          ) : (
+            <>
           {/* Pending requests */}
           <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2 bg-[#7ed957]/5">
@@ -884,6 +1121,8 @@ const MedicalPassportTab = () => {
               </div>
             </section>
           )}
+            </>
+          )}
         </div>
       )}
 
@@ -910,7 +1149,9 @@ const MedicalPassportTab = () => {
             </div>
           ) : audit.length === 0 ? (
             <div className="p-10 text-center">
-              <Activity className="w-8 h-8 mx-auto text-slate-300 mb-3" />
+              <div className="mx-auto mb-3 flex justify-center">
+                <HealthGuardian mood="think" size={76} />
+              </div>
               <p className="text-xs font-bold text-slate-400">
                 {t('No doctor has accessed your records yet. Every future access will appear here.')}
               </p>
@@ -1091,6 +1332,128 @@ const MedicalPassportTab = () => {
                 className="px-6 py-2.5 rounded-xl bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest hover:bg-slate-700 active:scale-95 transition-all"
               >
                 {t('Close')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showShareModal && (
+        <div className="fixed inset-0 z-[10002] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-slate-900">{t('Share Records with Doctor')}</h3>
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                {t('Select Doctor')}
+              </label>
+              {shareDoctorsLoading ? (
+                <p className="text-xs font-bold text-slate-400 py-2">{t('Loading doctors...')}</p>
+              ) : (
+                <select
+                  value={shareForm.doctorId}
+                  onChange={(e) => setShareForm((f) => ({ ...f, doctorId: e.target.value }))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-800 bg-slate-50 outline-none focus:border-[#38b6ff]"
+                >
+                  <option value="">{t('-- Choose a verified doctor --')}</option>
+                  {shareDoctors.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {formatDoctorName(d.name)} {d.specialization ? `(${d.specialization})` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                {t('What to Share')}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {SCOPES.map((s) => {
+                  const active = shareForm.scopes.includes(s.key);
+                  return (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => {
+                        setShareForm((f) => {
+                          if (s.key === 'all') return { ...f, scopes: ['all'] };
+                          const withoutAll = f.scopes.filter((x) => x !== 'all');
+                          const next = withoutAll.includes(s.key)
+                            ? withoutAll.filter((x) => x !== s.key)
+                            : [...withoutAll, s.key];
+                          return { ...f, scopes: next.length ? next : ['all'] };
+                        });
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all ${
+                        active
+                          ? 'bg-[#38b6ff] text-white border-[#38b6ff]'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#38b6ff]/40'
+                      }`}
+                    >
+                      {t(s.label)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                {t('Note (optional)')}
+              </label>
+              <input
+                type="text"
+                value={shareForm.reason}
+                onChange={(e) => setShareForm((f) => ({ ...f, reason: e.target.value }))}
+                placeholder={t('e.g. For upcoming follow-up visit')}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-medium text-slate-800 bg-slate-50 outline-none focus:border-[#38b6ff]"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowShareModal(false)}
+                className="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-600"
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={shareSubmitting || !shareForm.doctorId}
+                onClick={async () => {
+                  try {
+                    setShareSubmitting(true);
+                    const res = await api('/api/patient/access-requests/share', {
+                      method: 'POST',
+                      body: shareForm,
+                    });
+                    if (res.success) {
+                      toast.success(res.message || t('Records shared with doctor.'));
+                      setShowShareModal(false);
+                      setShareForm({ doctorId: '', scopes: ['all'], reason: '' });
+                      fetchSharing();
+                    }
+                  } catch (err) {
+                    toast.error(getErrorMessage(err, 'Could not share records.'));
+                  } finally {
+                    setShareSubmitting(false);
+                  }
+                }}
+                className="px-5 py-2.5 rounded-xl bg-[#7ed957] text-[#0f172a] text-[10px] font-black uppercase tracking-widest hover:bg-[#6ec947] disabled:opacity-50 active:scale-95 transition-all"
+              >
+                {shareSubmitting ? t('Sharing...') : t('Share Now')}
               </button>
             </div>
           </div>

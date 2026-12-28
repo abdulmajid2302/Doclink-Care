@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/utils/prescription_pdf.dart';
 import '../../../shared/widgets/portal_ui.dart';
 import '../data/doctor_models.dart';
 import '../data/doctor_repository.dart';
@@ -370,7 +371,16 @@ Future<void> showAppointmentDetails(
             if (ap.hasPrescription) ...[
               const SizedBox(height: 18),
               const PortalLabel('Prescription'),
-              PrescriptionView(prescription: ap.prescription!),
+              PrescriptionView(
+                prescription: ap.prescription!,
+                onDownload: () => downloadPrescriptionPdf(
+                  doctorName: ap.doctorName,
+                  doctorSpecialty: ap.doctorSpecialty,
+                  doctorClinic: ap.clinicName,
+                  patientName: a.patientName,
+                  prescription: ap.prescription!,
+                ),
+              ),
             ],
             if (actionsFor(a).isNotEmpty) ...[
               const SizedBox(height: 22),
@@ -392,11 +402,13 @@ Future<void> showAppointmentDetails(
   );
 }
 
-/// A written prescription, read-only.
+/// A written prescription, read-only. With [onDownload] it also offers the
+/// web's "Download PDF" action.
 class PrescriptionView extends StatelessWidget {
-  const PrescriptionView({super.key, required this.prescription});
+  const PrescriptionView({super.key, required this.prescription, this.onDownload});
 
   final Map<String, dynamic> prescription;
+  final VoidCallback? onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -433,6 +445,25 @@ class PrescriptionView extends StatelessWidget {
           if (s(prescription['additionalNotes']).isNotEmpty) ...[
             Text('Advice'.tr, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF166534))),
             Text(s(prescription['additionalNotes']), style: const TextStyle(fontSize: 13, color: PortalColors.ink, height: 1.4)),
+          ],
+          if (onDownload != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: onDownload,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: PortalColors.blue,
+                  side: BorderSide(color: PortalColors.blue.withValues(alpha: 0.35)),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: const Icon(LucideIcons.download, size: 14),
+                label: Text('Download PDF'.tr,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+              ),
+            ),
           ],
         ],
       ),

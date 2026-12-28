@@ -27,7 +27,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('Diabetes'), findsOneWidget);
-    expect(find.text('See all ${kCommonDiseases.length}'), findsOneWidget);
+    // The web button is CSS-uppercased, so the Flutter text is too.
+    expect(find.text('SEE ALL ${kCommonDiseases.length}'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('disease-diabetes')));
     await tester.pumpAndSettle();
@@ -53,5 +54,28 @@ void main() {
     await tester.pump();
     expect(find.text('Tuberculosis (TB)'), findsOneWidget);
     expect(find.text('Acne'), findsNothing);
+  });
+
+  testWidgets('desktop shows search, popular chips and the twelve-card grid', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: CommonDiseasesSection(onFindDoctors: (_) {}))),
+    ));
+    await tester.pump();
+
+    // Search and chips are always visible; phones get the swipe row instead.
+    expect(find.byKey(const Key('diseases-search-inline')), findsOneWidget);
+    expect(find.text('POPULAR'), findsOneWidget);
+    expect(find.byKey(const Key('diseases-scroller')), findsNothing);
+    // Twelve conditions first; "See all" reveals the rest in place.
+    expect(find.byKey(Key('disease-${kCommonDiseases.first.id}')), findsOneWidget);
+    expect(find.byKey(Key('disease-${kCommonDiseases.last.id}')), findsNothing);
+    await tester.tap(find.byKey(const Key('diseases-see-all')));
+    await tester.pump();
+    expect(find.byKey(Key('disease-${kCommonDiseases.last.id}')), findsOneWidget);
   });
 }

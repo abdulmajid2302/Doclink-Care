@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:go_router/go_router.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../core/auth/session.dart';
 import '../../shared/widgets/portal_ui.dart';
 import '../clinic/live_queue_view.dart';
 import 'assistant_appointments_view.dart';
+import 'assistant_dashboard_view.dart';
 import 'assistant_patients_view.dart';
+import 'assistant_slot_desk_view.dart';
+import 'assistant_tasks_view.dart';
 import 'assistant_walk_in_view.dart';
 import '../../core/l10n/app_lang.dart';
 import '../../shared/widgets/language_switcher.dart';
 
-/// The clinic assistant's desk (web `/assistant/*`): the live queue first —
-/// that is what the front desk works from all day — then walk-in booking,
-/// appointment requests and the clinic's patient register.
+/// The clinic assistant's desk (web `/assistant/*`): dashboard, the live
+/// queue, walk-in booking, the fixed-slot desk, appointment requests, the
+/// delegated tasks and the clinic's patient register — with settings in the
+/// header.
 class AssistantHomeScreen extends ConsumerStatefulWidget {
   const AssistantHomeScreen({super.key, this.initialTab = 0});
 
-  /// 0 queue, 1 walk-in, 2 appointments, 3 patients.
+  /// 0 dashboard, 1 queue, 2 walk-in, 3 slots, 4 appointments, 5 tasks,
+  /// 6 patients.
   final int initialTab;
 
   @override
@@ -25,17 +31,36 @@ class AssistantHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
-  late int _tab = widget.initialTab.clamp(0, 3);
+  late int _tab = widget.initialTab.clamp(0, 6);
 
-  /// Bumped after a walk-in so the other tabs reload when opened.
+  /// Bumped after a walk-in so appointments and patients reload when opened.
   int _generation = 0;
 
+  /// The dashboard, slot desk and task list refresh every time their tab is
+  /// opened (the web remounts the page on every route change).
+  int _dashGen = 0;
+  int _slotsGen = 0;
+  int _tasksGen = 0;
+
   static const _tabs = [
+    (LucideIcons.home, 'Home', 'Dashboard'),
     (LucideIcons.listOrdered, 'Queue', 'Live Queue'),
-    (LucideIcons.userPlus, 'Walk-in', 'Walk-in Desk'),
+    (LucideIcons.sparkles, 'Walk-in', 'Walk-in Desk'),
+    (LucideIcons.layoutGrid, 'Slots', 'Fixed Slots'),
     (LucideIcons.calendarCheck, 'Appts', 'Appointments'),
+    (LucideIcons.clipboardCheck, 'Tasks', 'My Tasks'),
     (LucideIcons.users, 'Patients', 'Patients'),
   ];
+
+  /// Switch tab, refreshing the views that should reload on every visit.
+  void _go(int i) {
+    setState(() {
+      if (i == 0 && _tab != 0) _dashGen++;
+      if (i == 3 && _tab != 3) _slotsGen++;
+      if (i == 5 && _tab != 5) _tasksGen++;
+      _tab = i;
+    });
+  }
 
   Future<void> _logout() async {
     final ok = await portalConfirm(
@@ -102,6 +127,12 @@ class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
                     const LanguageSwitcher(),
                     const SizedBox(width: 4),
                     IconButton(
+                      key: const Key('assistant-settings'),
+                      tooltip: 'Settings'.tr,
+                      onPressed: () => context.push('/assistant/settings'),
+                      icon: const Icon(LucideIcons.settings, size: 19, color: PortalColors.body),
+                    ),
+                    IconButton(
                       tooltip: 'Sign out'.tr,
                       onPressed: _logout,
                       icon: const Icon(LucideIcons.logOut, size: 19, color: PortalColors.body),
@@ -115,12 +146,20 @@ class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
             child: IndexedStack(
               index: _tab,
               children: [
+                AssistantDashboardView(
+                  key: ValueKey('dash-$_dashGen'),
+                  onOpenWalkIn: () => _go(2),
+                  onOpenSlots: () => _go(3),
+                  onOpenAppointments: () => _go(4),
+                ),
                 LiveQueueView(clinics: clinics),
                 AssistantWalkInView(
                   onBooked: () => setState(() => _generation++),
-                  onOpenQueue: () => setState(() => _tab = 0),
+                  onOpenQueue: () => _go(1),
                 ),
+                AssistantSlotDeskView(key: ValueKey('slots-$_slotsGen')),
                 AssistantAppointmentsView(key: ValueKey('appts-$_generation')),
+                AssistantTasksView(key: ValueKey('tasks-$_tasksGen')),
                 AssistantPatientsView(key: ValueKey('patients-$_generation')),
               ],
             ),
@@ -142,7 +181,7 @@ class _AssistantHomeScreenState extends ConsumerState<AssistantHomeScreen> {
                 for (var i = 0; i < _tabs.length; i++)
                   Expanded(
                     child: InkWell(
-                      onTap: () => setState(() => _tab = i),
+                      onTap: () => _go(i),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

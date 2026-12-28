@@ -45,17 +45,23 @@ class ChatRepository {
     return ChatThread.fromJson(_map(res['data']));
   }
 
-  /// POST /patient/chats/:id/messages
-  Future<ChatMessage?> sendMessage(String threadId, String text, {String? clientMessageId}) async {
+  /// POST /patient/chats/:id/messages. Also reports the backend's AI
+  /// urgent scan so the UI can warn the patient, like the web's
+  /// `res.data.scan.isUrgent` toast.
+  Future<(ChatMessage? message, bool urgentScan)> sendMessage(
+      String threadId, String text,
+      {String? clientMessageId}) async {
     final res = await _api.post('/patient/chats/$threadId/messages', body: {
       'text': text,
       'clientMessageId': ?clientMessageId,
     });
     final data = _map(res['data']);
     final msg = data['message'] ?? data;
-    return msg is Map && (msg['id'] ?? msg['_id']) != null
+    final scan = data['scan'];
+    final message = msg is Map && (msg['id'] ?? msg['_id']) != null
         ? ChatMessage.fromJson(Map<String, dynamic>.from(msg))
         : null;
+    return (message, scan is Map && scan['isUrgent'] == true);
   }
 
   /// POST /patient/chats/:id/upload (multipart field `image`).
@@ -70,6 +76,26 @@ class ChatRepository {
       ),
     });
     await _api.upload('/patient/chats/$threadId/upload', form);
+  }
+
+  /// POST /patient/chats/:id/voice (multipart field `audio`).
+  Future<void> sendVoice(String threadId, List<int> bytes, String filename,
+      {int durationMs = 0, String? clientMessageId}) async {
+    final form = FormData.fromMap({
+      'clientMessageId': ?clientMessageId,
+      'durationMs': durationMs.toString(),
+      'audio': MultipartFile.fromBytes(bytes, filename: filename),
+    });
+    await _api.upload('/patient/chats/$threadId/voice', form);
+  }
+
+  /// PUT /patient/chats/:id/messages/:msgId/action — accept or decline.
+  Future<void> respondActionCard(
+      String threadId, String messageId, String decision) async {
+    await _api.put(
+      '/patient/chats/$threadId/messages/$messageId/action',
+      body: {'decision': decision},
+    );
   }
 
   // ------------------------------------------------------ Ask All Doctors

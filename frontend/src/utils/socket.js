@@ -11,3 +11,10 @@ export const socket = io(SOCKET_URL, {
     withCredentials: true,
     auth: (cb) => cb({ token: getAuthToken() || null }),
 });
+
+/** Reconnect the socket if the user signed in after the page first loaded. */
+export const ensureSocketConnected = () => {
+    if (getAuthToken() && !socket.connected) {
+        socket.connect();
+    }
+};

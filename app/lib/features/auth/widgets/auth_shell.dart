@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import '../../../core/l10n/app_lang.dart';
 import '../../../shared/widgets/language_switcher.dart';
 
@@ -77,7 +77,7 @@ class AuthShell extends StatelessWidget {
                       constraints: BoxConstraints(maxWidth: maxWidth),
                       child: Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(27.2), // p-8
+                        padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 380 ? 20.0 : 27.2), // p-8
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.8),
                           borderRadius: BorderRadius.circular(34), // rounded-[2.5rem]
@@ -118,7 +118,14 @@ class AuthShell extends StatelessWidget {
                                   ],
                                 ),
                                 clipBehavior: Clip.antiAlias,
-                                child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Image.asset(
+                                    'assets/images/favicon.png',
+                                    fit: BoxFit.contain,
+                                    filterQuality: FilterQuality.high,
+                                  ),
+                                ),
                               ),
                             ),
                             // `text-3xl font-black tracking-tight mb-2`

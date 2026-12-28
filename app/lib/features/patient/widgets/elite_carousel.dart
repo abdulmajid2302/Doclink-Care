@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_responsive.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
 import '../models/doctor_model.dart';
 import '../models/next_slots.dart';
@@ -80,7 +81,11 @@ class EliteCarousel extends StatelessWidget {
           ]),
         ),
         SizedBox(
-          height: 330,
+          // The web's row is content-driven; scaling the row the same way as
+          // its rem text keeps the details from overflowing at tablet /
+          // desktop text scales, and `+16` covers the taller `md` picture.
+          height: AppResponsive.scaleOf(context, 330) +
+              (MediaQuery.sizeOf(context).width >= 768 ? 16 : 0),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
@@ -158,7 +163,8 @@ class _TopRatedCard extends StatelessWidget {
     final hasPhoto = (doctor.profileImage ?? '').isNotEmpty;
 
     return SizedBox(
-      width: 236,
+      // web `w-[236px] md:w-[264px]`
+      width: MediaQuery.sizeOf(context).width >= 768 ? 264 : 236,
       child: Material(
         color: isDark ? AppColors.slate900 : Colors.white,
         borderRadius: BorderRadius.circular(18),
@@ -174,7 +180,8 @@ class _TopRatedCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // Photo with rating and urgent badges.
               SizedBox(
-                height: 148,
+                // web `h-[148px] md:h-[164px]`
+                height: MediaQuery.sizeOf(context).width >= 768 ? 164 : 148,
                 width: double.infinity,
                 child: Stack(fit: StackFit.expand, children: [
                   DecoratedBox(

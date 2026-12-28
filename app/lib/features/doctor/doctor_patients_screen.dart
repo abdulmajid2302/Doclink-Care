@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/network/api_exception.dart';
@@ -199,6 +199,59 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
               style: const TextStyle(fontSize: 13, color: PortalColors.body),
             ),
             const SizedBox(height: 12),
+            // Health Passport facts — what the patient answered in their
+            // questionnaire, exactly like the web's patient detail sheet.
+            PortalLabel('Health Passport'.tr),
+            PortalCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    const Icon(LucideIcons.heartPulse, size: 15, color: PortalColors.blue),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'The basic facts your doctor sees at every visit'.tr,
+                        style: const TextStyle(fontSize: 11.5, color: PortalColors.muted, height: 1.35),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: (p.basicsCompleted ? PortalColors.emerald : PortalColors.amber)
+                            .withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: (p.basicsCompleted ? PortalColors.emerald : PortalColors.amber)
+                              .withValues(alpha: 0.4),
+                        ),
+                      ),
+                      child: Text(
+                        (p.basicsCompleted ? 'Complete' : 'Not completed').tr.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1,
+                          color: p.basicsCompleted ? PortalColors.emerald : PortalColors.amber,
+                        ),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    _fact('Height', p.heightCm == null ? '—' : _heightText(p.heightCm!)),
+                    const SizedBox(width: 14),
+                    _fact('Weight', p.weightKg == null
+                        ? '—'
+                        : '${p.weightKg! == p.weightKg!.roundToDouble() ? p.weightKg!.round() : p.weightKg!.toStringAsFixed(1)} ${'kg'.tr}'),
+                  ]),
+                  _chips('Conditions', p.medicalConditions, PortalColors.emerald),
+                  _chips('Allergies', p.allergies, PortalColors.amber),
+                  _chips('Daily Medicines', p.currentMedicines, PortalColors.blue),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
             Row(children: [
               if (p.phone.isNotEmpty)
                 Expanded(
@@ -265,5 +318,86 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
         ),
       ),
     );
+  }
+
+  /// One labelled fact (HEIGHT / WEIGHT) in the Health Passport block.
+  static Widget _fact(String label, String value) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.tr.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.4,
+              color: PortalColors.muted,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: PortalColors.ink),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A labelled chip row (CONDITIONS / ALLERGIES / DAILY MEDICINES).
+  static Widget _chips(String label, List<String> items, Color color) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.tr.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.4,
+              color: PortalColors.muted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: items.isEmpty
+                ? [
+                    Text(
+                      'None reported'.tr,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: PortalColors.body),
+                    ),
+                  ]
+                : [
+                    for (final item in items)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: color.withValues(alpha: 0.35)),
+                        ),
+                        child: Text(
+                          item.tr,
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
+                        ),
+                      ),
+                  ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Height as the patient typed it: 168 cm -> 5'6" (168 cm).
+  static String _heightText(double cm) {
+    final totalInches = cm / 2.54;
+    final feet = totalInches ~/ 12;
+    final inches = (totalInches % 12).round();
+    return "$feet' $inches\" (${cm.round()} cm)";
   }
 }

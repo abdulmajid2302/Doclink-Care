@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { X, MessageSquare, Send, Clock, AlertTriangle, FileText, Stethoscope, ArrowLeft, Loader2, CheckCheck, ImagePlus } from 'lucide-react';
-import api from '../../utils/api';
-import { socket } from '../../utils/socket';
+import { X, MessageSquare, Send, Clock, AlertTriangle, FileText, Stethoscope, ArrowLeft, Loader2, CheckCheck, ImagePlus, Mic, Square, ShieldCheck, CalendarPlus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import api, { API_URL } from '../../utils/api';
+import { socket, ensureSocketConnected } from '../../utils/socket';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { useTranslation } from '../../contexts/TranslationContext';
 import DoctorAvatar from '../doctor/DoctorAvatar';
 import { sendReliably } from '../../utils/reliableSend';
 import { downloadPrescription } from '../../utils/prescriptionPDF';
+import { useVoiceRecorder } from '../../utils/useVoiceRecorder';
 
 /**
  * Patient ↔ doctor chat. As a side drawer (default) or, with `embedded`, as
@@ -15,9 +17,12 @@ import { downloadPrescription } from '../../utils/prescriptionPDF';
  * the patient back to the doctor list.
  */
 const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedded = false }) => {
+    const navigate = useNavigate();
     const { language: lang } = useTranslation();
     const activeLang = (lang === 'ur' || lang === 'sd') ? lang : 'en';
     const isRTL = activeLang === 'ur' || activeLang === 'sd';
+    const { recording, startRecording, stopRecording } = useVoiceRecorder();
+    const [busyActionId, setBusyActionId] = useState(null);
 
     const [threads, setThreads] = useState([]);
     const [loadingList, setLoadingList] = useState(false);
@@ -82,6 +87,7 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
 
     useEffect(() => {
         if (isOpen) {
+            ensureSocketConnected();
             loadThreads();
             if (doctorId) {
                 startThreadWithDoctor(doctorId);
@@ -127,12 +133,19 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
                 typingClearRef.current = setTimeout(() => setDoctorTyping(false), 3500);
             }
         };
+        const onActionUpdated = (payload) => {
+            if (payload?.threadId !== activeThread) return;
+            setMessages((prev) =>
+                prev.map((m) => (m.id === payload.messageId ? { ...m, actionCard: payload.actionCard } : m))
+            );
+        };
         socket.on('chat:message', onNewMessage);
         socket.on('chat:threadUpdated', onThreadUpdated);
         socket.on('chat:closed', onThreadUpdated);
         socket.on('chat:read', onRead);
         socket.on('chat:typing', onTyping);
         socket.on('chat:delivered', onDelivered);
+        socket.on('chat:actionUpdated', onActionUpdated);
         socket.on('connect', onReconnect);
         return () => {
             socket.off('chat:message', onNewMessage);
@@ -141,6 +154,7 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
             socket.off('chat:read', onRead);
             socket.off('chat:typing', onTyping);
             socket.off('chat:delivered', onDelivered);
+            socket.off('chat:actionUpdated', onActionUpdated);
             socket.off('connect', onReconnect);
             if (typingClearRef.current) clearTimeout(typingClearRef.current);
         };
@@ -227,6 +241,58 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
             toast.error(getErrorMessage(err));
         } finally {
             setSending(false);
+        }
+    };
+
+    const toggleVoiceRecord = async () => {
+        if (!activeThread || uploading) return;
+        if (!recording) {
+            try {
+                await startRecording();
+            } catch {
+                toast.error('Microphone access denied.');
+            }
+            return;
+        }
+        const result = await stopRecording();
+        if (!result) return;
+        setUploading(true);
+        try {
+            const res = await sendReliably(`/api/patient/chats/${activeThread}/voice`, (clientMessageId) => {
+                const fd = new FormData();
+                fd.append('clientMessageId', clientMessageId);
+                fd.append('durationMs', String(result.durationMs));
+                fd.append('audio', result.blob, 'voice.webm');
+                return fd;
+            });
+            setMessages((prev) => [...prev, res?.data?.message]);
+            loadThreads();
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const respondToAction = async (msg, decision) => {
+        if (!activeThread || !msg?.id || busyActionId) return;
+        setBusyActionId(msg.id);
+        try {
+            const res = await api(`/api/patient/chats/${activeThread}/messages/${msg.id}/action`, {
+                method: 'PUT',
+                body: { decision },
+            });
+            if (res?.data) {
+                setMessages((prev) => prev.map((m) => (m.id === msg.id ? res.data : m)));
+            }
+            toast.success(decision === 'accepted' ? 'Confirmed!' : 'Declined.');
+            if (decision === 'accepted' && msg.actionCard?.type === 'followup_invite' && doctorSummary?.id) {
+                navigate(`/patient#doctors`);
+            }
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        } finally {
+            setBusyActionId(null);
         }
     };
 
@@ -393,6 +459,55 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
                                                     </div>
                                                 )}
 
+                                                {msg.kind === 'voice' && msg.attachment && (
+                                                    <div className="mt-1.5 space-y-1.5">
+                                                        <audio
+                                                            controls
+                                                            src={/^https?:\/\//i.test(msg.attachment.url) ? msg.attachment.url : `${API_URL.replace(/\/$/, '')}${msg.attachment.url}`}
+                                                            className="max-w-full h-9"
+                                                        />
+                                                        {msg.attachment.transcript && (
+                                                            <p className={`text-xs italic ${mine ? 'text-white/90' : 'text-slate-500 dark:text-slate-300'}`}>
+                                                                “{msg.attachment.transcript}”
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                {msg.kind === 'action' && msg.actionCard && (
+                                                    <div className="mt-1.5 rounded-xl p-3 bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50 space-y-2 text-slate-800 dark:text-slate-100">
+                                                        <div className="flex items-center gap-1.5 text-xs font-black text-[#38b6ff]">
+                                                            {msg.actionCard.type === 'passport_request' ? <ShieldCheck className="w-4 h-4" /> : <CalendarPlus className="w-4 h-4" />}
+                                                            <span>{msg.actionCard.title}</span>
+                                                        </div>
+                                                        {msg.actionCard.subtitle && <p className="text-xs text-slate-600 dark:text-slate-300">{msg.actionCard.subtitle}</p>}
+                                                        {msg.actionCard.status === 'pending' ? (
+                                                            <div className="flex gap-2 pt-1">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={busyActionId === msg.id}
+                                                                    onClick={() => respondToAction(msg, 'accepted')}
+                                                                    className="px-3 py-1.5 rounded-lg bg-[#7ed957] text-[#0f172a] text-[10px] font-black uppercase tracking-wider hover:bg-[#6ec947]"
+                                                                >
+                                                                    {msg.actionCard.type === 'passport_request' ? 'Approve & Share' : 'Book Visit'}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={busyActionId === msg.id}
+                                                                    onClick={() => respondToAction(msg, 'declined')}
+                                                                    className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-[10px] font-black uppercase tracking-wider"
+                                                                >
+                                                                    Decline
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700">
+                                                                {msg.actionCard.status}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
+
                                                 <div className={`flex items-center gap-1 mt-1 text-[10px] ${mine ? 'text-white/70 justify-end' : 'text-slate-400 justify-start'}`}>
                                                 <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                                 {mine && (
@@ -431,6 +546,15 @@ const PatientChatDrawer = ({ isOpen, onClose, doctorId, initialThreadId, embedde
                                 title="Attach a photo"
                             >
                                 {uploading ? <Loader2 className="w-5 h-5 animate-spin text-[#38b6ff]" /> : <ImagePlus className="w-5 h-5" />}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={toggleVoiceRecord}
+                                disabled={uploading}
+                                className={`p-3 rounded-xl border transition-all disabled:opacity-40 ${recording ? 'bg-red-500 border-red-500 text-white animate-pulse' : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900'}`}
+                                title={recording ? 'Stop & send voice note' : 'Record voice note'}
+                            >
+                                {recording ? <Square className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                             </button>
                             <textarea
                                 value={text}

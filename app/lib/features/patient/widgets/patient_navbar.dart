@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
@@ -70,7 +70,7 @@ class PatientNavbar extends ConsumerWidget implements PreferredSizeWidget {
                     boxShadow: AppColors.shadowSoft,
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                  child: Image.asset('assets/images/favicon.png', fit: BoxFit.cover),
                 ),
                 Text.rich(
                   TextSpan(
@@ -299,7 +299,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                       'assets/images/favicon.png',
                       width: 27.2,
                       height: 27.2,
-                      fit: BoxFit.contain,
+                      fit: BoxFit.cover,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -397,7 +397,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                         ),
                         const SizedBox(height: 6),
                         _StatusPill(
-                          icon: LucideIcons.shieldCheck,
+                          icon: LucideIcons.activity,
                           label: 'VERIFIED ACCOUNT'.tr,
                           color: AppColors.emerald,
                         ),
@@ -415,17 +415,20 @@ class PatientDrawerMenu extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 13.6, vertical: 20.4),
                 children: [
+                  // Web order + captions: MAIN MENU · SMART ASSISTANT.
+                  _sectionLabel('Main Menu'),
                   _buildDrawerItem(
                     icon: LucideIcons.home,
-                    label: 'Home'.tr,
+                    label: 'Home',
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(0);
                     },
                   ),
                   _buildDrawerItem(
-                    icon: LucideIcons.stethoscope,
-                    label: 'Our Doctors'.tr,
+                    // Web uses the Search icon for "Our Doctors".
+                    icon: LucideIcons.search,
+                    label: 'Our Doctors',
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(1);
@@ -433,7 +436,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   ),
                   _buildDrawerItem(
                     icon: LucideIcons.star,
-                    label: 'Top Rated (Elite)'.tr,
+                    label: 'Top Rated',
                     iconColor: AppColors.elite,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -442,15 +445,27 @@ class PatientDrawerMenu extends ConsumerWidget {
                   ),
                   _buildDrawerItem(
                     icon: LucideIcons.calendar,
-                    label: 'My Appointments'.tr,
+                    label: 'My Appointments',
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(3);
                     },
                   ),
+                  // Health Journey — the web puts it in the sidebar's My
+                  // Health group; the mobile drawer is the app's only way
+                  // to reach it (the bottom bar has no journey tab).
+                  _buildDrawerItem(
+                    icon: LucideIcons.route,
+                    label: 'Health Journey',
+                    iconColor: AppColors.secondary,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      onNavigateTab(6);
+                    },
+                  ),
                   _buildDrawerItem(
                     icon: LucideIcons.user,
-                    label: 'My Profile'.tr,
+                    label: 'My Profile',
                     onTap: () {
                       Navigator.of(context).pop();
                       onNavigateTab(4);
@@ -462,11 +477,16 @@ class PatientDrawerMenu extends ConsumerWidget {
                     child: Divider(height: 1),
                   ),
 
-                  // AI Help
+                  _sectionLabel('Smart Assistant'),
+                  // Web AI Help row — `bg-[#38b6ff]/5 text-[#38b6ff] border
+                  // border-[#38b6ff]/10 font-black` with the Sparkles icon.
                   _buildDrawerItem(
-                    icon: LucideIcons.bot,
-                    label: 'AI Health Assistant'.tr,
+                    icon: LucideIcons.sparkles,
+                    label: 'AI Help Assistant',
                     iconColor: AppColors.primary,
+                    textColor: AppColors.primary,
+                    filled: true,
+                    weight: FontWeight.w900,
                     onTap: () {
                       Navigator.of(context).pop();
                       onOpenAIModal();
@@ -476,7 +496,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                   // Emergency Quick Access
                   _buildDrawerItem(
                     icon: LucideIcons.alertTriangle,
-                    label: 'Emergency (1122)'.tr,
+                    label: 'Emergency (1122)',
                     iconColor: AppColors.emergency,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -489,10 +509,11 @@ class PatientDrawerMenu extends ConsumerWidget {
                     child: Divider(height: 1),
                   ),
 
-                  // Doctor / Staff login
+                  // Doctor / Staff login — web: Landmark icon, green row,
+                  // label "Join as Doctor".
                   _buildDrawerItem(
-                    icon: LucideIcons.activity,
-                    label: 'Doctor Portal'.tr,
+                    icon: LucideIcons.landmark,
+                    label: 'Join as Doctor',
                     iconColor: AppColors.secondary,
                     onTap: () {
                       Navigator.of(context).pop();
@@ -515,7 +536,7 @@ class PatientDrawerMenu extends ConsumerWidget {
                         icon: const Icon(LucideIcons.logOut,
                             size: 17, color: AppColors.red600),
                         label: Text(
-                          'LOGOUT'.tr,
+                          'Logout'.tr,
                           style: TextStyle(
                             fontSize: 11.9,
                             fontWeight: FontWeight.w700,
@@ -578,27 +599,52 @@ class PatientDrawerMenu extends ConsumerWidget {
     required IconData icon,
     required String label,
     Color? iconColor,
+    Color? textColor,
+    bool filled = false,
+    FontWeight weight = FontWeight.w700,
     required VoidCallback onTap,
   }) {
-    // Web drawer item: `px-4 py-3 rounded-xl font-bold text-sm`, icon `w-5`.
+    // Web drawer item: `px-4 py-3 rounded-xl font-bold text-sm`, icon `w-5`,
+    // `text-gray-600` — the web rows carry no trailing chevron.
+    // The filled state (`bg-[#38b6ff]/5 border-[#38b6ff]/10`) lives on the
+    // ListTile's own tileColor + shape so its ink splash stays visible.
     return ListTile(
-      leading: Icon(icon, size: 17, color: iconColor ?? AppColors.primary),
+      leading: Icon(icon,
+          size: 17, color: iconColor ?? const Color(0xFF4B5563)),
       title: Text(
         label.tr,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11.9,
-          fontWeight: FontWeight.w700,
+          fontWeight: weight,
+          color: textColor,
         ),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 13.6),
-      trailing: const Icon(LucideIcons.chevronRight,
-          size: 13.6, color: AppColors.slate400),
+      tileColor: filled ? AppColors.primary.withValues(alpha: 0.05) : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusXl),
+        side: filled
+            ? BorderSide(color: AppColors.primary.withValues(alpha: 0.10))
+            : BorderSide.none,
       ),
       onTap: onTap,
     );
   }
+
+  /// Web section caption: `text-[10px] font-black text-gray-400 uppercase
+  /// tracking-widest px-4 mb-2`.
+  Widget _sectionLabel(String label) => Padding(
+        padding: const EdgeInsets.fromLTRB(13.6, 0, 13.6, 6.8),
+        child: Text(
+          label.tr.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.0,
+            color: Color(0xFF9CA3AF),
+          ),
+        ),
+      );
 }
 
 /// Tiny uppercase status chip (e.g. "VERIFIED ACCOUNT").

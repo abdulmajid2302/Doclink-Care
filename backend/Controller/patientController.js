@@ -18,7 +18,15 @@ const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
-import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
+import { sendCancellationEmail, sendAppointmentRequestEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
+import {
+  checkRegisteredPhone,
+  checkVerificationCode,
+  generateOtp,
+  sendVerificationCode,
+  persistPendingOtp,
+  withinResendCooldown,
+} from '../config/otpDelivery.js';
 import { OAuth2Client } from 'google-auth-library';
 import Review from '../Models/Review.js';
 import mongoose from 'mongoose';
@@ -485,19 +493,29 @@ export const findAccountByEmail = async (req, res) => {
   }
 };
 
-// Send OTP (Email only per user request)
+// Send OTP — the user picks the channel: WhatsApp (to their registered number)
+// or email. Omitting `channel` keeps the old WhatsApp-first / email-fallback
+// rule for callers that do not offer a choice.
 export const sendOTP = async (req, res) => {
   try {
-    const { email } = req.body;
+    const { email, channel, phone } = req.body;
 
     if (!email) {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
+    const requestedChannel = channel === 'whatsapp' || channel === 'email' ? channel : null;
+
     // Generic response used regardless of account existence (prevents enumeration, #10).
+    // The wording follows the REQUESTED channel, never what we actually found,
+    // so a real and a missing account reply byte-identically.
     const genericResponse = {
       success: true,
-      message: 'If an account exists for this email, a verification code has been sent.'
+      message: requestedChannel === 'whatsapp'
+        ? 'If an account exists for this email, a verification code has been sent to its WhatsApp number.'
+        : requestedChannel === 'email'
+          ? 'If an account exists for this email, a verification code has been sent to its email address.'
+          : 'If an account exists for this email, a verification code has been sent to its WhatsApp number — or to email when WhatsApp is unavailable.'
     };
 
     const patient = await Patient.findOne({ email: email.toLowerCase().trim(), role: 'patient' });
@@ -505,34 +523,51 @@ export const sendOTP = async (req, res) => {
       return res.status(200).json(genericResponse);
     }
 
-    // Check if an OTP was recently sent (2-minute cooldown). Silently skip re-sending
-    // rather than surfacing a distinct message that would reveal the account exists.
-    if (patient.otpExpiry && patient.otp) {
-      const timeSinceSent = 10 * 60 * 1000 - (new Date(patient.otpExpiry).getTime() - Date.now());
-      const cooldownPeriod = 2 * 60 * 1000;
-      if (timeSinceSent < cooldownPeriod) {
-        return res.status(200).json(genericResponse);
+    // 2-minute resend cooldown. Silently skip re-sending rather than surfacing a
+    // distinct message that would reveal the account exists.
+    if (withinResendCooldown(patient)) {
+      return res.status(200).json(genericResponse);
+    }
+
+    // WhatsApp may only ever target the number already on file — otherwise a
+    // code could be redirected to an attacker's phone and the account taken
+    // over. See checkRegisteredPhone for why this is a hard check.
+    if (requestedChannel === 'whatsapp') {
+      const status = checkRegisteredPhone(patient.phone, phone);
+      if (status !== 'match') {
+        return res.status(400).json({
+          success: false,
+          field: 'phone',
+          message: status === 'none'
+            ? 'There is no WhatsApp number on this account. Please choose email instead.'
+            : "That number doesn't match the one registered on this account. Check it and try again, or choose email instead."
+        });
       }
     }
 
-    // Generate cryptographically secure 6-digit OTP
-    const crypto = await import('crypto');
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+    const localOtp = generateOtp();
 
-    patient.otp = otp;
-    patient.otpExpiry = otpExpiry;
-    patient.otpAttempts = 0;
-    await patient.save();
+    // Deliver BEFORE persisting. The gateway picks its own code and its own
+    // lifetime, so both must come back before we can record them — and if
+    // delivery fails nothing is written, so no dead code is left pending.
+    const delivery = await sendVerificationCode({
+      email: patient.email,
+      name: patient.name,
+      phone: patient.phone,
+      otp: localOtp,
+      channel: requestedChannel,
+    });
 
-    // Send via email
-    if (patient.email) {
-      await sendOTPEmail(patient.email, patient.name, otp);
-    }
+    await persistPendingOtp(patient, { ...delivery, localOtp });
 
     res.status(200).json(genericResponse);
 
   } catch (error) {
+    // A channel the user chose refused the message — say so in plain words
+    // rather than with a generic 500.
+    if (error.userMessage) {
+      return res.status(502).json({ success: false, message: error.userMessage });
+    }
     console.error('Send OTP error:', error);
     res.status(500).json({ success: false, message: 'Failed to send verification code' });
   }
@@ -552,48 +587,20 @@ export const verifyOTP = async (req, res) => {
       role: 'patient'
     });
 
-    if (!patient || !patient.otp || !patient.otpExpiry || new Date(patient.otpExpiry).getTime() < Date.now()) {
+    if (!patient) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
 
-    if (patient.otpAttempts >= 3) {
-      patient.otp = undefined;
-      patient.otpExpiry = undefined;
-      patient.otpAttempts = 0;
-      await patient.save();
-      return res.status(400).json({
-        success: false,
-        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-      });
+    // Expiry, the 3-attempt lockout and the channel routing (local compare for
+    // email, gateway round-trip for WhatsApp) all live in one helper so this
+    // controller and resetPassword can never disagree about what a valid code is.
+    const verdict = await checkVerificationCode(patient, otp);
+    if (!verdict.ok) {
+      return res.status(400).json({ success: false, message: verdict.message });
     }
-
-    if (patient.otp !== otp) {
-      const updatedAttempts = (patient.otpAttempts || 0) + 1;
-      if (updatedAttempts >= 3) {
-        patient.otp = undefined;
-        patient.otpExpiry = undefined;
-        patient.otpAttempts = 0;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-        });
-      } else {
-        patient.otpAttempts = updatedAttempts;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-        });
-      }
-    }
-
-    // OTP correct - reset attempts
-    patient.otpAttempts = 0;
-    await patient.save();
 
     res.status(200).json({
       success: true,
@@ -636,51 +643,26 @@ export const resetPassword = async (req, res) => {
       role: 'patient'
     });
 
-    if (!patient || !patient.otp || !patient.otpExpiry || new Date(patient.otpExpiry).getTime() < Date.now()) {
+    if (!patient) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
 
-    // Enforce brute-force limit (max 3 attempts)
-    if (patient.otpAttempts >= 3) {
-      patient.otp = undefined;
-      patient.otpExpiry = undefined;
-      patient.otpAttempts = 0;
-      await patient.save();
-      return res.status(400).json({
-        success: false,
-        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-      });
+    // Single-use code: unlike signup verification, a password reset must consume
+    // the OTP. `deferSave` so the new password and the cleared OTP land in one
+    // write (and the password hook runs exactly once).
+    const verdict = await checkVerificationCode(patient, otp, {
+      clearOnSuccess: true,
+      deferSave: true,
+    });
+    if (!verdict.ok) {
+      return res.status(400).json({ success: false, message: verdict.message });
     }
 
-    if (patient.otp !== otp) {
-      const updatedAttempts = (patient.otpAttempts || 0) + 1;
-      if (updatedAttempts >= 3) {
-        patient.otp = undefined;
-        patient.otpExpiry = undefined;
-        patient.otpAttempts = 0;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-        });
-      } else {
-        patient.otpAttempts = updatedAttempts;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-        });
-      }
-    }
-
-    // OTP correct — update password and clear OTP fields
+    // OTP correct — update password and commit it together with the cleared OTP.
     patient.password = newPassword;
-    patient.otp = undefined;
-    patient.otpExpiry = undefined;
-    patient.otpAttempts = 0;
 
     await patient.save();
 
@@ -1007,7 +989,7 @@ export const updatePatientProfile = async (req, res) => {
       });
     }
 
-    const { name, phone, city, age, gender, bloodGroup } = req.body;
+    const { name, phone, city, age, gender, bloodGroup, heightCm, weightKg, medicalConditions, allergies, currentMedicines, basicsCompleted } = req.body;
 
     // Find and update the patient
     const patient = await Patient.findById(req.user._id);
@@ -1024,7 +1006,11 @@ export const updatePatientProfile = async (req, res) => {
     if (phone) patient.phone = phone.trim();
     if (city) patient.city = city.trim();
     if (gender) patient.gender = gender;
-    if (bloodGroup) patient.bloodGroup = bloodGroup;
+    // '' or null explicitly clears the blood group (the questionnaire's
+    // "I don't know" and the profile editor both rely on that).
+    if (bloodGroup !== undefined) {
+        patient.bloodGroup = bloodGroup ? String(bloodGroup).trim() : null;
+    }
 
     // Convert age to DOB if needed, or just store age if you add it to schema
     // For now we'll assume the schema handles what we send or we map purposefully.
@@ -1034,6 +1020,37 @@ export const updatePatientProfile = async (req, res) => {
       const dob = new Date();
       dob.setFullYear(dob.getFullYear() - parseInt(age));
       patient.dateOfBirth = dob;
+    }
+
+    // Sign-in questionnaire answers (estimates are allowed).
+    if (heightCm !== undefined && heightCm !== null && heightCm !== '') {
+      const h = Number(heightCm);
+      patient.heightCm = Number.isFinite(h) && h > 0 ? h : null;
+    }
+    if (weightKg !== undefined && weightKg !== null && weightKg !== '') {
+      const w = Number(weightKg);
+      patient.weightKg = Number.isFinite(w) && w > 0 ? w : null;
+    }
+    if (Array.isArray(medicalConditions)) {
+      patient.medicalConditions = medicalConditions
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+    if (Array.isArray(allergies)) {
+      patient.allergies = allergies
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+    if (Array.isArray(currentMedicines)) {
+      patient.currentMedicines = currentMedicines
+        .map((c) => String(c || '').trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+    if (basicsCompleted !== undefined) {
+      patient.basicsCompleted = Boolean(basicsCompleted);
     }
 
     await patient.save();

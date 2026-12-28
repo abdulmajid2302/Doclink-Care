@@ -1,38 +1,42 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
 import 'data/patient_repository.dart';
 import '../../core/theme/web_type.dart';
+import '../../core/theme/app_responsive.dart';
 import '../../core/utils/doctor_search.dart';
 import 'models/doctor_model.dart';
 import 'models/appointment_model.dart';
 import 'widgets/patient_appointments_view.dart';
 import 'widgets/patient_navbar.dart';
+import 'widgets/patient_home_dashboard.dart';
 import 'widgets/patient_profile_view.dart';
 import 'widgets/patient_search_header.dart';
-import 'widgets/doctor_discovery_hero.dart';
-import 'widgets/quick_help_cards.dart';
-import 'widgets/elite_carousel.dart';
-import 'widgets/common_diseases_section.dart';
+import 'widgets/location_pin_picker.dart';
 import 'data/common_diseases.dart';
 import 'widgets/web_doctor_card.dart';
 import 'widgets/doctor_list_card.dart';
 import 'models/next_slots.dart';
 import 'widgets/patient_mobile_tab_bar.dart';
+import 'widgets/patient_sidebar.dart';
 import 'widgets/booking_modal.dart';
 import 'widgets/ai_assistant_modal.dart';
 import 'widgets/doctor_profile_modal.dart';
 import 'widgets/emergency_sheet.dart';
 import 'widgets/appointment_receipt_modal.dart';
 import 'widgets/feedback_modal.dart';
+import 'widgets/health_passport_questionnaire.dart';
+import 'widgets/health_passport_view.dart';
+import 'widgets/healthcare_journey_view.dart';
 import '../../core/l10n/app_lang.dart';
+import '../../shared/widgets/announcement_banner.dart';
 import '../../shared/widgets/language_switcher.dart';
 import '../../shared/widgets/legal_links.dart';
 
@@ -55,7 +59,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   String _selectedSpecialty = 'all';
   bool _showNearbyOnly = false;
   bool _showEmergencyOnly = false;
-  final String _userCity = 'Hyderabad';
+  String _userCity = 'Hyderabad';
   double? _userLat;
   double? _userLng;
   bool _isLocatingNearby = false;
@@ -87,6 +91,20 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   String? _cancellingAppointmentId;
   bool _reviewPromptShown = false;
 
+  /// The Health Passport questionnaire is offered once per dashboard session
+  /// when `basicsCompleted` is false, plus a non-blocking Home banner if skipped.
+  bool _basicsPromptShown = false;
+  bool _passportBannerDismissed = false;
+
+  /// Which passport sub-tab the next visit opens on — the healthcare
+  /// journey's "access request" action jumps straight to Sharing
+  /// (the web's `passport:openTab` sessionStorage hand-off).
+  String _passportSeed = 'health';
+  // The Health Passport basics questionnaire is a page of its own rather
+  // than a dialog, so it needs a flag: while it is up, `case 5` renders it
+  // instead of the passport. Any other tab clears it.
+  bool _passportBasicsPage = false;
+
   final List<String> _specialties = kSpecialtyDescriptors.map((d) => d.key).toList();
 
   @override
@@ -106,9 +124,13 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         if (!isPatient) {
           _appointments = [];
           _appointmentsError = null;
+          // A new sign-in may prompt again.
+          _basicsPromptShown = false;
+          _passportBannerDismissed = false;
         }
       });
       if (isPatient && !wasPatient) _loadAppointments();
+      if (isPatient) _maybePromptBasics(next);
       // Say why the session ended (inactivity, expiry, suspension), like the
       // web's toast, when the patient is left on the public dashboard.
       if (next.notice != null) {
@@ -118,6 +140,9 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     });
 
     _loadLiveDataFromBackend();
+
+    // Offer the Health Passport questionnaire at the start when basicsCompleted is false.
+    _maybePromptBasics(ref.read(sessionProvider));
   }
 
   void _onSearchChanged() {
@@ -136,8 +161,23 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   }
 
   List<DoctorModel> get _filteredDoctors {
+    // Like the web's DoctorDiscovery: while "Near Me" is on, compute each
+    // doctor's straight-line distance from the pinned/GPS location so the
+    // strict 2 km filter and closest-first sort work.
+    var docs = _doctors;
+    final pinLat = _userLat;
+    final pinLng = _userLng;
+    if (_showNearbyOnly && pinLat != null && pinLng != null) {
+      docs = docs
+          .map(
+            (d) => (d.distance == null && d.lat != null && d.lng != null)
+                ? d.withDistance(_haversineKm(pinLat, pinLng, d.lat!, d.lng!))
+                : d,
+          )
+          .toList();
+    }
     return filterAndRankDoctors(
-      doctors: _doctors,
+      doctors: docs,
       query: _searchController.text,
       specialty: _selectedSpecialty,
       showEmergencyOnly: _showEmergencyOnly,
@@ -148,20 +188,18 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     );
   }
 
-  List<DoctorModel> get _filteredEliteDoctors {
-    final baseList = _eliteDoctors.isNotEmpty
-        ? _eliteDoctors
-        : _doctors.where((d) => d.isElite).toList();
-    return filterAndRankDoctors(
-      doctors: baseList,
-      query: _searchController.text,
-      specialty: _selectedSpecialty,
-      showEmergencyOnly: _showEmergencyOnly,
-      showNearbyOnly: _showNearbyOnly,
-      userCity: _userCity,
-      userLat: _userLat,
-      userLng: _userLng,
-    );
+  /// Great-circle distance in km — the same haversine the web uses.
+  static double _haversineKm(double lat1, double lng1, double lat2, double lng2) {
+    const deg = 3.141592653589793 / 180;
+    const r = 6371.0;
+    final dLat = (lat2 - lat1) * deg;
+    final dLng = (lng2 - lng1) * deg;
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * deg) *
+            math.cos(lat2 * deg) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
   }
 
   /// Loads everything the dashboard shows. Each part reports its own error.
@@ -299,10 +337,37 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   }
 
   void _onNavTap(int index) {
-    if (_currentNavIndex == index) return;
+    // Tapping Passport while the basics page is open counts as a fresh
+    // visit — the questionnaire has its own Back button for leaving it.
+    if (_currentNavIndex == index && !(index == 5 && _passportBasicsPage)) {
+      return;
+    }
     setState(() {
       _currentNavIndex = index;
+      // A normal navigation always opens the passport on its default tab
+      // (My Health); only the journey's action can seed `sharing`.
+      _passportSeed = 'health';
+      _passportBasicsPage = false;
     });
+  }
+
+  /// Healthcare Journey "Open" buttons — same targets as the web's
+  /// `actOn`: appointments, the doctor chat, the passport's Sharing tab
+  /// and the doctor directory.
+  void _onJourneyAction(String action) {
+    switch (action) {
+      case 'chat':
+        context.go('/patient/chat');
+      case 'passport-sharing':
+        setState(() {
+          _passportSeed = 'sharing';
+          _currentNavIndex = 5;
+        });
+      case 'doctors':
+        _onNavTap(1);
+      default:
+        _onNavTap(3);
+    }
   }
 
   /// Loads next free times for the doctors shown (one request, max 30).
@@ -379,88 +444,53 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
       return;
     }
 
+    // Foodpanda-style pin picker — the same "Near Me" flow as the web:
+    // move the map under the fixed pin (GPS jumps there first), confirm,
+    // and the strict 2 km radius filter switches on.
     setState(() => _isLocatingNearby = true);
-
-    try {
-      bool serviceEnabled = false;
-      try {
-        serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      } catch (_) {}
-
-      if (!serviceEnabled && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(LucideIcons.mapPinOff, color: Colors.white, size: 16),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text('Device location service is off. Applying standard 2 km (2000m) radius filter.'.tr),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.slate800,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-
-      if (permission == LocationPermission.whileInUse ||
-          permission == LocationPermission.always) {
-        try {
-          final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: Duration(seconds: 4),
-            ),
-          );
-          _userLat = pos.latitude;
-          _userLng = pos.longitude;
-        } catch (e) {
-          debugPrint('Could not retrieve GPS coordinates: $e');
-        }
-      }
-    } catch (e) {
-      debugPrint('Location check error: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLocatingNearby = false;
-          _showNearbyOnly = true;
-        });
-
-        final nearbyCount = _filteredDoctors.length;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(LucideIcons.navigation, color: Colors.white, size: 16),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    nearbyCount > 0
-                        ? 'Showing {n} verified doctor(s) within 2 km (2000m)'.trf({'n': nearbyCount})
-                        : 'No doctors found within 2 km of your location',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.primary,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
+    final pinned = await LocationPinPickerPage.show(
+      context,
+      initialLat: _userLat,
+      initialLng: _userLng,
+      initialCity: _userCity,
+    );
+    if (!mounted) return;
+    if (pinned == null) {
+      setState(() => _isLocatingNearby = false);
+      return;
     }
+
+    setState(() {
+      _userLat = pinned.lat;
+      _userLng = pinned.lng;
+      _userCity = pinned.city;
+      _showNearbyOnly = true;
+      _isLocatingNearby = false;
+    });
+
+    final nearbyCount = _filteredDoctors.length;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(LucideIcons.navigation, color: Colors.white, size: 16),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                nearbyCount > 0
+                    ? 'Showing {n} verified doctor(s) within 2 km (2000m)'.trf({'n': nearbyCount})
+                    : 'No doctors found within 2 km of your location',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: AppColors.primary,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _openAIAssistant({String? initialQuery}) {
@@ -799,6 +829,27 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   Widget build(BuildContext context) {
     final isDark = _isDarkModeOverride ?? (Theme.of(context).brightness == Brightness.dark);
 
+    // Web `lg` (>= 1024 px): PatientShell drops the top navbar and the
+    // bottom tab bar and shows the fixed left sidebar instead.
+    if (AppResponsive.of(context).isDesktop) {
+      return Scaffold(
+        backgroundColor:
+            isDark ? const Color(0xFF020617) : const Color(0xFFF8FAFC),
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PatientSidebar(
+              currentIndex: _currentNavIndex,
+              onNavigateTab: _onNavTap,
+              onOpenAIModal: _openAIAssistant,
+              onOpenEmergency: _openEmergencySheet,
+            ),
+            Expanded(child: _buildBody(isDark)),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: isDark ? const Color(0xFF020617) : const Color(0xFFF8FAFC),
@@ -815,62 +866,73 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         onSelectLanguage: () => _showLanguagePicker(),
         onNavigateTab: (index) => _onNavTap(index),
       ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              // Sticky search & filter header (shown on Home, Doctors, Elite)
-              if (_currentNavIndex <= 2) _buildStickyHeader(isDark),
-
-              // Active View
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1200),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: _buildCurrentView(isDark),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // Floating buttons — same order, size and colours as the web
-          // (`p-2.5 rounded-xl`, AI above emergency).
-          Positioned(
-            right: 9,
-            bottom: 11,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildFloatingButton(
-                  tooltip: 'AI Assistant'.tr,
-                  icon: LucideIcons.bot,
-                  color: const Color(0xFF38B6FF),
-                  shadow: const Color(0x591A73E8), // rgba(26,115,232,0.35)
-                  onTap: () => _openAIAssistant(),
-                ),
-                const SizedBox(height: 6.8),
-                _buildFloatingButton(
-                  tooltip: 'Emergency'.tr,
-                  icon: LucideIcons.triangleAlert,
-                  color: const Color(0xFFDC2626),
-                  shadow: const Color(0x59DC2626), // rgba(220,38,38,0.35)
-                  onTap: _openEmergencySheet,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      body: _buildBody(isDark),
       bottomNavigationBar: PatientMobileTabBar(
         currentIndex: _currentNavIndex,
         onTabTap: _onNavTap,
         isLoggedIn: !_isGuest,
       ),
+    );
+  }
+
+  /// Shared page body — sticky search header, active view and the floating
+  /// AI / emergency buttons. Used by both the mobile shell (navbar + drawer +
+  /// bottom tabs) and the desktop shell (persistent sidebar), exactly as the
+  /// web renders `<Outlet />` under either chrome.
+  Widget _buildBody(bool isDark) {
+    return Stack(
+      children: [
+        Column(
+          children: [
+            // Admin broadcasts (web shows the banner above the page content).
+            const AnnouncementBanner(role: 'patients'),
+
+            // Sticky search & filter header (shown on Home, Doctors, Elite)
+            if (_currentNavIndex <= 2) _buildStickyHeader(isDark),
+
+            // Active View
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: _buildCurrentView(isDark),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        // Floating buttons — same order, size and colours as the web
+        // (`p-2.5 rounded-xl`, AI above emergency).
+        Positioned(
+          right: 9,
+          bottom: 11,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildFloatingButton(
+                tooltip: 'AI Assistant'.tr,
+                icon: LucideIcons.bot,
+                color: const Color(0xFF38B6FF),
+                shadow: const Color(0x591A73E8), // rgba(26,115,232,0.35)
+                onTap: () => _openAIAssistant(),
+              ),
+              const SizedBox(height: 6.8),
+              _buildFloatingButton(
+                tooltip: 'Emergency'.tr,
+                icon: LucideIcons.triangleAlert,
+                color: const Color(0xFFDC2626),
+                shadow: const Color(0x59DC2626), // rgba(220,38,38,0.35)
+                onTap: _openEmergencySheet,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1102,6 +1164,46 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         return PatientProfileView(
           isDarkMode: isDark,
           onToggleTheme: () => setState(() => _isDarkModeOverride = !isDark),
+          onEditBasics: _openBasicsPage,
+        );
+      case 5:
+        if (_isGuest) {
+          return _buildSignInPrompt(
+            isDark,
+            title: 'Sign in to see your Health Passport'.tr,
+            message:
+                    'Log in or sign up and answer a few quick questions — your doctor reads them before every visit.'
+                        .tr,
+          );
+        }
+        // The basics questionnaire, as a page inside the shell — the same
+        // `#basics` view the web renders beside `#passport`.
+        if (_passportBasicsPage) {
+          return HealthPassportQuestionnaire(
+            initial: ref.read(sessionProvider).user,
+            onClose: _leaveBasicsPage,
+            onFinished: _leaveBasicsPage,
+          );
+        }
+        return HealthPassportView(
+          key: ValueKey('passport:$_passportSeed'),
+          isDarkMode: isDark,
+          initialTab: _passportSeed,
+          onEditBasics: _openBasicsPage,
+        );
+      case 6:
+        if (_isGuest) {
+          return _buildSignInPrompt(
+            isDark,
+            title: 'Sign in to see your Healthcare Journey'.tr,
+            message:
+                    'Log in or sign up — every visit, record and reply of your care appears on one timeline.'
+                        .tr,
+          );
+        }
+        return HealthcareJourneyView(
+          isDarkMode: isDark,
+          onAction: _onJourneyAction,
         );
       default:
         return _buildHomeView(isDark);
@@ -1122,8 +1224,6 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   }
 
   Widget _buildHomeView(bool isDark) {
-    final filtered = _filteredDoctors;
-
     return RefreshIndicator(
       onRefresh: _loadLiveDataFromBackend,
       color: const Color(0xFF38B6FF),
@@ -1131,148 +1231,69 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 120),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. AI Disease Detector Hero Card
-            DoctorDiscoveryHero(
-              onOpenAIModal: (symptom) => _openAIAssistant(initialQuery: symptom),
-              onStartChat: _openChatDrawer,
-            ),
-
-
-            // 3. Quick Action Help Cards (4 cards)
-            QuickHelpCards(
-              onAskAllDoctors: _openQuestionBoard,
-              onChatWithDoctor: _openChatDrawer,
-              onLiveTeleconsult: () {
-                setState(() {
-                  _selectedSpecialty = 'all';
-                  _currentNavIndex = 1;
-                });
-              },
-            ),
-
-            // 5. Elite Top Choice Carousel
-            EliteCarousel(
-              eliteDoctors: _filteredEliteDoctors,
-              onBookDoctor: (doctor) => _openBookingModal(doctor),
-              onViewProfile: (doctor) => _openDoctorProfile(doctor),
-              onUrgentBook: (doctor) => _openBookingModal(doctor, initialUrgent: true),
-              onBookAt: (doctor, date, slot) => _openBookingModal(doctor, initialDate: date, initialTime: slot.time),
+            _buildHealthPassportBanner(isDark),
+            PatientHomeDashboard(
+              isLoggedIn: !_isGuest,
+              appointments: _appointments,
+              appointmentsLoading: _isLoadingAppointments,
+              doctors: _doctors,
+              doctorsLoading: _isLoadingDoctors,
+              eliteDoctors: _eliteDoctors,
               nextSlots: _nextSlots,
               slotsLoading: _nextSlotsLoading,
-            ),
-
-            // 6. Common diseases (after Elite Specialists)
-            CommonDiseasesSection(onFindDoctors: _findDoctorsForDisease),
-
-            // Medical Directory header with the "Emergency Now" filter
-            MedicalDirectoryHeader(
-              count: filtered.length,
-              showEmergencyOnly: _showEmergencyOnly,
-              onToggleEmergency: () {
-                setState(() => _showEmergencyOnly = !_showEmergencyOnly);
+              onBookAppointment: (doctor) => _openBookingModal(doctor),
+              onBookAt: (doctor, date, slot) =>
+                  _openBookingModal(doctor, initialDate: date, initialTime: slot.time),
+              onUrgentBook: (doctor) => _openBookingModal(doctor, initialUrgent: true),
+              onViewProfile: (doctor) => _openDoctorProfile(doctor),
+              onOpenAI: () => _openAIAssistant(),
+              onDiseaseClick: _findDoctorsForDisease,
+              onNavigate: (target) {
+                switch (target) {
+                  case 'doctors':
+                    setState(() => _currentNavIndex = 1);
+                    break;
+                  case 'top-rated':
+                    setState(() => _currentNavIndex = 2);
+                    break;
+                  case 'appointments':
+                    setState(() => _currentNavIndex = 3);
+                    break;
+                  case 'chat':
+                    _openChatDrawer();
+                    break;
+                  case 'ask':
+                    _openQuestionBoard();
+                    break;
+                  case 'passport':
+                    setState(() {
+                      _passportSeed = 'health';
+                      _currentNavIndex = 5;
+                    });
+                    break;
+                  case 'passport-records':
+                    setState(() {
+                      _passportSeed = 'records';
+                      _currentNavIndex = 5;
+                    });
+                    break;
+                  case 'passport-sharing':
+                    setState(() {
+                      _passportSeed = 'sharing';
+                      _currentNavIndex = 5;
+                    });
+                    break;
+                  case 'journey':
+                    setState(() => _currentNavIndex = 6);
+                    break;
+                  case 'signup':
+                    context.go('/patient/signup');
+                    break;
+                }
               },
             ),
-
-            if (_showNearbyOnly)
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFF0F2537), const Color(0xFF1E293B)]
-                        : [const Color(0xFFEFF6FF), const Color(0xFFF0FDF4)],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(LucideIcons.navigation, size: 14, color: Colors.white),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'NEARBY SPECIALISTS • WITHIN 2 KM (2000M)'.tr,
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          Text(
-                            filtered.isNotEmpty
-                                ? '{n} doctors within 2 km of your location (closest first)'.trf({'n': filtered.length})
-                                : 'No doctors found within 2,000 meters',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? AppColors.slate300 : AppColors.slate700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(LucideIcons.x, size: 16, color: AppColors.slate400),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () {
-                        setState(() => _showNearbyOnly = false);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-
-            if (_isLoadingDoctors)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(40),
-                  child: CircularProgressIndicator(color: Color(0xFF38B6FF)),
-                ),
-              )
-            else if (_doctorsError != null && _doctors.isEmpty)
-              _buildErrorState(isDark, _doctorsError!, () => _loadDoctors(forceRefresh: true))
-            else if (filtered.isEmpty)
-              _buildEmptyDoctorState(isDark)
-            else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: kDirectoryGutter),
-                itemCount: filtered.length,
-                itemBuilder: (context, index) {
-                  final doctor = filtered[index];
-                  return RepaintBoundary(
-                    key: ValueKey('home_doc_${doctor.id}'),
-                    child: _doctorCard(doctor),
-                  );
-                },
-              ),
-
-            // web: "View Entire Directory" under the list when it is long
-            if (!_isLoadingDoctors && filtered.length > 3)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 54.4), // py-16
-                child: Center(child: _buildViewDirectoryButton(isDark)),
-              ),
-
-            // The page ends with who we are, the medical disclaimer and the legal pages.
             const AppFooter(),
           ],
         ),
@@ -1314,51 +1335,6 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           ]),
         ),
       ]),
-    );
-  }
-
-  /// `px-10 py-5 rounded-full border-2 border-slate-200 shadow-2xl
-  /// font-black uppercase text-[10px] tracking-[0.3em] gap-6`.
-  Widget _buildViewDirectoryButton(bool isDark) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: AppColors.shadowModal,
-      ),
-      child: Material(
-        color: isDark ? AppColors.slate900 : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-          side: BorderSide(color: isDark ? AppColors.slate800 : AppColors.slate200, width: 2),
-        ),
-        child: InkWell(
-          customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-          onTap: () => _onNavTap(1),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 17),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    'VIEW ENTIRE DIRECTORY'.tr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 3.0,
-                      color: isDark ? Colors.white : AppColors.slate900,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 20.4),
-                Icon(LucideIcons.arrowRight, size: 24, color: isDark ? Colors.white : AppColors.slate900),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -1753,6 +1729,144 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _openFeedbackModal(next);
     });
+  }
+
+  /// Opens the Health Passport basics questionnaire as a page — the
+  /// dashboard's `#basics`, exactly where the web puts it.
+  void _openBasicsPage() {
+    setState(() {
+      _passportBasicsPage = true;
+      _currentNavIndex = 5;
+    });
+  }
+
+  /// Leaves the questionnaire. The record is refreshed first so the
+  /// passport (and the profile, if that is where the edit started) mounts
+  /// with the answers that were just saved; a failed refresh must never
+  /// trap the patient on the page.
+  Future<void> _leaveBasicsPage() async {
+    try {
+      await ref.read(sessionProvider.notifier).refreshProfile();
+    } catch (_) {
+      // Network trouble: still leave — every step autosaves, so the
+      // answers are already on the server.
+    }
+    if (!mounted) return;
+    setState(() {
+      _passportBasicsPage = false;
+      _passportSeed = 'health';
+      _currentNavIndex = 5;
+    });
+  }
+
+  /// Offers the Health Passport questionnaire once per session while the
+  /// signed-in patient still has `basicsCompleted` false. It is a page
+  /// now, so only steer there from the landing view — a deep link into
+  /// the passport must not be hijacked.
+  void _maybePromptBasics(SessionState state) {
+    if (_basicsPromptShown || !mounted) return;
+    if (!state.hasRole(UserRole.patient) || state.user.isEmpty) return;
+    if (!state.user.containsKey('basicsCompleted')) return;
+    if (state.user['basicsCompleted'] == true) return;
+    _basicsPromptShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _currentNavIndex != 0) return;
+      _openBasicsPage();
+    });
+  }
+
+  /// Non-blocking Health Passport banner shown on Home if the patient tapped
+  /// "Maybe later" while `basicsCompleted` is still false.
+  Widget _buildHealthPassportBanner(bool isDark) {
+    if (_passportBannerDismissed) return const SizedBox.shrink();
+    final state = ref.watch(sessionProvider);
+    if (!state.hasRole(UserRole.patient) || state.user.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    if (!state.user.containsKey('basicsCompleted') || state.user['basicsCompleted'] == true) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1080),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0F172A) : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.secondary.withValues(alpha: 0.45),
+              ),
+              boxShadow: AppColors.shadowSoft,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.secondary.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(LucideIcons.heartPulse, color: AppColors.success, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Let's build your Health Passport".tr,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : AppColors.slate900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '8 quick taps so your doctor sees your allergies & medicines before every visit.'.tr,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _openBasicsPage,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.secondary,
+                    foregroundColor: const Color(0xFF123008),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(
+                    'Complete'.tr,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => setState(() => _passportBannerDismissed = true),
+                  icon: Icon(
+                    LucideIcons.x,
+                    size: 16,
+                    color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildEmptyDoctorState(bool isDark) {

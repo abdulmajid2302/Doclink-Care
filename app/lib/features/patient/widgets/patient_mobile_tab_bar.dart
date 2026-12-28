@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 import '../../../core/l10n/app_lang.dart';
 
 /// Bottom navigation for the patient portal.
@@ -8,11 +8,11 @@ import '../../../core/l10n/app_lang.dart';
 /// `index.css`: a frosted bar holding a rounded "track"; the active tab is a
 /// white raised pill. The tabs depend on the session, exactly as on the web:
 ///
-/// - guest:     Home · Doctors · Elite
-/// - signed in: Home · Doctors · Appointments · Profile
+/// - guest:     Home · Find Doctors · Elite
+/// - signed in: Home · Find Doctors · Appointments · Health Passport · Profile
 ///
 /// [currentIndex] and [onTabTap] use the dashboard's view indices
-/// (0 home, 1 doctors, 2 elite, 3 appointments, 4 profile).
+/// (0 home, 1 doctors, 2 elite, 3 appointments, 4 profile, 5 health passport).
 class PatientMobileTabBar extends StatelessWidget {
   final int currentIndex;
   final Function(int) onTabTap;
@@ -35,9 +35,10 @@ class PatientMobileTabBar extends StatelessWidget {
 
     final tabs = <_Tab>[
       _Tab(0, 'Home'.tr, LucideIcons.home),
-      const _Tab(1, 'Doctors', LucideIcons.search),
+      const _Tab(1, 'Find Doctors', LucideIcons.search),
       if (!isLoggedIn) const _Tab(2, 'Elite', LucideIcons.star, amber: true),
       if (isLoggedIn) _Tab(3, 'Appointments'.tr, LucideIcons.calendar),
+      if (isLoggedIn) const _Tab(5, 'Health Passport', LucideIcons.idCard),
       if (isLoggedIn) const _Tab(4, 'Profile', LucideIcons.user),
     ];
 

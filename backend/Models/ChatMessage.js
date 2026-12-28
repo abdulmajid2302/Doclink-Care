@@ -16,7 +16,24 @@ const attachmentSchema = new mongoose.Schema(
     url: { type: String, required: true, maxlength: 1000 },
     filename: { type: String, trim: true, maxlength: 255 },
     mimeType: { type: String, maxlength: 100 },
-    size: { type: Number, max: 6 * 1024 * 1024 }
+    size: { type: Number, max: 25 * 1024 * 1024 },
+    transcript: { type: String, trim: true, maxlength: 5000, default: "" },
+    durationMs: { type: Number, default: 0 }
+  },
+  { _id: false }
+);
+
+const actionCardSchema = new mongoose.Schema(
+  {
+    type: { type: String, enum: ["passport_request", "followup_invite"], required: true },
+    title: { type: String, trim: true, maxlength: 200 },
+    subtitle: { type: String, trim: true, maxlength: 500 },
+    scopes: [{ type: String, maxlength: 50 }],
+    clinicName: { type: String, trim: true, maxlength: 200 },
+    suggestedDate: { type: String, trim: true, maxlength: 50 },
+    suggestedSlot: { type: String, trim: true, maxlength: 50 },
+    consentId: { type: mongoose.Schema.Types.ObjectId, ref: "DataConsent", default: null },
+    status: { type: String, enum: ["pending", "accepted", "declined"], default: "pending" }
   },
   { _id: false }
 );
@@ -57,7 +74,7 @@ const chatMessageSchema = new mongoose.Schema(
     },
     kind: {
       type: String,
-      enum: ["text", "medical", "image"],
+      enum: ["text", "medical", "image", "voice", "action"],
       default: "text"
     },
     attachment: {
@@ -66,6 +83,10 @@ const chatMessageSchema = new mongoose.Schema(
     },
     medicalReply: {
       type: medicalReplySchema,
+      default: null
+    },
+    actionCard: {
+      type: actionCardSchema,
       default: null
     },
     isUrgent: {

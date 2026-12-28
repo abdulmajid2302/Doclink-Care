@@ -47,7 +47,9 @@ import {
   doctorGetThread,
   doctorSendMessage,
   doctorCloseThread,
-  doctorUploadChatImage
+  doctorUploadChatImage,
+  doctorUploadChatVoice,
+  doctorSendActionCard
 } from '../Controller/chatController.js';
 import {
   postEmergencyCase,
@@ -82,6 +84,7 @@ import { searchCaseHistory } from '../Controller/clinicalMemoryController.js';
 import upload from '../config/multerCloudinary.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 import chatUpload from '../config/chatUpload.js';
+import chatAudioUpload from '../config/chatAudioUpload.js';
 
 import { getNextSlots } from '../Controller/nextSlotsController.js';
 import { verifyCaptcha } from '../middleware/captchaMiddleware.js';
@@ -160,6 +163,8 @@ router.get('/chats', requireAuth, requireDoctor, doctorListThreads);
 router.get('/chats/:id', requireAuth, requireDoctor, doctorGetThread);
 router.post('/chats/:id/messages', requireAuth, requireDoctor, doctorSendMessage);
 router.post('/chats/:id/upload', requireAuth, requireDoctor, chatUpload.single('image'), doctorUploadChatImage);
+router.post('/chats/:id/voice', requireAuth, requireDoctor, chatAudioUpload.single('audio'), doctorUploadChatVoice);
+router.post('/chats/:id/action', requireAuth, requireDoctor, doctorSendActionCard);
 router.put('/chats/:id/close', requireAuth, requireDoctor, doctorCloseThread);
 
 // Ask All Doctors — medical Q&A board (answers are sealed between doctors)

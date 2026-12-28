@@ -24,12 +24,28 @@ import '../../features/doctor/doctor_pending_screen.dart';
 import '../../features/doctor/doctor_rejected_screen.dart';
 import '../../features/assistant/assistant_login_screen.dart';
 import '../../features/assistant/assistant_home_screen.dart';
+import '../../features/assistant/assistant_settings_screen.dart';
+import '../../features/admin/admin_shell.dart';
+import '../../features/admin/admin_login_screen.dart';
+import '../../features/admin/admin_signup_screen.dart';
+import '../../features/admin/admin_dashboard_view.dart';
+import '../../features/admin/admin_doctors_view.dart';
+import '../../features/admin/admin_patients_view.dart';
+import '../../features/admin/admin_analytics_view.dart';
+import '../../features/admin/admin_broadcast_view.dart';
+import '../../features/admin/admin_reviews_view.dart';
+import '../../features/admin/admin_security_view.dart';
 import '../../features/patient/chat/ask_doctors_screen.dart';
 import '../../features/patient/chat/patient_chat_screen.dart';
 import '../../features/doctor/doctor_assistants_screen.dart';
 import '../../features/doctor/doctor_inbox_screen.dart';
 import '../../features/doctor/doctor_more_screen.dart';
 import '../../features/doctor/doctor_reviews_screen.dart';
+import '../../features/doctor/doctor_chats_screen.dart';
+import '../../features/doctor/doctor_questions_screen.dart';
+import '../../features/doctor/doctor_tasks_screen.dart';
+import '../../features/doctor/doctor_memory_screen.dart';
+import '../../features/doctor/doctor_emergency_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -138,7 +154,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
     GoRoute(
       path: '/doctor/inbox',
-      builder: (context, state) => DoctorInboxScreen(initialTab: state.uri.queryParameters['tab']),
+      builder: (context, state) => const DoctorInboxScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/chats',
+      builder: (context, state) => const DoctorChatsScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/questions',
+      builder: (context, state) => const DoctorQuestionsScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/tasks',
+      builder: (context, state) => const DoctorTasksScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/memory',
+      builder: (context, state) => const DoctorMemoryScreen(),
+    ),
+    GoRoute(
+      path: '/doctor/emergency',
+      builder: (context, state) => const DoctorEmergencyScreen(),
     ),
     GoRoute(
       path: '/doctor/more',
@@ -189,19 +225,94 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
     GoRoute(
       path: '/assistant/queue',
-      builder: (context, state) => const AssistantHomeScreen(),
-    ),
-    GoRoute(
-      path: '/assistant/walk-in',
       builder: (context, state) => const AssistantHomeScreen(initialTab: 1),
     ),
     GoRoute(
-      path: '/assistant/appointments',
+      path: '/assistant/walk-in',
       builder: (context, state) => const AssistantHomeScreen(initialTab: 2),
     ),
     GoRoute(
-      path: '/assistant/patients',
+      path: '/assistant/slots',
       builder: (context, state) => const AssistantHomeScreen(initialTab: 3),
+    ),
+    GoRoute(
+      path: '/assistant/appointments',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 4),
+    ),
+    GoRoute(
+      path: '/assistant/tasks',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 5),
+    ),
+    GoRoute(
+      path: '/assistant/patients',
+      builder: (context, state) => const AssistantHomeScreen(initialTab: 6),
+    ),
+    GoRoute(
+      path: '/assistant/settings',
+      builder: (context, state) => const AssistantSettingsScreen(),
+    ),
+
+    // Admin (master-panel) — same obscure prefix as the web
+    GoRoute(
+      path: '/master-panel',
+      redirect: (context, state) => '/master-panel/dashboard',
+    ),
+    GoRoute(
+      path: '/master-panel/login',
+      builder: (context, state) => const AdminLoginScreen(),
+    ),
+    GoRoute(
+      path: '/master-panel/signup',
+      builder: (context, state) => const AdminSignupScreen(),
+    ),
+    GoRoute(
+      path: '/master-panel/dashboard',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'dashboard',
+        child: AdminDashboardView(),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/doctors',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'doctors',
+        child: AdminDoctorsView(),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/patients',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'patients',
+        child: AdminPatientsView(),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/analytics',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'analytics',
+        child: AdminAnalyticsView(),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/broadcast',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'broadcast',
+        child: AdminBroadcastView(),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/reviews',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'reviews',
+        child: AdminReviewsView(),
+      ),
+    ),
+    GoRoute(
+      path: '/master-panel/security',
+      builder: (context, state) => const AdminShell(
+        currentPage: 'security',
+        child: AdminSecurityView(),
+      ),
     ),
   ],
   );

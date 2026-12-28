@@ -6,6 +6,8 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { platformKnowledge } from "../utils/aiKnowledge.js";
 import { searchKnowledge } from "../utils/ragSearch.js";
 import { extractSymptoms, searchMedicalData } from "../utils/medicalRag.js";
+import { getTokenFromRequest } from "../utils/authCookies.js";
+import GuestAiUsage from "../Models/GuestAiUsage.js";
 import { escapeRegex } from '../utils/escapeRegex.js';
 
 // Deterministic, model-independent emergency red-flag detection. This runs BEFORE
@@ -64,6 +66,19 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/hei
 const MAX_IMAGE_BASE64 = 900 * 1024; // ~650 KB image
 
 const clip = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+
+// ── No emojis in medical replies ──
+// Emojis in a health answer look unprofessional and can embarrass patients
+// (and break text-to-speech). Every outgoing string is cleaned.
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}\u{1F1E6}-\u{1F1FF}\u{2190}-\u{21FF}]/gu;
+const stripEmoji = (v) => (typeof v === 'string' ? v.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim() : v);
+const stripEmojiDeep = (v) => {
+    if (Array.isArray(v)) return v.map(stripEmojiDeep);
+    if (v && typeof v === 'object') {
+        return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stripEmojiDeep(x)]));
+    }
+    return stripEmoji(v);
+};
 
 /** Only user/assistant turns with text; never lets a client inject "system". */
 export const cleanHistory = (history) =>
@@ -303,6 +318,11 @@ ${patientInfo ? `• About the account holder (may be asking for someone else, e
 • How to book on DocLink → simple steps: sign in → find a doctor → open profile → Book → choose clinic, day and time → confirm → see it in My Appointments.
 ${hasImage ? `• IMAGE: The patient sent a photo. First say in 1–2 simple sentences what you see (colour, swelling, rash, wound, or what a report says). Then give your best guess of the common cause, relief steps and warning signs. If it is a lab report or prescription, explain the important values in plain words. If the photo is unclear, say so kindly and still help. Never say you cannot look at images.` : ''}
 
+━━━ MEDICAL SOURCES — ground every disease answer ━━━
+• "Related diseases" below comes from the MedlinePlus library (US National Library of Medicine) — trusted plain-language health facts. When a topic matches the patient's problem, base your explanation, relief steps and warning signs on it, reworded in simple words (never quote it at length).
+• Follow World Health Organization (WHO) guidance for home care and danger signs: ORS after every loose motion and plenty of fluids for fever; paracetamol only for fever (NEVER ibuprofen/Brufen or aspirin when dengue is possible); no antibiotics, steroids or injections unless a doctor prescribes them; test before treating malaria or typhoid; go to hospital at once for any danger sign.
+• If nothing matches below, still answer from standard WHO / MedlinePlus knowledge of common diseases in Pakistan. Never invent studies, statistics, medicines or doses.
+
 ━━━ KNOWLEDGE (use it, do not quote it) ━━━
 Related diseases: ${JSON.stringify(retrievedDiseases)}
 Platform info: ${JSON.stringify(generalMedicalKnowledge)}
@@ -527,7 +547,7 @@ export const getAIRecommendation = async (req, res) => {
         // Only the patient's words count: the assistant's own warnings
         // ("go to hospital if chest pain…") must not trigger it.
         if (detectEmergency(patientText)) {
-            return res.json({
+            return res.json(stripEmojiDeep({
                 success: true,
                 data: {
                     ...emergencyResponseFor(description || patientText),
@@ -539,7 +559,41 @@ export const getAIRecommendation = async (req, res) => {
                     filterType,
                     userCity: userCity || null
                 }
-            });
+            }));
+        }
+
+        // Free tier: guests (no signed-in session) get 3 questions per device.
+        // The emergency reply above is never blocked.
+        const hasSession = Boolean(getTokenFromRequest(req));
+        if (!hasSession) {
+            // Server-side device counter: closing the tab, clearing local
+            // storage or going incognito cannot reset the free questions.
+            const deviceKey = crypto.createHash("sha256")
+                .update(`${req.ip || ""}|${req.headers["user-agent"] || ""}`)
+                .digest("hex");
+            const usage = await GuestAiUsage.findOneAndUpdate(
+                { deviceKey },
+                { $inc: { count: 1 }, $setOnInsert: { firstAt: new Date() } },
+                { new: true, upsert: true }
+            );
+            if (usage.count > 3) {
+                return res.status(403).json({
+                    success: false,
+                    code: "GUEST_LIMIT",
+                    message: "This device has used its 3 free AI questions. Please sign in to keep chatting.",
+                });
+            }
+
+            // Backstop for tampered clients that empty their history: history
+            // includes the message being sent, so >3 user turns means a 4th.
+            const guestTurns = history.filter((m) => m.role === "user").length;
+            if (guestTurns > 3) {
+                return res.status(403).json({
+                    success: false,
+                    code: "GUEST_LIMIT",
+                    message: "You can ask 3 questions as a guest. Please sign in to keep chatting.",
+                });
+            }
         }
 
         const cleanCity = userCity ? userCity.split(',')[0].trim() : null;
@@ -712,7 +766,7 @@ export const getAIRecommendation = async (req, res) => {
         }
 
         const text = (v) => (typeof v === 'string' ? v.trim() : '');
-        return res.json({
+        return res.json(stripEmojiDeep({
             success: true,
             data: {
                 recommendedDoctors,
@@ -743,7 +797,7 @@ export const getAIRecommendation = async (req, res) => {
                 filterType,
                 userCity: userCity || null
             }
-        });
+        }));
     } catch (error) {
         console.error("AI Error:", error?.message || error);
         res.status(503).json({
