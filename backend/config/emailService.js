@@ -191,9 +191,8 @@ transporter = primaryTransport ? { sendMail: deliverMail, verify: (cb) => primar
  */
 const getFromAddress = () => {
   if (primaryIsGmail) return `"DocLink" <${process.env.EMAIL_USER}>`;
-  if (process.env.RESEND_API_KEY) {
-    return process.env.EMAIL_FROM || 'onboarding@resend.dev';
-  }
+  if (process.env.EMAIL_FROM) return process.env.EMAIL_FROM;
+  if (process.env.RESEND_API_KEY) return 'onboarding@resend.dev';
   return process.env.EMAIL_USER;
 };
 
@@ -534,14 +533,14 @@ export const sendOTPEmail = async (email, name, otp) => {
     return { success: false, error: 'Email service not configured' };
   }
   try {
-    const mailOptions = {
-      from: getFromAddress(),
-      to: email,
-      // No reply-to: a Reply-To on a domain we do not authenticate alongside
-      // the From domain is a phishing signal to spam filters, and a 6-digit
-      // code mail is not something anyone replies to.
-      subject: 'Your DocLink verification code',
-      html: `
+    const html = primaryIsGmail
+      ? `<div style="font-family: Arial, sans-serif; font-size: 15px; color: #1e293b; line-height: 1.6;">
+           <p>Hi ${escapeHtml(name)},</p>
+           <p>Your DocLink verification code is: <strong style="font-size: 18px; letter-spacing: 2px;">${otp}</strong></p>
+           <p>This code expires in 10 minutes.</p>
+           <p style="color: #64748b; font-size: 13px;">— DocLink</p>
+         </div>`
+      : `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
           <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
             <h1 style="color: white; margin: 0; font-size: 24px;">DocLink</h1>
@@ -567,7 +566,16 @@ export const sendOTPEmail = async (email, name, otp) => {
             </p>
           </div>
         </div>
-      `
+      `;
+
+    const mailOptions = {
+      from: getFromAddress(),
+      to: email,
+      // No reply-to: a Reply-To on a domain we do not authenticate alongside
+      // the From domain is a phishing signal to spam filters, and a 6-digit
+      // code mail is not something anyone replies to.
+      subject: 'Your DocLink verification code',
+      html
     };
     const info = await transporter.sendMail(mailOptions);
     console.log('OTP email sent to', email, ':', info.messageId);

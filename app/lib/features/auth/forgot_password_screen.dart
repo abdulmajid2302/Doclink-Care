@@ -13,10 +13,14 @@ import '../../shared/widgets/portal_ui.dart';
 import '../../core/l10n/app_lang.dart';
 import 'firebase_phone.dart';
 
-/// Password reset, on the same endpoints as the web: a 6-digit code sent
-/// WhatsApp-first (self-hosted OpenWA-OTP gateway) with email as fallback, or
-/// — for patients and doctors — an SMS code via Firebase phone auth
-/// (4 steps: phone → code → confirm account → new password).
+/// Password reset, on the same endpoints as the web: a 6-digit code the user
+/// sends to either WhatsApp (the number registered on the account, via the
+/// self-hosted OpenWA-OTP gateway) or email — plus, for patients and doctors,
+/// an SMS code via Firebase phone auth (4 steps: phone → code → confirm
+/// account → new password).
+///
+/// WhatsApp may only target the number already on file: accepting any number
+/// would let an attacker point a victim's code at their own phone.
 ///
 /// [role] is `patient` (default), `doctor` or `assistant`.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -35,10 +39,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   final _email = TextEditingController();
   final _pmdc = TextEditingController();
+  final _waPhone = TextEditingController();
   final _code = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _hide = true;
+
+  // Delivery channel the user picked on step 0.
+  String _channel = 'whatsapp';
 
   // ── SMS method (web: Firebase phone auth) ────────────────────
   String _method = 'email'; // 'email' (default) or 'sms'
@@ -69,15 +77,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Map<String, dynamic> get _identity => {
         'email': _email.text.trim().toLowerCase(),
         if (_isDoctor) 'pmdcNumber': _pmdc.text.trim().toUpperCase(),
+        'channel': _channel,
+        // Only meaningful for WhatsApp; the server matches it against the
+        // number already registered on the account.
+        if (_channel == 'whatsapp') 'phone': _waPhone.text.trim(),
       };
 
-  /// Password reset offers only the 6-digit code path — WhatsApp first, email
-  /// as fallback. The Firebase SMS tab is not shown in the app.
+  /// Password reset offers the 6-digit code path on either channel. The
+  /// Firebase SMS tab is not shown in the app.
   bool get _showSmsTab => false;
 
   @override
   void dispose() {
-    for (final c in [_email, _pmdc, _code, _password, _confirm, _phone, _smsCode]) {
+    for (final c in [_email, _pmdc, _waPhone, _code, _password, _confirm, _phone, _smsCode]) {
       c.dispose();
     }
     _cooldown?.cancel();
@@ -111,6 +123,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final e = <String, String>{};
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) e['email'] = 'Enter the email you signed up with.'.tr;
     if (_isDoctor && _pmdc.text.trim().length < 6) e['pmdc'] = 'Enter your PMDC number.';
+    if (_channel == 'whatsapp' && _waPhone.text.replaceAll(RegExp(r'\D'), '').length < 7) {
+      e['waPhone'] = 'Enter the WhatsApp number registered on your account.';
+    }
     setState(() {
       _errors
         ..clear()
@@ -361,17 +376,107 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       );
 
   Widget _emailStep(String who) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title(LucideIcons.keyRound, 'Forgot your password?', 'Enter the email of your {who} account and we will send a 6-digit code to its WhatsApp number, or to email if WhatsApp is unavailable.'.trf({'who': who.tr})),
+        _title(LucideIcons.keyRound, 'Forgot your password?', 'Choose where we should send the 6-digit code for your {who} account.'.trf({'who': who.tr})),
         _field('email', _email, 'Email'.tr, 'name@example.com'.tr, keyboard: TextInputType.emailAddress),
         if (_isDoctor)
           _field('pmdc', _pmdc, 'PMDC number', 'e.g. 12345-P',
               formatters: [FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9-]')), LengthLimitingTextInputFormatter(15)]),
+        _channelPicker(),
+        if (_channel == 'whatsapp') ...[
+          _field('waPhone', _waPhone, 'WhatsApp number', '0300 1234567',
+              keyboard: TextInputType.phone,
+              formatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()-]')),
+                LengthLimitingTextInputFormatter(17),
+              ]),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              'Use the WhatsApp number registered on your account — we cannot send to any other number.'.tr,
+              style: const TextStyle(fontSize: 12.5, color: PortalColors.body, height: 1.4),
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
         _button('Send code', () => _sendCode(), key: const Key('fp-send')),
       ]);
 
+  /// WhatsApp | Email — the two places a code can go (web: the choice cards).
+  Widget _channelPicker() {
+    const choices = [
+      ('whatsapp', 'WhatsApp', 'To your number'),
+      ('email', 'Email', 'To your inbox'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          for (final (i, c) in choices.indexed)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 8, right: i == 0 ? 8 : 0),
+                child: _channelCard(c.$1, c.$2, c.$3),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _channelCard(String key, String label, String hint) {
+    final active = _channel == key;
+    final icon = key == 'whatsapp' ? LucideIcons.messageCircle : LucideIcons.mail;
+    return InkWell(
+      key: Key('fp-channel-$key'),
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => setState(() {
+        _channel = key;
+        _errors.remove('waPhone');
+      }),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: active ? PortalColors.blue.withValues(alpha: 0.07) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: active ? PortalColors.blue : const Color(0xFFE2E8F0),
+            width: active ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(icon, size: 18, color: active ? PortalColors.blue : PortalColors.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(label.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w900,
+                        color: active ? PortalColors.ink : PortalColors.body)),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            Text(hint.tr, style: TextStyle(fontSize: 11.5, color: PortalColors.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _codeStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title(LucideIcons.mailCheck, 'Check your messages', 'If an account exists for {email}, a 6-digit code is on its way — check WhatsApp first, then your inbox. It expires in a few minutes.'.trf({'email': _email.text.trim()})),
+        _title(
+            LucideIcons.mailCheck,
+            'Check your messages',
+            _channel == 'whatsapp'
+                ? 'If an account exists for {email}, a 6-digit code is on its way to its WhatsApp number. It expires in a few minutes.'.trf(
+                    {'email': _email.text.trim()})
+                : 'If an account exists for {email}, a 6-digit code is on its way to your email. It expires in a few minutes.'.trf(
+                    {'email': _email.text.trim()})),
         _field('code', _code, 'Code', '••••••',
             keyboard: TextInputType.number,
             formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
@@ -387,8 +492,22 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
         ),
         Center(
-          child: Text('Also check your spam folder.'.tr, style: TextStyle(fontSize: 12, color: PortalColors.muted)),
+          child: TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _step = 0;
+                      _code.clear();
+                      _errors.clear();
+                    }),
+            child: Text('Change method'.tr,
+                style: const TextStyle(fontWeight: FontWeight.w800, color: PortalColors.muted)),
+          ),
         ),
+        if (_channel == 'email')
+          Center(
+            child: Text('Also check your spam folder.'.tr, style: TextStyle(fontSize: 12, color: PortalColors.muted)),
+          ),
       ]);
 
   Widget _tick(bool ok, String text) => Padding(
