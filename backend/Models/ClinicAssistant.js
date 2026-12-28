@@ -70,6 +70,17 @@ const clinicAssistantSchema = new mongoose.Schema({
     otpAttempts: {
         type: Number,
         default: 0
+    },
+    // Exact send timestamp — the resend cooldown measures from this, not from
+    // otpExpiry, because the WhatsApp channel uses the gateway's TTL.
+    otpSentAt: {
+        type: Date
+    },
+    // 'whatsapp' → OpenWA-OTP owns this code and verifies it; 'email' → we do.
+    otpChannel: {
+        type: String,
+        enum: ['email', 'whatsapp', null],
+        default: null
     }
 }, {
     timestamps: true

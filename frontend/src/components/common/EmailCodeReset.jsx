@@ -6,7 +6,10 @@ import TurnstileWidget from './TurnstileWidget';
 import { useT } from '../../i18n/useT';
 
 /**
- * Password reset by emailed 6-digit code — works without SMS/Firebase.
+ * Password reset by 6-digit code — works without SMS/Firebase.
+ *
+ * The code is delivered WhatsApp-first (self-hosted OpenWA-OTP gateway) and
+ * falls back to email, so the copy never promises one specific channel.
  * Same server endpoints the app uses:
  *   POST {base}/send-otp → POST {base}/verify-otp → POST {base}/reset-password
  * Doctors also confirm their PMDC number (the server requires it).
@@ -64,7 +67,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
 
     const verify = async (e) => {
         e?.preventDefault();
-        if (!/^\d{6}$/.test(code)) return setError('Enter the 6-digit code from your email.');
+        if (!/^\d{6}$/.test(code)) return setError('Enter the 6-digit code we sent you.');
         const ok = await run(() => api(`${base}/verify-otp`, { method: 'POST', skipAuth: true, body: { ...identity(), otp: code } }));
         if (ok) setStep(2);
     };
@@ -96,7 +99,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
         <div className="space-y-4">
             {step === 0 && (
                 <form onSubmit={send} className="space-y-4">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{t('We will email you a 6-digit code.')}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{t("We'll send a 6-digit code to your WhatsApp number, or to your email if WhatsApp is unavailable.")}</p>
                     <input className={input} type="email" autoComplete="email" placeholder="name@example.com" aria-label={t('Email')} value={email} onChange={(e) => setEmail(e.target.value)} />
                     {role === 'doctor' && (
                         <input className={input} placeholder={t('PMDC number (e.g. 12345-P)')} aria-label={t('PMDC number')} value={pmdc}
@@ -109,7 +112,7 @@ const EmailCodeReset = ({ role = 'patient', onDone }) => {
             )}
             {step === 1 && (
                 <form onSubmit={verify} className="space-y-4">
-                    <p className="text-sm text-slate-500 dark:text-slate-400">{t('If an account exists for')} <b>{email.trim()}</b>{t(', a code is on its way (check spam too). It expires in 10 minutes.')}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{t('If an account exists for')} <b>{email.trim()}</b>{t(', a code is on its way — check WhatsApp first, then your inbox (and spam). It expires in a few minutes.')}</p>
                     <input className={`${input} text-center text-3xl tracking-[0.5em]`} inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" aria-label={t('6-digit code')}
                         value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
                     {error && <p className="text-sm font-bold text-red-500">{error}</p>}

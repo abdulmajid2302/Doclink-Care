@@ -125,29 +125,15 @@ const ForgotPassword = () => {
                             <img src={logo} alt={t('DocLink')} className="w-full h-full object-cover" />
                         </div>
                         <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                            {step === 1 ? 'Recover Account' :
-                                step === 2 ? 'Verify Code' :
-                                    step === 3 ? 'Confirm Identity' : 'Secure Account'}
+                            Recover Account
                         </h1>
                         <p className="text-gray-500 font-medium text-sm">
-                            {method === 'email' ? 'Get a code by email and choose a new password' : step === 1 ? 'Enter your registered phone number' :
-                                step === 2 ? `Enter the 6-digit code sent by SMS to ${phone}` :
-                                    step === 3 ? 'Does this look like your account?' : 'Create a new secure password'}
+                            Get a code on WhatsApp or email and choose a new password
                         </p>
                     </div>
 
-                    {/* How to reset: email code (works everywhere) or SMS */}
-                    <div className="grid grid-cols-2 gap-2 p-1 mb-6 rounded-2xl bg-slate-100 dark:bg-slate-800" role="tablist" aria-label={t('Reset method')}>
-                        {[['email', 'Email code'], ['sms', 'SMS code']].map(([key, label]) => (
-                            <button key={key} type="button" role="tab" aria-selected={method === key} onClick={() => setMethod(key)}
-                                className={`py-2.5 rounded-xl text-sm font-black transition-colors ${method === key ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow' : 'text-slate-500'}`}>
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                    {method === 'email' && <EmailCodeReset role="patient" onDone={() => navigate('/patient/login')} />}
+                    <EmailCodeReset role="patient" onDone={() => navigate('/patient/login')} />
 
-                    {/* Progress Dots */}
                     {method === 'sms' && <div className="flex justify-center mb-8 gap-2">
                         {[1, 2, 3, 4].map((s) => (
                             <div key={s} className={`h-1.5 rounded-full transition-all duration-300 ${s === step ? 'w-8 bg-[#38b6ff]' :

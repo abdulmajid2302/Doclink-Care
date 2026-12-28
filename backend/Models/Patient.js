@@ -66,6 +66,15 @@ const patientSchema = new mongoose.Schema({
     otp: String,
     otpExpiry: Date,
     otpAttempts: { type: Number, default: 0 },
+    // Exact send timestamp — the 2-minute resend cooldown is measured from this
+    // rather than back-calculated from otpExpiry, because the WhatsApp channel
+    // uses the gateway's TTL (5 min) and not our 10-minute one.
+    otpSentAt: Date,
+    // Which channel the LIVE code was delivered on. 'whatsapp' means OpenWA-OTP
+    // generated it and must verify it; 'email' means DocLink compares `otp`.
+    // Required — without it a WhatsApp code would be checked against a value
+    // that was never sent to the user.
+    otpChannel: { type: String, enum: ['email', 'whatsapp', null], default: null },
     googleId: String,
     // "sub" from Sign in with Apple (stable per person for our app).
     appleId: { type: String, index: true, sparse: true },

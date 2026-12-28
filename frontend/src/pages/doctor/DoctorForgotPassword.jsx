@@ -262,21 +262,10 @@ const DoctorForgotPassword = () => {
 
                     <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 mb-2">{t.title}</h1>
                     <p className="text-slate-500 dark:text-slate-400 font-medium mb-10">
-                        {method === 'email' ? 'Enter your email and PMDC number. We will email you a code.' : step === 1 ? t.step1Desc :
-                            step === 2 ? t.step2Desc :
-                                step === 3 ? t.step3Desc : t.step4Desc}
+                        Enter your email and PMDC number. We'll send the code to your WhatsApp number, or to your email if WhatsApp is unavailable.
                     </p>
 
-                    {/* How to reset: email code (works everywhere) or SMS */}
-                    <div className="grid grid-cols-2 gap-2 p-1 mb-6 rounded-2xl bg-slate-100 dark:bg-slate-800" role="tablist" aria-label="Reset method">
-                        {[['email', 'Email code'], ['sms', 'SMS code']].map(([key, label]) => (
-                            <button key={key} type="button" role="tab" aria-selected={method === key} onClick={() => setMethod(key)}
-                                className={`py-2.5 rounded-xl text-sm font-black transition-colors ${method === key ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow' : 'text-slate-500'}`}>
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                    {method === 'email' && <EmailCodeReset role="doctor" onDone={() => navigate('/doctor/login')} />}
+                    <EmailCodeReset role="doctor" onDone={() => navigate('/doctor/login')} />
 
                     {/* Step 1: Phone + PMDC */}
                     {method === 'sms' && step === 1 && (

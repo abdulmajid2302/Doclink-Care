@@ -18,7 +18,14 @@ const __dirname = path.dirname(__filename);
 import generateToken from '../utils/generateToken.js';
 import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionService.js';
 import { recordAudit } from '../utils/auditLog.js';
-import { sendCancellationEmail, sendAppointmentRequestEmail, sendOTPEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
+import { sendCancellationEmail, sendAppointmentRequestEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
+import {
+  checkVerificationCode,
+  generateOtp,
+  sendVerificationCode,
+  persistPendingOtp,
+  withinResendCooldown,
+} from '../config/otpDelivery.js';
 import { OAuth2Client } from 'google-auth-library';
 import Review from '../Models/Review.js';
 import mongoose from 'mongoose';
@@ -485,7 +492,7 @@ export const findAccountByEmail = async (req, res) => {
   }
 };
 
-// Send OTP (Email only per user request)
+// Send OTP — WhatsApp first (OpenWA-OTP), email as fallback.
 export const sendOTP = async (req, res) => {
   try {
     const { email } = req.body;
@@ -495,9 +502,11 @@ export const sendOTP = async (req, res) => {
     }
 
     // Generic response used regardless of account existence (prevents enumeration, #10).
+    // The wording names both channels on purpose: it must be byte-identical for
+    // real and missing accounts, so it cannot promise "your WhatsApp" alone.
     const genericResponse = {
       success: true,
-      message: 'If an account exists for this email, a verification code has been sent.'
+      message: 'If an account exists for this email, a verification code has been sent to its WhatsApp number — or to email when WhatsApp is unavailable.'
     };
 
     const patient = await Patient.findOne({ email: email.toLowerCase().trim(), role: 'patient' });
@@ -505,30 +514,25 @@ export const sendOTP = async (req, res) => {
       return res.status(200).json(genericResponse);
     }
 
-    // Check if an OTP was recently sent (2-minute cooldown). Silently skip re-sending
-    // rather than surfacing a distinct message that would reveal the account exists.
-    if (patient.otpExpiry && patient.otp) {
-      const timeSinceSent = 10 * 60 * 1000 - (new Date(patient.otpExpiry).getTime() - Date.now());
-      const cooldownPeriod = 2 * 60 * 1000;
-      if (timeSinceSent < cooldownPeriod) {
-        return res.status(200).json(genericResponse);
-      }
+    // 2-minute resend cooldown. Silently skip re-sending rather than surfacing a
+    // distinct message that would reveal the account exists.
+    if (withinResendCooldown(patient)) {
+      return res.status(200).json(genericResponse);
     }
 
-    // Generate cryptographically secure 6-digit OTP
-    const crypto = await import('crypto');
-    const otp = crypto.randomInt(100000, 999999).toString();
-    const otpExpiry = new Date(Date.now() + 10 * 60000); // 10 minutes
+    const localOtp = generateOtp();
 
-    patient.otp = otp;
-    patient.otpExpiry = otpExpiry;
-    patient.otpAttempts = 0;
-    await patient.save();
+    // Deliver BEFORE persisting. The gateway picks its own code and its own
+    // lifetime, so both must come back before we can record them — and if
+    // delivery fails nothing is written, so no dead code is left pending.
+    const delivery = await sendVerificationCode({
+      email: patient.email,
+      name: patient.name,
+      phone: patient.phone,
+      otp: localOtp,
+    });
 
-    // Send via email
-    if (patient.email) {
-      await sendOTPEmail(patient.email, patient.name, otp);
-    }
+    await persistPendingOtp(patient, { ...delivery, localOtp });
 
     res.status(200).json(genericResponse);
 
@@ -552,48 +556,20 @@ export const verifyOTP = async (req, res) => {
       role: 'patient'
     });
 
-    if (!patient || !patient.otp || !patient.otpExpiry || new Date(patient.otpExpiry).getTime() < Date.now()) {
+    if (!patient) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
 
-    if (patient.otpAttempts >= 3) {
-      patient.otp = undefined;
-      patient.otpExpiry = undefined;
-      patient.otpAttempts = 0;
-      await patient.save();
-      return res.status(400).json({
-        success: false,
-        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-      });
+    // Expiry, the 3-attempt lockout and the channel routing (local compare for
+    // email, gateway round-trip for WhatsApp) all live in one helper so this
+    // controller and resetPassword can never disagree about what a valid code is.
+    const verdict = await checkVerificationCode(patient, otp);
+    if (!verdict.ok) {
+      return res.status(400).json({ success: false, message: verdict.message });
     }
-
-    if (patient.otp !== otp) {
-      const updatedAttempts = (patient.otpAttempts || 0) + 1;
-      if (updatedAttempts >= 3) {
-        patient.otp = undefined;
-        patient.otpExpiry = undefined;
-        patient.otpAttempts = 0;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-        });
-      } else {
-        patient.otpAttempts = updatedAttempts;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-        });
-      }
-    }
-
-    // OTP correct - reset attempts
-    patient.otpAttempts = 0;
-    await patient.save();
 
     res.status(200).json({
       success: true,
@@ -636,51 +612,26 @@ export const resetPassword = async (req, res) => {
       role: 'patient'
     });
 
-    if (!patient || !patient.otp || !patient.otpExpiry || new Date(patient.otpExpiry).getTime() < Date.now()) {
+    if (!patient) {
       return res.status(400).json({
         success: false,
         message: 'Invalid or expired verification code. Please request a new one.'
       });
     }
 
-    // Enforce brute-force limit (max 3 attempts)
-    if (patient.otpAttempts >= 3) {
-      patient.otp = undefined;
-      patient.otpExpiry = undefined;
-      patient.otpAttempts = 0;
-      await patient.save();
-      return res.status(400).json({
-        success: false,
-        message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-      });
+    // Single-use code: unlike signup verification, a password reset must consume
+    // the OTP. `deferSave` so the new password and the cleared OTP land in one
+    // write (and the password hook runs exactly once).
+    const verdict = await checkVerificationCode(patient, otp, {
+      clearOnSuccess: true,
+      deferSave: true,
+    });
+    if (!verdict.ok) {
+      return res.status(400).json({ success: false, message: verdict.message });
     }
 
-    if (patient.otp !== otp) {
-      const updatedAttempts = (patient.otpAttempts || 0) + 1;
-      if (updatedAttempts >= 3) {
-        patient.otp = undefined;
-        patient.otpExpiry = undefined;
-        patient.otpAttempts = 0;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: 'Too many failed attempts. This code is now invalid. Please request a new one.'
-        });
-      } else {
-        patient.otpAttempts = updatedAttempts;
-        await patient.save();
-        return res.status(400).json({
-          success: false,
-          message: `Invalid verification code. You have ${3 - updatedAttempts} attempt(s) remaining.`
-        });
-      }
-    }
-
-    // OTP correct — update password and clear OTP fields
+    // OTP correct — update password and commit it together with the cleared OTP.
     patient.password = newPassword;
-    patient.otp = undefined;
-    patient.otpExpiry = undefined;
-    patient.otpAttempts = 0;
 
     await patient.save();
 

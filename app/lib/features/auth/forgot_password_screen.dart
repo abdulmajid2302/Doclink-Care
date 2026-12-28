@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:app/shared/icons/lucide_icons.dart';
 
 import '../../core/auth/session.dart';
 import '../../core/network/api_exception.dart';
@@ -13,9 +13,10 @@ import '../../shared/widgets/portal_ui.dart';
 import '../../core/l10n/app_lang.dart';
 import 'firebase_phone.dart';
 
-/// Password reset, on the same endpoints as the web: an emailed 6-digit
-/// code, or — for patients and doctors — an SMS code via Firebase phone
-/// auth (4 steps: phone → code → confirm account → new password).
+/// Password reset, on the same endpoints as the web: a 6-digit code sent
+/// WhatsApp-first (self-hosted OpenWA-OTP gateway) with email as fallback, or
+/// — for patients and doctors — an SMS code via Firebase phone auth
+/// (4 steps: phone → code → confirm account → new password).
 ///
 /// [role] is `patient` (default), `doctor` or `assistant`.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -70,9 +71,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         if (_isDoctor) 'pmdcNumber': _pmdc.text.trim().toUpperCase(),
       };
 
-  /// The web only offers SMS on the patient and doctor pages — the
-  /// assistant accounts have no phone-reset endpoints on the backend.
-  bool get _showSmsTab => widget.role != 'assistant';
+  /// Password reset offers only the 6-digit code path — WhatsApp first, email
+  /// as fallback. The Firebase SMS tab is not shown in the app.
+  bool get _showSmsTab => false;
 
   @override
   void dispose() {
@@ -130,7 +131,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _verifyCode() async {
     if (!RegExp(r'^\d{6}$').hasMatch(_code.text.trim())) {
-      setState(() => _errors['code'] = 'Enter the 6-digit code from your email.');
+      setState(() => _errors['code'] = 'Enter the 6-digit code we sent you.');
       return;
     }
     final ok = await _run(() async {
@@ -360,7 +361,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       );
 
   Widget _emailStep(String who) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title(LucideIcons.keyRound, 'Forgot your password?', 'Enter the email of your {who} account and we will email you a 6-digit code.'.trf({'who': who.tr})),
+        _title(LucideIcons.keyRound, 'Forgot your password?', 'Enter the email of your {who} account and we will send a 6-digit code to its WhatsApp number, or to email if WhatsApp is unavailable.'.trf({'who': who.tr})),
         _field('email', _email, 'Email'.tr, 'name@example.com'.tr, keyboard: TextInputType.emailAddress),
         if (_isDoctor)
           _field('pmdc', _pmdc, 'PMDC number', 'e.g. 12345-P',
@@ -370,7 +371,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       ]);
 
   Widget _codeStep() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _title(LucideIcons.mailCheck, 'Check your email', 'If an account exists for {email}, a 6-digit code is on its way. It expires in 10 minutes.'.trf({'email': _email.text.trim()})),
+        _title(LucideIcons.mailCheck, 'Check your messages', 'If an account exists for {email}, a 6-digit code is on its way — check WhatsApp first, then your inbox. It expires in a few minutes.'.trf({'email': _email.text.trim()})),
         _field('code', _code, 'Code', '••••••',
             keyboard: TextInputType.number,
             formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
