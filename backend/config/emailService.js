@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -63,31 +64,41 @@ const customSmtpTransport =
 // Who leads. `smtp` / `resend` / `gmail` pin a service; anything else keeps
 // the original order (custom SMTP, then Resend, then Gmail).
 const requestedTransport = (process.env.EMAIL_TRANSPORT || '').trim().toLowerCase();
-const allowResend = requestedTransport === 'resend' || (requestedTransport !== 'gmail' && requestedTransport !== 'smtp');
+const isResendSandbox = (process.env.EMAIL_FROM || 'onboarding@resend.dev').toLowerCase().includes('resend.dev');
+const allowResend =
+  requestedTransport === 'resend' ||
+  (requestedTransport !== 'gmail' && requestedTransport !== 'smtp' && (!isResendSandbox || !gmailTransport));
+
+const resendTransport = process.env.RESEND_API_KEY
+  ? nodemailer.createTransport({
+      host: 'smtp.resend.com',
+      port: 465,
+      secure: true,
+      auth: {
+        user: 'resend',
+        pass: process.env.RESEND_API_KEY.trim()
+      }
+    })
+  : null;
 
 if (customSmtpTransport && requestedTransport !== 'resend' && requestedTransport !== 'gmail') {
   primaryTransport = customSmtpTransport;
   fallbackTransporter = gmailTransport;
   logTransportStatus('Custom SMTP', primaryTransport);
   if (gmailTransport) logTransportStatus('Gmail fallback', gmailTransport, true);
-} else if (allowResend && process.env.RESEND_API_KEY) {
-  primaryTransport = nodemailer.createTransport({
-    host: 'smtp.resend.com',
-    port: 465,
-    secure: true,
-    auth: {
-      user: 'resend',
-      pass: process.env.RESEND_API_KEY.trim()
-    }
-  });
+} else if (allowResend && resendTransport) {
+  primaryTransport = resendTransport;
   fallbackTransporter = gmailTransport;
   logTransportStatus('Resend', primaryTransport);
+  if (isResendSandbox) {
+    console.warn('⚠️ EMAIL_FROM is using @resend.dev (sandbox). Verify your own domain or configure Gmail (EMAIL_USER/EMAIL_PASSWORD) so emails land in Inbox instead of Spam.');
+  }
   if (gmailTransport) logTransportStatus('Gmail fallback', gmailTransport, true);
 } else if (gmailTransport) {
   primaryTransport = gmailTransport;
-  // Gmail is the primary now, so there is nothing better left to fall back to.
-  fallbackTransporter = null;
+  fallbackTransporter = resendTransport;
   logTransportStatus('Gmail', primaryTransport);
+  if (resendTransport) logTransportStatus('Resend fallback', resendTransport, true);
 } else {
   console.warn('⚠️ Neither SMTP_HOST, RESEND_API_KEY, nor EMAIL_USER/EMAIL_PASSWORD set. Email notifications will be disabled.');
 }
@@ -128,20 +139,40 @@ const htmlToText = (html) =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
+const wrapHtmlDocument = (html) => {
+  const s = String(html || '');
+  if (/<!doctype|<html[\s>]/i.test(s)) return s;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background-color:#f8fafc;">${s}</body></html>`;
+};
+
 /** Sends on the primary transport, retrying once on Gmail if that fails. */
 const deliverMail = async (mailOptions) => {
   if (!primaryTransport) throw new Error('Email service not configured');
 
-  const outgoing = mailOptions.html && !mailOptions.text
-    ? { ...mailOptions, text: htmlToText(mailOptions.html) }
-    : mailOptions;
+  const html = mailOptions.html ? wrapHtmlDocument(mailOptions.html) : undefined;
+  const fromDomain = (senderAddress().split('@')[1] || '').toLowerCase();
+  const replyDomain = (String(mailOptions.replyTo || '').split('@')[1] || '').replace(/>$/, '').toLowerCase();
+  const replyTo =
+    process.env.EMAIL_REPLY_TO ||
+    (mailOptions.replyTo && replyDomain === fromDomain ? mailOptions.replyTo : senderAddress());
+
+  const outgoing = {
+    ...mailOptions,
+    ...(html ? { html } : {}),
+    ...(mailOptions.html && !mailOptions.text ? { text: htmlToText(mailOptions.html) } : {}),
+    ...(replyTo ? { replyTo } : {}),
+    headers: {
+      'X-Entity-Ref-ID': crypto.randomUUID(),
+      ...(mailOptions.headers || {})
+    }
+  };
 
   try {
     return await primaryTransport.sendMail(outgoing);
   } catch (error) {
     if (!fallbackTransporter) throw error;
     console.warn(`Primary email transport failed (${error.message}); retrying with Gmail.`);
-    return await fallbackTransporter.sendMail({ ...outgoing, from: fallbackFrom(outgoing.from) });
+    return await fallbackTransporter.sendMail({ ...outgoing, from: fallbackFrom(outgoing.from), replyTo: process.env.EMAIL_USER });
   }
 };
 
