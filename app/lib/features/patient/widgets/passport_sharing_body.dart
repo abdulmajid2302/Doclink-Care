@@ -9,6 +9,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/app_dates.dart';
 import '../../../shared/widgets/health_guardian.dart';
 import '../data/patient_repository.dart';
+import '../models/doctor_model.dart';
 
 /// Scope labels — the web's `SCOPES`.
 const Map<String, String> passportScopes = {
@@ -138,6 +139,212 @@ class PassportSharingBodyState extends ConsumerState<PassportSharingBody> {
       .where((r) => statuses.contains(r['status']?.toString()))
       .toList();
 
+  Future<void> _openShareSheet() async {
+    final isDark = widget.isDarkMode;
+    List<DoctorModel> doctors = const [];
+    bool loadingDocs = true;
+    String? selectedDoctorId;
+    List<String> selectedScopes = ['all'];
+    final noteCtrl = TextEditingController();
+    bool submitting = false;
+    bool loadedOnce = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.slate900 : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            if (!loadedOnce) {
+              loadedOnce = true;
+              ref.read(patientRepositoryProvider).fetchApprovedDoctors().then((list) {
+                if (ctx.mounted) {
+                  setSheetState(() {
+                    doctors = list;
+                    loadingDocs = false;
+                  });
+                }
+              }).catchError((_) {
+                if (ctx.mounted) setSheetState(() => loadingDocs = false);
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Share Records with Doctor'.tr,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: isDark ? Colors.white : AppColors.slate900,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(LucideIcons.x, size: 18),
+                          onPressed: () => Navigator.of(ctx).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Select Doctor'.tr,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.slate400,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (loadingDocs)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedDoctorId,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          hintText: 'Choose a verified doctor'.tr,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                        ),
+                        items: doctors
+                            .map((d) => DropdownMenuItem<String>(
+                                  value: d.id,
+                                  child: Text(
+                                    '${passportDoctorName(d.name)}${d.specialty.isNotEmpty ? ' (${d.specialty})' : ''}',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ))
+                            .toList(),
+                        onChanged: (v) => setSheetState(() => selectedDoctorId = v),
+                      ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'What to Share'.tr,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.slate400,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: passportScopes.entries.map((entry) {
+                        final active = selectedScopes.contains(entry.key);
+                        return ChoiceChip(
+                          label: Text(entry.value.tr),
+                          selected: active,
+                          selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                          onSelected: (_) {
+                            setSheetState(() {
+                              if (entry.key == 'all') {
+                                selectedScopes = ['all'];
+                              } else {
+                                final list = selectedScopes.where((s) => s != 'all').toList();
+                                if (list.contains(entry.key)) {
+                                  list.remove(entry.key);
+                                } else {
+                                  list.add(entry.key);
+                                }
+                                selectedScopes = list.isEmpty ? ['all'] : list;
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: noteCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Note (optional)'.tr,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: submitting || selectedDoctorId == null
+                            ? null
+                            : () async {
+                                setSheetState(() => submitting = true);
+                                try {
+                                  await ref
+                                      .read(patientRepositoryProvider)
+                                      .sharePassportWithDoctor(
+                                        doctorId: selectedDoctorId!,
+                                        scopes: selectedScopes,
+                                        reason: noteCtrl.text,
+                                      );
+                                  if (ctx.mounted) Navigator.of(ctx).pop();
+                                  Fluttertoast.showToast(
+                                      msg: 'Records shared with doctor.'.tr);
+                                  await _fetch();
+                                } on ApiException catch (e) {
+                                  Fluttertoast.showToast(
+                                      msg: e.message.isEmpty
+                                          ? 'Could not share records.'.tr
+                                          : e.message);
+                                  if (ctx.mounted) {
+                                    setSheetState(() => submitting = false);
+                                  }
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.secondary,
+                          foregroundColor: const Color(0xFF0F172A),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          submitting ? 'Sharing...'.tr : 'Share Now'.tr,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    noteCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDarkMode;
@@ -145,15 +352,74 @@ class PassportSharingBodyState extends ConsumerState<PassportSharingBody> {
     final active = _byStatus(const ['approved']);
     final past = _byStatus(const ['denied', 'revoked']);
 
+    final shareBanner = Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.slate900 : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? AppColors.slate800 : AppColors.slate200,
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Share with a Doctor'.tr,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? Colors.white : AppColors.slate900,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Pick a verified doctor and choose what records they can view.'.tr,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.slate400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          ElevatedButton.icon(
+            onPressed: _openShareSheet,
+            icon: const Icon(LucideIcons.plus, size: 15),
+            label: Text('Share'.tr),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
     // Nothing has been shared yet: Doc says so once, in one card, rather
     // than repeating it under three empty section headers.
     if (!_loading && pending.isEmpty && active.isEmpty && past.isEmpty) {
-      return _guardianCard(isDark);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          shareBanner,
+          _guardianCard(isDark),
+        ],
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        shareBanner,
         _section(
           isDark: isDark,
           icon: LucideIcons.inbox,

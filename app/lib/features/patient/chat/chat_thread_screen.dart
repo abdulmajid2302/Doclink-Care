@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:app/shared/icons/lucide_icons.dart';
 
@@ -14,6 +15,7 @@ import '../../../core/utils/prescription_pdf.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
 import 'chat_widgets.dart';
+import 'chat_voice_recorder.dart';
 import '../../../core/l10n/app_lang.dart';
 
 /// One 1:1 conversation with a doctor, live over the socket.
@@ -49,7 +51,33 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
 
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _voice = ChatVoiceRecorder();
+  bool _recordingVoice = false;
   StreamSubscription<RealtimeEvent>? _sub;
+
+  Future<void> _toggleVoiceNote() async {
+    final tid = _threadId;
+    if (tid == null) return;
+    if (!_recordingVoice) {
+      final ok = await _voice.start();
+      if (!mounted) return;
+      if (!ok) {
+        _toast('Microphone permission is required.'.tr);
+        return;
+      }
+      setState(() => _recordingVoice = true);
+      return;
+    }
+    setState(() => _recordingVoice = false);
+    final res = await _voice.stop();
+    if (res == null) return;
+    try {
+      await _repo.sendVoice(tid, res.bytes, res.filename, durationMs: res.durationMs);
+      await _load(quiet: true);
+    } on ApiException catch (e) {
+      if (mounted) _toast(e.message);
+    }
+  }
 
   ChatRepository get _repo => ref.read(chatRepositoryProvider);
   String? get _threadId => _thread?.threadId ?? widget.threadId;
@@ -455,7 +483,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     ],
                   ),
                 ),
-              if (m.imageUrl != null)
+              if (m.kind == 'image' && m.imageUrl != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: ClipRRect(
@@ -472,9 +500,36 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     ),
                   ),
                 ),
+              if (m.kind == 'voice' && m.imageUrl != null)
+                VoiceNoteBubble(
+                  url: m.imageUrl!,
+                  transcript: m.transcript,
+                  durationMs: m.durationMs,
+                  onDark: mine,
+                ),
+              if (m.kind == 'action' && m.actionCard != null)
+                ActionCardBubble(
+                  card: m.actionCard!,
+                  isPatient: true,
+                  onDecision: (decision) async {
+                    final tid = _threadId;
+                    if (tid == null) return;
+                    try {
+                      await _repo.respondActionCard(tid, m.id, decision);
+                      await _load(quiet: true);
+                      if (decision == 'accepted' &&
+                          m.actionCard?['type'] == 'followup_invite' &&
+                          mounted) {
+                        context.go('/patient/doctors');
+                      }
+                    } on ApiException catch (e) {
+                      if (mounted) _toast(e.message);
+                    }
+                  },
+                ),
               if (reply != null)
                 MedicalReplyCard(reply: reply, onDownload: () => _downloadReply(reply)),
-              if (m.text.isNotEmpty)
+              if (m.text.isNotEmpty && m.kind != 'voice' && m.kind != 'action')
                 Text(m.text, style: TextStyle(fontSize: 14, color: fg, height: 1.35)),
               const SizedBox(height: 3),
               Row(
@@ -534,6 +589,15 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               tooltip: 'Send a photo'.tr,
               onPressed: _outbox == null ? null : _sendImage,
               icon: const Icon(LucideIcons.imagePlus, size: 20, color: ChatPalette.body),
+            ),
+            IconButton(
+              tooltip: 'Voice note'.tr,
+              onPressed: _threadId == null ? null : _toggleVoiceNote,
+              icon: Icon(
+                _recordingVoice ? LucideIcons.square : LucideIcons.mic,
+                size: 20,
+                color: _recordingVoice ? ChatPalette.danger : ChatPalette.body,
+              ),
             ),
             Expanded(
               child: TextField(

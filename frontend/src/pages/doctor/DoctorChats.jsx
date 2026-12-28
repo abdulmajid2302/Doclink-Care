@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import DoctorDashboardLayout from '../../components/doctor/DoctorDashboardLayout';
 import {
     MessageSquare, Send, X, AlertTriangle, ArrowLeft, Loader2,
-    Stethoscope, FileText, Pill, Plus, Trash2, CheckCheck, Clock, UserRound, ImagePlus
+    Stethoscope, FileText, Pill, Plus, Trash2, CheckCheck, Clock, UserRound, ImagePlus,
+    Mic, Square, ShieldCheck, CalendarPlus
 } from 'lucide-react';
-import api from '../../utils/api';
-import { socket } from '../../utils/socket';
+import api, { API_URL } from '../../utils/api';
+import { socket, ensureSocketConnected } from '../../utils/socket';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import { sendReliably } from '../../utils/reliableSend';
+import { useVoiceRecorder } from '../../utils/useVoiceRecorder';
 import { useTranslation } from '../../contexts/TranslationContext';
 import { useT } from '../../i18n/useT';
 
@@ -36,6 +38,8 @@ const DoctorChats = () => {
     const [patientTyping, setPatientTyping] = useState(false);
     const [showMedicalForm, setShowMedicalForm] = useState(false);
     const [medicalForm, setMedicalForm] = useState({ diagnosis: '', advice: '', followUp: '', medications: [] });
+    const [sendingAction, setSendingAction] = useState(false);
+    const { recording, startRecording, stopRecording } = useVoiceRecorder();
     const bottomRef = useRef(null);
     const fileInputRef = useRef(null);
     const typingActiveRef = useRef(false);
@@ -64,8 +68,11 @@ const DoctorChats = () => {
     }, []);
 
     useEffect(() => {
+        ensureSocketConnected();
         loadProfile();
         loadThreads();
+        const pollId = setInterval(loadThreads, 15000);
+        return () => clearInterval(pollId);
     }, [loadProfile, loadThreads]);
 
     useEffect(() => {
@@ -103,12 +110,19 @@ const DoctorChats = () => {
                 typingClearRef.current = setTimeout(() => setPatientTyping(false), 3500);
             }
         };
+        const onActionUpdated = (payload) => {
+            if (payload?.threadId !== activeThread) return;
+            setMessages((prev) =>
+                prev.map((m) => (m.id === payload.messageId ? { ...m, actionCard: payload.actionCard } : m))
+            );
+        };
         socket.on('chat:message', onNewMessage);
         socket.on('chat:threadUpdated', onThreadUpdated);
         socket.on('chat:closed', onThreadUpdated);
         socket.on('chat:read', onRead);
         socket.on('chat:typing', onTyping);
         socket.on('chat:delivered', onDelivered);
+        socket.on('chat:actionUpdated', onActionUpdated);
         socket.on('connect', onReconnect);
         return () => {
             socket.off('chat:message', onNewMessage);
@@ -117,6 +131,7 @@ const DoctorChats = () => {
             socket.off('chat:read', onRead);
             socket.off('chat:typing', onTyping);
             socket.off('chat:delivered', onDelivered);
+            socket.off('chat:actionUpdated', onActionUpdated);
             socket.off('connect', onReconnect);
             if (typingClearRef.current) clearTimeout(typingClearRef.current);
         };
@@ -275,6 +290,55 @@ const DoctorChats = () => {
             toast.error(getErrorMessage(err));
         } finally {
             setSending(false);
+        }
+    };
+
+    const toggleVoiceRecord = async () => {
+        if (!activeThread || uploading) return;
+        if (!recording) {
+            try {
+                await startRecording();
+            } catch {
+                toast.error(t('Microphone access denied.'));
+            }
+            return;
+        }
+        const result = await stopRecording();
+        if (!result) return;
+        setUploading(true);
+        try {
+            const res = await sendReliably(`/api/doctor/chats/${activeThread}/voice`, (clientMessageId) => {
+                const fd = new FormData();
+                fd.append('clientMessageId', clientMessageId);
+                fd.append('durationMs', String(result.durationMs));
+                fd.append('audio', result.blob, 'voice.webm');
+                return fd;
+            });
+            setMessages((prev) => [...prev, res?.data?.message]);
+            loadThreads();
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const sendActionCard = async (type) => {
+        if (!activeThread || sendingAction) return;
+        setSendingAction(true);
+        try {
+            const res = await api(`/api/doctor/chats/${activeThread}/action`, {
+                method: 'POST',
+                body: { type },
+            });
+            if (res?.data?.message) {
+                setMessages((prev) => [...prev, res.data.message]);
+                loadThreads();
+            }
+        } catch (err) {
+            toast.error(getErrorMessage(err));
+        } finally {
+            setSendingAction(false);
         }
     };
 
@@ -449,6 +513,31 @@ const DoctorChats = () => {
     </a>
 )}
 
+{msg.kind === 'voice' && msg.attachment && (
+    <div className="mt-1.5 space-y-1.5">
+        <audio
+            controls
+            src={/^https?:\/\//i.test(msg.attachment.url) ? msg.attachment.url : `${API_URL.replace(/\/$/, '')}${msg.attachment.url}`}
+            className="max-w-full h-9"
+        />
+        {msg.attachment.transcript && (
+            <p className={`text-xs italic ${mine ? 'text-white/90' : 'text-slate-500 dark:text-slate-300'}`}>
+                “{msg.attachment.transcript}”
+            </p>
+        )}
+    </div>
+)}
+
+{msg.kind === 'action' && msg.actionCard && (
+    <div className={`mt-1.5 rounded-xl p-2.5 border ${mine ? 'bg-white/15 border-white/25' : 'bg-blue-50 border-blue-200'}`}>
+        <p className="text-xs font-black">{msg.actionCard.title}</p>
+        {msg.actionCard.subtitle && <p className="text-[11px] opacity-85 mt-0.5">{msg.actionCard.subtitle}</p>}
+        <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-black/10">
+            {msg.actionCard.status}
+        </span>
+    </div>
+)}
+
                                                     {msg.kind === 'medical' && msg.medicalReply && (
                                                         <div className={`mt-2 max-w-full w-72 md:w-80 rounded-2xl ${mine ? 'bg-white/10' : 'bg-emerald-50/70 dark:bg-emerald-900/20'} border ${mine ? 'border-white/20' : 'border-emerald-200/50 dark:border-emerald-800/50'} p-3 space-y-2`}>
                                                             <p className={`flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider ${mine ? 'text-white/80' : 'text-emerald-700 dark:text-emerald-400'}`}>
@@ -602,6 +691,27 @@ const DoctorChats = () => {
                                     )}
 
                                     {!showMedicalForm && (
+                                        <div className="flex flex-wrap items-center gap-2 pb-1">
+                                            <button
+                                                type="button"
+                                                disabled={sendingAction}
+                                                onClick={() => sendActionCard('passport_request')}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[#38b6ff] text-[10px] font-black uppercase tracking-wider hover:bg-blue-100 transition-all"
+                                            >
+                                                <ShieldCheck className="w-3.5 h-3.5" /> {t('Request Health Passport')}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={sendingAction}
+                                                onClick={() => sendActionCard('followup_invite')}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 text-[10px] font-black uppercase tracking-wider hover:bg-emerald-100 transition-all"
+                                            >
+                                                <CalendarPlus className="w-3.5 h-3.5" /> {t('Suggest Follow-up')}
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {!showMedicalForm && (
                                         <div className="flex items-end gap-2">
                                             <button
                                                 type="button"
@@ -611,6 +721,15 @@ const DoctorChats = () => {
                                                 title={t('Attach a photo')}
                                             >
                                                 {uploading ? <Loader2 className="w-5 h-5 animate-spin text-[#38b6ff]" /> : <ImagePlus className="w-5 h-5" />}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={toggleVoiceRecord}
+                                                disabled={uploading}
+                                                className={`p-3 rounded-xl border transition-all disabled:opacity-40 ${recording ? 'bg-red-500 border-red-500 text-white animate-pulse' : 'border-gray-200 dark:border-slate-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-900'}`}
+                                                title={recording ? t('Stop & send voice note') : t('Record voice note')}
+                                            >
+                                                {recording ? <Square className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                                             </button>
                                             <textarea
                                                 value={text}

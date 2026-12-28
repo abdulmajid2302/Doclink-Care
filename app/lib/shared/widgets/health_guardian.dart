@@ -148,6 +148,18 @@ class _GuardianPainter extends CustomPainter {
     _character(canvas);
 
     canvas.restore(); // ends the badge clip
+
+    // White medallion edge — drawn after the clip so Doc reads as a proper
+    // seal against the blue page header. Mirrors the web SVG's r56 ring.
+    canvas.drawCircle(
+      const Offset(60, 60),
+      56,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..color = const Color(0xFFFFFFFF),
+    );
+
     canvas.restore(); // ends scale + bob
   }
 

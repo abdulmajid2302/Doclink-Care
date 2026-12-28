@@ -197,6 +197,24 @@ class DoctorRepository {
     await _api.put('/doctor/chats/$threadId/close');
   }
 
+  /// POST /doctor/chats/:id/voice (multipart field `audio`).
+  Future<void> sendVoice(String threadId, List<int> bytes, String filename,
+      {int durationMs = 0, String? clientMessageId}) async {
+    await _api.upload(
+      '/doctor/chats/$threadId/voice',
+      FormData.fromMap({
+        'clientMessageId': ?clientMessageId,
+        'durationMs': durationMs.toString(),
+        'audio': MultipartFile.fromBytes(bytes, filename: filename),
+      }),
+    );
+  }
+
+  /// POST /doctor/chats/:id/action — `passport_request` or `followup_invite`.
+  Future<void> sendActionCard(String threadId, String type) async {
+    await _api.post('/doctor/chats/$threadId/action', body: {'type': type});
+  }
+
   // --------------------------------------------------------- question board
 
   /// GET /doctor/questions — open questions this doctor has not answered.

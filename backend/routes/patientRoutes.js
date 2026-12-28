@@ -37,11 +37,14 @@ import {
   patientOpenThread,
   patientGetThread,
   patientSendMessage,
-  patientUploadChatImage
+  patientUploadChatImage,
+  patientUploadChatVoice,
+  patientRespondActionCard
 } from '../Controller/chatController.js';
 import uploadAudio from '../config/multerAudio.js';
 import uploadProfile from '../config/multerProfileCloudinary.js';
 import chatUpload from '../config/chatUpload.js';
+import chatAudioUpload from '../config/chatAudioUpload.js';
 import {
   askQuestion,
   listMyQuestions,
@@ -56,6 +59,7 @@ import {
   updateMedicalRecord,
   deleteMedicalRecord,
   listAccessRequests,
+  shareWithDoctor,
   decideAccessRequest,
   revokeAccessRequest,
   getAccessAudit,
@@ -126,6 +130,8 @@ router.post('/chats', requireAuth, requirePatient, patientOpenThread);
 router.get('/chats/:id', requireAuth, requirePatient, patientGetThread);
 router.post('/chats/:id/messages', requireAuth, requirePatient, patientSendMessage);
 router.post('/chats/:id/upload', requireAuth, requirePatient, chatUpload.single('image'), patientUploadChatImage);
+router.post('/chats/:id/voice', requireAuth, requirePatient, chatAudioUpload.single('audio'), patientUploadChatVoice);
+router.put('/chats/:id/messages/:msgId/action', requireAuth, requirePatient, patientRespondActionCard);
 
 // Ask All Doctors — medical Q&A board
 router.get('/questions', requireAuth, requirePatient, listMyQuestions);
@@ -143,6 +149,7 @@ router.delete('/records/:id', requireAuth, requirePatient, deleteMedicalRecord);
 
 // Patient-controlled sharing permissions + medical access audit
 router.get('/access-requests', requireAuth, requirePatient, listAccessRequests);
+router.post('/access-requests/share', requireAuth, requirePatient, shareWithDoctor);
 router.put('/access-requests/:id', requireAuth, requirePatient, decideAccessRequest);
 router.delete('/access-requests/:id', requireAuth, requirePatient, revokeAccessRequest);
 router.get('/access-audit', requireAuth, requirePatient, getAccessAudit);

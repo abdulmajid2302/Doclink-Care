@@ -13,6 +13,7 @@ import Appointment from '../Models/Appointment.js';
 import { OAuth2Client } from 'google-auth-library';
 import { sendPatientCredentialsEmail, sendAppointmentConfirmationEmail, sendCancellationEmail } from '../config/emailService.js';
 import {
+  checkRegisteredPhone,
   checkVerificationCode,
   generateOtp,
   sendVerificationCode,
@@ -180,10 +181,13 @@ export const findAssistantAccountByEmail = async (req, res) => {
 
 export const sendAssistantOTP = async (req, res) => {
     try {
-        const { email } = req.body;
+        const { email, channel, phone } = req.body;
         if (!email) {
             return res.status(400).json({ success: false, message: 'Email is required' });
         }
+
+        // null = no explicit choice → WhatsApp first, then email.
+        const requestedChannel = channel === 'whatsapp' || channel === 'email' ? channel : null;
 
         const assistant = await ClinicAssistant.findOne({
             email: email.toLowerCase().trim(),
@@ -203,6 +207,20 @@ export const sendAssistantOTP = async (req, res) => {
             });
         }
 
+        // WhatsApp may only target the number already on file — see checkRegisteredPhone.
+        if (requestedChannel === 'whatsapp') {
+            const status = checkRegisteredPhone(assistant.phone, phone);
+            if (status !== 'match') {
+                return res.status(400).json({
+                    success: false,
+                    field: 'phone',
+                    message: status === 'none'
+                        ? 'There is no WhatsApp number on this account. Please choose email instead.'
+                        : "That number doesn't match the one registered on this account. Check it and try again, or choose email instead."
+                });
+            }
+        }
+
         const localOtp = generateOtp();
 
         // Deliver first: the gateway picks its own code and lifetime, so both
@@ -213,17 +231,22 @@ export const sendAssistantOTP = async (req, res) => {
             name: assistant.name,
             phone: assistant.phone,
             otp: localOtp,
+            channel: requestedChannel,
         });
 
         await persistPendingOtp(assistant, { ...delivery, localOtp });
 
         res.status(200).json({
             success: true,
+            channel: delivery.channel,
             message: delivery.channel === 'whatsapp'
                 ? 'Verification code has been sent to your registered WhatsApp number'
                 : 'Verification code has been sent to your registered email'
         });
     } catch (error) {
+        if (error.userMessage) {
+            return res.status(502).json({ success: false, message: error.userMessage });
+        }
         console.error('Send Assistant OTP error:', error);
         res.status(500).json({ success: false, message: 'Failed to send verification code' });
     }

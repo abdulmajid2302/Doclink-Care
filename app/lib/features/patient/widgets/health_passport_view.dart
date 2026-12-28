@@ -25,7 +25,7 @@ class HealthPassportView extends ConsumerStatefulWidget {
   const HealthPassportView({
     super.key,
     this.isDarkMode = false,
-    this.initialTab = 'records',
+    this.initialTab = 'health',
     required this.onEditBasics,
   });
 
@@ -56,7 +56,7 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
   @override
   void initState() {
     super.initState();
-    _tab = _tabs.contains(widget.initialTab) ? widget.initialTab : 'records';
+    _tab = _tabs.contains(widget.initialTab) ? widget.initialTab : 'health';
     _loadHeaderStats();
   }
 
@@ -187,48 +187,52 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 9),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
-                  decoration: BoxDecoration(
-                    color: bubble,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF0B192C)
-                            .withValues(alpha: 0.07),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Hi, I\'m Doc — your passport guide'.tr,
-                        style: TextStyle(
-                          fontSize: 8.6,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.3,
-                          height: 1.2,
-                          color: AppColors.primary,
+              // `max-w-xl` on the web — the bubble never runs the full width.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 576),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 9),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+                    decoration: BoxDecoration(
+                      color: bubble,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF0B192C)
+                              .withValues(alpha: 0.07),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        message.tr,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          height: 1.45,
-                          color: isDark
-                              ? const Color(0xFFCBD5E1)
-                              : const Color(0xFF334155),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Hi, I\'m Doc — your passport guide'.tr,
+                          style: TextStyle(
+                            fontSize: 8.6,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.3,
+                            height: 1.2,
+                            color: AppColors.primary,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 5),
+                        Text(
+                          message.tr,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.45,
+                            color: isDark
+                                ? const Color(0xFFCBD5E1)
+                                : const Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -276,7 +280,7 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
     final pad = narrow ? 20.4 : 27.2;
 
     Widget stat(String value, String label) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(12),
@@ -288,17 +292,17 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 15.3,
+                  fontSize: 17,
                   fontWeight: FontWeight.w900,
                   height: 1,
                   color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 5),
               Text(
                 label.tr.toUpperCase(),
                 style: TextStyle(
-                  fontSize: 6.8,
+                  fontSize: 7.65,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1,
                   color: Colors.white.withValues(alpha: 0.7),
@@ -314,18 +318,18 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
         Text(
           'Medical Data Passport'.tr.toUpperCase(),
           style: TextStyle(
-            fontSize: narrow ? 17 : 20.4,
+            fontSize: narrow ? 22 : 27.2,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
             height: 1,
             color: Colors.white,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           'Your health history — controlled by you'.tr.toUpperCase(),
           style: TextStyle(
-            fontSize: 8.5,
+            fontSize: 9.4,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
             color: Colors.white.withValues(alpha: 0.7),
@@ -335,14 +339,14 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
     );
 
     final iconBox = Container(
-      width: 48,
-      height: 48,
+      width: 56,
+      height: 56,
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
       ),
-      child: const Icon(LucideIcons.heartPulse, size: 24, color: Colors.white),
+      child: const Icon(LucideIcons.heartPulse, size: 28, color: Colors.white),
     );
 
     final stats = Row(
@@ -379,12 +383,14 @@ class _HealthPassportViewState extends ConsumerState<HealthPassportView> {
       borderRadius: BorderRadius.circular(24),
       child: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [Color(0xFF38B6FF), Color(0xFF2EA9EF), Color(0xFF1A8FD4)],
           ),
+          // Hairline inset ring — keeps the hero edge crisp on the white page.
+          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
         ),
         child: Stack(
           clipBehavior: Clip.antiAlias,

@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -352,4 +353,219 @@ TickState serverTick(ChatMessage m, String myRole) {
   if (m.readByOther(myRole)) return TickState.read;
   if (m.deliveredAt != null) return TickState.delivered;
   return TickState.sent;
+}
+
+/// Playable voice note bubble with optional auto-transcription.
+class VoiceNoteBubble extends StatefulWidget {
+  const VoiceNoteBubble({
+    super.key,
+    required this.url,
+    this.transcript,
+    this.durationMs = 0,
+    this.onDark = false,
+  });
+
+  final String url;
+  final String? transcript;
+  final int durationMs;
+  final bool onDark;
+
+  @override
+  State<VoiceNoteBubble> createState() => _VoiceNoteBubbleState();
+}
+
+class _VoiceNoteBubbleState extends State<VoiceNoteBubble> {
+  final AudioPlayer _player = AudioPlayer();
+  bool _playing = false;
+
+  String get _resolvedUrl {
+    if (widget.url.startsWith('http')) return widget.url;
+    final origin = Env.serverOrigin.replaceAll(RegExp(r'/+$'), '');
+    final path = widget.url.startsWith('/') ? widget.url : '/${widget.url}';
+    return '$origin$path';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _player.onPlayerStateChanged.listen((s) {
+      if (mounted) setState(() => _playing = s == PlayerState.playing);
+    });
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_playing) {
+      await _player.pause();
+    } else {
+      await _player.play(UrlSource(_resolvedUrl));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = widget.onDark ? Colors.white : ChatPalette.ink;
+    final secs = (widget.durationMs / 1000).round();
+    final label = secs > 0 ? 'Voice note (${secs}s)' : 'Voice note';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: _toggle,
+          borderRadius: BorderRadius.circular(10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _playing ? LucideIcons.square : LucideIcons.play,
+                size: 18,
+                color: fg,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (widget.transcript != null && widget.transcript!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            '“${widget.transcript}”',
+            style: TextStyle(
+              fontSize: 12,
+              fontStyle: FontStyle.italic,
+              color: widget.onDark ? Colors.white70 : ChatPalette.muted,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Interactive in-chat action card (Health Passport request / Follow-up invite).
+class ActionCardBubble extends StatelessWidget {
+  const ActionCardBubble({
+    super.key,
+    required this.card,
+    required this.isPatient,
+    this.onDecision,
+  });
+
+  final Map<String, dynamic> card;
+  final bool isPatient;
+  final void Function(String decision)? onDecision;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = (card['type'] ?? '').toString();
+    final title = (card['title'] ?? 'Action').toString();
+    final subtitle = (card['subtitle'] ?? '').toString();
+    final status = (card['status'] ?? 'pending').toString();
+    final isPassport = type == 'passport_request';
+
+    return Container(
+      width: 240,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF38B6FF).withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isPassport ? LucideIcons.shieldCheck : LucideIcons.calendarPlus,
+                size: 16,
+                color: const Color(0xFF38B6FF),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: ChatPalette.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 11.5, color: ChatPalette.muted),
+            ),
+          ],
+          const SizedBox(height: 8),
+          if (isPatient && status == 'pending' && onDecision != null)
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => onDecision!('accepted'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7ED957),
+                      foregroundColor: ChatPalette.ink,
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      minimumSize: Size.zero,
+                    ),
+                    child: Text(
+                      isPassport ? 'Approve' : 'Book',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => onDecision!('declined'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      minimumSize: Size.zero,
+                    ),
+                    child: const Text(
+                      'Decline',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                status.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF38B6FF),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

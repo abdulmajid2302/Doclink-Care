@@ -21,6 +21,7 @@
 
 import crypto from 'node:crypto';
 import { sendOTPEmail } from './emailService.js';
+import { normalizePhone } from '../utils/phoneNormalization.js';
 import {
   isWhatsAppOtpEnabled,
   sendWhatsAppOtp,
@@ -61,33 +62,86 @@ export const withinResendCooldown = (record, cooldownMs = 2 * 60 * 1000) =>
   resendCooldownRemainingMs(record, cooldownMs) > 0;
 
 /**
- * Delivers `otp` to the account, preferring WhatsApp.
- *
- * @param {{email?: string, name?: string, phone?: string, otp: string}} target
- * @returns {Promise<{channel: 'whatsapp'|'email', expiresInSeconds: number, phone?: string}>}
- * @throws when no channel could deliver — the caller surfaces this to the client.
+ * Builds an error whose `userMessage` is safe to show a client, keeping the
+ * real cause for the server log.
  */
-export const sendVerificationCode = async ({ email, name, phone, otp }) => {
-  if (isWhatsAppOtpEnabled()) {
-    try {
-      const sent = await sendWhatsAppOtp(phone);
-      return {
-        channel: OTP_CHANNEL_WHATSAPP,
-        // Mirror the gateway's TTL so DocLink and OpenWA-OTP agree on expiry.
-        expiresIn: sent.expiresIn ?? 300,
-        phone: sent.phone,
-      };
-    } catch (error) {
-      console.warn(`[OTP] WhatsApp delivery failed (${error.message}); falling back to email.`);
+const deliveryError = (userMessage, cause) => {
+  const error = new Error(cause?.message || userMessage);
+  error.userMessage = userMessage;
+  if (cause) error.cause = cause;
+  return error;
+};
+
+/**
+ * Delivers `otp` on exactly one channel.
+ *
+ * @param {{email?: string, name?: string, phone?: string, otp: string,
+ *          channel?: 'whatsapp'|'email'|null}} target
+ *   `channel` is the choice the user made. When it is null (older clients,
+ *   server-to-server calls) the original behaviour stands: try WhatsApp, then
+ *   fall back to email.
+ * @returns {Promise<{channel: 'whatsapp'|'email', expiresIn: number, phone?: string}>}
+ * @throws an error carrying `.userMessage` when the requested channel could not
+ *   deliver. An explicit choice is never silently swapped for the other one —
+ *   the user would be left staring at WhatsApp for a code that was emailed.
+ */
+export const sendVerificationCode = async ({ email, name, phone, otp, channel = null }) => {
+  const wantsWhatsApp = channel ? channel === OTP_CHANNEL_WHATSAPP : true;
+
+  if (wantsWhatsApp) {
+    if (!isWhatsAppOtpEnabled()) {
+      if (channel) throw deliveryError('WhatsApp is not available right now. Please choose email instead.');
+    } else {
+      try {
+        const sent = await sendWhatsAppOtp(phone);
+        return {
+          channel: OTP_CHANNEL_WHATSAPP,
+          // Mirror the gateway's TTL so DocLink and OpenWA-OTP agree on expiry.
+          expiresIn: sent.expiresIn ?? 300,
+          phone: sent.phone,
+        };
+      } catch (error) {
+        if (channel) {
+          throw deliveryError(
+            'We could not send the code to WhatsApp. Please try again, or choose email instead.',
+            error
+          );
+        }
+        console.warn(`[OTP] WhatsApp delivery failed (${error.message}); falling back to email.`);
+      }
     }
   }
 
   if (!email) {
-    throw new Error('No delivery channel available for this account.');
+    throw deliveryError('This account has no email address we can send a code to.');
   }
 
-  await sendOTPEmail(email, name, otp);
+  // sendOTPEmail reports failure in its return value instead of throwing, so a
+  // swallowed SMTP error here would otherwise read as "sent".
+  const result = await sendOTPEmail(email, name, otp);
+  if (result?.success === false) {
+    throw deliveryError(
+      'We could not send the code to your email. Please try again in a moment.',
+      new Error(result.error || 'OTP email failed')
+    );
+  }
+
   return { channel: OTP_CHANNEL_EMAIL, expiresIn: EMAIL_OTP_TTL_SECONDS };
+};
+
+/**
+ * Is the number the user typed the one already held on the account?
+ *
+ * A hard security check, not a convenience: accepting any number would let an
+ * attacker enter their own phone for a victim's account, receive the code, and
+ * reset the password. The code may only go to a number DocLink already has.
+ *
+ * @returns {'match'|'mismatch'|'none'} `'none'` = the account has no number.
+ */
+export const checkRegisteredPhone = (recordPhone, submittedPhone) => {
+  const registered = normalizePhone(recordPhone);
+  if (!registered) return 'none';
+  return normalizePhone(submittedPhone) === registered ? 'match' : 'mismatch';
 };
 
 /** Length-safe, timing-safe string comparison for the locally held code. */

@@ -1,11 +1,14 @@
 import mongoose from "mongoose";
+import fs from "fs";
 import ChatThread from "../Models/ChatThread.js";
 import ChatMessage from "../Models/ChatMessage.js";
 import Patient from "../Models/Patient.js";
 import Doctor from "../Models/Doctor.js";
+import DataConsent from "../Models/DataConsent.js";
 import { scanForUrgency } from "../utils/safetyScanner.js";
 import { emitToUser } from "../config/socket.js";
 import { sendChatNotificationEmail } from "../config/emailService.js";
+import { getOpenAIClient } from "../utils/openaiClient.js";
 
 const isObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -125,6 +128,7 @@ const toMessagePayload = (msg) => ({
   kind: msg.kind,
   attachment: msg.attachment || null,
   medicalReply: msg.medicalReply || null,
+  actionCard: msg.actionCard || null,
   isUrgent: msg.isUrgent,
   readByPatient: msg.readByPatient,
   readByDoctor: msg.readByDoctor,
@@ -728,5 +732,296 @@ export const doctorCloseThread = async (req, res) => {
   } catch (err) {
     console.error("[Chat] doctorCloseThread error:", err);
     return res.status(500).json({ success: false, message: "Failed to close chat." });
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* VOICE NOTES WITH AUTO-TRANSCRIPTION                                 */
+/* ------------------------------------------------------------------ */
+
+const tryTranscribeAudio = async (filePath) => {
+  try {
+    if (!filePath || !fs.existsSync(filePath)) return "";
+    const openai = getOpenAIClient();
+    if (!openai) return "";
+    const tr = await openai.audio.transcriptions.create({
+      file: fs.createReadStream(filePath),
+      model: "whisper-1"
+    });
+    return sanitizeText(String(tr?.text || "").slice(0, 4000));
+  } catch (err) {
+    console.warn("[Chat] voice transcription skipped:", err.message);
+    return "";
+  }
+};
+
+const createVoiceMessage = async (found, writer, req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ success: false, message: "No audio file received." });
+  }
+  if (found.thread.status === "closed") {
+    return res.status(400).json({ success: false, message: "This chat has been closed." });
+  }
+
+  const clientMessageId = readClientMessageId(req.body);
+  const sentCopy = await findSentCopy(found.thread._id, req.user._id, clientMessageId);
+  if (sentCopy) return duplicateReply(res, found.thread, sentCopy);
+
+  const transcript = await tryTranscribeAudio(req.file.path);
+  const durationMs = Math.max(0, Number(req.body?.durationMs) || 0);
+  const url = `/uploads/chat-audio/${req.file.filename}`;
+
+  const created = await createOnce({
+    threadId: found.thread._id,
+    senderId: req.user._id,
+    senderRole: writer,
+    text: transcript,
+    kind: "voice",
+    attachment: {
+      url,
+      filename: req.file.originalname || req.file.filename,
+      mimeType: req.file.mimetype || "audio/webm",
+      size: req.file.size || 0,
+      transcript,
+      durationMs
+    },
+    isUrgent: transcript ? scanForUrgency(transcript).urgent : false,
+    clientMessageId
+  });
+  if (created.duplicate) return duplicateReply(res, found.thread, created.message);
+  const message = created.message;
+
+  const reader = writer === "patient" ? "doctor" : "patient";
+  const unreadKey = reader === "doctor" ? "unreadDoctor" : "unreadPatient";
+  found.thread[unreadKey] = (found.thread[unreadKey] || 0) + 1;
+  found.thread.lastSenderId = req.user._id;
+  found.thread.lastMessagePreview = transcript ? `[Voice] ${transcript.slice(0, 450)}` : "[Voice message]";
+  found.thread.lastMessageAt = new Date();
+  await found.thread.save();
+
+  const peerId = writer === "patient" ? found.thread.doctorId : found.thread.patientId;
+  notifySocket("chat:message", peerId, {
+    threadId: String(found.thread._id),
+    message: toMessagePayload(message)
+  });
+  notifySocket("chat:threadUpdated", peerId, {
+    threadId: String(found.thread._id),
+    lastMessagePreview: found.thread.lastMessagePreview,
+    lastMessageAt: found.thread.lastMessageAt,
+    unreadCount: found.thread[unreadKey]
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: "Voice note sent.",
+    data: { threadId: String(found.thread._id), message: toMessagePayload(message) }
+  });
+};
+
+export const patientUploadChatVoice = async (req, res) => {
+  try {
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isPatient) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    return await createVoiceMessage(found, "patient", req, res);
+  } catch (err) {
+    console.error("[Chat] patientUploadChatVoice error:", err);
+    return res.status(500).json({ success: false, message: "Failed to send voice note." });
+  }
+};
+
+export const doctorUploadChatVoice = async (req, res) => {
+  try {
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isDoctor) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    return await createVoiceMessage(found, "doctor", req, res);
+  } catch (err) {
+    console.error("[Chat] doctorUploadChatVoice error:", err);
+    return res.status(500).json({ success: false, message: "Failed to send voice note." });
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* IN-CHAT ACTION CARDS (PASSPORT REQUEST / FOLLOW-UP INVITE)          */
+/* ------------------------------------------------------------------ */
+
+const VALID_SCOPES = new Set(["lab", "prescription", "radiology", "consultation", "referral", "vaccination", "document", "all"]);
+
+export const doctorSendActionCard = async (req, res) => {
+  try {
+    if (!checkRateLimit(req.user._id)) {
+      return res.status(429).json({ success: false, message: "Too many requests. Please try again later." });
+    }
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isDoctor) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    if (found.thread.status === "closed") {
+      return res.status(400).json({ success: false, message: "This chat has been closed." });
+    }
+
+    const { type, scopes, clinicName, suggestedDate, suggestedSlot, note } = req.body || {};
+    if (!["passport_request", "followup_invite"].includes(type)) {
+      return res.status(400).json({ success: false, message: "Invalid action card type." });
+    }
+
+    let actionCard;
+    if (type === "passport_request") {
+      const cleanScopes = Array.isArray(scopes) ? scopes.filter((s) => VALID_SCOPES.has(s)) : [];
+      const finalScopes = cleanScopes.length ? cleanScopes : ["all"];
+      let consent = await DataConsent.findOne({
+        patientId: found.thread.patientId,
+        doctorId: req.user._id,
+        status: { $in: ["pending", "approved"] }
+      });
+      if (!consent) {
+        consent = await DataConsent.create({
+          patientId: found.thread.patientId,
+          doctorId: req.user._id,
+          scopes: finalScopes,
+          reason: sanitizeText(safe(note).slice(0, 400)) || "Requested in chat",
+          status: "pending",
+          requestedBy: "doctor"
+        });
+      }
+      actionCard = {
+        type: "passport_request",
+        title: "Health Passport Access Request",
+        subtitle: sanitizeText(safe(note).slice(0, 400)) || "Doctor is requesting access to review your medical records.",
+        scopes: finalScopes,
+        consentId: consent._id,
+        status: consent.status === "approved" ? "accepted" : "pending"
+      };
+    } else {
+      actionCard = {
+        type: "followup_invite",
+        title: "Follow-up Visit Suggested",
+        subtitle: sanitizeText(safe(note).slice(0, 400)) || "Doctor recommended booking a clinic follow-up visit.",
+        clinicName: sanitizeText(safe(clinicName).slice(0, 200)),
+        suggestedDate: sanitizeText(safe(suggestedDate).slice(0, 50)),
+        suggestedSlot: sanitizeText(safe(suggestedSlot).slice(0, 50)),
+        status: "pending"
+      };
+    }
+
+    const message = await ChatMessage.create({
+      threadId: found.thread._id,
+      senderId: req.user._id,
+      senderRole: "doctor",
+      text: actionCard.title,
+      kind: "action",
+      actionCard
+    });
+
+    found.thread.unreadPatient = (found.thread.unreadPatient || 0) + 1;
+    found.thread.lastSenderId = req.user._id;
+    found.thread.lastMessagePreview = `[${actionCard.title}]`;
+    found.thread.lastMessageAt = new Date();
+    await found.thread.save();
+
+    notifySocket("chat:message", found.thread.patientId, {
+      threadId: String(found.thread._id),
+      message: toMessagePayload(message)
+    });
+    notifySocket("chat:threadUpdated", found.thread.patientId, {
+      threadId: String(found.thread._id),
+      lastMessagePreview: found.thread.lastMessagePreview,
+      lastMessageAt: found.thread.lastMessageAt,
+      unreadCount: found.thread.unreadPatient
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Action sent.",
+      data: { threadId: String(found.thread._id), message: toMessagePayload(message) }
+    });
+  } catch (err) {
+    console.error("[Chat] doctorSendActionCard error:", err);
+    return res.status(500).json({ success: false, message: "Failed to send action." });
+  }
+};
+
+export const patientRespondActionCard = async (req, res) => {
+  try {
+    const found = await fetchThreadForParticipant(req);
+    if (!found || !found.isPatient) {
+      return res.status(403).json({ success: false, message: "Access denied." });
+    }
+    const { msgId } = req.params;
+    const { decision } = req.body || {};
+    if (!isObjectId(msgId) || !["accepted", "declined"].includes(decision)) {
+      return res.status(400).json({ success: false, message: "Invalid decision." });
+    }
+
+    const msg = await ChatMessage.findOne({ _id: msgId, threadId: found.thread._id, kind: "action" });
+    if (!msg || !msg.actionCard) {
+      return res.status(404).json({ success: false, message: "Action card not found." });
+    }
+
+    if (msg.actionCard.type === "passport_request") {
+      const scopes = msg.actionCard.scopes?.length ? msg.actionCard.scopes : ["all"];
+      let consent = msg.actionCard.consentId
+        ? await DataConsent.findOne({ _id: msg.actionCard.consentId, patientId: req.user._id })
+        : null;
+      if (!consent) {
+        consent = await DataConsent.findOne({
+          patientId: req.user._id,
+          doctorId: found.thread.doctorId,
+          status: { $in: ["pending", "approved"] }
+        });
+      }
+      if (decision === "accepted") {
+        if (consent) {
+          consent.status = "approved";
+          consent.scopes = scopes;
+          consent.decidedAt = new Date();
+          await consent.save();
+        } else {
+          consent = await DataConsent.create({
+            patientId: req.user._id,
+            doctorId: found.thread.doctorId,
+            scopes,
+            reason: "Approved in chat",
+            status: "approved",
+            requestedBy: "doctor",
+            decidedAt: new Date()
+          });
+        }
+        msg.actionCard.consentId = consent._id;
+      } else if (consent && consent.status === "pending") {
+        consent.status = "denied";
+        consent.decidedAt = new Date();
+        await consent.save();
+      }
+    }
+
+    msg.actionCard.status = decision;
+    await msg.save();
+
+    const payload = {
+      threadId: String(found.thread._id),
+      messageId: String(msg._id),
+      actionCard: msg.actionCard
+    };
+    notifySocket("chat:actionUpdated", found.thread.doctorId, payload);
+    notifySocket("chat:actionUpdated", found.thread.patientId, payload);
+
+    return res.json({
+      success: true,
+      message: decision === "accepted" ? "Action accepted." : "Action declined.",
+      data: toMessagePayload(msg)
+    });
+  } catch (err) {
+    console.error("[Chat] patientRespondActionCard error:", err);
+    return res.status(500).json({ success: false, message: "Could not update action." });
   }
 };

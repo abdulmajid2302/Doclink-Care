@@ -20,6 +20,7 @@ import { createAuthSession, revokeSessionByJti, revokeAllSessionsForUser } from 
 import { recordAudit } from '../utils/auditLog.js';
 import { sendAppointmentConfirmationEmail, sendCancellationEmail, sendOTPEmail, sendDoctorWelcomeEmail } from '../config/emailService.js';
 import {
+  checkRegisteredPhone,
   checkVerificationCode,
   generateOtp,
   sendVerificationCode,
@@ -2030,11 +2031,14 @@ export const findDoctorByEmailAndPmdc = async (req, res) => {
 // Send OTP to Doctor (Email only per user request)
 export const sendDoctorOTP = async (req, res) => {
   try {
-    const { email, pmdcNumber } = req.body;
+    const { email, pmdcNumber, channel, phone } = req.body;
 
     if (!email || !pmdcNumber) {
       return res.status(400).json({ success: false, message: 'Email and PMDC number are required' });
     }
+
+    // null = no explicit choice → WhatsApp first, then email.
+    const requestedChannel = channel === 'whatsapp' || channel === 'email' ? channel : null;
 
     const doctor = await Doctor.findOne({
       email: email.toLowerCase().trim(),
@@ -2055,6 +2059,20 @@ export const sendDoctorOTP = async (req, res) => {
       });
     }
 
+    // WhatsApp may only target the number already on file — see checkRegisteredPhone.
+    if (requestedChannel === 'whatsapp') {
+      const status = checkRegisteredPhone(doctor.phone, phone);
+      if (status !== 'match') {
+        return res.status(400).json({
+          success: false,
+          field: 'phone',
+          message: status === 'none'
+            ? 'There is no WhatsApp number on this account. Please choose email instead.'
+            : "That number doesn't match the one registered on this account. Check it and try again, or choose email instead."
+        });
+      }
+    }
+
     const localOtp = generateOtp();
 
     // Deliver first: the gateway picks its own code and lifetime, so both have
@@ -2064,18 +2082,23 @@ export const sendDoctorOTP = async (req, res) => {
       name: doctor.name,
       phone: doctor.phone,
       otp: localOtp,
+      channel: requestedChannel,
     });
 
     await persistPendingOtp(doctor, { ...delivery, localOtp });
 
     res.status(200).json({
       success: true,
+      channel: delivery.channel,
       message: delivery.channel === 'whatsapp'
         ? 'Verification code has been sent to your registered WhatsApp number'
         : 'Verification code has been sent to your registered email'
     });
 
   } catch (error) {
+    if (error.userMessage) {
+      return res.status(502).json({ success: false, message: error.userMessage });
+    }
     console.error('Send Doctor OTP error:', error);
     res.status(500).json({ success: false, message: 'Failed to send verification code' });
   }

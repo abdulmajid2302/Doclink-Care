@@ -12,6 +12,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/realtime/realtime.dart';
 import '../../shared/widgets/portal_ui.dart';
 import '../patient/chat/chat_widgets.dart';
+import '../patient/chat/chat_voice_recorder.dart';
 import '../patient/data/chat_models.dart';
 import 'data/doctor_models.dart';
 import 'data/doctor_repository.dart';
@@ -45,7 +46,70 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
 
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _voice = ChatVoiceRecorder();
+  bool _recordingVoice = false;
   StreamSubscription<RealtimeEvent>? _sub;
+
+  Future<void> _toggleVoiceNote() async {
+    if (!_recordingVoice) {
+      final ok = await _voice.start();
+      if (!mounted) return;
+      if (!ok) {
+        portalToast(context, 'Microphone permission is required.'.tr, error: true);
+        return;
+      }
+      setState(() => _recordingVoice = true);
+      return;
+    }
+    setState(() => _recordingVoice = false);
+    final res = await _voice.stop();
+    if (res == null) return;
+    try {
+      await _repo.sendVoice(widget.threadId, res.bytes, res.filename, durationMs: res.durationMs);
+      await _load(quiet: true);
+    } on ApiException catch (e) {
+      if (mounted) portalToast(context, e.message, error: true);
+    }
+  }
+
+  Future<void> _showQuickActions() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(LucideIcons.shieldCheck, color: PortalColors.blue),
+              title: Text('Request Health Passport'.tr),
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                try {
+                  await _repo.sendActionCard(widget.threadId, 'passport_request');
+                  await _load(quiet: true);
+                } on ApiException catch (e) {
+                  if (mounted) portalToast(context, e.message, error: true);
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(LucideIcons.calendarPlus, color: PortalColors.emerald),
+              title: Text('Suggest Follow-up Visit'.tr),
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                try {
+                  await _repo.sendActionCard(widget.threadId, 'followup_invite');
+                  await _load(quiet: true);
+                } on ApiException catch (e) {
+                  if (mounted) portalToast(context, e.message, error: true);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   DoctorRepository get _repo => ref.read(doctorRepositoryProvider);
 
@@ -400,7 +464,7 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
                   child: Text('URGENT'.tr,
                       style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: PortalColors.red, letterSpacing: 1)),
                 ),
-              if (m.imageUrl != null)
+              if (m.kind == 'image' && m.imageUrl != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: ClipRRect(
@@ -417,8 +481,20 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
                     ),
                   ),
                 ),
+              if (m.kind == 'voice' && m.imageUrl != null)
+                VoiceNoteBubble(
+                  url: m.imageUrl!,
+                  transcript: m.transcript,
+                  durationMs: m.durationMs,
+                  onDark: mine,
+                ),
+              if (m.kind == 'action' && m.actionCard != null)
+                ActionCardBubble(
+                  card: m.actionCard!,
+                  isPatient: false,
+                ),
               if (m.medicalReply != null) MedicalReplyCard(reply: m.medicalReply!),
-              if (m.text.isNotEmpty)
+              if (m.text.isNotEmpty && m.kind != 'voice' && m.kind != 'action')
                 Text(m.text, style: TextStyle(fontSize: 14, height: 1.35, color: mine ? Colors.white : PortalColors.ink)),
               const SizedBox(height: 3),
               Row(mainAxisSize: MainAxisSize.min, children: [
@@ -471,9 +547,23 @@ class _DoctorChatThreadScreenState extends ConsumerState<DoctorChatThreadScreen>
               icon: const Icon(LucideIcons.clipboardPlus, size: 20, color: PortalColors.emerald),
             ),
             IconButton(
+              tooltip: 'Quick actions'.tr,
+              onPressed: _showQuickActions,
+              icon: const Icon(LucideIcons.shieldCheck, size: 20, color: PortalColors.blue),
+            ),
+            IconButton(
               tooltip: 'Send a photo'.tr,
               onPressed: _sendImage,
               icon: const Icon(LucideIcons.imagePlus, size: 20, color: PortalColors.body),
+            ),
+            IconButton(
+              tooltip: 'Voice note'.tr,
+              onPressed: _toggleVoiceNote,
+              icon: Icon(
+                _recordingVoice ? LucideIcons.square : LucideIcons.mic,
+                size: 20,
+                color: _recordingVoice ? PortalColors.red : PortalColors.body,
+              ),
             ),
             Expanded(
               child: TextField(

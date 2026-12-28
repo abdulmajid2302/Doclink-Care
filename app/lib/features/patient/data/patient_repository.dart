@@ -424,6 +424,22 @@ class PatientRepository {
     return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
   }
 
+  /// POST /patient/access-requests/share — patient proactively shares records.
+  Future<void> sharePassportWithDoctor({
+    required String doctorId,
+    List<String> scopes = const ['all'],
+    String? reason,
+  }) async {
+    await _api.post(
+      '/patient/access-requests/share',
+      body: {
+        'doctorId': doctorId,
+        'scopes': scopes,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+    );
+  }
+
   /// PUT /patient/access-requests/:id — `{ decision: approve | deny }`.
   Future<void> decideAccessRequest(String id, String decision) async {
     await _api.put(

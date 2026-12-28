@@ -99,7 +99,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
   /// Which passport sub-tab the next visit opens on — the healthcare
   /// journey's "access request" action jumps straight to Sharing
   /// (the web's `passport:openTab` sessionStorage hand-off).
-  String _passportSeed = 'records';
+  String _passportSeed = 'health';
   // The Health Passport basics questionnaire is a page of its own rather
   // than a dialog, so it needs a flag: while it is up, `case 5` renders it
   // instead of the passport. Any other tab clears it.
@@ -344,9 +344,9 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
     }
     setState(() {
       _currentNavIndex = index;
-      // A normal navigation always opens the passport on its default tab;
-      // only the journey's action can seed `sharing`.
-      _passportSeed = 'records';
+      // A normal navigation always opens the passport on its default tab
+      // (My Health); only the journey's action can seed `sharing`.
+      _passportSeed = 'health';
       _passportBasicsPage = false;
     });
   }
@@ -1186,6 +1186,7 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
           );
         }
         return HealthPassportView(
+          key: ValueKey('passport:$_passportSeed'),
           isDarkMode: isDark,
           initialTab: _passportSeed,
           onEditBasics: _openBasicsPage,
@@ -1267,6 +1268,11 @@ class _PatientDashboardState extends ConsumerState<PatientDashboard> {
                     _openQuestionBoard();
                     break;
                   case 'passport':
+                    setState(() {
+                      _passportSeed = 'health';
+                      _currentNavIndex = 5;
+                    });
+                    break;
                   case 'passport-records':
                     setState(() {
                       _passportSeed = 'records';

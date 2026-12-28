@@ -5,20 +5,25 @@ dotenv.config();
 
 // Create transporter.
 //
-// Resend is preferred when its key is present, but a bad or expired key used
-// to poison every send: the transport was chosen once at load time, so all
-// mail — sign-in codes, password resets, appointment notices — failed with 535
-// and there was no way around it. Gmail is now kept alongside as a fallback
-// and a failed primary send retries there instead of surfacing the error.
+// Resend used to be preferred whenever its key was present, but a key whose
+// sending domain is unverified rejects every message with a 535/403 — and
+// because the transport was chosen once at load time, that poisoned all mail:
+// sign-in codes, password resets, appointment notices. Gmail is a fully
+// configured account that does deliver, so EMAIL_TRANSPORT decides who leads
+// and the other configured service stays as a safety net.
 let primaryTransport = null;
 let fallbackTransporter = null;
 let transporter = null;
 
-const logTransportStatus = (label, transport) => {
+const logTransportStatus = (label, transport, isFallback = false) => {
   if (process.env.NODE_ENV === 'test') return;
   transport.verify((error) => {
     if (error) {
-      console.error(`❌ ${label} Email transporter error:`, error);
+      if (isFallback) {
+        console.warn(`⚠️ ${label} Email transporter unavailable (${error.responseCode || error.code || error.message}); primary transport will be used.`);
+      } else {
+        console.error(`❌ ${label} Email transporter error:`, error);
+      }
     } else {
       console.log(`✅ ${label} Email service ready to send messages`);
     }
@@ -33,8 +38,8 @@ const gmailTransport =
         maxConnections: 5,
         maxMessages: 100,
         auth: {
-          user: process.env.EMAIL_USER,
-          pass: process.env.EMAIL_PASSWORD
+          user: process.env.EMAIL_USER.trim(),
+          pass: process.env.EMAIL_PASSWORD.trim()
         },
         tls: {
           rejectUnauthorized: false
@@ -42,7 +47,30 @@ const gmailTransport =
       })
     : null;
 
-if (process.env.RESEND_API_KEY) {
+const customSmtpTransport =
+  process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
+    ? nodemailer.createTransport({
+        host: process.env.SMTP_HOST.trim(),
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: process.env.SMTP_SECURE === 'true' || Number(process.env.SMTP_PORT) === 465,
+        auth: {
+          user: process.env.SMTP_USER.trim(),
+          pass: process.env.SMTP_PASS.trim()
+        }
+      })
+    : null;
+
+// Who leads. `smtp` / `resend` / `gmail` pin a service; anything else keeps
+// the original order (custom SMTP, then Resend, then Gmail).
+const requestedTransport = (process.env.EMAIL_TRANSPORT || '').trim().toLowerCase();
+const allowResend = requestedTransport === 'resend' || (requestedTransport !== 'gmail' && requestedTransport !== 'smtp');
+
+if (customSmtpTransport && requestedTransport !== 'resend' && requestedTransport !== 'gmail') {
+  primaryTransport = customSmtpTransport;
+  fallbackTransporter = gmailTransport;
+  logTransportStatus('Custom SMTP', primaryTransport);
+  if (gmailTransport) logTransportStatus('Gmail fallback', gmailTransport, true);
+} else if (allowResend && process.env.RESEND_API_KEY) {
   primaryTransport = nodemailer.createTransport({
     host: 'smtp.resend.com',
     port: 465,
@@ -54,13 +82,17 @@ if (process.env.RESEND_API_KEY) {
   });
   fallbackTransporter = gmailTransport;
   logTransportStatus('Resend', primaryTransport);
-  if (gmailTransport) logTransportStatus('Gmail fallback', gmailTransport);
+  if (gmailTransport) logTransportStatus('Gmail fallback', gmailTransport, true);
 } else if (gmailTransport) {
   primaryTransport = gmailTransport;
+  // Gmail is the primary now, so there is nothing better left to fall back to.
+  fallbackTransporter = null;
   logTransportStatus('Gmail', primaryTransport);
 } else {
-  console.warn('⚠️ Neither RESEND_API_KEY nor EMAIL_USER/EMAIL_PASSWORD set. Email notifications will be disabled.');
+  console.warn('⚠️ Neither SMTP_HOST, RESEND_API_KEY, nor EMAIL_USER/EMAIL_PASSWORD set. Email notifications will be disabled.');
 }
+
+const primaryIsGmail = Boolean(gmailTransport && primaryTransport === gmailTransport);
 
 /**
  * Gmail rejects a From address that is not the authenticated account, so the
@@ -72,15 +104,44 @@ const fallbackFrom = (from) => {
   return `"${name.replace(/"/g, '')}" <${process.env.EMAIL_USER}>`;
 };
 
+/**
+ * Plain-text mirror of an HTML body.
+ *
+ * Every DocLink mail was HTML-only. Messages with no text/plain alternative
+ * score badly with spam filters, so deliverMail fills one in whenever a
+ * caller has not supplied it — one place instead of fifteen mail templates.
+ */
+const htmlToText = (html) =>
+  String(html || '')
+    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|h[1-6]|li|td|th)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
 /** Sends on the primary transport, retrying once on Gmail if that fails. */
 const deliverMail = async (mailOptions) => {
   if (!primaryTransport) throw new Error('Email service not configured');
+
+  const outgoing = mailOptions.html && !mailOptions.text
+    ? { ...mailOptions, text: htmlToText(mailOptions.html) }
+    : mailOptions;
+
   try {
-    return await primaryTransport.sendMail(mailOptions);
+    return await primaryTransport.sendMail(outgoing);
   } catch (error) {
     if (!fallbackTransporter) throw error;
     console.warn(`Primary email transport failed (${error.message}); retrying with Gmail.`);
-    return await fallbackTransporter.sendMail({ ...mailOptions, from: fallbackFrom(mailOptions.from) });
+    return await fallbackTransporter.sendMail({ ...outgoing, from: fallbackFrom(outgoing.from) });
   }
 };
 
@@ -90,11 +151,30 @@ const deliverMail = async (mailOptions) => {
 // "nothing is configured".
 transporter = primaryTransport ? { sendMail: deliverMail, verify: (cb) => primaryTransport.verify(cb) } : null;
 
+/**
+ * The From passed straight to `from` by most call sites.
+ *
+ * Gmail only accepts the authenticated account's own address, so when it leads
+ * the display name has to travel with that address instead of with a domain we
+ * do not own (Resend rejects an unverified domain outright).
+ */
 const getFromAddress = () => {
+  if (primaryIsGmail) return `"DocLink" <${process.env.EMAIL_USER}>`;
   if (process.env.RESEND_API_KEY) {
     return process.env.EMAIL_FROM || 'onboarding@resend.dev';
   }
   return process.env.EMAIL_USER;
+};
+
+/**
+ * The bare address behind getFromAddress, for the call sites that build their
+ * own `Some Name <...>` wrapper — nesting a full address inside the angle
+ * brackets produces an unparseable From.
+ */
+const senderAddress = () => {
+  const from = String(getFromAddress() || '');
+  const angle = /<([^>]+)>/.exec(from);
+  return angle ? angle[1] : from;
 };
 // Send approval email to doctor
 export const sendApprovalEmail = async (doctorEmail, doctorName) => {
@@ -426,17 +506,19 @@ export const sendOTPEmail = async (email, name, otp) => {
     const mailOptions = {
       from: getFromAddress(),
       to: email,
-      replyTo: 'contact@doclink.life',
-      subject: 'Security Verification Code - DocLink',
+      // No reply-to: a Reply-To on a domain we do not authenticate alongside
+      // the From domain is a phishing signal to spam filters, and a 6-digit
+      // code mail is not something anyone replies to.
+      subject: 'Your DocLink verification code',
       html: `
         <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
           <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
-            <h1 style="color: white; margin: 0; font-size: 24px;">Security Verification</h1>
+            <h1 style="color: white; margin: 0; font-size: 24px;">DocLink</h1>
           </div>
           <div style="padding: 40px 30px; background-color: #ffffff; text-align: center;">
-            <p style="font-size: 16px; color: #475569; margin-bottom: 25px;">Hello <strong>${name}</strong>,</p>
+            <p style="font-size: 16px; color: #475569; margin-bottom: 25px;">Hello <strong>${escapeHtml(name)}</strong>,</p>
             <p style="font-size: 16px; color: #475569; line-height: 1.6; margin-bottom: 30px;">
-              You requested a security code to update your profile information. Please use the following 6-digit code to verify your identity:
+              Here is the 6-digit code to verify your identity:
             </p>
             <div style="background-color: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 20px; display: inline-block; margin-bottom: 30px;">
               <span style="font-size: 32px; font-weight: 800; letter-spacing: 10px; color: #1e293b; font-family: monospace;">${otp}</span>
@@ -637,8 +719,8 @@ export const sendBroadcastEmail = async (recipients, title, message, type = 'inf
 
   try {
     const mailOptions = {
-      from: `DocLink Portal <${getFromAddress()}>`,
-      to: getFromAddress(), // Send to self
+      from: `DocLink Portal <${senderAddress()}>`,
+      to: senderAddress(), // Send to self
       bcc: recipients, // Hide all recipients from each other (Privacy)
       replyTo: 'contact@doclink.life',
       subject: `[DocLink Broadcast] ${title}`,
@@ -731,7 +813,7 @@ export const sendChatNotificationEmail = async ({
 
   try {
     const mailOptions = {
-      from: `DocLink <${getFromAddress()}>`,
+      from: `DocLink <${senderAddress()}>`,
       to: toEmail,
       replyTo: 'contact@doclink.life',
       subject,

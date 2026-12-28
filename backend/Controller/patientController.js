@@ -20,6 +20,7 @@ import { createAuthSession, revokeAllSessionsForUser } from '../utils/sessionSer
 import { recordAudit } from '../utils/auditLog.js';
 import { sendCancellationEmail, sendAppointmentRequestEmail, sendPatientWelcomeEmail } from '../config/emailService.js';
 import {
+  checkRegisteredPhone,
   checkVerificationCode,
   generateOtp,
   sendVerificationCode,
@@ -492,21 +493,29 @@ export const findAccountByEmail = async (req, res) => {
   }
 };
 
-// Send OTP — WhatsApp first (OpenWA-OTP), email as fallback.
+// Send OTP — the user picks the channel: WhatsApp (to their registered number)
+// or email. Omitting `channel` keeps the old WhatsApp-first / email-fallback
+// rule for callers that do not offer a choice.
 export const sendOTP = async (req, res) => {
   try {
-    const { email } = req.body;
+    const { email, channel, phone } = req.body;
 
     if (!email) {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
+    const requestedChannel = channel === 'whatsapp' || channel === 'email' ? channel : null;
+
     // Generic response used regardless of account existence (prevents enumeration, #10).
-    // The wording names both channels on purpose: it must be byte-identical for
-    // real and missing accounts, so it cannot promise "your WhatsApp" alone.
+    // The wording follows the REQUESTED channel, never what we actually found,
+    // so a real and a missing account reply byte-identically.
     const genericResponse = {
       success: true,
-      message: 'If an account exists for this email, a verification code has been sent to its WhatsApp number — or to email when WhatsApp is unavailable.'
+      message: requestedChannel === 'whatsapp'
+        ? 'If an account exists for this email, a verification code has been sent to its WhatsApp number.'
+        : requestedChannel === 'email'
+          ? 'If an account exists for this email, a verification code has been sent to its email address.'
+          : 'If an account exists for this email, a verification code has been sent to its WhatsApp number — or to email when WhatsApp is unavailable.'
     };
 
     const patient = await Patient.findOne({ email: email.toLowerCase().trim(), role: 'patient' });
@@ -520,6 +529,22 @@ export const sendOTP = async (req, res) => {
       return res.status(200).json(genericResponse);
     }
 
+    // WhatsApp may only ever target the number already on file — otherwise a
+    // code could be redirected to an attacker's phone and the account taken
+    // over. See checkRegisteredPhone for why this is a hard check.
+    if (requestedChannel === 'whatsapp') {
+      const status = checkRegisteredPhone(patient.phone, phone);
+      if (status !== 'match') {
+        return res.status(400).json({
+          success: false,
+          field: 'phone',
+          message: status === 'none'
+            ? 'There is no WhatsApp number on this account. Please choose email instead.'
+            : "That number doesn't match the one registered on this account. Check it and try again, or choose email instead."
+        });
+      }
+    }
+
     const localOtp = generateOtp();
 
     // Deliver BEFORE persisting. The gateway picks its own code and its own
@@ -530,6 +555,7 @@ export const sendOTP = async (req, res) => {
       name: patient.name,
       phone: patient.phone,
       otp: localOtp,
+      channel: requestedChannel,
     });
 
     await persistPendingOtp(patient, { ...delivery, localOtp });
@@ -537,6 +563,11 @@ export const sendOTP = async (req, res) => {
     res.status(200).json(genericResponse);
 
   } catch (error) {
+    // A channel the user chose refused the message — say so in plain words
+    // rather than with a generic 500.
+    if (error.userMessage) {
+      return res.status(502).json({ success: false, message: error.userMessage });
+    }
     console.error('Send OTP error:', error);
     res.status(500).json({ success: false, message: 'Failed to send verification code' });
   }

@@ -53,21 +53,28 @@ class _WebGoogleButtonState extends State<_WebGoogleButton> {
           );
         }
         if (snap.connectionState != ConnectionState.done) return const SizedBox(height: 44);
-        return Center(
-          child: SizedBox(
-            height: 44,
-            child: web.renderButton(
-              configuration: web.GSIButtonConfiguration(
-                theme: web.GSIButtonTheme.outline,
-                size: web.GSIButtonSize.large,
-                text: web.GSIButtonText.continueWith,
-                shape: web.GSIButtonShape.pill,
-                minimumWidth: 280,
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final maxW = constraints.maxWidth.isFinite ? constraints.maxWidth : 280.0;
+            final minW = maxW < 280 ? maxW.clamp(180.0, 280.0) : 280.0;
+            return Center(
+              child: SizedBox(
+                height: 44,
+                child: web.renderButton(
+                  configuration: web.GSIButtonConfiguration(
+                    theme: web.GSIButtonTheme.outline,
+                    size: web.GSIButtonSize.large,
+                    text: web.GSIButtonText.continueWith,
+                    shape: web.GSIButtonShape.pill,
+                    minimumWidth: minW,
+                  ),
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
   }
 }
+

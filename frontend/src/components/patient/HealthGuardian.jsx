@@ -95,6 +95,10 @@ export default function HealthGuardian({ mood = 'wave', size = 64, animate = tru
 
         <MoodExtras mood={mood} />
       </g>
+
+      {/* White medallion edge — drawn outside the badge clip so Doc reads as
+          a proper seal against the blue page header. */}
+      <circle cx="60" cy="60" r="56" fill="none" stroke="#ffffff" strokeWidth="3.5" />
     </svg>
   );
 }

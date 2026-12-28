@@ -129,8 +129,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProvider
       // Each role lands on its own dashboard.
       context.go(role.homeRoute);
     } else {
-      // New user: continue directly into patient dashboard
-      context.go('/patient');
+      // Require sign-in first so health passport & profile info can be saved.
+      context.go('/patient/login');
     }
   }
 

@@ -229,6 +229,21 @@ class _PatientLoginScreenState extends ConsumerState<PatientLoginScreen> {
           linkLabel: 'Create Account'.tr,
           onTap: () => context.go('/patient/signup'),
         ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            onPressed: () => context.go('/patient'),
+            child: Text(
+              'Browse doctors as guest'.tr,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AuthColors.gray500,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

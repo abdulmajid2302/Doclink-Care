@@ -9,6 +9,7 @@ export default defineConfig({
     target: 'es2020',
     cssMinify: true,
     rollupOptions: {
+      maxParallelFileOps: 2,
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],

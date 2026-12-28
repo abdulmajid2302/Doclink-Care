@@ -9,6 +9,7 @@ import {
 import { toast } from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api, { API_URL } from '../../utils/api';
+import { getAuthToken } from '../../utils/authStorage';
 import { loadChats, lastChat, saveSession, deleteSession, clearAllChats, newSessionId } from '../../utils/aiChatStore';
 import { useTranslation } from '../../contexts/TranslationContext';
 import CitySelect from '../common/CitySelect';
@@ -300,9 +301,10 @@ const AIRecordModal = ({
 
     // Free questions for guests: after GUEST_MSG_LIMIT sends the input is
     // replaced by a sign-in gate (signed-in patients are never limited).
-    const [isGuestUser] = useState(() => {
-        try { return !localStorage.getItem('authRole') && !sessionStorage.getItem('token'); } catch { return true; }
-    });
+    // Evaluated on render so signing in without unmounting lifts the gate immediately.
+    const isGuestUser = (() => {
+        try { return !getAuthToken() && !localStorage.getItem('authRole'); } catch { return true; }
+    })();
     const [guestSent, setGuestSent] = useState(() => {
         try { return Number(localStorage.getItem(GUEST_MSG_KEY) || 0); } catch { return 0; }
     });
@@ -583,7 +585,6 @@ const AIRecordModal = ({
         try {
             const res = await api('/api/patient/ai-recommend', {
                 method: 'POST',
-                skipAuth: true,
                 body: {
                     description: currentDesc,
                     filterType: (filter === 'nearest' || filter === 'city') ? 'nearby' : 'all',
