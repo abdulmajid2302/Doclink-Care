@@ -125,6 +125,9 @@ export const requireAuth = async (req, res, next) => {
         }
 
         req.userRole = decoded.role;
+        // A genuinely verified identity. The AI endpoints read this to tell a
+        // signed-in patient from an anonymous visitor (requireAuthIfPresent).
+        req.isGuest = false;
         return next();
     } catch (err) {
         if (process.env.NODE_ENV !== 'production') {
@@ -133,6 +136,23 @@ export const requireAuth = async (req, res, next) => {
         clearAuthCookies(res);
         return res.status(401).json({ success: false, message: 'Not authorized, token failed' });
     }
+};
+
+/**
+ * Verifies the session when a token is present, and lets guests through when
+ * none is. The AI endpoints use this: they must stay usable without a login
+ * (the free questions), but a token that IS sent has to be genuinely valid.
+ *
+ * An invalid or revoked token fails loudly instead of quietly downgrading to
+ * the guest path — otherwise sending a junk string would bypass verification.
+ */
+export const requireAuthIfPresent = async (req, res, next) => {
+    const token = getTokenFromRequest(req);
+    if (!token) {
+        req.isGuest = true;
+        return next();
+    }
+    return requireAuth(req, res, next);
 };
 
 export const requireAdmin = async (req, res, next) => {

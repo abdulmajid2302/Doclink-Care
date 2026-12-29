@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { requireAuth, requirePatient } from '../middleware/authMiddleware.js';
+import { requireAuth, requirePatient, requireAuthIfPresent } from '../middleware/authMiddleware.js';
 import {
   patientSignup,
   patientLogin,
@@ -114,15 +114,18 @@ router.put('/appointments/:id/cancel', requireAuth, requirePatient, cancelAppoin
 router.delete('/appointments/:id', requireAuth, requirePatient, deleteAppointment);
 router.post('/appointments/review', requireAuth, requirePatient, submitReview);
 router.get('/doctors/:doctorId/slots', requireAuth, getDoctorSlots);
-router.post('/ai-recommend', getAIRecommendation);
+// The AI endpoints stay usable without a login — a guest still gets a few free
+// questions — but a token that IS sent must be genuinely valid. Checking only
+// for a token's presence would let any junk string skip the guest quota.
+router.post('/ai-recommend', requireAuthIfPresent, getAIRecommendation);
 router.get('/announcements', (req, res) => {
   req.query.role = 'patients';
   getPublicAnnouncements(req, res);
 });
-router.post('/ai/transcribe', uploadAudio.single('audio'), transcribeAudio);
+router.post('/ai/transcribe', requireAuthIfPresent, uploadAudio.single('audio'), transcribeAudio);
 // router.post('/ai/analyze-report', analyzeLabReport);
-router.post('/ai/help', getAIHelp);
-router.post('/ai/speech', getSpeech);
+router.post('/ai/help', requireAuthIfPresent, getAIHelp);
+router.post('/ai/speech', requireAuthIfPresent, getSpeech);
 
 // Patient-Doctor Chat (async messaging, identity masked for doctor)
 router.get('/chats', requireAuth, requirePatient, patientListThreads);

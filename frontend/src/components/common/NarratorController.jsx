@@ -181,8 +181,55 @@ const NarratorController = () => {
     const panelRef = useRef(null);
     const buttonRef = useRef(null);
 
-    const hasLeftSidebar = /^\/(doctor|assistant)(\/|$)/.test(location.pathname);
+    // Doctor/assistant always keep a left sidebar. The patient shell only shows
+    // its fixed sidebar from lg up, so guessing from the path alone pinned the
+    // Listen button to left-4 on desktop patient pages — straight on top of the
+    // sidebar's Sign In / Logout buttons. Ask the DOM instead, and re-measure
+    // when the viewport crosses the lg breakpoint.
+    const isPatientShell = /^\/patient(\/|$)/.test(location.pathname);
+    const [hasLeftSidebar, setHasLeftSidebar] = useState(() =>
+        /^\/(doctor|assistant)(\/|$)/.test(location.pathname)
+    );
+    // RTL flips the patient sidebar to the right edge; the offset has to follow it.
+    const [sidebarOnRight, setSidebarOnRight] = useState(false);
     const hasPatientBottomNav = /^\/patient(\/|$)/.test(location.pathname);
+
+    useEffect(() => {
+        const pathSaysLeft = /^\/(doctor|assistant)(\/|$)/.test(location.pathname);
+        const measure = () => {
+            if (pathSaysLeft) {
+                setHasLeftSidebar(true);
+                return;
+            }
+            const el = document.querySelector('[data-left-sidebar]');
+            if (!el) {
+                setHasLeftSidebar(false);
+                return;
+            }
+            const style = getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            const visible =
+                style.display !== 'none' &&
+                style.visibility !== 'hidden' &&
+                Number(style.opacity) !== 0 &&
+                rect.width > 0;
+            setHasLeftSidebar(visible && rect.left < window.innerWidth / 2);
+            setSidebarOnRight(visible && rect.left > window.innerWidth / 2);
+        };
+
+        measure();
+        window.addEventListener('resize', measure);
+        // The shell mounts a render after this controller on a fresh navigation.
+        const raf = requestAnimationFrame(measure);
+        const t1 = setTimeout(measure, 150);
+        const t2 = setTimeout(measure, 600);
+        return () => {
+            window.removeEventListener('resize', measure);
+            cancelAnimationFrame(raf);
+            clearTimeout(t1);
+            clearTimeout(t2);
+        };
+    }, [location.pathname]);
 
     const say = useCallback((text) => speak(text, { rate: prefs.rate, lang }), [speak, prefs.rate, lang]);
 
@@ -364,7 +411,17 @@ const NarratorController = () => {
 
     if (pwaPromptOpen) return null;
 
-    const sideClass = hasLeftSidebar ? 'right-4 items-end' : 'left-4 items-start';
+    // Patient desktop: step past the 15rem sidebar instead of sitting on its
+    // Sign In / Logout buttons — and stay clear of the Emergency/Scroll/AI
+    // stack that already owns the bottom-right corner. Doctor/assistant keep
+    // their original right-hand placement.
+    const sideClass = isPatientShell
+        ? hasLeftSidebar
+            ? (sidebarOnRight ? 'right-[16rem] items-end' : 'left-[16rem] items-start')
+            : 'left-4 items-start'
+        : hasLeftSidebar
+            ? 'right-4 items-end'
+            : 'left-4 items-start';
     const bottomClass = hasPatientBottomNav ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-4' : 'bottom-4';
     const anyOn = prefs.tapToHear || reading.active;
 

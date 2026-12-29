@@ -4,13 +4,14 @@ import {
     ArrowRight, Mic, ImagePlus, Loader2, Trash2,
     ShieldCheck, Calendar, Globe, Info, Stethoscope,
     Volume2, VolumeX, Headphones, History,
-    Thermometer, Brain, Activity, Wind, Baby, Bandage
+    Thermometer, Brain, Activity, Wind, Baby, Bandage,
+    AlertTriangle, RotateCcw
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage, TOAST } from '../../utils/toastMessages';
 import api, { API_URL } from '../../utils/api';
 import { getAuthToken } from '../../utils/authStorage';
-import { loadChats, lastChat, saveSession, deleteSession, clearAllChats, newSessionId } from '../../utils/aiChatStore';
+import { hydrateChats, loadChats, lastChat, saveSession, deleteSession, clearAllChats, newSessionId } from '../../utils/aiChatStore';
 import { useTranslation } from '../../contexts/TranslationContext';
 import CitySelect from '../common/CitySelect';
 import OptimizedImage from '../common/OptimizedImage';
@@ -95,7 +96,9 @@ const translations = {
         guestLimitTitle: "You used your 3 free questions",
         guestLimitBody: "Sign in free to keep asking the AI — your chats stay saved.",
         guestSignIn: "Sign in",
-        guestLimitToast: "Guests can ask 3 questions. Please sign in to continue."
+        guestLimitToast: "Guests can ask 3 questions. Please sign in to continue.",
+        aiSendFailed: "Could not send",
+        aiRetry: "Try again"
     },
     ur: {
         aiAssistant: "اے آئی ہیلتھ اسسٹنٹ",
@@ -144,7 +147,9 @@ const translations = {
         guestLimitTitle: "آپ نے اپنے 3 مفت سوال استعمال کر لیے",
         guestLimitBody: "AI سے پوچھنا جاری رکھنے کے لیے مفت میں سائن اِن کریں — آپ کی چیٹیں محفوظ رہیں گی۔",
         guestSignIn: "سائن اِن",
-        guestLimitToast: "مہمان 3 سوال پوچھ سکتے ہیں۔ جاری رکھنے کے لیے سائن اِن کریں۔"
+        guestLimitToast: "مہمان 3 سوال پوچھ سکتے ہیں۔ جاری رکھنے کے لیے سائن اِن کریں۔",
+        aiSendFailed: "نہیں بھیجا جا سکا",
+        aiRetry: "دوبارہ کوشش کریں"
     },
     sd: {
         aiAssistant: "اي آئي هيلٿ اسسٽنٽ",
@@ -193,7 +198,9 @@ const translations = {
         guestLimitTitle: "توهڻا پنهنجا 3 مفت سوال استعمال ڪريڇڏيا",
         guestLimitBody: "AI کان پڇو جاريرکڻ لاء مفت ۾ سائن ان ڪريو — تنهنجا چيٽ محفوظ رهيندا.",
         guestSignIn: "سائن ان",
-        guestLimitToast: "مھمان 3 سوال پڇي سگهن ٿا. جاري رکڻ لاء سائن ان ڪريو."
+        guestLimitToast: "مھمان 3 سوال پڇي سگهن ٿا. جاري رکڻ لاء سائن ان ڪريو.",
+        aiSendFailed: "پيغام نٿو ويو",
+        aiRetry: "ٻيو ڪوشش ڪريو"
     }
 };
 
@@ -288,15 +295,17 @@ const AIRecordModal = ({
 
     // Reopening the modal continues the last saved chat; "Restart session"
     // starts a fresh one (the old conversation stays in the history list).
-    const [boot] = useState(() => ({ last: lastChat() }));
-    const [chatHistory, setChatHistory] = useState(() => (
-        boot.last?.messages?.length
-            ? boot.last.messages.map((m) => ({ role: m.role, content: m.content }))
-            : [{ role: 'assistant', content: translations[activeLang]?.aiInitial || 'Assalam-o-Alaikum! How can I help you today?' }]
-    ));
-    const sessionIdRef = useRef(boot.last?.id || newSessionId());
+    // Chats are stored encrypted, so the mirror is empty until hydrateChats()
+    // finishes — start from the greeting, then restore underneath it without
+    // overwriting anything the patient has already typed.
+    const [chatHistory, setChatHistory] = useState(() => [
+        { role: 'assistant', content: translations[activeLang]?.aiInitial || 'Assalam-o-Alaikum! How can I help you today?' },
+    ]);
+    const sessionIdRef = useRef(newSessionId());
+    const startedRef = useRef(false);
+    const [storeReady, setStoreReady] = useState(false);
     const [showHistory, setShowHistory] = useState(initialPanel === 'history');
-    const [historyChats, setHistoryChats] = useState(() => (initialPanel === 'history' ? loadChats() : []));
+    const [historyChats, setHistoryChats] = useState([]);
     const [confirmClear, setConfirmClear] = useState(false);
 
     // Free questions for guests: after GUEST_MSG_LIMIT sends the input is
@@ -310,9 +319,29 @@ const AIRecordModal = ({
     });
     const guestLimitReached = isGuestUser && guestSent >= GUEST_MSG_LIMIT;
 
+    // Unlock the stored history once. The greeting renders immediately so the
+    // modal never opens on a blank frame; the saved conversation takes its
+    // place as soon as the session key is available.
+    useEffect(() => {
+        let alive = true;
+        hydrateChats().then(() => {
+            if (!alive) return;
+            const last = lastChat();
+            if (last?.messages?.length && !startedRef.current) {
+                sessionIdRef.current = last.id;
+                setChatHistory(last.messages.map((m) => ({ role: m.role, content: m.content })));
+            }
+            setHistoryChats(loadChats());
+            setStoreReady(true);
+        });
+        return () => { alive = false; };
+    }, []);
+
     // Persist every real conversation so the sidebar's "AI history" can list it.
     useEffect(() => {
         if (!chatHistory.some((m) => m.role === 'user')) return;
+        // Once the patient has typed, hydration must not replace their thread.
+        startedRef.current = true;
         const plain = (m) => {
             if (m.role === 'user') return m.content;
             const parts = [m.content, m.analysis?.explanation].filter(Boolean);
@@ -558,17 +587,25 @@ const AIRecordModal = ({
         setUploadedImage(null);
     };
 
-    const handleFindDoctor = async (filterOverride, voiceText) => {
+    const handleFindDoctor = async (filterOverride, voiceText, opts = {}) => {
         // voiceText: passed directly from voice transcription (bypasses description state)
+        // opts.resend re-sends a question that already failed. It is still on screen,
+        // so it must not be appended to the chat a second time.
+        const resend = Boolean(opts.resend);
         const textToSend = voiceText || description;
         if (isLoading || (!textToSend.trim() && !uploadedImage)) return;
         if (guestLimitReached) {
             toast.error(t?.guestLimitToast || 'Guests can ask 3 questions. Please sign in to continue.');
             return;
         }
-        if (isGuestUser) {
+
+        // Only a first attempt spends one of a guest's free questions. A failed send
+        // gives it straight back, so an outage never costs someone their quota.
+        let chargedGuest = false;
+        if (isGuestUser && !resend) {
             const next = guestSent + 1;
             setGuestSent(next);
+            chargedGuest = true;
             try { localStorage.setItem(GUEST_MSG_KEY, String(next)); } catch { /* ignore */ }
         }
 
@@ -577,10 +614,31 @@ const AIRecordModal = ({
         setActiveFilter(filter);
 
         const currentDesc = textToSend;
-        const newHistory = [...chatHistory, { role: 'user', content: currentDesc, image: uploadedImage?.preview }];
+        const newHistory = [
+            ...chatHistory.filter((m) => m.role !== 'error'),
+            ...(resend ? [] : [{ role: 'user', content: currentDesc, image: uploadedImage?.preview }]),
+        ];
         setChatHistory(newHistory);
-        setDescription(''); // Clear input after sending
-        setVoiceDraftReady(false);
+        if (!resend) {
+            setDescription(''); // Clear input after sending
+            setVoiceDraftReady(false);
+        }
+
+        /** A failed attempt: give the guest question back, then leave a retryable error. */
+        const failWith = (message) => {
+            if (chargedGuest) {
+                setGuestSent((s) => {
+                    const n = Math.max(0, s - 1);
+                    try { localStorage.setItem(GUEST_MSG_KEY, String(n)); } catch { /* ignore */ }
+                    return n;
+                });
+            }
+            setChatHistory((prev) => [
+                ...prev.filter((m) => m.role !== 'error'),
+                { role: 'error', content: message, retryText: currentDesc },
+            ]);
+            toast.error(message, { duration: 5000 });
+        };
 
         try {
             const res = await api('/api/patient/ai-recommend', {
@@ -591,7 +649,10 @@ const AIRecordModal = ({
                     userCity: (filter === 'nearest' || filter === 'city') ? userCity : null,
                     imageBase64: uploadedImage?.base64 || null,
                     imageMimeType: uploadedImage?.mimeType || null,
-                    history: newHistory.map(m => ({ role: m.role, content: m.analysis ? (m.analysis.message || m.analysis.explanation || '') : (m.content || '') })).filter(m => m.content),
+                    history: newHistory
+                        .filter(m => (m.role === 'user' || m.role === 'assistant') && (m.analysis || m.content))
+                        .map(m => ({ role: m.role, content: m.analysis ? (m.analysis.message || m.analysis.explanation || '') : (m.content || '') }))
+                        .filter(m => m.content),
                     preferredLanguage: activeLang,
                     patientContext: getPatientContext()
                 }
@@ -631,10 +692,10 @@ const AIRecordModal = ({
                 }
                 setUploadedImage(null);
             } else {
-                toast.error(getErrorMessage(res, TOAST.aiUnavailable), { duration: 4000 });
+                failWith(getErrorMessage(res, TOAST.aiUnavailable));
             }
         } catch (error) {
-            toast.error(getErrorMessage(error, TOAST.aiUnavailable), { duration: 4000 });
+            failWith(getErrorMessage(error, TOAST.aiUnavailable));
         } finally {
             setIsLoading(false);
         }
@@ -1171,11 +1232,23 @@ const AIRecordModal = ({
                 {/* Body Content */}
                 <div className="flex-1 overflow-y-auto p-5 sm:p-8 no-scrollbar pb-10 sm:pb-8">
                     <div className="space-y-8">
-                        {chatHistory.map((msg, index) => {
+                        {!storeReady ? (
+                            <div className="flex items-center justify-center gap-3 py-16 text-slate-400 dark:text-slate-500">
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                                <span className="text-[10px] font-black uppercase tracking-widest">{t?.unlocking || 'Opening your chats'}</span>
+                            </div>
+                        ) : chatHistory.map((msg, index) => {
                             const isLast = index === chatHistory.length - 1;
                             return (
                                 <div key={index} ref={isLast ? lastMessageRef : null} className={`flex ${msg.role === 'user' ? (isRTL ? 'justify-start' : 'justify-end') : (isRTL ? 'justify-end' : 'justify-start')} animate-in fade-in slide-in-from-bottom-2`}>
-                                    <div className={`max-w-[95%] sm:max-w-[85%] rounded-3xl ${msg.role === 'user' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 p-4 sm:px-6 rounded-br-sm' : msg.analysis ? 'w-full' : 'bg-white dark:bg-slate-900 p-4 sm:px-6 shadow-xl border border-slate-100 dark:border-slate-800 rounded-bl-sm'}`}>
+                                    <div className={`max-w-[95%] sm:max-w-[85%] rounded-3xl ${msg.role === 'user' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 p-4 sm:px-6 rounded-br-sm' : msg.role === 'error' ? 'bg-amber-50 dark:bg-amber-500/10 border-2 border-amber-300 dark:border-amber-500/40 p-4 sm:px-6 rounded-bl-sm' : msg.analysis ? 'w-full' : 'bg-white dark:bg-slate-900 p-4 sm:px-6 shadow-xl border border-slate-100 dark:border-slate-800 rounded-bl-sm'}`}>
+
+                                        {msg.role === 'error' && (
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                                                <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400">{t?.aiSendFailed || 'Could not send'}</span>
+                                            </div>
+                                        )}
 
                                         {msg.role === 'assistant' && !msg.analysis && (
                                             <div className="flex items-center justify-between gap-2 mb-2">
@@ -1217,6 +1290,16 @@ const AIRecordModal = ({
                                             <p className="text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">
                                                 {msg.role === 'assistant' && index === chatHistory.length - 1 ? <TypingMessage message={msg.content} /> : msg.content}
                                             </p>
+                                        )}
+                                        {msg.role === 'error' && isLast && !isLoading && (
+                                            <button
+                                                data-testid="ai-retry"
+                                                onClick={() => handleFindDoctor(undefined, msg.retryText, { resend: true })}
+                                                className="mt-3 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#38b6ff] text-white text-sm font-bold hover:bg-[#2a9df4] active:scale-95 transition-all"
+                                            >
+                                                <RotateCcw className="w-4 h-4" />
+                                                {t?.aiRetry || 'Try again'}
+                                            </button>
                                         )}
                                         {msg.role === 'assistant' && isLast && !isLoading && msg.quickReplies?.length > 0 && (
                                             <div data-testid="ai-quick-replies" className={`flex flex-wrap gap-2 mt-4 ${isRTL ? 'justify-end' : ''}`}>

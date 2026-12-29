@@ -20,6 +20,7 @@ import { initializeRedis, generalRedisLimiter, authRedisLimiter } from "./middle
 import { publicLimiter, loginLimiter as ipLoginLimiter, signupLimiter as ipSignupLimiter, directoryLimiter } from "./middleware/ipRateLimiter.js";
 import { cspMiddleware, cspReportHandler, frontendCSP } from "./middleware/cspMiddleware.js";
 import { csrfProtection } from "./middleware/csrfMiddleware.js";
+import { searchMedicalData } from "./utils/medicalRag.js";
 
 import http from "http";
 import { initSocket } from "./config/socket.js";
@@ -267,6 +268,12 @@ if (process.env.NODE_ENV !== "test") {
       console.log('   - Rate limiting (in-memory + IP-based)');
       console.log('   - XSS protection');
       console.log('   - NoSQL injection protection');
+      // Load the medical vector cache in the background. Doing it lazily on
+      // the first patient question makes THAT request wait ~20s while 1980
+      // disease embeddings stream in from the database.
+      searchMedicalData('warm up the medical knowledge cache')
+        .then((hits) => console.log(`[RAG] Warm — ${hits.length} matches ready`))
+        .catch(() => {});
     });
   }).catch(err => {
     console.error('❌ Connection failure:', err);

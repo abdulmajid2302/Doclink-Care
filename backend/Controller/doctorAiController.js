@@ -1,4 +1,4 @@
-import { getOpenAIClient, getAIErrorMessage, OPENAI_MODEL, OPENAI_FAST_MODEL } from '../utils/openaiClient.js';
+import { getOpenAIClient, createChatCompletionWithFallback, getAIErrorMessage, OPENAI_MODEL } from '../utils/openaiClient.js';
 import { buildDoctorPracticeContext } from '../utils/doctorAiContext.js';
 import {
   gatherLearningSources,
@@ -96,7 +96,17 @@ export const getDoctorAIAssistant = async (req, res) => {
       }
 
       const gatherStarted = Date.now();
-      const { sources, status, warnings, searchMeta, sourceQuality } = await gatherLearningSources(userQuestion);
+      const emptyGather = {
+        sources: [],
+        status: getLearningSourceStatus(),
+        warnings: ['Live source lookup timed out; answered from medical knowledge.'],
+        searchMeta: {},
+        sourceQuality: 'timeout'
+      };
+      const { sources, status, warnings, searchMeta, sourceQuality } = await Promise.race([
+        gatherLearningSources(userQuestion),
+        new Promise((resolve) => setTimeout(() => resolve(emptyGather), 3500))
+      ]);
       const sourceGrounded = sources.length > 0;
 
       if (isLearningAiDebugEnabled()) {
@@ -144,7 +154,7 @@ Rules:
 - Disclaimer once: "For learning only — verify with primary guidelines before clinical use."
 - Do NOT invent PubMed IDs, WHO URLs, or fake links.
 - Prefer WHO sources for global public-health guidelines; PubMed/Europe PMC for research papers.
-- Structure: Key points → Practical takeaway → Sources.
+- Structure: Simple explanation in plain, easy-to-read bullets → Practical takeaway → Sources (keep it concise, under 180 words unless asked for detail).
 - ${langHint}
 - Integrations: PubMed=${status.pubmed ? 'on' : 'off'}, Europe PMC=${status.europePmc ? 'on' : 'off'}, WHO=${status.who ? 'on' : 'off'}, Tavily=${status.tavily ? 'on' : 'off'}.
 
@@ -158,12 +168,13 @@ ${sourceBlock}
         { role: 'user', content: String(message).trim() }
       ];
 
-      const model = OPENAI_FAST_MODEL || OPENAI_MODEL;
+      const model = OPENAI_MODEL;
       const openaiStarted = Date.now();
-      const completion = await openai.chat.completions.create({
+      const completion = await createChatCompletionWithFallback({
         model,
         messages,
-        temperature: 0.3
+        temperature: 0.3,
+        max_tokens: 800
       });
 
       const reply = completion.choices[0].message.content;
@@ -259,7 +270,7 @@ STRICT:
 - Medical literature → tell them to use Learning mode
 - Off-topic / admin / other doctors / secrets → clear refusal only
 - Clinic assistant questions are NOT off-topic
-- Keep replies scannable (short bullets). No walls of text.
+- Keep replies short, simple, and easy to scan (3–5 short bullets). No walls of text.
 
 PRACTICE DATA JSON:
 ${JSON.stringify(context)}
@@ -271,10 +282,11 @@ ${JSON.stringify(context)}
       { role: 'user', content: String(message).trim() }
     ];
 
-    const completion = await openai.chat.completions.create({
-      model: OPENAI_FAST_MODEL || OPENAI_MODEL,
+    const completion = await createChatCompletionWithFallback({
+      model: OPENAI_MODEL,
       messages,
-      temperature: 0.2
+      temperature: 0.2,
+      max_tokens: 700
     });
 
     return res.json({

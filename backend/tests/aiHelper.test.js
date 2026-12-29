@@ -68,6 +68,20 @@ describe('reply language detection', () => {
     expect(detectReplyLanguage('Kya khana chahiye?')).toMatch(/^Roman Urdu/);
     expect(detectReplyLanguage('What should I eat?')).toBe('English');
   });
+
+  test('Roman Sindhi typed in Latin letters is never mistaken for English', async () => {
+    const { detectReplyLanguage } = await import('../Controller/aiController.js');
+    // One near-unique Sindhi word is enough to switch.
+    expect(detectReplyLanguage('mau ta din dard aahyo')).toMatch(/^Roman Sindhi/);
+    expect(detectReplyLanguage('tawankhe bukhar aahye')).toMatch(/^Roman Sindhi/);
+    expect(detectReplyLanguage('nhan, kiven thik hovo?')).toMatch(/^Roman Sindhi/);
+    // Markers shared with Urdu need two before we switch away from Roman Urdu.
+    expect(detectReplyLanguage('mou aahe')).toMatch(/^Roman Sindhi/);
+    // The app language is the tie-break when the words are shared with Urdu.
+    expect(detectReplyLanguage('mujhe dard hai', 'sd')).toMatch(/^Roman Sindhi/);
+    // ...but plain English stays English even in a Sindhi app.
+    expect(detectReplyLanguage('What should I eat?', 'sd')).toBe('English');
+  });
 });
 
 describe('child dose safety net', () => {

@@ -394,18 +394,18 @@ const DoctorChats = () => {
                                 <p className="text-xs text-slate-400">{t('When a patient messages you, the thread will appear here.')}</p>
                             </div>
                         ) : (
-                            threads.map((t) => {
-                                const m = t.patientMask || {};
+                            threads.map((thread) => {
+                                const m = thread.patientMask || {};
                                 return (
                                     <button
-                                        key={t.threadId}
+                                        key={thread.threadId}
                                         type="button"
-                                        onClick={() => openThread(t.threadId)}
-                                        className={`w-full flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${activeThread === t.threadId
+                                        onClick={() => openThread(thread.threadId)}
+                                        className={`w-full flex items-center gap-3 p-3 rounded-2xl border transition-all text-left ${activeThread === thread.threadId
                                             ? 'border-[#38b6ff]/50 bg-[#38b6ff]/5 shadow-sm'
                                             : 'border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-[#38b6ff]/30 hover:shadow-sm'}`}
                                     >
-                                        <div className={`w-10 h-10 rounded-2xl flex-shrink-0 flex items-center justify-center ${t.urgent ? 'bg-red-500/10 text-red-500' : 'bg-[#38b6ff]/10 text-[#38b6ff]'}`}>
+                                        <div className={`w-10 h-10 rounded-2xl flex-shrink-0 flex items-center justify-center ${thread.urgent ? 'bg-red-500/10 text-red-500' : 'bg-[#38b6ff]/10 text-[#38b6ff]'}`}>
                                             <UserRound className="w-5 h-5" />
                                         </div>
                                         <div className="flex-1 min-w-0">
@@ -414,23 +414,23 @@ const DoctorChats = () => {
                                                     {m.age != null ? `${m.age} yr` : '?'} • {m.gender || 'other'}
                                                 </p>
                                                 <span className="text-[10px] text-gray-400 shrink-0">
-                                                    {t.lastMessageAt ? new Date(t.lastMessageAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}
+                                                    {thread.lastMessageAt ? new Date(thread.lastMessageAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-1.5 mt-0.5">
-                                                {t.urgent ? (
+                                                {thread.urgent ? (
                                                     <span className="flex items-center gap-0.5 text-[9px] font-black text-red-500 uppercase tracking-wider shrink-0">
                                                         <AlertTriangle className="w-3 h-3" /> {t('Urgent')}
                                                     </span>
                                                 ) : null}
-                                                <p className={`text-xs truncate ${t.unreadCount > 0 ? 'text-gray-800 dark:text-slate-100 font-bold' : 'text-gray-400'}`}>
-                                                    {t.lastMessagePreview || 'No messages yet'}
+                                                <p className={`text-xs truncate ${thread.unreadCount > 0 ? 'text-gray-800 dark:text-slate-100 font-bold' : 'text-gray-400'}`}>
+                                                    {thread.lastMessagePreview || t('No messages yet')}
                                                 </p>
                                             </div>
                                         </div>
-                                        {t.unreadCount > 0 && (
+                                        {thread.unreadCount > 0 && (
                                             <span className="shrink-0 w-5 h-5 rounded-full bg-[#38b6ff] text-white text-[10px] font-black flex items-center justify-center">
-                                                {t.unreadCount}
+                                                {thread.unreadCount}
                                             </span>
                                         )}
                                     </button>

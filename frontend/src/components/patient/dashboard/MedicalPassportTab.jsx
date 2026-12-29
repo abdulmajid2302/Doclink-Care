@@ -477,7 +477,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
     <button
       type="button"
       onClick={() => chooseTab(key)}
-      className={`relative px-4 sm:px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
+      className={`relative px-3 sm:px-6 py-2 sm:py-2.5 rounded-xl text-[12px] sm:text-[11px] font-bold transition-all ${
         tab === key
           ? 'bg-[#38b6ff] text-white shadow-lg shadow-blue-500/25'
           : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
@@ -495,34 +495,34 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
   const guide = guideFor();
 
   return (
-    <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="space-y-4 sm:space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Header — the page hero. Doc lives inside it rather than in a thin
           strip beneath it, so the guide reads as part of the page. */}
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#38b6ff] via-[#2ea9ef] to-[#1a8fd4] text-white p-6 sm:p-8 ring-1 ring-inset ring-white/15">
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#38b6ff] via-[#2ea9ef] to-[#1a8fd4] text-white p-4 sm:p-8 ring-1 ring-inset ring-white/15">
         <div className="absolute -top-24 -right-20 w-80 h-80 bg-white/10 blur-3xl rounded-full" />
         <div className="absolute -bottom-28 -left-20 w-80 h-80 bg-[#7ed957]/30 blur-3xl rounded-full" />
 
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
-              <HeartPulse className="w-7 h-7" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+            <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
+              <HeartPulse className="w-5 h-5 sm:w-7 sm:h-7" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-[26px] sm:text-[32px] font-black uppercase tracking-tight leading-none">
+              <h1 className="text-[19px] sm:text-[30px] font-black uppercase tracking-tight leading-none">
                 {t('Medical Data Passport')}
               </h1>
-              <p className="text-[11px] font-black uppercase tracking-[0.18em] text-white/70 mt-2">
+              <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.1em] sm:tracking-[0.18em] text-white/70 mt-1.5 sm:mt-2">
                 {t('Your health history — controlled by you')}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="bg-white/15 border border-white/25 rounded-xl px-4 py-2.5 backdrop-blur-sm">
-              <p className="text-xl font-black leading-none">{stats.total || 0}</p>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="bg-white/15 border border-white/25 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-sm">
+              <p className="text-lg sm:text-xl font-black leading-none">{stats.total || 0}</p>
               <p className="text-[9px] font-black uppercase tracking-widest text-white/70 mt-1.5">{t('Records')}</p>
             </div>
-            <div className="bg-white/15 border border-white/25 rounded-xl px-4 py-2.5 backdrop-blur-sm">
-              <p className="text-xl font-black leading-none">{counts.approved || 0}</p>
+            <div className="bg-white/15 border border-white/25 rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 backdrop-blur-sm">
+              <p className="text-lg sm:text-xl font-black leading-none">{counts.approved || 0}</p>
               <p className="text-[9px] font-black uppercase tracking-widest text-white/70 mt-1.5">{t('Shared')}</p>
             </div>
             <button
@@ -531,7 +531,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
                 chooseTab('records');
                 setShowUpload(true);
               }}
-              className="flex items-center gap-1.5 bg-[#7ed957] hover:bg-[#6bc84a] text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-green-600/25 active:scale-95 transition-all"
+              className="flex items-center gap-1.5 bg-[#7ed957] hover:bg-[#6bc84a] text-white px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl text-[11px] sm:text-[10px] font-black uppercase tracking-wider shadow-lg shadow-green-600/25 active:scale-95 transition-all"
             >
               <Plus className="w-4 h-4" /> {t('Add Record')}
             </button>
@@ -539,16 +539,16 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
         </div>
 
         {/* Doc — big, animated, and part of the hero instead of a strip */}
-        <div className="relative z-10 mt-6 sm:mt-7 flex items-center gap-3 sm:gap-5">
-          <div className="shrink-0 [&>svg]:w-[100px] [&>svg]:h-[100px] sm:[&>svg]:w-[152px] sm:[&>svg]:h-[152px]">
+        <div className="relative z-10 mt-4 sm:mt-7 flex items-center gap-2.5 sm:gap-5">
+          <div className="shrink-0 [&>svg]:w-[62px] [&>svg]:h-[62px] sm:[&>svg]:w-[152px] sm:[&>svg]:h-[152px]">
             <HealthGuardian mood={guide.mood} size={152} />
           </div>
           <div className="relative flex-1 min-w-0 ps-3 sm:ps-4">
-            <div className="relative max-w-xl rounded-2xl bg-white px-4 sm:px-5 py-3 sm:py-3.5 shadow-[0_14px_36px_rgba(11,25,44,0.25)] before:absolute before:start-[-7px] before:top-1/2 before:h-3.5 before:w-3.5 before:-translate-y-1/2 before:rotate-45 before:rounded-[3px] before:bg-white before:content-['']">
+            <div className="relative max-w-xl rounded-2xl bg-white px-3.5 sm:px-5 py-2.5 sm:py-3.5 shadow-[0_14px_36px_rgba(11,25,44,0.25)] before:absolute before:start-[-7px] before:top-1/2 before:h-3.5 before:w-3.5 before:-translate-y-1/2 before:rotate-45 before:rounded-[3px] before:bg-white before:content-['']">
               <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#38b6ff]">
                 {t("Hi, I'm Doc — your passport guide")}
               </p>
-              <p className="text-[13.5px] sm:text-[15px] font-bold leading-relaxed text-slate-700 mt-1.5">
+              <p className="text-[13px] sm:text-[15px] font-bold leading-snug sm:leading-relaxed text-slate-700 mt-1">
                 {guide.message}
               </p>
             </div>
@@ -566,15 +566,15 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
 
       {/* ── MY HEALTH (the classic health document) ────── */}
       {tab === 'health' && (
-        <section className="bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-7" data-testid="passport-health-tab">
+        <section className="bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-7" data-testid="passport-health-tab">
           {/* Certificate-style header */}
-          <div className="text-center mb-6">
+          <div className="text-center mb-4 sm:mb-6">
             <div className="flex items-center justify-center gap-3 mb-2">
               <span className="h-px w-10 sm:w-16 bg-gradient-to-r from-transparent to-[#b8945f]/70" />
               <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#a08b62] dark:text-[#b8945f]">DocLink Health</span>
               <span className="h-px w-10 sm:w-16 bg-gradient-to-l from-transparent to-[#b8945f]/70" />
             </div>
-            <h2 className="font-serif text-xl sm:text-2xl font-black uppercase tracking-[0.14em] text-slate-800 dark:text-slate-100">
+            <h2 className="font-serif text-lg sm:text-2xl font-black uppercase tracking-[0.14em] text-slate-800 dark:text-slate-100">
               {t('Health Record')}
             </h2>
             <div className="mx-auto mt-2.5 h-[3px] w-24 rounded-full bg-gradient-to-r from-[#7ed957] to-[#38b6ff]" />
@@ -632,7 +632,7 @@ const MedicalPassportTab = ({ patient, onEditBasics }) => {
             </div>
           )}
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-2 items-start">
+          <div className="mt-4 sm:mt-6 grid gap-3 sm:gap-4 md:grid-cols-2 items-start">
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 sm:p-5">
               <div className="flex items-center justify-between mb-3.5">
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{t('Record status')}</p>

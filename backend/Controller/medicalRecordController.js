@@ -7,7 +7,7 @@ import ChatThread from '../Models/ChatThread.js';
 import Review from '../Models/Review.js';
 import Doctor from '../Models/Doctor.js';
 import Patient from '../Models/Patient.js';
-import { getOpenAIClient, OPENAI_FAST_MODEL } from '../utils/openaiClient.js';
+import { getOpenAIClient, OPENAI_MODEL, chatParams } from '../utils/openaiClient.js';
 import { formatDoctorName } from '../utils/doctorName.js';
 
 /**
@@ -86,8 +86,8 @@ const extractRecordData = async ({ dataUrl, type }) => {
       'Return ONLY a JSON object: {"summary": string (max 3 sentences), "fields": []}. ' +
       'Do not diagnose, prescribe or interpret.';
 
-  const completion = await client.chat.completions.create({
-    model: OPENAI_FAST_MODEL,
+  const completion = await client.chat.completions.create(chatParams({
+    model: OPENAI_MODEL,
     max_tokens: 1500,
     response_format: { type: 'json_object' },
     messages: [
@@ -99,7 +99,7 @@ const extractRecordData = async ({ dataUrl, type }) => {
         ]
       }
     ]
-  });
+  }));
 
   const parsed = JSON.parse(completion?.choices?.[0]?.message?.content || '{}');
   const fields = sanitizeFields(parsed.fields);
@@ -108,7 +108,7 @@ const extractRecordData = async ({ dataUrl, type }) => {
     fields,
     status: isLab ? (fields.length ? 'complete' : 'partial') : 'partial',
     extractedAt: new Date(),
-    model: OPENAI_FAST_MODEL
+    model: OPENAI_MODEL
   };
 };
 

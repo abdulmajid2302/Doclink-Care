@@ -1,5 +1,5 @@
 import MedicalDisease from "../Models/MedicalDisease.js";
-import { getOpenAIClient } from "./openaiClient.js";
+import { getOpenAIClient, OPENAI_MODEL } from "./openaiClient.js";
 
 const getOpenAI = () => getOpenAIClient();
 
@@ -9,7 +9,7 @@ const getOpenAI = () => getOpenAIClient();
 export const extractSymptoms = async (text) => {
     try {
         const response = await getOpenAI().chat.completions.create({
-            model: "gpt-4o-mini",
+            model: OPENAI_MODEL,
             messages: [
                 {
                     role: "system",
@@ -45,6 +45,9 @@ export const searchMedicalData = async (queryText) => {
             model: "text-embedding-3-small",
             input: queryText,
         });
+        // Cheap model, but it runs once per patient question — log it so the
+        // whole cost of one reply is visible in one place.
+        console.log(`[AI][embed] text-embedding-3-small in=${embeddingResponse?.usage?.prompt_tokens ?? '?'} tot=${embeddingResponse?.usage?.total_tokens ?? '?'}`);
         const queryEmbedding = embeddingResponse.data[0].embedding;
 
         // 2. Fetch all medical data (Cached in-memory to prevent database latency)

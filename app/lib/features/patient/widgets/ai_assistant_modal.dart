@@ -21,6 +21,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/permissions/permission_gate.dart';
 import '../../../core/theme/web_type.dart';
 import '../../../shared/widgets/doctor_avatar.dart';
+import '../data/ai_chat_history.dart';
 import '../data/patient_repository.dart';
 import '../../../shared/widgets/legal_links.dart';
 import '../models/doctor_model.dart';
@@ -131,6 +132,19 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
   final _scroll = ScrollController();
   final List<_Message> _messages = [_Message.assistant(_greeting.tr)];
 
+  // ── saved history ──
+  // Kept encrypted on the device and namespaced by account, so a conversation
+  // comes back when the same patient signs in again and stays invisible to
+  // anyone else who uses this phone. A guest keeps nothing: there is no
+  // account to key it against, exactly as on the web.
+  final _history = AiChatHistory();
+  String _sessionId = '';
+  String _patientId = '';
+
+  /// Set as soon as the patient speaks, so a slow restore can never replace
+  /// a question they have already typed.
+  bool _touched = false;
+
   String? _city;
   bool _showCityPrompt = false;
 
@@ -200,6 +214,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
     _input.addListener(() => setState(() {}));
     if (widget.initialQuery != null) _input.text = widget.initialQuery!;
     _restoreCity();
+    _restoreHistory();
   }
 
   Future<void> _restoreCity() async {
@@ -594,6 +609,7 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
     final image = _imageBytes;
     final mime = _imageMime;
     final nearby = filter == 'nearest' || filter == 'city';
+    _touched = true;
 
     setState(() {
       _messages.add(_Message.user(text, image: image));
@@ -678,12 +694,228 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
       // No offline substitute: say what went wrong, like the web's toast.
       _toast(e.message);
     } finally {
+      // Save once the turn is over so the answer is part of the thread.
+      unawaited(_persistChat());
       if (mounted) setState(() => _loading = false);
       _scrollToEnd();
     }
   }
 
+  static String _newSessionId() =>
+      'c${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}'
+      '${DateTime.now().microsecond.toRadixString(36)}';
+
+  /// The first thing the patient actually said, collapsed to one line — the
+  /// same label the web puts on a saved chat in its list.
+  static String _titleOf(List<AiChatMessage> text) {
+    for (final m in text) {
+      if (m.isUser && m.content.trim().isNotEmpty) {
+        final flat = m.content.replaceAll(RegExp(r'\s+'), ' ').trim();
+        return flat.length <= 70 ? flat : flat.substring(0, 70);
+      }
+    }
+    return 'Chat';
+  }
+
+  /// Reopens the last conversation this patient had, once the encrypted store
+  /// is readable. A guest is skipped, and so is any patient who has already
+  /// started typing while the read was in flight.
+  Future<void> _restoreHistory() async {
+    final session = ref.read(sessionProvider);
+    if (!session.isSignedIn || session.userId.isEmpty) return;
+    _patientId = session.userId;
+    final sessions = await _history.load(_patientId);
+    if (!mounted || _touched || sessions.isEmpty) return;
+    final last = sessions.first;
+    if (last.messages.isEmpty) return;
+    setState(() {
+      _sessionId = last.id;
+      _messages
+        ..clear()
+        ..addAll([
+          for (final m in last.messages)
+            m.isUser ? _Message.user(m.content) : _Message.assistant(m.content),
+        ]);
+    });
+  }
+
+  /// Writes the current thread into the encrypted store. The thread is read
+  /// before the first `await`, so calling this immediately before starting a
+  /// new session still captures everything that was said.
+  Future<void> _persistChat() async {
+    final patientId = _patientId;
+    if (patientId.isEmpty) return; // guest: there is no account to key it on
+    final text = <AiChatMessage>[
+      for (final m in _messages)
+        if (m.content.isNotEmpty)
+          AiChatMessage(isUser: m.isUser, content: m.content),
+    ];
+    var spoken = false;
+    for (final m in text) {
+      if (m.isUser) {
+        spoken = true;
+        break;
+      }
+    }
+    if (!spoken) return; // a greeting on its own is not a conversation
+    if (_sessionId.isEmpty) _sessionId = _newSessionId();
+    await _history.save(
+      patientId,
+      AiChatSession(
+        id: _sessionId,
+        title: _titleOf(text),
+        updatedAt: DateTime.now(),
+        messages: AiChatHistory.trimMessages(text),
+      ),
+    );
+  }
+
+  /// Opens the saved conversations. Only this account's own chats are listed —
+  /// the store is namespaced by patient, so nothing else can appear here.
+  Future<void> _showChatHistory() async {
+    final patientId = _patientId;
+    if (patientId.isEmpty) return;
+    var sessions = await _history.load(patientId);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.62,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 22, 20, 6),
+                  child: Text(
+                    'Your saved chats',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: sessions.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No saved chats yet.',
+                            style: TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                          itemCount: sessions.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (sheetContext, i) {
+                            final s = sessions[i];
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () {
+                                      Navigator.of(sheetContext).pop();
+                                      setState(() {
+                                        _sessionId = s.id;
+                                        _touched = true;
+                                        _hasRecommendations = false;
+                                        _messages
+                                          ..clear()
+                                          ..addAll([
+                                            for (final m in s.messages)
+                                              m.isUser
+                                              ? _Message.user(m.content)
+                                              : _Message.assistant(m.content),
+                                          ]);
+                                      });
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 13,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF8FAFC),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                                      ),
+                                      child: Text(
+                                        s.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  tooltip: 'Delete this chat',
+                                  icon: const Icon(
+                                    LucideIcons.trash2,
+                                    size: 17,
+                                    color: Color(0xFF94A3B8),
+                                  ),
+                                  onPressed: () async {
+                                    await _history.forget(patientId, s.id);
+                                    if (!sheetContext.mounted) return;
+                                    setSheetState(() {
+                                      sessions = sessions.where((x) => x.id != s.id).toList();
+                                    });
+                                  },
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                ),
+                if (sessions.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFEF4444),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(color: Color(0xFFFECACA)),
+                        ),
+                      ),
+                      onPressed: () async {
+                        await _history.clearAll(patientId);
+                        if (!sheetContext.mounted) return;
+                        setSheetState(() => sessions = const []);
+                      },
+                      child: const Text(
+                        'Clear all chats',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _resetChat() {
+    // Keep what was said first: the thread stays in the saved list.
+    unawaited(_persistChat());
     setState(() {
       _messages
         ..clear()
@@ -693,6 +925,8 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
       _imageBytes = null;
       _input.clear();
     });
+    _sessionId = _newSessionId();
+    _touched = false;
   }
 
   // -------------------------------------------------------------- build
@@ -840,6 +1074,12 @@ class _AIAssistantModalState extends ConsumerState<AIAssistantModal> {
                 ),
               ),
             ),
+          ),
+          const SizedBox(width: 2),
+          _headerButton(
+            LucideIcons.history,
+            'Saved chats',
+            _patientId.isEmpty ? null : () => unawaited(_showChatHistory()),
           ),
           const SizedBox(width: 2),
           _headerButton(

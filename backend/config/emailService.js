@@ -206,6 +206,64 @@ const senderAddress = () => {
   const angle = /<([^>]+)>/.exec(from);
   return angle ? angle[1] : from;
 };
+const escapeHtml = (v = '') =>
+  String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const DOCLINK_LOGO_URL = `${(process.env.FRONTEND_URL || 'https://doclink.life').replace(/\/$/, '')}/favicon.png`;
+
+/**
+ * Classic, executive-grade DocLink email wrapper with the official DocLink
+ * favicon/logo, clean slate-and-navy styling, and mobile-safe table layout.
+ */
+const buildClassicEmail = ({ subtitle = 'Healthcare Platform', bodyHtml, footerNote = '' }) => `
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f1f5f9;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(15,23,42,0.06);">
+          <tr>
+            <td style="background-color:#0f172a;padding:24px 32px;border-bottom:3px solid #38b6ff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <table role="presentation" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="background-color:#ffffff;border-radius:10px;padding:4px;line-height:0;vertical-align:middle;">
+                          <img src="${DOCLINK_LOGO_URL}" width="34" height="34" alt="DocLink" style="display:block;border:0;border-radius:6px;" />
+                        </td>
+                        <td style="padding-left:12px;vertical-align:middle;">
+                          <div style="font-size:20px;font-weight:800;letter-spacing:-0.4px;color:#ffffff;line-height:1.1;">
+                            Doc<span style="color:#38b6ff;">Link</span>
+                          </div>
+                          <div style="font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:#94a3b8;margin-top:3px;">
+                            ${escapeHtml(subtitle)}
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:34px 32px;color:#334155;font-size:15px;line-height:1.65;">
+              ${bodyHtml}
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#f8fafc;padding:20px 32px;border-top:1px solid #e2e8f0;text-align:center;">
+              ${footerNote ? `<p style="margin:0 0 8px 0;font-size:12px;color:#64748b;">${footerNote}</p>` : ''}
+              <p style="margin:0;font-size:11.5px;color:#94a3b8;">
+                &copy; ${new Date().getFullYear()} DocLink Medical Services &middot; <a href="https://doclink.life" style="color:#38b6ff;text-decoration:none;font-weight:600;">doclink.life</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+`;
+
 // Send approval email to doctor
 export const sendApprovalEmail = async (doctorEmail, doctorName) => {
   if (!transporter) {
@@ -213,27 +271,24 @@ export const sendApprovalEmail = async (doctorEmail, doctorName) => {
     return { success: false, error: 'Email service not configured' };
   }
   try {
+    const loginUrl = `${(process.env.FRONTEND_URL || 'https://doclink.life').replace(/\/$/, '')}/doctor/login`;
     const mailOptions = {
       from: getFromAddress(),
       to: doctorEmail,
       replyTo: 'contact@doclink.life',
       subject: 'Doctor Registration Approved - DocLink',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #38b6ff;">Congratulations, ${doctorName}!</h2>
-          <p>Your doctor registration has been <strong style="color: #7ed957;">approved</strong> by the admin.</p>
-          <p>You can now login to your account and start accepting appointments.</p>
-          <p style="margin-top: 30px;">
-            <a href="${process.env.FRONTEND_URL || 'https://doclink.life'}/doctor/login" 
-               style="background-color: #38b6ff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-              Login Now
-            </a>
-          </p>
-          <p style="margin-top: 20px; color: #666; font-size: 14px;">
-            If you have any questions, please contact our support team at <a href="mailto:contact@doclink.life">contact@doclink.life</a>.
-          </p>
-        </div>
-      `
+      html: buildClassicEmail({
+        subtitle: 'Doctor Verification',
+        bodyHtml: `
+          <h2 style="margin:0 0 14px 0;font-size:20px;color:#0f172a;">Congratulations, Dr. ${escapeHtml(doctorName)}</h2>
+          <p style="margin:0 0 14px 0;">Your doctor registration has been <strong style="color:#16a34a;">approved</strong> by the DocLink verification team.</p>
+          <p style="margin:0 0 24px 0;">You can now sign in to your portal to manage clinics, schedules, and patient appointments.</p>
+          <div style="text-align:center;margin:26px 0 8px;">
+            <a href="${loginUrl}" style="background-color:#0f172a;color:#ffffff;padding:12px 28px;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px;display:inline-block;">Sign In to Doctor Portal</a>
+          </div>
+        `,
+        footerNote: 'Questions? Contact our support team at contact@doclink.life.'
+      })
     };
     const info = await transporter.sendMail(mailOptions);
     console.log('Approval email sent:', info.messageId);
@@ -533,40 +588,18 @@ export const sendOTPEmail = async (email, name, otp) => {
     return { success: false, error: 'Email service not configured' };
   }
   try {
-    const html = primaryIsGmail
-      ? `<div style="font-family: Arial, sans-serif; font-size: 15px; color: #1e293b; line-height: 1.6;">
-           <p>Hi ${escapeHtml(name)},</p>
-           <p>Your DocLink verification code is: <strong style="font-size: 18px; letter-spacing: 2px;">${otp}</strong></p>
-           <p>This code expires in 10 minutes.</p>
-           <p style="color: #64748b; font-size: 13px;">— DocLink</p>
-         </div>`
-      : `
-        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-          <div style="background-color: #38b6ff; padding: 30px; text-align: center;">
-            <h1 style="color: white; margin: 0; font-size: 24px;">DocLink</h1>
-          </div>
-          <div style="padding: 40px 30px; background-color: #ffffff; text-align: center;">
-            <p style="font-size: 16px; color: #475569; margin-bottom: 25px;">Hello <strong>${escapeHtml(name)}</strong>,</p>
-            <p style="font-size: 16px; color: #475569; line-height: 1.6; margin-bottom: 30px;">
-              Here is the 6-digit code to verify your identity:
-            </p>
-            <div style="background-color: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 20px; display: inline-block; margin-bottom: 30px;">
-              <span style="font-size: 32px; font-weight: 800; letter-spacing: 10px; color: #1e293b; font-family: monospace;">${otp}</span>
-            </div>
-            <p style="font-size: 14px; color: #64748b; margin-top: 10px;">
-              This code will expire in 10 minutes.
-            </p>
-            <p style="font-size: 14px; color: #ef4444; font-weight: 600; margin-top: 25px;">
-              If you did not request this code, please secure your account immediately.
-            </p>
-          </div>
-          <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
-            <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-              &copy; ${new Date().getFullYear()} DocLink Medical Services. All rights reserved.
-            </p>
-          </div>
+    const html = buildClassicEmail({
+      subtitle: 'Account Verification',
+      bodyHtml: `
+        <p style="margin:0 0 14px 0;font-size:15px;">Hello <strong>${escapeHtml(name)}</strong>,</p>
+        <p style="margin:0 0 22px 0;color:#475569;">Please use the following 6-digit verification code to confirm your identity on DocLink:</p>
+        <div style="background-color:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:18px 24px;text-align:center;margin:0 0 22px 0;">
+          <span style="font-size:30px;font-weight:800;letter-spacing:8px;color:#0f172a;font-family:'Courier New',Courier,monospace;">${escapeHtml(otp)}</span>
         </div>
-      `;
+        <p style="margin:0 0 10px 0;font-size:13.5px;color:#64748b;">This code is valid for <strong>10 minutes</strong>. For your security, never share this code with anyone—DocLink staff will never ask for it.</p>
+      `,
+      footerNote: 'If you did not request this code, you can safely ignore this message or secure your account.'
+    });
 
     const mailOptions = {
       from: getFromAddress(),
@@ -898,8 +931,6 @@ export const sendChatNotificationEmail = async ({
   }
 };
 
-const escapeHtml = (v = '') => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
 /** 6-digit code for signing in on a new device. */
 export const sendDeviceCodeEmail = async (email, name, code, deviceLabel) => {
   if (!transporter) {
@@ -912,21 +943,18 @@ export const sendDeviceCodeEmail = async (email, name, code, deviceLabel) => {
       to: email,
       replyTo: 'contact@doclink.life',
       subject: `${code} is your DocLink sign-in code`,
-      html: `
-        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-          <div style="background-color: #0f172a; padding: 28px; text-align: center;">
-            <h1 style="color: white; margin: 0; font-size: 22px;">Sign-in from a new device</h1>
+      html: buildClassicEmail({
+        subtitle: 'New Device Sign-In',
+        bodyHtml: `
+          <p style="margin:0 0 14px 0;">Hello <strong>${escapeHtml(name)}</strong>,</p>
+          <p style="margin:0 0 18px 0;color:#475569;">A sign-in attempt was made from <strong>${escapeHtml(deviceLabel)}</strong>. Enter the verification code below to authorize this device:</p>
+          <div style="background-color:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:18px 24px;text-align:center;margin:0 0 20px 0;">
+            <span style="font-size:30px;font-weight:800;letter-spacing:8px;color:#0f172a;font-family:'Courier New',Courier,monospace;">${escapeHtml(code)}</span>
           </div>
-          <div style="padding: 36px 30px; background-color: #ffffff; text-align: center;">
-            <p style="font-size: 16px; color: #475569;">Hello <strong>${escapeHtml(name)}</strong>,</p>
-            <p style="font-size: 15px; color: #475569; line-height: 1.6;">Someone entered your correct password on <strong>${escapeHtml(deviceLabel)}</strong>. To finish signing in, enter this code:</p>
-            <div style="background-color: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 18px 26px; display: inline-block; margin: 16px 0 22px;">
-              <span style="font-size: 32px; font-weight: 800; letter-spacing: 10px; color: #1e293b; font-family: monospace;">${code}</span>
-            </div>
-            <p style="font-size: 14px; color: #64748b;">The code expires in 10 minutes. DocLink staff will never ask you for it.</p>
-            <p style="font-size: 14px; color: #ef4444; font-weight: 600; margin-top: 22px;">Not you? Do not share this code, and change your password now.</p>
-          </div>
-        </div>`
+          <p style="margin:0;font-size:13.5px;color:#64748b;">This code expires in 10 minutes. DocLink staff will never ask you for it.</p>
+        `,
+        footerNote: 'Not you? Do not share this code and change your password immediately.'
+      })
     });
     return { success: true };
   } catch (error) {
@@ -945,18 +973,19 @@ export const sendNewDeviceAlertEmail = async (email, deviceLabel, ip, when) => {
       to: email,
       replyTo: 'contact@doclink.life',
       subject: 'New sign-in to your DocLink account',
-      html: `
-        <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-          <div style="background-color: #0f172a; padding: 24px; text-align: center;">
-            <h1 style="color: white; margin: 0; font-size: 20px;">New device signed in</h1>
+      html: buildClassicEmail({
+        subtitle: 'Security Alert',
+        bodyHtml: `
+          <p style="margin:0 0 14px 0;">Your DocLink account was signed in on a new device:</p>
+          <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;margin:0 0 16px 0;font-size:14px;">
+            <div><strong>Device:</strong> ${escapeHtml(deviceLabel)}</div>
+            <div style="margin-top:4px;"><strong>Time:</strong> ${escapeHtml(time)} (PKT)</div>
+            <div style="margin-top:4px;"><strong>IP Address:</strong> ${escapeHtml(ip || 'unknown')}</div>
           </div>
-          <div style="padding: 30px; background-color: #ffffff; color: #475569; font-size: 15px; line-height: 1.6;">
-            <p>Your DocLink account was just signed in on a new device:</p>
-            <p><strong>Device:</strong> ${escapeHtml(deviceLabel)}<br/><strong>Time:</strong> ${escapeHtml(time)} (Pakistan time)<br/><strong>Network address:</strong> ${escapeHtml(ip || 'unknown')}</p>
-            <p>If this was you, you don't need to do anything.</p>
-            <p style="color: #ef4444; font-weight: 600;">If it wasn't you, change your password now and use "Sign out all other devices" in your profile.</p>
-          </div>
-        </div>`
+          <p style="margin:0 0 10px 0;color:#475569;">If this was you, no further action is needed.</p>
+          <p style="margin:0;color:#dc2626;font-weight:600;font-size:13.5px;">If you do not recognize this activity, change your password now and sign out of all other devices from your profile.</p>
+        `
+      })
     });
     return { success: true };
   } catch (error) {

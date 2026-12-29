@@ -444,6 +444,7 @@ const PatientShell = () => {
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* ── Desktop sidebar ─────────────────────────────── */}
       <aside
+        data-left-sidebar="true"
         className={`hidden lg:flex fixed inset-y-0 z-40 w-60 flex-col bg-white border-slate-200 ${
           isRTL ? 'right-0 border-l' : 'left-0 border-r'
         }`}
@@ -615,10 +616,10 @@ const PatientShell = () => {
               <Phone className="w-4 h-4" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[8px] font-black uppercase tracking-[0.18em] text-red-400">
+              <span className="block text-[10px] font-black uppercase tracking-[0.14em] text-red-400">
                 {t.emergency}
               </span>
-              <span className="block text-[11px] font-black text-red-600 truncate">
+              <span className="block text-[13px] font-black leading-tight text-red-600 truncate">
                 {t.callRescue}
               </span>
             </span>
@@ -664,10 +665,10 @@ const PatientShell = () => {
                   </span>
                 </div>
                 <div className={`min-w-0 flex-1 ${isRTL ? 'text-right' : 'text-left'}`}>
-                  <p className="text-xs font-black text-slate-800 truncate">
+                  <p className="text-[13px] font-black text-slate-800 truncate">
                     {authState.name || t.patient}
                   </p>
-                  <p className="text-[8px] font-black text-[#7ed957] uppercase tracking-widest truncate">
+                  <p className="text-[11px] font-bold text-[#2f8f34] truncate">
                     {t.verifiedAccount}
                   </p>
                 </div>
@@ -686,7 +687,7 @@ const PatientShell = () => {
                   <LogOut className="w-4 h-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-black uppercase tracking-[0.18em]">
+                  <span className="block text-[13px] font-bold leading-tight">
                     {t.logout}
                   </span>
                 </span>
@@ -697,29 +698,38 @@ const PatientShell = () => {
               <button
                 type="button"
                 onClick={() => navigate('/patient/signup')}
-                className="w-full py-2.5 bg-[#38b6ff] text-white text-[11px] font-black uppercase tracking-widest rounded-xl hover:bg-[#2a9de6] transition-all shadow-lg shadow-blue-500/20 active:scale-95"
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl bg-[#0f7ac0] text-white hover:bg-[#0d6ba6] transition-all shadow-lg shadow-blue-600/20 active:scale-95 ${
+                  isRTL ? 'flex-row-reverse text-right' : ''
+                }`}
               >
-                {t.signUp}
+                <span className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                  <User className="w-4 h-4" />
+                </span>
+                <span className="min-w-0 text-[13.5px] font-bold">{t.signUp}</span>
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/patient/login')}
-                className={`w-full py-2.5 text-[11px] font-black uppercase tracking-widest rounded-xl border border-slate-200 text-slate-600 hover:border-[#38b6ff] hover:text-[#38b6ff] transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
-                  isRTL ? 'flex-row-reverse' : ''
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-[#0f7ac0] hover:text-[#0f7ac0] transition-all active:scale-95 ${
+                  isRTL ? 'flex-row-reverse text-right' : ''
                 }`}
               >
-                <LogIn className="w-3.5 h-3.5" />
-                {t.signIn}
+                <span className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                  <LogIn className="w-4 h-4" />
+                </span>
+                <span className="min-w-0 text-[13.5px] font-bold">{t.signIn}</span>
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/doctor/login')}
-                className={`w-full py-2.5 text-[11px] font-black uppercase tracking-widest rounded-xl border-2 border-[#7ed957]/30 text-[#7ed957] hover:bg-[#7ed957]/5 hover:border-[#7ed957] transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
-                  isRTL ? 'flex-row-reverse' : ''
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl border border-[#7ed957]/60 bg-[#7ed957]/10 text-[#2f8f34] hover:bg-[#7ed957]/20 hover:border-[#7ed957] transition-all active:scale-95 ${
+                  isRTL ? 'flex-row-reverse text-right' : ''
                 }`}
               >
-                <Stethoscope className="w-3.5 h-3.5" />
-                {t.joinDoctor}
+                <span className="w-8 h-8 rounded-lg bg-[#7ed957]/25 flex items-center justify-center shrink-0">
+                  <Stethoscope className="w-4 h-4" />
+                </span>
+                <span className="min-w-0 text-[13.5px] font-bold">{t.joinDoctor}</span>
               </button>
             </>
           )}
