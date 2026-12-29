@@ -1,44 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://doclink.life/</loc>
-    <lastmod>2026-03-10</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-logo.png</image:loc>
+      <image:title>DocLink Official Logo</image:title>
+      <image:caption>DocLink Care official logo — healthcare platform in Pakistan</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-doctor-patient.png</image:loc>
+      <image:title>DocLink — Linking Doctors and Patients</image:title>
+      <image:caption>DocLink Care connecting verified doctors with patients for appointments and health records</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-care-hero.png</image:loc>
+      <image:title>DocLink Care Healthcare Platform</image:title>
+      <image:caption>DocLink Care digital clinic, appointments, and verified medical passport</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://doclink.life/images/favicon.png</image:loc>
+      <image:title>DocLink Favicon</image:title>
+      <image:caption>DocLink brand icon</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://doclink.life/patient</loc>
-    <lastmod>2026-03-10</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://doclink.life/images/doclink-doctor-patient.png</image:loc>
+      <image:title>Find Verified Doctors on DocLink</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://doclink.life/patient/signup</loc>
-    <lastmod>2026-03-10</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://doclink.life/doctor/signup</loc>
-    <lastmod>2026-03-10</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://doclink.life/help-center</loc>
-    <lastmod>2026-03-10</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://doclink.life/privacy-policy</loc>
-    <lastmod>2026-03-10</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://doclink.life/terms-of-service</loc>
-    <lastmod>2026-03-10</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
