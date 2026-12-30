@@ -19,6 +19,7 @@ import { auditLogger, errorLogger } from "./middleware/auditLogger.js";
 import { initializeRedis, generalRedisLimiter, authRedisLimiter } from "./middleware/redisRateLimiter.js";
 import { publicLimiter, loginLimiter as ipLoginLimiter, signupLimiter as ipSignupLimiter, directoryLimiter } from "./middleware/ipRateLimiter.js";
 import { cspMiddleware, cspReportHandler, frontendCSP } from "./middleware/cspMiddleware.js";
+import { uploadAccess } from "./middleware/uploadAccess.js";
 import { csrfProtection } from "./middleware/csrfMiddleware.js";
 import { searchMedicalData } from "./utils/medicalRag.js";
 
@@ -133,7 +134,12 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// /uploads used to be served by bare express.static — no token, no ownership
+// check — so any leaked URL gave permanent unauthenticated access to lab
+// reports, prescriptions, PMDC licences and chat media, bypassing the
+// DataConsent gating the API enforces. Every read now authenticates via the
+// HttpOnly doclink_token cookie and proves ownership first.
+app.use('/uploads', uploadAccess, express.static(path.join(__dirname, 'uploads')));
 
 // Rate limiting configurations (Hardened for Anti-Scraping & AI API Protection)
 // Using both in-memory (express-rate-limit) and Redis-backed limiters for defense in depth
