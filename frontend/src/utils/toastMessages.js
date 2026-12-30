@@ -27,6 +27,10 @@ const TECHNICAL_PATTERNS = [
     // OpenAI / GPT / API errors — never show to users
     { test: /openai|gpt-?\d|chat\.completions|max_tokens|completion_tokens|prompt_tokens|token type|model_not_found|insufficient_quota|invalid_api_key|OPENAI_MODEL|\.env/i, message: 'AI assistant is temporarily unavailable. Please try again later.' },
     { test: /context_length|maximum context|token limit|too many tokens/i, message: 'Your message is too long. Please shorten it and try again.' },
+    // An exhausted prepaid balance is NOT a busy server: waiting and retrying
+    // can never succeed, so never send users into a retry loop. Match before
+    // the generic 429 rule, because OpenAI's credit error text contains "429".
+    { test: /no credits remaining|credit_balance_exhausted|insufficient.?balance|add credits to continue/i, message: 'The AI assistant is unavailable right now. You can still find a doctor or book an appointment.' },
     { test: /rate.?limit|too many requests|429/i, message: 'AI is busy right now. Please wait a moment and try again.' },
     { test: /ai took too long|timed out/i, message: 'AI took too long to respond. Please try again.' },
 ];

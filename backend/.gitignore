@@ -28,4 +28,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Throwaway diagnostic scripts — they can contain test credentials, so they
+# must never be swept into a commit by `git add -A`.
+tmp_*.mjs
+tmp_*.js
+
 

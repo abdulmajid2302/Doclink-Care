@@ -13,6 +13,7 @@ import { beginLogoutOnce, showLogoutConfirmToast, showLogoutSuccessToast } from 
 import api from '../../utils/api';
 import { DoctorDashboardSkeleton } from '../../components/patient/SkeletonLoaders';
 import { useTranslation } from '../../contexts/TranslationContext';
+import { formatDoctorName } from '../../utils/doctorName';
 
 const translations = {
   en: {
@@ -140,7 +141,7 @@ const DoctorHome = () => {
     showLogoutConfirmToast((toastItem) => (
       <div className="flex flex-col gap-3 p-1">
         <p className="font-semibold text-gray-800 text-sm">
-          {t.logoutConfirm} <span className="text-blue-600 font-black text-left">{t.dr} {doctor?.name || 'Doctor'}</span>?
+          {t.logoutConfirm} <span className="text-blue-600 font-black text-left">{formatDoctorName(doctor?.name) || 'Doctor'}</span>?
         </p>
         <div className="flex gap-2 justify-end">
           <button
@@ -231,7 +232,7 @@ const DoctorHome = () => {
           <div className={`space-y-2 ${isLocal ? 'text-right' : 'text-left'}`}>
             <h1 className={`text-4xl md:text-5xl font-black text-slate-900 dark:text-slate-100 tracking-tight transition-colors duration-300 flex items-center gap-2 ${isLocal ? 'flex-row-reverse' : ''}`} dir={isLocal ? 'rtl' : 'ltr'}>
               <span>{t.welcome}</span>
-              <span className="text-[#38b6ff]">{t.dr} {doctor.name.split(' ')[0]}</span>
+              <span className="text-[#38b6ff]">{formatDoctorName(doctor.name).split(' ').slice(0, 2).join(' ')}</span>
             </h1>
             <p className="text-slate-500 dark:text-slate-400 font-medium text-lg min-h-[1.75rem]">{t.dailyOverview}</p>
           </div>

@@ -12,6 +12,9 @@ const AI_TIMEOUT = 'AI took too long to respond. Please try again.';
 const AI_BUSY = 'AI is busy right now. Please wait a moment and try again.';
 const AI_MESSAGE_TOO_LONG = 'Your message is too long. Please shorten it and try again.';
 const AI_BAD_KEY = 'OpenAI API key is invalid or expired. Set OPENAI_API_KEY to a sk-proj-... key in Render (production) or backend/.env (local), then redeploy/restart.';
+// Running out of prepaid credit is permanent until someone tops up, so this
+// must never say "try again later" — that sends users into a retry loop.
+const AI_NO_CREDITS = 'The AI assistant is unavailable right now. You can still find a doctor or book an appointment.';
 
 const envPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '.env');
 
@@ -82,10 +85,11 @@ export const getAIErrorMessage = (error) => {
         code === 'credit_balance_exhausted' ||
         code === 'insufficient_quota' ||
         msg.includes('no credits remaining') ||
+        msg.includes('add credits') ||
         msg.includes('insufficient_quota') ||
         msg.includes('insufficient balance')
     ) {
-        return AI_UNAVAILABLE;
+        return AI_NO_CREDITS;
     }
     if (msg.includes('billing') || msg.includes('quota')) {
         return AI_BUSY;

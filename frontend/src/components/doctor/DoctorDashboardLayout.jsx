@@ -28,6 +28,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../../assets/logo.png';
 import DoctorAvatar from './DoctorAvatar';
+import { formatDoctorName } from '../../utils/doctorName';
 import Breadcrumbs from '../Breadcrumbs';
 import Footer from '../common/Footer';
 import AnnouncementBanner from '../common/AnnouncementBanner';
@@ -468,7 +469,7 @@ const DoctorDashboardLayout = ({ children, activePage, onNavigate, doctor, onLog
                         <div className="flex items-center space-x-3 mb-6 p-3 rounded-2xl bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 group hover:bg-white dark:hover:bg-slate-700 hover:shadow-xl transition-all duration-500 cursor-pointer" onClick={() => handleNavigate('profile')}>
                             <DoctorAvatar doctor={doctor} size="md" />
                             <div className={`flex-1 min-w-0 ${isLocal ? 'text-right mr-3' : 'ml-3'}`}>
-                                <p className="text-sm font-black text-[#0f172a] dark:text-slate-200 truncate" dir={isLocal ? 'rtl' : 'ltr'}>{t.dr} {doctor?.name?.split(' ')[0]}</p>
+                                <p className="text-sm font-black text-[#0f172a] dark:text-slate-200 truncate" dir={isLocal ? 'rtl' : 'ltr'}>{formatDoctorName(doctor?.name).split(' ').slice(0, 2).join(' ') || t.dr}</p>
                                 <p className="text-[9px] font-black text-gray-400 dark:text-slate-500 uppercase tracking-widest truncate">{doctor?.specialization}</p>
                             </div>
                         </div>
