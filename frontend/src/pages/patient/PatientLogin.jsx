@@ -219,6 +219,7 @@ const PatientLogin = () => {
           </div>
 
           <GoogleSignInButton
+            turnstileToken={turnstileToken}
             onSuccess={(data) => {
               login(data, 'patient');
               setTimeout(() => {

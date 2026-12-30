@@ -24,6 +24,12 @@ const TurnstileWidget = ({ onVerify, theme = 'auto' }) => {
             },
             'expired-callback': () => {
               if (isMounted && onVerify) onVerify('');
+              // Cloudflare tokens last ~5 minutes and are single-use. Reset
+              // immediately so the next submit always has a fresh token,
+              // instead of failing with "CAPTCHA required".
+              if (isMounted && window.turnstile && widgetIdRef.current !== null) {
+                try { window.turnstile.reset(widgetIdRef.current); } catch { /* ignore */ }
+              }
             },
             'error-callback': () => {
               if (isMounted && onVerify) onVerify('development-bypass-token');

@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/toastMessages';
 import api from '../../utils/api';
 
-const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoint = '/api/patient/google-login', role = 'Patient' }) => {
+const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoint = '/api/patient/google-login', role = 'Patient', turnstileToken }) => {
     const containerRef = useRef(null);
     const [buttonWidth, setButtonWidth] = useState(320);
 
@@ -24,9 +24,22 @@ const GoogleSignInButton = ({ onSuccess, label = 'Continue with Google', endpoin
     const handleSuccess = async (credentialResponse) => {
         const loadingToast = toast.loading('Signing in with Google...');
         try {
+            // `/google-login` runs verifyCaptcha, so the Turnstile token must
+            // ride along with the credential. Without it the API answers 400
+            // "Security verification (CAPTCHA) required" and Google sign-in
+            // can never succeed. Pages without a widget omit the prop entirely,
+            // which is why the token is only attached when one was supplied.
+            if (turnstileToken !== undefined && !turnstileToken) {
+                toast.error('The security check expired. Please refresh the page and try Google sign-in again.', { id: loadingToast });
+                return;
+            }
+
             const data = await api(endpoint, {
                 method: 'POST',
-                body: JSON.stringify({ credential: credentialResponse.credential })
+                body: JSON.stringify({
+                    credential: credentialResponse.credential,
+                    ...(turnstileToken ? { turnstileToken } : {})
+                })
             });
 
             toast.success(`Welcome, ${data.data?.name || role}!`, { id: loadingToast });
