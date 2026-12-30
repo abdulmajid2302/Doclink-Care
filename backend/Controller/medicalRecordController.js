@@ -301,12 +301,19 @@ export const listAccessRequests = async (req, res) => {
       .sort({ updatedAt: -1 })
       .limit(100)
       .populate('doctorId', 'name specialization profileImage city')
+      .populate('recordIds', 'title type recordDate')
       .lean();
 
     const data = consents.map((c) => ({
       _id: c._id,
       status: c.status,
       scopes: c.scopes,
+      recordIds: Array.isArray(c.recordIds) ? c.recordIds.map((r) => String(r._id || r)) : [],
+      sharedRecords: Array.isArray(c.recordIds)
+        ? c.recordIds
+            .filter((r) => r && typeof r === 'object' && r.title)
+            .map((r) => ({ _id: r._id, title: r.title, type: r.type, recordDate: r.recordDate }))
+        : [],
       reason: c.reason,
       requestedBy: c.requestedBy,
       createdAt: c.createdAt,
@@ -337,7 +344,7 @@ export const listAccessRequests = async (req, res) => {
 
 export const shareWithDoctor = async (req, res) => {
   try {
-    const { doctorId, scopes, reason } = req.body || {};
+    const { doctorId, scopes, recordIds, reason } = req.body || {};
     if (!doctorId) {
       return res.status(400).json({ success: false, message: 'Please select a doctor.' });
     }
@@ -353,10 +360,30 @@ export const shareWithDoctor = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Doctor not found.' });
     }
 
+    // If specific recordIds are provided, validate they belong to this patient.
+    let validRecordIds = [];
+    if (Array.isArray(recordIds) && recordIds.length > 0) {
+      const owned = await MedicalRecord.find({
+        _id: { $in: recordIds },
+        patientId: req.user._id,
+        isDeleted: false
+      })
+        .select('_id type')
+        .lean();
+      if (owned.length === 0) {
+        return res.status(400).json({ success: false, message: 'Selected record(s) not found.' });
+      }
+      validRecordIds = owned.map((r) => r._id);
+    }
+
     const cleanScopes = Array.isArray(scopes)
       ? scopes.filter((s) => CONSENT_SCOPES.includes(s))
       : [];
-    const finalScopes = cleanScopes.length ? cleanScopes : ['all'];
+    const finalScopes = validRecordIds.length
+      ? []
+      : cleanScopes.length
+        ? cleanScopes
+        : ['all'];
     const cleanReason = reason ? String(reason).trim().slice(0, 500) : 'Shared directly by patient';
 
     let consent = await DataConsent.findOne({
@@ -367,6 +394,7 @@ export const shareWithDoctor = async (req, res) => {
 
     if (consent) {
       consent.scopes = finalScopes;
+      consent.recordIds = validRecordIds;
       consent.status = 'approved';
       consent.requestedBy = 'patient';
       consent.reason = cleanReason;
@@ -377,6 +405,7 @@ export const shareWithDoctor = async (req, res) => {
         patientId: req.user._id,
         doctorId: doctor._id,
         scopes: finalScopes,
+        recordIds: validRecordIds,
         reason: cleanReason,
         status: 'approved',
         requestedBy: 'patient',
@@ -384,9 +413,13 @@ export const shareWithDoctor = async (req, res) => {
       });
     }
 
+    const msg = validRecordIds.length
+      ? `Shared ${validRecordIds.length} specific ${validRecordIds.length === 1 ? 'record' : 'records'} with ${formatDoctorName(doctor.name)}.`
+      : `Records shared with ${formatDoctorName(doctor.name)}.`;
+
     return res.status(201).json({
       success: true,
-      message: `Records shared with ${formatDoctorName(doctor.name)}.`,
+      message: msg,
       data: consent
     });
   } catch (err) {
@@ -580,8 +613,13 @@ export const listDoctorAccessRequests = async (req, res) => {
 const findApprovedConsent = (patientId, doctorId) =>
   DataConsent.findOne({ patientId, doctorId, status: 'approved' });
 
-const consentCoversType = (consent, recordType) =>
-  consent.scopes.includes('all') || consent.scopes.includes(recordType);
+const consentCoversRecord = (consent, record) => {
+  if (Array.isArray(consent.recordIds) && consent.recordIds.length > 0) {
+    const target = String(record._id);
+    return consent.recordIds.some((id) => String(id) === target);
+  }
+  return consent.scopes.includes('all') || consent.scopes.includes(record.type);
+};
 
 const logAccess = async (patientId, doctorId, action, recordId, consentId, req) => {
   try {
@@ -614,7 +652,9 @@ export const getPatientRecords = async (req, res) => {
     }
 
     const filter = { patientId, isDeleted: false };
-    if (!consent.scopes.includes('all')) {
+    if (Array.isArray(consent.recordIds) && consent.recordIds.length > 0) {
+      filter._id = { $in: consent.recordIds };
+    } else if (!consent.scopes.includes('all')) {
       filter.type = { $in: consent.scopes };
     }
 
@@ -629,7 +669,11 @@ export const getPatientRecords = async (req, res) => {
       success: true,
       data: {
         records,
-        consent: { scopes: consent.scopes, decidedAt: consent.decidedAt }
+        consent: {
+          scopes: consent.scopes,
+          recordIds: consent.recordIds || [],
+          decidedAt: consent.decidedAt
+        }
       }
     });
   } catch (err) {
@@ -660,11 +704,11 @@ export const getPatientRecord = async (req, res) => {
     if (!record) {
       return res.status(404).json({ success: false, message: 'Record not found.' });
     }
-    if (!consentCoversType(consent, record.type)) {
+    if (!consentCoversRecord(consent, record)) {
       return res.status(403).json({
         success: false,
         code: 'SCOPE_MISMATCH',
-        message: 'This record type is outside the scope the patient approved.'
+        message: 'This record is outside what the patient approved to share.'
       });
     }
 

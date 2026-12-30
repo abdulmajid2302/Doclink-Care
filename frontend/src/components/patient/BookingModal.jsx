@@ -247,6 +247,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
     const [showErrorModal, setShowErrorModal] = useState(false);
     const [errorMessage, setErrorMessage] = useState(null);
     const [isUrgent, setIsUrgent] = useState(initialUrgent);
+    const [sharePassport, setSharePassport] = useState(false);
 
     const canBookUrgent = !!doctor?.emergencyAvailableNow;
 
@@ -340,6 +341,21 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                 isUrgent: canBookUrgent && isUrgent,
                 notes: notes.trim()
             });
+            // Automatically grant doctor access to Medical Data Passport if patient opted in.
+            if (sharePassport && doctor?._id) {
+                try {
+                    await api('/api/patient/access-requests/share', {
+                        method: 'POST',
+                        body: {
+                            doctorId: doctor._id,
+                            scopes: ['all'],
+                            reason: 'Shared while booking appointment'
+                        }
+                    });
+                } catch {
+                    // Non-blocking: appointment booking is already confirmed.
+                }
+            }
             setSuccessInfo({
                 date: slotsData[selectedDayIndex]?.date,
                 time: selectedSlot.displayTime
@@ -636,6 +652,32 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                     className="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-sm outline-none focus:border-[#38b6ff] resize-none"
                                 />
                                 <p className="text-[11px] text-slate-400 mt-1">{t.reasonHint}</p>
+                            </div>
+
+                            {/* Personal Health note + strictly optional uploaded reports checkbox */}
+                            <div className="space-y-2.5">
+                                <div className="flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#f4fbf6] border border-[#d6ecdd] text-[11px] font-medium text-slate-600">
+                                    <span className="mt-0.5 text-[#15803d] font-black">✓</span>
+                                    <span>
+                                        Your <strong className="text-slate-800">Personal Health</strong> (age, blood group, conditions, allergies &amp; daily medicines) is automatically visible to your booked doctor.
+                                    </span>
+                                </div>
+                                <label className={`flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${sharePassport ? 'bg-[#effaf3] border-[#b2e2c2]' : 'bg-slate-50 border-slate-200'}`}>
+                                    <input
+                                        type="checkbox"
+                                        checked={sharePassport}
+                                        onChange={(e) => setSharePassport(e.target.checked)}
+                                        className="mt-0.5 h-4 w-4 accent-[#16a34a] rounded"
+                                    />
+                                    <span className="min-w-0">
+                                        <span className="block text-xs font-extrabold text-slate-800">
+                                            Also share all my uploaded reports (optional)
+                                        </span>
+                                        <span className="block text-[11px] font-medium text-slate-500 mt-0.5 leading-snug">
+                                            Shares your lab tests, prescriptions, and X-rays with this doctor. Leave unchecked if you want to pick only 1 specific report later from Health Passport.
+                                        </span>
+                                    </span>
+                                </label>
                             </div>
                         </div>
                     )}

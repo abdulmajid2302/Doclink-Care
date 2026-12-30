@@ -238,6 +238,18 @@ const HealthcareJourneyTab = () => {
                   {item.meta.source || item.meta.clinicName}
                 </p>
               )}
+              {item.kind === 'record' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    try { sessionStorage.setItem('passport:openTab', 'sharing'); } catch { /* ignore */ }
+                    navigate('/patient#passport');
+                  }}
+                  className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e7f6ec] hover:bg-[#d7f0df] border border-[#b2e2c2] text-[#15803d] text-[10px] font-black uppercase tracking-wider transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" /> {t('Share with Doctor')}
+                </button>
+              )}
             </div>
             <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 shrink-0 pt-0.5">
               {formatDate(item.date, lang)}
@@ -252,39 +264,56 @@ const HealthcareJourneyTab = () => {
 
   return (
     <div className="space-y-5" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Header */}
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-[#4e9e2f] text-white p-6 sm:p-8">
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
+      {/* Simple, calm clinical header */}
+      <div className="rounded-3xl bg-gradient-to-r from-[#effaf3] via-white to-[#f2f9ff] border border-[#d6ecdd] p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-[#e5f6ea] border border-[#b8e4c7] text-[#15803d] flex items-center justify-center shrink-0">
               <Route className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none">
-                {t('Healthcare Journey')}
+              <h1 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight leading-tight">
+                {t('Health Journey')}
               </h1>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/70 mt-1.5">
-                {t('Every visit, record and reply — one story')}
+              <p className="text-xs font-medium text-slate-500 mt-0.5">
+                {t('Your complete care history in one timeline — visits, lab reports, chats, and reminders.')}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="bg-white/15 border border-white/25 rounded-xl px-3.5 py-2 backdrop-blur-sm">
-              <p className="text-lg font-black leading-none">{data.timeline.length || 0}</p>
-              <p className="text-[8px] font-black uppercase tracking-widest text-white/70 mt-1">{t('Events')}</p>
+          <div className="flex items-center gap-2.5">
+            <div className="rounded-xl bg-white border border-slate-200/80 px-3.5 py-2 text-center min-w-[70px]">
+              <p className="text-base font-black text-slate-800 leading-none">{data.timeline.length || 0}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-1">{t('Events')}</p>
             </div>
             <button
               type="button"
               onClick={() => fetchJourney(true)}
               disabled={refreshing}
-              className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest active:scale-95 transition-all disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold active:scale-95 transition-all disabled:opacity-60"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> {t('Refresh')}
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {t('Refresh')}
             </button>
           </div>
         </div>
-        <div className="absolute -top-16 -right-16 w-56 h-56 bg-white/10 blur-2xl rounded-full" />
-        <div className="absolute -bottom-20 -left-10 w-56 h-56 bg-[#7ed957]/30 blur-2xl rounded-full" />
+
+        {/* Clear legend so first-time users immediately know what appears below */}
+        <div className="mt-4 pt-3.5 border-t border-slate-200/60 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+            {t('What you see here:')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-sky-100 text-[#0369a1]">
+            <Calendar className="w-3 h-3" /> {t('Doctor Visits')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-100 text-[#15803d]">
+            <FileText className="w-3 h-3" /> {t('Uploaded Reports')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">
+            <MessageCircle className="w-3 h-3" /> {t('Doctor Chats')}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-amber-100 text-amber-700">
+            <Clock className="w-3 h-3" /> {t('Pending Reminders')}
+          </span>
+        </div>
       </div>
 
       {/* Stats */}

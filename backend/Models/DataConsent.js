@@ -28,6 +28,14 @@ const dataConsentSchema = new mongoose.Schema(
         enum: ['lab', 'prescription', 'radiology', 'consultation', 'referral', 'vaccination', 'document', 'all']
       }
     ],
+    // Optional exact record IDs when the patient shares specific file(s) only.
+    // Empty = scope-based access across the selected record types.
+    recordIds: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'MedicalRecord'
+      }
+    ],
     reason: { type: String, trim: true, maxlength: 500 },
     status: {
       type: String,

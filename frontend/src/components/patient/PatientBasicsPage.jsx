@@ -87,17 +87,20 @@ const getPersonaPortrait = (gender, age) => {
     if (gender === 'female') {
         return {
             src: isMature ? '/images/health-profile/female-mature.png' : '/images/health-profile/female-young.png',
+            standing: isMature ? '/images/health-profile/female-mature.png' : '/images/health-profile/female-young-standing.png',
             label: isMature ? 'Mature Adult · Female' : 'Young Adult · Female',
         };
     }
     if (gender === 'male') {
         return {
             src: isMature ? '/images/health-profile/male-mature.png' : '/images/health-profile/male-young.png',
+            standing: isMature ? '/images/health-profile/male-mature-standing.png' : '/images/health-profile/male-young-standing.png',
             label: isMature ? 'Mature Adult · Male' : 'Young Adult · Male',
         };
     }
     return {
         src: isMature ? '/images/health-profile/male-mature.png' : '/images/health-profile/male-young.png',
+        standing: isMature ? '/images/health-profile/male-mature-standing.png' : '/images/health-profile/male-young-standing.png',
         label: isMature ? 'Mature Adult' : 'Select your profile',
     };
 };
@@ -494,7 +497,8 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
 
     return (
         <div className="w-full py-2 sm:py-5" data-testid="patient-basics-page" dir={isRTL ? 'rtl' : 'ltr'}>
-            <div className="mx-auto max-w-xl bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-slate-900/[0.04] overflow-hidden">
+            <div className="mx-auto max-w-4xl flex flex-col lg:flex-row items-start gap-5">
+              <div className="w-full flex-1 min-w-0 flex flex-col bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-slate-900/[0.04] overflow-hidden">
                 {/* Classic Soft Header with Visual Stepper */}
                 <div className="px-5 sm:px-7 pt-5 pb-4 bg-gradient-to-br from-[#effaf3] via-white to-[#f0f8ff] border-b border-slate-100">
                     <div className="flex items-center justify-between gap-3">
@@ -972,6 +976,85 @@ export default function PatientBasicsPage({ initial, onSaved, onClose }) {
                         {!saving && step < STEPS.length && <ChevronRight className="w-4 h-4" />}
                     </button>
                 </div>
+              </div>
+
+              {/* Live sticky full-body standing companion panel — stays locked when questions expand */}
+              {(() => {
+                const hCm = heightCm ? Math.min(200, Math.max(135, heightCm)) : 170;
+                const wKg = weight ? Math.min(130, Math.max(40, Number(weight) || 70)) : 70;
+                const scaleY = heightCm ? 0.86 + ((hCm - 135) / 65) * 0.16 : 1;
+                const scaleX = weight ? 0.90 + ((wKg - 40) / 90) * 0.20 : 1;
+                const rulerPct = heightCm ? Math.round(((hCm - 135) / 65) * 100) : 54;
+                const ageBadge = age ? `${age} yrs · ${Number(age) >= 40 ? 'Mature' : 'Young'}` : 'Set age';
+                const bmiLabel = bmi && bmi >= 10 && bmi <= 65
+                  ? bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy range' : bmi < 30 ? 'Slightly above' : 'High range'
+                  : null;
+                return (
+                  <aside className="hidden lg:flex lg:sticky lg:top-24 lg:self-start lg:w-[320px] xl:w-[340px] h-[540px] shrink-0 bg-[#f4fbf6] rounded-3xl border border-emerald-100/90 shadow-lg shadow-slate-900/[0.04] flex-col justify-between p-4 overflow-hidden">
+                    {/* Top live status chips */}
+                    <div className="flex items-center justify-between gap-2 z-10">
+                      <span className="px-2.5 py-1 rounded-full bg-white border border-[#cde5d5] text-[10px] font-black uppercase tracking-wider text-[#15803d] shadow-xs">
+                        {persona.label}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold text-slate-600 transition-all">
+                        {ageBadge}
+                      </span>
+                    </div>
+
+                    {/* Standing character stage with vertical height ruler */}
+                    <div className="relative flex-1 min-h-0 flex items-end justify-center my-2 px-5">
+                      {/* Vertical height ruler */}
+                      <div className="absolute left-1 top-6 bottom-3 flex flex-col items-center justify-between pointer-events-none">
+                        <span className="text-[9px] font-bold text-slate-400">6&apos;6&quot;</span>
+                        <div className="relative flex-1 w-[2px] bg-emerald-200/80 my-1 rounded-full">
+                          <span
+                            className="absolute left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#16a34a] border-2 border-white shadow-xs transition-all duration-500"
+                            style={{ bottom: `${rulerPct}%` }}
+                          />
+                        </div>
+                        <span className="text-[9px] font-bold text-slate-400">4&apos;5&quot;</span>
+                      </div>
+
+                      <div className="w-full h-full flex items-end justify-center overflow-hidden rounded-2xl">
+                        <img
+                          key={persona.standing}
+                          src={persona.standing}
+                          alt={persona.label}
+                          style={{
+                            transform: `scaleX(${scaleX.toFixed(3)}) scaleY(${scaleY.toFixed(3)})`,
+                            transformOrigin: 'bottom center',
+                          }}
+                          className="max-h-[410px] w-auto object-contain object-bottom rounded-2xl dl-fade-in select-none transition-transform duration-500 ease-out"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Bottom live metrics bar (updates smoothly with height/weight/age) */}
+                    <div className="rounded-2xl bg-white border border-[#d6ecdd] px-3 py-2.5 shadow-xs space-y-1.5 z-10">
+                      <div className="grid grid-cols-3 divide-x divide-slate-100 text-center">
+                        <div className="px-1">
+                          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Age</span>
+                          <span className="block text-xs font-black text-slate-700 tabular-nums">{age ? `${age}` : '—'}</span>
+                        </div>
+                        <div className="px-1">
+                          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Height</span>
+                          <span className="block text-xs font-black text-slate-700 tabular-nums">{heightCm ? `${feet || 0}'${inches || 0}"` : '—'}</span>
+                        </div>
+                        <div className="px-1">
+                          <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Weight</span>
+                          <span className="block text-xs font-black text-slate-700 tabular-nums">{weight ? `${weight} kg` : '—'}</span>
+                        </div>
+                      </div>
+                      {bmiLabel && (
+                        <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10px]">
+                          <span className="font-semibold text-slate-500">BMI {bmi}</span>
+                          <span className="font-bold text-[#15803d] bg-[#e7f6ec] px-2 py-0.5 rounded-full">{bmiLabel}</span>
+                        </div>
+                      )}
+                    </div>
+                  </aside>
+                );
+              })()}
             </div>
 
             <style>{`
