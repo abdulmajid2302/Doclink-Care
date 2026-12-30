@@ -214,7 +214,7 @@ export default function HealthPassportCard({ name, patientId, rows = [], sealed 
                 <div className="flex items-center gap-2.5 min-w-0">
                     <FoilSeal size={wide ? 52 : 46} />
                     <span className="font-serif text-[11px] sm:text-[12px] font-black uppercase tracking-[0.28em] text-[#e6cd9a] truncate">
-                        Health Passport
+                        My Records
                     </span>
                 </div>
                 <div className="shrink-0 text-right">

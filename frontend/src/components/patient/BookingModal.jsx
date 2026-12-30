@@ -674,7 +674,7 @@ const BookingModal = ({ isOpen, onClose, onConfirm, doctor, initialUrgent = fals
                                             Also share all my uploaded reports (optional)
                                         </span>
                                         <span className="block text-[11px] font-medium text-slate-500 mt-0.5 leading-snug">
-                                            Shares your lab tests, prescriptions, and X-rays with this doctor. Leave unchecked if you want to pick only 1 specific report later from Health Passport.
+                                            Shares your lab tests, prescriptions, and X-rays with this doctor. Leave unchecked if you want to pick only 1 specific report later from My Records.
                                         </span>
                                     </span>
                                 </label>

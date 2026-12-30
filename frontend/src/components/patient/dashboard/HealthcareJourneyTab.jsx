@@ -273,7 +273,7 @@ const HealthcareJourneyTab = () => {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight leading-tight">
-                {t('Health Journey')}
+                {t('My Journey')}
               </h1>
               <p className="text-xs font-medium text-slate-500 mt-0.5">
                 {t('Your complete care history in one timeline — visits, lab reports, chats, and reminders.')}
